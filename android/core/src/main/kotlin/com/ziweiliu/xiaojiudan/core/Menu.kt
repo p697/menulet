@@ -1,0 +1,92 @@
+package com.ziweiliu.xiaojiudan.core
+
+import java.time.LocalDate
+import kotlin.math.ln
+
+data class DrinkSummary(
+    val recipe: Recipe,
+    val strength: Strength,
+    val missing: List<Ingredient>,
+    val usesSubstitute: Boolean,
+    val needsConfirmation: List<Ingredient> = emptyList(),
+) {
+    val id: String get() = recipe.id
+    val neededCount: Int get() = missing.size + needsConfirmation.size
+    val canMake: Boolean get() = neededCount == 0
+}
+
+class MenuBuilder(val catalog: Catalog) {
+    private val matcher = Matcher(catalog)
+    private val estimator = StrengthEstimator(catalog)
+    data class Menu(val ready: List<DrinkSummary>, val almost: List<DrinkSummary>, val all: List<DrinkSummary>, val nonAlcoholic: List<DrinkSummary>)
+    fun menu(pantry: Pantry, date: LocalDate = LocalDate.now(), preferred: Map<String, String> = emptyMap(), includesNonAlcoholic: Boolean = false): Menu {
+        val index = matcher.index(pantry)
+        val listed = catalog.drinks.filter { includesNonAlcoholic || !it.isNonAlcoholic }
+        val offMenu = catalog.drinks.filter { !includesNonAlcoholic && it.isNonAlcoholic }
+        fun preferredSummary(drink: Recipe): DrinkSummary = summary(catalog.preferredRecipe(drink.cocktailID, preferred) ?: drink, index)
+        val tonight = listed.map { drink ->
+            val desired = preferred[drink.cocktailID] ?: drink.id
+            catalog.versions(drink.cocktailID).map { summary(it, index) }.minWith(
+                compareBy<DrinkSummary> { it.neededCount }.thenBy { it.usesSubstitute }.thenBy { it.id != desired }.thenBy { it.id }
+            )
+        }
+        return Menu(featuring(naturalOrder(tonight.filter { it.canMake }), date),
+            naturalOrder(tonight.filter { it.missing.size == 1 && it.needsConfirmation.isEmpty() }), listed.map(::preferredSummary), offMenu.map(::preferredSummary))
+    }
+    fun summary(recipe: Recipe, pantry: Pantry): DrinkSummary = summary(recipe, matcher.index(pantry))
+    private fun summary(recipe: Recipe, index: PantryIndex): DrinkSummary {
+        val match = matcher.match(recipe, index)
+        return DrinkSummary(recipe, estimator.estimate(recipe), match.lines.filter { it.status == LineStatus.Missing }.mapNotNull { catalog[it.item.ingredient] },
+            match.usesSubstitute, match.lines.filter { it.status.needsConfirmation }.mapNotNull { catalog[it.item.ingredient] })
+    }
+    fun naturalOrder(drinks: List<DrinkSummary>): List<DrinkSummary> = drinks.sortedWith(
+        compareBy<DrinkSummary> { it.usesSubstitute }.thenBy { catalog.famousRank(it.recipe.cocktailID) }.thenBy { it.recipe.difficulty }.thenBy { it.id }
+    )
+    companion object {
+        /** Gregorian day ordinal in the common era, matching iOS's Calendar ordinal. */
+        fun dayNumber(date: LocalDate): Long = date.toEpochDay() + 719163
+        fun <T> featuring(ordered: List<T>, date: LocalDate = LocalDate.now()): List<T> {
+            if (ordered.size < 2) return ordered
+            val index = Math.floorMod(dayNumber(date), ordered.size.toLong()).toInt()
+            return listOf(ordered[index]) + ordered.filterIndexed { i, _ -> i != index }
+        }
+    }
+}
+
+enum class Mood {
+    refreshing, sweetSour, bitter, fruity, creamy, fizzy, tea, gentle, strong;
+    fun matches(recipe: Recipe, strength: Strength): Boolean = when (this) {
+        refreshing -> Flavor.refreshing in recipe.flavors
+        sweetSour -> Flavor.sour in recipe.flavors && recipe.flavors.any { it in setOf(Flavor.sweet, Flavor.fruity, Flavor.citrus) }
+        bitter -> Flavor.bitter in recipe.flavors
+        fruity -> recipe.flavors.any { it in setOf(Flavor.fruity, Flavor.tropical) }
+        creamy -> recipe.flavors.any { it in setOf(Flavor.creamy, Flavor.coffee, Flavor.chocolate) }
+        fizzy -> Flavor.fizzy in recipe.flavors || recipe.look.bubbles
+        tea -> Flavor.tea in recipe.flavors
+        gentle -> !recipe.isNonAlcoholic && strength.abv < 0.1
+        strong -> strength.abv >= 0.2
+    }
+}
+
+object SimilarDrinks {
+    fun pick(recipe: Recipe, drinks: List<DrinkSummary>, catalog: Catalog, limit: Int = 3): List<DrinkSummary> {
+        fun alcoholFree(recipe: Recipe): Boolean = (catalog.recipe(recipe.cocktailID) ?: recipe).isNonAlcoholic
+        val pool = drinks.filter { it.recipe.cocktailID != recipe.cocktailID && alcoholFree(it.recipe) == alcoholFree(recipe) }
+        fun families(recipe: Recipe): Set<String> = recipe.items.filter { !it.optional && it.ingredient !in Catalog.stapleIDs }.map { catalog.root(it.ingredient) }.toSet()
+        val made = pool.map { families(it.recipe) }
+        val counts = made.flatten().groupingBy { it }.eachCount()
+        fun weight(id: String): Double = ln((pool.size + 1).toDouble() / ((counts[id] ?: 0) + 1)) + 0.1
+        val mine = families(recipe); val flavors = recipe.flavors.toSet()
+        val ranked = pool.zip(made).mapNotNull { (drink, theirs) ->
+            val shared = mine.intersect(theirs)
+            if (shared.isEmpty()) return@mapNotNull null
+            val ingredients = shared.sumOf(::weight) / mine.union(theirs).sumOf(::weight)
+            val union = flavors.union(drink.recipe.flavors).size
+            val taste = if (union == 0) 0.0 else flavors.intersect(drink.recipe.flavors.toSet()).size.toDouble() / union
+            val score = 0.75 * ingredients + 0.25 * taste
+            (drink to score).takeIf { score >= 0.2 }
+        }.sortedWith(compareByDescending<Pair<DrinkSummary, Double>> { it.second }.thenBy { it.first.id })
+            .take(6).map { it.first }
+        return (ranked.filter { it.canMake } + ranked.filterNot { it.canMake }).take(limit.coerceAtLeast(0))
+    }
+}

@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Menulet";
+"NSCameraUsageDescription" = "Günlüğünüz için kokteylin veya bulutta tanıma için şişelerin fotoğrafını çekin.";
+"NSPhotoLibraryUsageDescription" = "Kokteyl günlüğüne kaydetmek için bir fotoğraf seç veya fotoğraflarından şişeleri tanı.";
+"NSPhotoLibraryAddUsageDescription" = "Paylaşım kartını fotoğraflarına kaydet.";

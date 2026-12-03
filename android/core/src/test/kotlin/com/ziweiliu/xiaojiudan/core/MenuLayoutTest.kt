@@ -1,0 +1,94 @@
+package com.ziweiliu.xiaojiudan.core
+
+import kotlinx.serialization.json.JsonPrimitive
+import kotlin.test.*
+
+class MenuLayoutTest {
+    private val catalog get() = Fixture.catalog
+    private val ids = listOf("gin_tonic", "margarita", "negroni", "daiquiri", "screwdriver", "mojito", "old_fashioned", "whiskey_sour", "cuba_libre", "paloma", "french_75", "clover_club", "espresso_martini")
+    private fun menu(count: Int = 5): DrinkMenu = ids.take(count).fold(DrinkMenu.create("今晚喝什么")) { menu, id -> menu.adding(catalog.recipe(id)!!, catalog) }
+
+    @Test fun allTemplatesAndPapersPreserveMeasuredTextWithoutOverlappingRows() {
+        for (count in listOf(1, 2, 4, 5, 9, 13)) for (style in MenuPosterStyle.entries) for (paper in MenuPaper.entries) {
+            val source = menu(count).withPosterStyle(style).withPaper(paper)
+            val value = source.copy(subtitle = "慢慢喝，认真相聚。", showsMeasures = true, design = MenuDesign(pageCount = 1, showsStrength = true, textScale = 1.2, spacing = 1.3, caption = "谢谢你来。",
+                text = source.drinks.associate { it.id to MenuDesign.Copy(note = "这是一段更长的描述，为了确认完整的配方内容在排版时不会裁切或覆盖下一杯。".repeat(5)) }))
+            val page = MenuLayoutPlanner().plan(value, catalog).single()
+            assertEquals(value.drinks.map { it.id }, page.entries.map { it.entry.id }, "$style/$paper/$count order")
+            assertTrue(page.height >= page.minimumHeight)
+            assertTrue(page.rows.zipWithNext().all { (a, b) -> a.bounds.bottom <= b.bounds.y + .001 }, "$style rows overlap")
+            page.texts.forEach { block ->
+                assertTrue(block.bounds.x >= 0 && block.bounds.right <= page.width + .001, "$style ${block.role} x ${block.bounds}")
+                assertTrue(block.bounds.y >= 0 && block.bounds.bottom <= page.height + .001, "$style ${block.role} y ${block.bounds}")
+                assertEquals(MenuTextMeasure.approximate.height(block.request), block.bounds.height)
+            }
+            page.entries.forEach { cell -> assertTrue(cell.texts.all { it.bounds.bottom <= cell.bounds.bottom + .001 }) }
+            assertEquals(MenuPalette.forPaper(paper), page.palette)
+        }
+    }
+
+    @Test fun templatesHaveDistinctAuthoredStructuresAndHonorOpticalGlassFraming() {
+        val menu = menu()
+        val signature = MenuLayoutPlanner(glassHeadroom = { 10.0 }).plan(menu, catalog).single()
+        assertEquals(listOf(2, 1, 2), signature.rows.map { it.entries.size })
+        assertEquals(118.0, signature.entries.first().illustration.width)
+        assertTrue(signature.entries.first().illustration.y < signature.rows.first().bounds.y)
+        val handwritten = MenuLayoutPlanner().plan(menu.withPosterStyle(MenuPosterStyle.handwritten), catalog).single()
+        assertEquals(listOf(2, 2, 1), handwritten.rows.map { it.entries.size })
+        assertEquals(50.0, handwritten.entries.first().illustration.width)
+        val gilded = MenuLayoutPlanner().plan(menu.withPosterStyle(MenuPosterStyle.gilded), catalog).single()
+        assertEquals(listOf(3, 2), gilded.rows.map { it.entries.size }); assertEquals(2, gilded.frames.size)
+        val cellar = MenuLayoutPlanner().plan(menu.withPosterStyle(MenuPosterStyle.cellar), catalog).single()
+        assertEquals(listOf(3, 2), cellar.rows.map { it.entries.size })
+        assertTrue(cellar.allDecorations.any { it.kind == MenuDecorationKind.bottle })
+        assertTrue(cellar.allDecorations.any { it.asset == "flower" })
+        val list = MenuLayoutPlanner().plan(menu.withPosterStyle(MenuPosterStyle.list), catalog).single()
+        assertEquals(5, list.rows.size); assertEquals(60.0, list.entries.first().illustration.width)
+    }
+
+    @Test fun injectedNativeMeasurementGrowsPagesAndIsUsedForEveryTextBlock() {
+        var calls = 0
+        val measure = MenuTextMeasure { request -> calls++; 60.0 + request.text.length * 1.3 }
+        val original = menu(1)
+        val expanded = original.copy(design = MenuDesign(text = mapOf(original.drinks.single().id to MenuDesign.Copy(note = "长".repeat(500)))))
+        val normal = MenuLayoutPlanner(measure).plan(original, catalog).single()
+        val large = MenuLayoutPlanner(measure).plan(expanded, catalog).single()
+        assertTrue(large.height > normal.height)
+        assertEquals(normal.texts.size + large.texts.size, calls)
+        assertEquals(710.0, large.entries.single().texts.first { it.role == "note" }.bounds.height)
+        assertFailsWith<IllegalArgumentException> { MenuLayoutPlanner(MenuTextMeasure { Double.NaN }).plan(original, catalog) }
+    }
+
+    @Test fun listSidesUsePageParityAndPerDrinkOverrides() {
+        val original = menu().withPosterStyle(MenuPosterStyle.signatureList).copy(design = MenuDesign(pageCount = 2))
+        val pages = MenuLayoutPlanner().plan(original, catalog)
+        assertTrue(pages[0].entries.first().illustrationOnRight)
+        assertFalse(pages[1].entries.first().illustrationOnRight)
+        val left = original.copy(design = original.designOptions.copy(layout = "left", text = mapOf(original.drinks.first().id to MenuDesign.Copy(illustrationOnRight = true))))
+        val entries = MenuLayoutPlanner().plan(left, catalog).flatMap { it.entries }
+        assertTrue(entries.first().illustrationOnRight)
+        assertTrue(entries.drop(1).none { it.illustrationOnRight })
+    }
+
+    @Test fun captionsDateAndManualStickersFollowTheFinalMeasuredPageSize() {
+        val original = menu(1).copy(date = JsonPrimitive("2026-10-23T00:00:00Z"), design = MenuDesign(showsTitle = false, caption = "晚安", stickers = listOf(MenuDesign.Sticker(asset = "lime", page = 0, x = .2, y = .75, size = .14, rotation = 12.0))))
+        val page = MenuLayoutPlanner().plan(original, catalog).single()
+        assertTrue(page.header.isEmpty())
+        assertTrue(page.footer.any { it.role == "caption" }); assertTrue(page.footer.any { it.role == "date" })
+        val sticker = page.decorations.single { it.kind == MenuDecorationKind.sticker }
+        assertEquals(page.width * .2, sticker.bounds.x + sticker.bounds.width / 2, .001)
+        assertEquals(page.height * .75, sticker.bounds.y + sticker.bounds.height / 2, .001)
+        assertEquals(12.0, sticker.rotation)
+    }
+
+    @Test fun multilingualEntriesUseTranslatedContentAndSuppressRedundantEnglishEcho() {
+        for (language in L10n.languages.keys) {
+            val words = Fixture.l10n(language)
+            val value = menu(1)
+            val page = MenuLayoutPlanner().plan(value, catalog, words).single()
+            assertEquals(words.recipeName(value.drinks.single().snapshot.recipe), page.entries.single().entry.name)
+            assertTrue(page.height.isFinite())
+        }
+        assertNull(MenuLayoutPlanner().plan(menu(1), catalog, Fixture.l10n("en")).single().entries.single().entry.english)
+    }
+}

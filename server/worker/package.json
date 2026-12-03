@@ -1,0 +1,31 @@
+{
+  "name": "menulet-api",
+  "version": "1.0.0",
+  "description": "Menulet bottle recognition HTTPS service",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "types": "wrangler types --include-runtime false",
+    "deploy": "wrangler deploy --config wrangler.production.jsonc",
+    "dev": "wrangler dev",
+    "dry-run": "wrangler deploy --dry-run",
+    "test:dashboard": "node --experimental-strip-types test/dashboard.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.4.0",
+    "@cloudflare/workers-types": "^5.20261011.1",
+    "@types/node": "^26.6.5",
+    "jsdom": "^27.4.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.3",
+    "wrangler": "^4.149.0"
+  },
+  "dependencies": {
+    "cbor": "^10.0.12",
+    "jose": "^6.2.12",
+    "node-app-attest": "^1.0.1"
+  },
+  "private": true,
+  "type": "module"
+}

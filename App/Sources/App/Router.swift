@@ -1,0 +1,223 @@
+import Catalog
+import Foundation
+import Observation
+
+enum AppTab: String, Hashable {
+    case menu, cabinet, drinkMenus, journal, search
+}
+
+/// Every screen a tab can push. One enum in one path keeps back-navigation in order.
+enum Route: Hashable {
+    case collection(String, source: String? = nil)
+    case tonight
+    case nextBottle
+    case drinkMenu(UUID, ingredients: Bool? = nil)
+}
+
+/// Full-screen detail routes never enter a tab's path or change its tab-bar safe area.
+enum DetailRoute: Hashable {
+    case recipe(String, source: String? = nil)
+    case logEntry(UUID)
+
+    var source: String? {
+        if case .recipe(_, let source) = self { return source }
+        return nil
+    }
+}
+
+/// App-wide presentation state: which tab, each tab's stack, and which modal flow is showing.
+@MainActor
+@Observable
+final class Router {
+    var tab: AppTab = .menu
+    var paths: [AppTab: [Route]] = [:]
+    /// Ephemeral source supplied by a synchronous view action, then copied into its destination.
+    @ObservationIgnored var navigationSource: String?
+
+    /// Logging a drink (from a recipe, or a free-form entry when `recipeID` is nil).
+    struct LogTarget: Identifiable {
+        let id = UUID()
+        var recipeID: String?
+        var editing: UUID?
+        var snapshot: RecipeSnapshot?
+        /// The drink before 尝一口 adjusted it, so the log can offer to keep the new ratio.
+        var beforeTasting: RecipeSnapshot?
+    }
+
+    struct FollowTarget: Identifiable {
+        let id = UUID()
+        var recipeID: String
+        var servings: Int
+        var snapshot: RecipeSnapshot?
+        /// Used only by the screenshot launch route; ordinary flows begin at preparation.
+        var initialStep: Int? = nil
+        var source: String? = nil
+    }
+
+    struct DetailTarget: Identifiable {
+        let id = UUID()
+        let route: DetailRoute
+        /// Beside the tabs rather than over them. Fixed while the detail is open, so folding or
+        /// unfolding iPhone Duo resizes the detail in place instead of rebuilding it and its sheets.
+        var inline = false
+    }
+
+    var detailTarget: DetailTarget? {
+        didSet { if detailTarget != nil { detailOnScreen = true } }
+    }
+    var detailPath: [DetailRoute] = []
+    /// New details open beside the tabs instead of covering them: on iPad, and in a regular-width
+    /// window such as iPhone Duo's inner display.
+    var detailsInline = false
+    private var detailOnScreen = false
+
+    /// Only the visible level presents shared flows; tabs stay mounted underneath details.
+    enum FlowOwner { case tabs, detail }
+    var flowOwner: FlowOwner { detailOnScreen ? .detail : .tabs }
+
+    var logTarget: LogTarget? {
+        didSet { if logTarget != nil { logOnScreen = true } }
+    }
+    private var logOnScreen = false
+    var followTarget: FollowTarget? {
+        didSet { if followTarget != nil { coverOnScreen = true } }
+    }
+    /// Settings floats above the tabs without changing their navigation paths.
+    var isShowingSettings = false {
+        didSet { if isShowingSettings { coverOnScreen = true } }
+    }
+    var isAddingIngredients = false {
+        didSet { if isAddingIngredients { ingredientsOnScreen = true } }
+    }
+    private var ingredientsOnScreen = false
+
+    /// Follow-along or settings is up or still dismissing; both release this gate in `coverDismissed`.
+    private var coverOnScreen = false
+    /// A link that arrived while the user was in the middle of something; applied once they finish.
+    private var deferred: (@MainActor () -> Void)?
+    /// What to present once the full-screen cover on screen has finished going away.
+    private var afterCover: (@MainActor () -> Void)?
+
+    var isPresentingChildFlow: Bool { logOnScreen || ingredientsOnScreen || coverOnScreen }
+    var isPresentingFlow: Bool { detailOnScreen || isPresentingChildFlow }
+
+    func showSettings() {
+        guard !isPresentingChildFlow, !detailOnScreen || detailTarget?.inline == true else { return }
+        isShowingSettings = true
+    }
+
+    func push(_ route: Route, in tab: AppTab? = nil) {
+        let destination: Route
+        switch route {
+        case .collection(let id, let source): destination = .collection(id, source: source ?? navigationSource)
+        default: destination = route
+        }
+        paths[tab ?? self.tab, default: []].append(destination)
+    }
+
+    /// First detail covers the current tab; subsequent recipes push inside that cover.
+    func openDetail(_ route: DetailRoute) {
+        guard !isPresentingChildFlow else { return }
+        let destination: DetailRoute
+        switch route {
+        case .recipe(let id, let source): destination = .recipe(id, source: source ?? navigationSource)
+        case .logEntry: destination = route
+        }
+        if let detailTarget {
+            if destination != (detailPath.last ?? detailTarget.route) { detailPath.append(destination) }
+        } else if !detailOnScreen {
+            detailTarget = DetailTarget(route: destination, inline: detailsInline)
+        }
+    }
+
+    /// Browsing a different drink in a wide workspace replaces the inspector, not its history.
+    func selectDetail(_ route: DetailRoute) {
+        guard !isPresentingChildFlow else { return }
+        detailPath = []
+        detailTarget = DetailTarget(route: route, inline: true)
+    }
+
+    /// Tabs show their own browser, so leaving one closes the detail beside it.
+    func selectTab(_ tab: AppTab) {
+        guard !isPresentingChildFlow else { return }
+        if detailTarget?.inline == true { closeInlineDetail() }
+        self.tab = tab
+    }
+
+    /// Embedded details have no modal dismissal animation to wait for.
+    func closeInlineDetail() {
+        guard !isPresentingChildFlow else { return }
+        detailTarget = nil
+        detailDismissed()
+    }
+
+    /// Keep the cover's path and presentation ownership until its dismissal animation ends.
+    func detailDismissed() {
+        detailOnScreen = false
+        detailPath = []
+        applyDeferredIfIdle()
+    }
+
+    func logDismissed() {
+        logOnScreen = false
+        applyDeferredIfIdle()
+    }
+
+    func ingredientsDismissed() {
+        ingredientsOnScreen = false
+        applyDeferredIfIdle()
+    }
+
+    /// Shows a recipe from outside the app (widget, link) without discarding a half-written note.
+    func open(recipeID: String, in tab: AppTab) {
+        perform {
+            self.tab = tab
+            self.openDetail(.recipe(recipeID))
+        }
+    }
+
+    func show(_ tab: AppTab, at route: Route? = nil) {
+        perform {
+            self.tab = tab
+            if let route { self.paths[tab] = [route] }
+        }
+    }
+
+    /// Photos are optional inside the log sheet.
+    func log(recipeID: String?, editing: UUID? = nil, snapshot: RecipeSnapshot? = nil, beforeTasting: RecipeSnapshot? = nil) {
+        logTarget = LogTarget(recipeID: recipeID, editing: editing, snapshot: snapshot, beforeTasting: beforeTasting)
+    }
+
+    func follow(recipeID: String, servings: Int, snapshot: RecipeSnapshot? = nil) {
+        followTarget = FollowTarget(recipeID: recipeID, servings: servings, snapshot: snapshot, source: navigationSource)
+    }
+
+    func followFromLink(recipeID: String, initialStep: Int? = nil) {
+        perform { self.followTarget = FollowTarget(recipeID: recipeID, servings: 1, initialStep: initialStep) }
+    }
+
+    /// The last step of following along: close it, then log the drink as it was made.
+    func finishFollowing(recipeID: String, snapshot: RecipeSnapshot? = nil, beforeTasting: RecipeSnapshot? = nil) {
+        afterCover = { self.log(recipeID: recipeID, snapshot: snapshot, beforeTasting: beforeTasting) }
+        followTarget = nil
+    }
+
+    /// Called by every full-screen cover's `onDismiss`, once it has gone and presenting the next thing is safe.
+    func coverDismissed() {
+        coverOnScreen = false
+        let next = afterCover
+        afterCover = nil
+        next?()
+        applyDeferredIfIdle()
+    }
+
+    private func perform(_ action: @escaping @MainActor () -> Void) {
+        if isPresentingFlow { deferred = action } else { action() }
+    }
+
+    private func applyDeferredIfIdle() {
+        guard !isPresentingFlow, let action = deferred else { return }
+        deferred = nil
+        action()
+    }
+}

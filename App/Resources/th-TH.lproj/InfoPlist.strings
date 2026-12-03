@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Menulet";
+"NSCameraUsageDescription" = "ถ่ายรูปค็อกเทลเพื่อบันทึกในไดอารี่ หรือถ่ายขวดเพื่อระบุผ่านคลาวด์";
+"NSPhotoLibraryUsageDescription" = "เลือกรูปเพื่อใส่ในบันทึกการผสม หรือระบุขวดจากรูปภาพ";
+"NSPhotoLibraryAddUsageDescription" = "บันทึกการ์ดแชร์ลงในรูปภาพของคุณ";

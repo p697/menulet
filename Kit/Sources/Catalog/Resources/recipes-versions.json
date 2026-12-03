@@ -1,0 +1,700 @@
+[
+  {
+    "id": "zombie_fruit",
+    "name": "僵尸",
+    "nameEn": "Zombie",
+    "tagline": "三款朗姆配菠萝、橙汁和百香果，果香更饱满。",
+    "story": null,
+    "base": "jamaican_rum",
+    "items": [
+      {
+        "ingredient": "gold_rum",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grenadine",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "passion_fruit_syrup",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_juice",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "overproof_rum",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        },
+        "note": "最后浮在表面"
+      }
+    ],
+    "method": "shake",
+    "glass": "tiki",
+    "ice": "cubes",
+    "garnish": [
+      "mint",
+      "pineapple"
+    ],
+    "steps": [
+      "除高度朗姆外，将材料倒入摇酒壶，加冰摇匀。",
+      "滤入装有新冰的提基杯，沿吧勺缓缓加入高度朗姆。",
+      "放一枝薄荷和一片菠萝装饰。"
+    ],
+    "tips": [
+      "这一版配方量较大，需要约450 ml以上的杯子。",
+      "高度朗姆不要点火；可保存个人版本调整用量。"
+    ],
+    "flavors": [
+      "strong",
+      "tropical",
+      "spicy",
+      "sour"
+    ],
+    "occasions": [
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#DC9A4F"
+      ],
+      "opacity": 0.8,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [
+      "果汁僵尸",
+      "Zombie"
+    ],
+    "sourceURL": "https://chefreader.com/zombie-cocktail/",
+    "sourceNote": "据Chef Reader果汁版整理；含三款朗姆、菠萝、橙汁及百香果糖浆，此来源用柠檬汁并另加橙酒。",
+    "versionName": "果汁摇和版",
+    "cocktailID": "zombie"
+  },
+  {
+    "id": "long_island_iced_tea",
+    "name": "长岛冰茶",
+    "nameEn": "Long Island Iced Tea",
+    "tagline": "五种酒打底，柠檬和可乐调出茶色。",
+    "story": null,
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "tequila",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 25,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cola",
+        "amount": {
+          "value": 60,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWheel"
+    ],
+    "steps": [
+      "高杯装满冰块，依材料表加入酒、柠檬汁和糖浆。",
+      "用可乐补满后轻轻搅匀，可用柠檬片装饰。"
+    ],
+    "tips": [
+      "名字里有茶，但配方里没有茶。"
+    ],
+    "flavors": [
+      "sweet",
+      "fizzy",
+      "refreshing"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#2E160E",
+        "#4A2416"
+      ],
+      "opacity": 0.9,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "iba",
+    "aliases": [
+      "长岛冰",
+      "Long Island Ice Tea",
+      "LIIT"
+    ],
+    "sourceURL": "https://iba-world.com/iba-cocktail/long-island-iced-tea/",
+    "sourceNote": "按IBA配方核对；可乐补满，显示量为估算。",
+    "versionName": "IBA版",
+    "cocktailID": "long_island_iced_tea"
+  },
+  {
+    "id": "mojito_sugar",
+    "name": "莫吉托",
+    "nameEn": "Mojito",
+    "tagline": "薄荷、青柠和白朗姆，碎冰和细密气泡里的古巴夏天。",
+    "story": null,
+    "base": "white_rum",
+    "items": [
+      {
+        "ingredient": "mint",
+        "amount": {
+          "value": 6,
+          "unit": "sprig"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 2,
+          "unit": "tsp"
+        }
+      },
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 60,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "muddle",
+    "glass": "highball",
+    "ice": "crushed",
+    "garnish": [
+      "mint",
+      "limeWheel"
+    ],
+    "steps": [
+      "杯底加入砂糖、青柠汁和薄荷，轻压薄荷并搅拌。",
+      "加少量苏打水帮助糖溶解，再装入冰块。",
+      "倒入白朗姆，用苏打水补满后轻轻搅匀。"
+    ],
+    "tips": [
+      "细砂糖更容易溶解。"
+    ],
+    "flavors": [
+      "refreshing",
+      "sour",
+      "herbal",
+      "fizzy"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E4EFC9",
+        "#F2F5E4"
+      ],
+      "opacity": 0.4,
+      "bubbles": true,
+      "fill": 0.88
+    },
+    "source": "iba",
+    "aliases": [
+      "莫希托",
+      "莫吉多"
+    ],
+    "sourceURL": "https://iba-world.com/iba-cocktail/mojito/",
+    "sourceNote": "按IBA原料表使用砂糖；与默认糖浆版口感和操作略有不同。",
+    "versionName": "IBA砂糖版",
+    "cocktailID": "mojito"
+  },
+  {
+    "id": "daiquiri_sugar",
+    "name": "代基里",
+    "nameEn": "Daiquiri",
+    "tagline": "朗姆、青柠、糖，三样东西摇出的干净酸甜。",
+    "story": null,
+    "base": "white_rum",
+    "items": [
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 2,
+          "unit": "barspoon"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "将砂糖、青柠汁和白朗姆加入摇酒壶，先搅拌让糖尽量溶解。",
+      "加入冰块充分摇匀，滤入冰镇的碟形杯。"
+    ],
+    "tips": [
+      "细砂糖更容易溶解。"
+    ],
+    "flavors": [
+      "sour",
+      "refreshing",
+      "citrus"
+    ],
+    "occasions": [
+      "summer",
+      "solo"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F1EED2"
+      ],
+      "opacity": 0.6,
+      "fill": 0.78
+    },
+    "source": "iba",
+    "aliases": [
+      "得其利",
+      "黛绮丽",
+      "戴克瑞"
+    ],
+    "sourceURL": "https://iba-world.com/iba-cocktail/daiquiri/",
+    "sourceNote": "按IBA原料表使用砂糖；与默认糖浆版口感和操作略有不同。",
+    "versionName": "IBA砂糖版",
+    "cocktailID": "daiquiri"
+  },
+  {
+    "id": "mai_tai_iba",
+    "name": "迈泰",
+    "nameEn": "Mai Tai",
+    "tagline": "两种朗姆打底，杏仁糖浆和青柠带出圆润的酸甜。",
+    "story": null,
+    "base": "jamaican_rum",
+    "items": [
+      {
+        "ingredient": "jamaican_rum",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "martinique_molasses_rum",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "IBA 写马提尼克的糖蜜朗姆"
+      },
+      {
+        "ingredient": "orange_curacao",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orgeat",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [
+      "pineapple",
+      "mint",
+      "limeTwist"
+    ],
+    "steps": [
+      "所有材料倒进摇酒壶，加满冰块。",
+      "用力摇 10 秒左右。",
+      "连冰一起倒进古典杯，不用滤冰。",
+      "插上菠萝条，再放一小束薄荷。"
+    ],
+    "tips": [
+      "只有一种朗姆也能做，用 60 ml 陈年朗姆。"
+    ],
+    "flavors": [
+      "sour",
+      "nutty",
+      "citrus",
+      "strong"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#C17F35",
+        "#D9A04F"
+      ],
+      "opacity": 0.75,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/mai-tai/",
+    "sourceNote": "使用牙买加琥珀朗姆与马提尼克糖蜜朗姆；不要把糖蜜朗姆和农业朗姆混为一谈。",
+    "versionName": "IBA指定朗姆版",
+    "cocktailID": "mai_tai"
+  },
+  {
+    "id": "cardinale_equal_parts",
+    "name": "红衣主教",
+    "nameEn": "Cardinale",
+    "tagline": "金酒、金巴利与干味美思的苦味调和",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "campari",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "dry_vermouth",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "在古典杯中将金酒、金巴利和干味美思与冰一起搅拌。"
+    ],
+    "tips": [],
+    "flavors": [
+      "bitter",
+      "herbal",
+      "strong"
+    ],
+    "occasions": [],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#DA9F9E"
+      ],
+      "foam": false,
+      "bubbles": false
+    },
+    "source": "classic",
+    "versionName": "等份加冰版",
+    "aliases": [],
+    "sourceURL": "https://imbibemagazine.com/recipe/cardinale-negroni/",
+    "sourceNote": "据所列来源整理；液体盎司按30 ml换算。",
+    "cocktailID": "cardinale"
+  },
+  {
+    "id": "porn_star_martini_iba",
+    "name": "激情马天尼",
+    "nameEn": "Porn Star Martini",
+    "tagline": "百香果泥打底，香草糖收尾，香槟另杯配着喝。",
+    "base": "vanilla_vodka",
+    "items": [
+      {
+        "ingredient": "vanilla_vodka",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "passion_fruit_liqueur",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "passion_fruit_puree",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "vanilla_sugar",
+        "amount": {
+          "value": 2,
+          "unit": "barspoon"
+        }
+      },
+      {
+        "ingredient": "champagne",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        },
+        "optional": true,
+        "note": "另杯配饮"
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "除香槟外，所有材料倒进摇酒壶，加冰用力摇匀。",
+      "双重过滤到冰镇的碟形杯里，放半颗百香果装饰。",
+      "香槟倒进小杯，配在旁边。"
+    ],
+    "tips": [],
+    "flavors": [
+      "fruity",
+      "tropical",
+      "sweet"
+    ],
+    "occasions": [],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#EBB94A"
+      ],
+      "opacity": 0.92,
+      "foam": true,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "versionName": "IBA版",
+    "aliases": [
+      "色情明星马天尼",
+      "百香果马天尼",
+      "Pornstar Martini",
+      "Porn Star Martini"
+    ],
+    "sourceURL": "https://iba-world.com/iba-cocktail/porn-star-martini/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "cocktailID": "porn_star_martini"
+  },
+  {
+    "id": "sazerac_iba",
+    "name": "萨泽拉克",
+    "nameEn": "Sazerac",
+    "tagline": "苦艾酒只涮个杯，茴香气托着干邑和佩肖苦精。",
+    "story": "酒名取自干邑品牌 Sazerac de Forge et Fils，佩肖苦精出自新奥尔良药剂师安托万·佩肖。2008 年，它被定为新奥尔良的官方鸡尾酒。",
+    "base": "cognac",
+    "items": [
+      {
+        "ingredient": "absinthe",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        },
+        "note": "只用来涮杯"
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 1,
+          "unit": "cube"
+        }
+      },
+      {
+        "ingredient": "peychauds_bitters",
+        "amount": {
+          "value": 2,
+          "unit": "dash"
+        }
+      },
+      {
+        "ingredient": "cognac",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        },
+        "note": "IBA 原版用干邑；常见做法换成黑麦威士忌，用量不变"
+      }
+    ],
+    "method": "stir",
+    "glass": "rocks",
+    "ice": "none",
+    "garnish": [
+      "lemonTwist"
+    ],
+    "steps": [
+      "古典杯里倒入苦艾酒，转动杯子让酒沾满内壁，再加碎冰放一边冰着。",
+      "调酒杯里放方糖，滴上佩肖苦精和几滴清水，压碎化开。",
+      "加入干邑和冰块，搅拌约 30 秒。",
+      "倒掉古典杯里的冰和多余的苦艾酒，把酒滤进杯中。",
+      "在杯口拧一下柠檬皮，挤出油脂。"
+    ],
+    "tips": [
+      "换成黑麦威士忌就是如今美国最常见的版本，口感更干、更辛香。",
+      "没有苦艾酒，可以用茴香酒涮杯。"
+    ],
+    "flavors": [
+      "strong",
+      "herbal",
+      "spicy"
+    ],
+    "occasions": [
+      "afterDinner",
+      "solo"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#A2451F",
+        "#B8592A"
+      ],
+      "opacity": 0.75,
+      "fill": 0.45
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/sazerac/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "IBA干邑版",
+    "cocktailID": "sazerac"
+  }
+]

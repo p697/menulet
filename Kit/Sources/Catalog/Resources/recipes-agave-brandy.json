@@ -1,0 +1,1190 @@
+[
+  {
+    "id": "margarita",
+    "name": "玛格丽特",
+    "nameEn": "Margarita",
+    "tagline": "半圈盐边，青柠和橙酒托起龙舌兰的明亮酸爽。",
+    "base": "tequila",
+    "items": [
+      {
+        "ingredient": "salt",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        },
+        "optional": true,
+        "note": "蘸半圈杯口"
+      },
+      {
+        "ingredient": "tequila",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        },
+        "note": "选标有 100% Agave 的"
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "margarita",
+    "ice": "none",
+    "garnish": [
+      "saltRim"
+    ],
+    "steps": [
+      "杯子先放冰箱或装满冰水冰镇。",
+      "倒掉冰水，用一点青柠汁抹湿外侧半圈杯口，蘸上盐。",
+      "龙舌兰、橙味利口酒和青柠汁倒进摇酒壶，加冰用力摇 10 秒。",
+      "滤冰倒入冰好的杯中。"
+    ],
+    "tips": [
+      "盐边只蘸半圈，想喝咸的那边就对着那边喝。"
+    ],
+    "flavors": [
+      "sour",
+      "citrus",
+      "refreshing"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E6E8BC"
+      ],
+      "opacity": 0.55,
+      "fill": 0.75
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/margarita/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "tequila_sunrise",
+    "name": "龙舌兰日出",
+    "nameEn": "Tequila Sunrise",
+    "tagline": "红石榴沉到杯底，像一杯慢慢亮起来的日出。",
+    "story": "如今的做法出自 20 世纪 70 年代初加州索萨利托的 Trident 酒吧，因滚石乐队 1972 年巡演期间爱喝而走红。",
+    "base": "tequila",
+    "items": [
+      {
+        "ingredient": "tequila",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_juice",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grenadine",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "orangeSlice"
+    ],
+    "steps": [
+      "海波杯装满冰块，倒入龙舌兰和橙汁，搅匀。",
+      "沿杯壁缓缓倒入红石榴糖浆，让它沉到杯底，不要搅。",
+      "杯口插半片橙子。"
+    ],
+    "tips": [
+      "橙汁选鲜榨或 100% 纯果汁，颜色和味道都更好。"
+    ],
+    "flavors": [
+      "fruity",
+      "sweet",
+      "citrus"
+    ],
+    "occasions": [
+      "party",
+      "brunch",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#B3122E",
+        "#F07B1E",
+        "#F8B72E"
+      ],
+      "opacity": 0.85,
+      "fill": 0.86
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/tequila-sunrise/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "paloma",
+    "name": "帕洛玛",
+    "nameEn": "Paloma",
+    "tagline": "粉色西柚汽水加一撮盐，微苦、微咸、气泡十足。",
+    "base": "tequila",
+    "items": [
+      {
+        "ingredient": "tequila",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        },
+        "note": "选标有 100% Agave 的"
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "salt",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        }
+      },
+      {
+        "ingredient": "grapefruit_soda",
+        "amount": {
+          "value": 100,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "limeWheel"
+    ],
+    "steps": [
+      "龙舌兰倒进海波杯，挤入青柠汁。",
+      "加满冰块，撒一小撮盐。",
+      "补满西柚汽水，轻轻搅一两下，放一片青柠。"
+    ],
+    "tips": [
+      "买不到西柚汽水，可以用柠檬汽水加 30 ml 西柚汁代替。",
+      "盐别省，一小撮就能让西柚的苦甜更立体。"
+    ],
+    "flavors": [
+      "refreshing",
+      "citrus",
+      "fizzy"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#F4C7BE"
+      ],
+      "opacity": 0.45,
+      "bubbles": true,
+      "fill": 0.86
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/paloma/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "tommys_margarita",
+    "name": "汤米玛格丽特",
+    "nameEn": "Tommy's Margarita",
+    "tagline": "不放橙酒，只用龙舌兰糖浆调甜，龙舌兰的植物清香更纯粹。",
+    "story": "20 世纪 90 年代初由旧金山 Tommy's 墨西哥餐厅的 Julio Bermejo 调制，用龙舌兰糖浆取代了橙酒。",
+    "base": "tequila",
+    "items": [
+      {
+        "ingredient": "tequila",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        },
+        "note": "选标有 100% Agave 的"
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "agave_syrup",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [
+      "limeWheel"
+    ],
+    "steps": [
+      "古典杯装满冰块。",
+      "所有材料倒进摇酒壶，加冰用力摇 10 秒。",
+      "滤冰倒入杯中，放一片青柠。"
+    ],
+    "tips": [
+      "觉得偏甜，龙舌兰糖浆可以减到 15 ml。"
+    ],
+    "flavors": [
+      "sour",
+      "sweet",
+      "citrus"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E3DFA6"
+      ],
+      "opacity": 0.55,
+      "fill": 0.72
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/tommys-margarita/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "el_diablo",
+    "name": "恶魔",
+    "nameEn": "El Diablo",
+    "tagline": "黑加仑的浆果香撞上姜汁啤酒的辛辣，一杯紫红色的高球。",
+    "story": "最早以 Mexican El Diablo 之名收录在 Trader Vic 1946 年出版的书里，当时补的是干姜水。",
+    "base": "tequila",
+    "items": [
+      {
+        "ingredient": "tequila",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "微陈龙舌兰更圆润"
+      },
+      {
+        "ingredient": "creme_de_cassis",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "ginger_beer",
+        "amount": {
+          "value": 90,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "龙舌兰、黑加仑利口酒和青柠汁倒进摇酒壶，加冰摇匀。",
+      "柯林杯装满冰块，把酒滤冰倒入。",
+      "补满姜汁啤酒，轻轻搅一下，杯口挂一角青柠。"
+    ],
+    "tips": [
+      "不想摇，可以把龙舌兰、青柠汁和姜汁啤酒直接倒进杯里，最后淋入黑加仑利口酒，让紫红色沉在杯底。"
+    ],
+    "flavors": [
+      "fruity",
+      "spicy",
+      "fizzy",
+      "refreshing"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#A8435F"
+      ],
+      "opacity": 0.7,
+      "bubbles": true,
+      "fill": 0.86
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "ranch_water",
+    "name": "牧场水",
+    "nameEn": "Ranch Water",
+    "tagline": "龙舌兰、青柠加满气泡水，不放糖，干爽清透。",
+    "story": "流行于美国得州，传统上用墨西哥矿泉水 Topo Chico 补满，它的矿物感里带一点咸。",
+    "base": "tequila",
+    "items": [
+      {
+        "ingredient": "tequila",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "银龙舌兰最合适"
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "salt",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        },
+        "optional": true
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 120,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "海波杯装满冰块。",
+      "倒入龙舌兰和青柠汁，撒一小撮盐。",
+      "补满苏打水，轻轻搅一下，挤一角青柠放进杯里。"
+    ],
+    "tips": [
+      "那一小撮盐是在模仿矿泉水的咸味，用普通苏打水时别省。",
+      "喜欢更酸，青柠汁可以加到 30 ml。"
+    ],
+    "flavors": [
+      "refreshing",
+      "citrus",
+      "fizzy"
+    ],
+    "occasions": [
+      "summer",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#EEF2DF"
+      ],
+      "opacity": 0.3,
+      "bubbles": true,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "naked_and_famous",
+    "name": "赤裸与名望",
+    "nameEn": "Naked and Famous",
+    "tagline": "梅斯卡尔的烟熏、黄查特的草本、阿佩罗的橙苦，四样等量。",
+    "story": "2011 年由纽约 Death & Co 酒吧的 Joaquin Simo 创作，借鉴了最后一语和纸飞机的等量结构。",
+    "base": "mezcal",
+    "items": [
+      {
+        "ingredient": "mezcal",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "yellow_chartreuse",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "aperol",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "四种材料倒进摇酒壶，加冰用力摇 10 秒。",
+      "滤冰倒入冰好的杯中。"
+    ],
+    "tips": [
+      "烟熏味来自梅斯卡尔，换成龙舌兰会清淡很多，就不是这杯酒了。"
+    ],
+    "flavors": [
+      "smoky",
+      "herbal",
+      "bitter",
+      "sour"
+    ],
+    "occasions": [
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E89A55"
+      ],
+      "opacity": 0.6,
+      "fill": 0.75
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/naked-and-famous/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "sidecar",
+    "name": "边车",
+    "nameEn": "Sidecar",
+    "tagline": "干邑、橙酒和柠檬，酸甜收得干净，木桶香留在最后。",
+    "story": "最早见于 1922 年出版的两本调酒书，常被看作白兰地克鲁斯塔的后代。",
+    "base": "brandy",
+    "items": [
+      {
+        "ingredient": "cognac",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "所有材料倒进摇酒壶，加冰用力摇 10 秒。",
+      "滤冰倒入冰好的杯中。"
+    ],
+    "tips": [
+      "想要更柔和，可以先给杯口蘸半圈细砂糖。"
+    ],
+    "flavors": [
+      "sour",
+      "citrus",
+      "strong"
+    ],
+    "occasions": [
+      "date",
+      "aperitif"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#D9A04E"
+      ],
+      "opacity": 0.6,
+      "fill": 0.75
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/sidecar/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "alexander",
+    "name": "亚历山大",
+    "nameEn": "Alexander",
+    "tagline": "干邑、可可与奶油等量摇匀，撒上肉豆蔻，像一杯液体甜点。",
+    "story": "最早的亚历山大用金酒做基酒，20 世纪 10 年代就已见于美国的酒谱，后来白兰地版才成了主流。",
+    "base": "brandy",
+    "items": [
+      {
+        "ingredient": "cognac",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "creme_de_cacao_dark",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "用棕色的"
+      },
+      {
+        "ingredient": "cream",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "nutmeg",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        },
+        "optional": true,
+        "note": "现磨撒在表面"
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "nutmeg"
+    ],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "干邑、可可利口酒和淡奶油倒进摇酒壶，加冰用力摇 15 秒。",
+      "滤冰倒入冰好的杯中，表面磨一点肉豆蔻。"
+    ],
+    "tips": [
+      "只有透明的可可利口酒也能做，颜色会浅一些。"
+    ],
+    "flavors": [
+      "creamy",
+      "chocolate",
+      "sweet"
+    ],
+    "occasions": [
+      "afterDinner",
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#C9A27A"
+      ],
+      "opacity": 0.95,
+      "foam": true,
+      "fill": 0.75
+    },
+    "source": "iba",
+    "aliases": [
+      "Brandy Alexander",
+      "白兰地亚历山大"
+    ],
+    "sourceURL": "https://iba-world.com/iba-cocktail/alexander/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "stinger",
+    "name": "毒刺",
+    "nameEn": "Stinger",
+    "tagline": "干邑的木桶香配上清凉薄荷，干净利落的餐后酒。",
+    "base": "brandy",
+    "items": [
+      {
+        "ingredient": "cognac",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "creme_de_menthe",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        },
+        "note": "用透明的白薄荷利口酒"
+      }
+    ],
+    "method": "stir",
+    "glass": "martini",
+    "ice": "none",
+    "garnish": [
+      "mint"
+    ],
+    "steps": [
+      "马天尼杯提前冰镇。",
+      "干邑和薄荷利口酒倒进调酒杯，加冰搅拌约 20 秒。",
+      "滤冰倒入冰好的杯中，可以放一片薄荷叶。"
+    ],
+    "tips": [
+      "也可以倒进装满碎冰的古典杯，喝起来更清凉。"
+    ],
+    "flavors": [
+      "strong",
+      "herbal",
+      "sweet"
+    ],
+    "occasions": [
+      "afterDinner"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#C08540"
+      ],
+      "opacity": 0.5,
+      "fill": 0.72
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/stinger/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "brandy_crusta",
+    "name": "白兰地克鲁斯塔",
+    "nameEn": "Brandy Crusta",
+    "tagline": "糖边和一整圈柠檬皮围住杯口，白兰地带着樱桃与橙皮香。",
+    "story": "19 世纪 50 年代由新奥尔良的 Joseph Santini 创作，1862 年收入 Jerry Thomas 的调酒书。",
+    "base": "brandy",
+    "items": [
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 1,
+          "unit": "tsp"
+        },
+        "optional": true,
+        "note": "蘸杯口"
+      },
+      {
+        "ingredient": "lemon",
+        "amount": {
+          "value": 1,
+          "unit": "piece"
+        },
+        "optional": true,
+        "note": "擦杯口、削长皮"
+      },
+      {
+        "ingredient": "brandy",
+        "amount": {
+          "value": 52.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "maraschino_liqueur",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_curacao",
+        "amount": {
+          "value": 1,
+          "unit": "barspoon"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 1,
+          "unit": "barspoon"
+        }
+      },
+      {
+        "ingredient": "angostura_bitters",
+        "amount": {
+          "value": 2,
+          "unit": "dash"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "nickAndNora",
+    "ice": "none",
+    "garnish": [
+      "sugarRim",
+      "lemonTwist"
+    ],
+    "steps": [
+      "杯子先冰镇，再用柠檬片擦湿杯口，蘸一圈细砂糖。",
+      "削一条长柠檬皮，沿内壁盘在杯里。",
+      "其余材料倒进调酒杯，加冰搅拌约 20 秒。",
+      "滤冰倒入冰好的杯中。"
+    ],
+    "tips": [
+      "砂糖先用擀面杖压细，糖边会更均匀。"
+    ],
+    "flavors": [
+      "citrus",
+      "sour",
+      "strong"
+    ],
+    "occasions": [
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#D8A257"
+      ],
+      "opacity": 0.55,
+      "fill": 0.7
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/brandy-crusta/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "french_connection",
+    "name": "法式联系",
+    "nameEn": "French Connection",
+    "tagline": "干邑与杏仁利口酒各半，杏仁糖般的甜香，适合饭后慢慢喝。",
+    "base": "brandy",
+    "items": [
+      {
+        "ingredient": "cognac",
+        "amount": {
+          "value": 35,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "amaretto",
+        "amount": {
+          "value": 35,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "古典杯装满冰块。",
+      "倒入干邑和杏仁利口酒，轻轻搅匀。"
+    ],
+    "tips": [
+      "嫌甜可以把杏仁利口酒减到 25 ml，干邑会更突出。"
+    ],
+    "flavors": [
+      "nutty",
+      "sweet",
+      "strong"
+    ],
+    "occasions": [
+      "afterDinner",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#A8642A"
+      ],
+      "opacity": 0.5,
+      "fill": 0.6
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/french-connection/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "horses_neck",
+    "name": "马颈",
+    "nameEn": "Horse's Neck",
+    "tagline": "长长的柠檬皮螺旋垂进杯里，干邑配干姜水，温和带姜香。",
+    "story": "它最早是不含酒精的干姜水加柠檬皮，后来才加入烈酒。",
+    "base": "brandy",
+    "items": [
+      {
+        "ingredient": "lemon",
+        "amount": {
+          "value": 1,
+          "unit": "piece"
+        },
+        "optional": true,
+        "note": "只用皮，削成一整条螺旋"
+      },
+      {
+        "ingredient": "cognac",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "ginger_ale",
+        "amount": {
+          "value": 120,
+          "unit": "topUp"
+        }
+      },
+      {
+        "ingredient": "angostura_bitters",
+        "amount": {
+          "value": 1,
+          "unit": "dash"
+        },
+        "optional": true
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "lemonTwist"
+    ],
+    "steps": [
+      "把一整个柠檬的皮削成一条长螺旋。",
+      "柠檬皮一端挂在杯口，其余盘进海波杯，再加满冰块。",
+      "倒入干邑，补满干姜水，轻轻搅匀。",
+      "喜欢的话再加一滴安格斯特拉苦精。"
+    ],
+    "flavors": [
+      "refreshing",
+      "spicy",
+      "fizzy",
+      "citrus"
+    ],
+    "occasions": [
+      "solo",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#E2C27E"
+      ],
+      "opacity": 0.45,
+      "bubbles": true,
+      "fill": 0.86
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/horses-neck/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "porto_flip",
+    "name": "波特菲丽普",
+    "nameEn": "Porto Flip",
+    "tagline": "茶色波特的果干香裹着蛋黄的丝滑，表面撒一点肉豆蔻。",
+    "base": "brandy",
+    "items": [
+      {
+        "ingredient": "brandy",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "tawny_port",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "IBA 用茶色波特"
+      },
+      {
+        "ingredient": "egg",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        },
+        "note": "只取蛋黄"
+      },
+      {
+        "ingredient": "nutmeg",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        },
+        "optional": true,
+        "note": "现磨撒在表面"
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "nutmeg"
+    ],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "白兰地、波特酒和蛋黄倒进摇酒壶，加冰用力摇 15 秒。",
+      "滤冰倒入冰好的杯中，表面撒一点现磨肉豆蔻。"
+    ],
+    "tips": [
+      "蛋黄要用新鲜鸡蛋；用一整个蛋黄也行，口感更浓稠。"
+    ],
+    "flavors": [
+      "fruity",
+      "creamy",
+      "sweet"
+    ],
+    "occasions": [
+      "afterDinner",
+      "winter"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#8E4E40"
+      ],
+      "opacity": 0.9,
+      "foam": true,
+      "fill": 0.7
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/porto-flip/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "b52",
+    "name": "B-52",
+    "nameEn": "B-52",
+    "tagline": "咖啡、奶油、橙酒三层分明，像一枚小小的千层甜点。",
+    "base": "coffee_liqueur",
+    "items": [
+      {
+        "ingredient": "coffee_liqueur",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "irish_cream",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grand_marnier",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "layer",
+    "glass": "shot",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "三种利口酒提前冷藏。",
+      "咖啡利口酒倒入子弹杯打底。",
+      "吧勺背面贴着杯壁，沿勺背慢慢倒入爱尔兰奶油利口酒。",
+      "用同样的方法慢慢倒入柑曼怡，形成第三层。"
+    ],
+    "tips": [
+      "倒得越慢越容易分层，混在一起也不影响味道。",
+      "柑曼怡可以换成橙味利口酒，只是顶层会变透明。"
+    ],
+    "flavors": [
+      "coffee",
+      "creamy",
+      "sweet"
+    ],
+    "occasions": [
+      "afterDinner",
+      "party"
+    ],
+    "difficulty": 3,
+    "look": {
+      "colors": [
+        "#3B2416",
+        "#D9C3A0",
+        "#C97A2B"
+      ],
+      "layered": true,
+      "opacity": 0.9,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "pisco_sour",
+    "name": "皮斯科酸",
+    "nameEn": "Pisco Sour",
+    "tagline": "绵密蛋白泡沫下是清亮酸甜的皮斯科，几滴苦精点出香气。",
+    "story": "一般认为由美国调酒师 Victor Morris 于 20 世纪 20 年代初在秘鲁利马调制出来。",
+    "base": "pisco",
+    "items": [
+      {
+        "ingredient": "pisco",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "egg_white",
+        "amount": {
+          "value": 1,
+          "unit": "piece"
+        }
+      },
+      {
+        "ingredient": "angostura_bitters",
+        "amount": {
+          "value": 3,
+          "unit": "dash"
+        },
+        "optional": true,
+        "note": "IBA 原用秘鲁 Amargo 苦精"
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "皮斯科、柠檬汁、糖浆和蛋清倒进摇酒壶，先不加冰用力摇 10 秒，打出泡沫。",
+      "加满冰，再摇 10 秒。",
+      "滤冰倒入冰好的杯中，静置几秒让泡沫浮起。",
+      "在泡沫上滴几滴苦精。"
+    ],
+    "tips": [
+      "介意生蛋清，可以买巴氏杀菌的盒装蛋清。"
+    ],
+    "flavors": [
+      "sour",
+      "citrus",
+      "sweet"
+    ],
+    "occasions": [
+      "date",
+      "aperitif"
+    ],
+    "difficulty": 3,
+    "look": {
+      "colors": [
+        "#EDE6C4"
+      ],
+      "opacity": 0.6,
+      "foam": true,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/pisco-sour/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  }
+]

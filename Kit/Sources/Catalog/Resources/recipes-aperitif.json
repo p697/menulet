@@ -1,0 +1,1116 @@
+[
+  {
+    "id": "spritz",
+    "name": "阿佩罗气泡",
+    "nameEn": "Aperol Spritz",
+    "tagline": "像意大利傍晚的阳光：橙皮微苦，气泡轻盈，度数很低。",
+    "story": "阿佩罗 1919 年诞生于帕多瓦。Spritz 来自德语“喷洒”，指往葡萄酒里兑气泡水的喝法。",
+    "base": "aperol",
+    "items": [
+      {
+        "ingredient": "prosecco",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "aperol",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "原方为“少许”"
+      }
+    ],
+    "method": "build",
+    "glass": "wine",
+    "ice": "cubes",
+    "garnish": [
+      "orangeSlice"
+    ],
+    "steps": [
+      "葡萄酒杯装满冰块。",
+      "先倒入普罗塞克，再倒入阿佩罗。",
+      "加少许苏打水，用吧勺轻轻搅一下。",
+      "放一片橙子装饰。"
+    ],
+    "tips": [
+      "起泡酒和苏打水提前冰好，气泡更持久。",
+      "把阿佩罗换成金巴利就是更苦、更有劲的版本。"
+    ],
+    "flavors": [
+      "bitter",
+      "citrus",
+      "fizzy",
+      "light"
+    ],
+    "occasions": [
+      "aperitif",
+      "summer",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#F0641E",
+        "#F5893A"
+      ],
+      "opacity": 0.6,
+      "bubbles": true,
+      "fill": 0.82
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/spritz/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "americano",
+    "name": "美国佬",
+    "nameEn": "Americano",
+    "tagline": "尼格罗尼的前身：苦甜相间，一点苏打水让它轻快许多。",
+    "story": "最早叫 Milano-Torino，取米兰的金巴利和都灵的甜味美思。加了苏打水后才叫美国佬，改名的缘由说法不一。",
+    "base": "campari",
+    "items": [
+      {
+        "ingredient": "campari",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sweet_vermouth",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "原方为“少许”"
+      }
+    ],
+    "method": "build",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [
+      "orangeSlice",
+      "lemonTwist"
+    ],
+    "steps": [
+      "古典杯装满冰块。",
+      "倒入金巴利和甜味美思。",
+      "加少许苏打水，轻轻搅匀。",
+      "放半片橙子，再拧一条柠檬皮放进杯中。"
+    ],
+    "tips": [
+      "想更清爽，可以换海波杯，苏打水加到 90 ml。"
+    ],
+    "flavors": [
+      "bitter",
+      "herbal",
+      "citrus",
+      "fizzy"
+    ],
+    "occasions": [
+      "aperitif",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#8E1D1F",
+        "#B0302A"
+      ],
+      "opacity": 0.75,
+      "bubbles": true,
+      "fill": 0.75
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/americano/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "kir",
+    "name": "基尔",
+    "nameEn": "Kir",
+    "tagline": "几滴黑加仑染红一杯干白，果香饱满，清淡好入口。",
+    "story": "得名于第戎市长基尔神父。二战后他常用这杯酒招待来访的代表团，借此推广勃艮第本地的白葡萄酒和黑加仑利口酒。",
+    "base": "white_wine",
+    "items": [
+      {
+        "ingredient": "creme_de_cassis",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "white_wine",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        },
+        "note": "选清爽偏酸的干白"
+      }
+    ],
+    "method": "build",
+    "glass": "wine",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "黑加仑利口酒和白葡萄酒都提前冰好。",
+      "先把黑加仑利口酒倒进葡萄酒杯。",
+      "再倒入白葡萄酒，轻轻搅一下。"
+    ],
+    "tips": [
+      "传统用勃艮第的阿里高特干白，普通清爽干白也可以。",
+      "喜欢甜一点，黑加仑利口酒可以加到 15 ml。"
+    ],
+    "flavors": [
+      "fruity",
+      "sweet",
+      "light"
+    ],
+    "occasions": [
+      "aperitif",
+      "date"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#B83A58"
+      ],
+      "opacity": 0.5,
+      "fill": 0.6
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/kir/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "kir_royale",
+    "name": "皇家基尔",
+    "nameEn": "Kir Royale",
+    "tagline": "把基尔的干白换成香槟：深莓色的气泡，适合举杯的时刻。",
+    "base": "champagne",
+    "items": [
+      {
+        "ingredient": "creme_de_cassis",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "champagne",
+        "amount": {
+          "value": 120,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "flute",
+    "ice": "none",
+    "garnish": [
+      "berries"
+    ],
+    "steps": [
+      "香槟和香槟杯都提前冰好。",
+      "把黑加仑利口酒倒进香槟杯。",
+      "沿杯壁慢慢倒满香槟，不用搅拌。",
+      "喜欢的话放一颗莓果装饰。"
+    ],
+    "tips": [
+      "没有香槟，用其他干型起泡酒也很好喝。"
+    ],
+    "flavors": [
+      "fruity",
+      "fizzy",
+      "sweet",
+      "light"
+    ],
+    "occasions": [
+      "date",
+      "party",
+      "aperitif"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#9C2A4A",
+        "#C04A68"
+      ],
+      "opacity": 0.5,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "mimosa",
+    "name": "含羞草",
+    "nameEn": "Mimosa",
+    "tagline": "鲜橙汁兑起泡酒，一半对一半，早午餐桌上最明亮的颜色。",
+    "base": "sparkling_wine",
+    "items": [
+      {
+        "ingredient": "orange_juice",
+        "amount": {
+          "value": 75,
+          "unit": "ml"
+        },
+        "note": "最好现榨"
+      },
+      {
+        "ingredient": "sparkling_wine",
+        "amount": {
+          "value": 75,
+          "unit": "ml"
+        },
+        "note": "IBA 原方用普罗塞克"
+      }
+    ],
+    "method": "build",
+    "glass": "flute",
+    "ice": "none",
+    "garnish": [
+      "orangeTwist"
+    ],
+    "steps": [
+      "橙汁和起泡酒都提前冰好。",
+      "先把橙汁倒进香槟杯。",
+      "再沿杯壁慢慢倒入起泡酒，轻轻搅一下。",
+      "喜欢的话拧一条橙皮装饰。"
+    ],
+    "tips": [
+      "橙汁去掉果肉渣，口感更顺，气泡也更持久。"
+    ],
+    "flavors": [
+      "citrus",
+      "fruity",
+      "fizzy",
+      "light"
+    ],
+    "occasions": [
+      "brunch",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#F4A62A",
+        "#F7BE55"
+      ],
+      "opacity": 0.85,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/mimosa/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "bellini",
+    "name": "贝里尼",
+    "nameEn": "Bellini",
+    "tagline": "白桃果泥遇上普罗塞克，柔软的桃粉色，香气清甜。",
+    "story": "出自威尼斯的哈利酒吧，由 Giuseppe Cipriani 调出，以文艺复兴时期的威尼斯画家贝里尼命名。",
+    "base": "prosecco",
+    "items": [
+      {
+        "ingredient": "peach_puree",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        },
+        "note": "白桃去皮打成泥"
+      },
+      {
+        "ingredient": "prosecco",
+        "amount": {
+          "value": 100,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "flute",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "香槟杯提前冰好。",
+      "调酒杯加冰，倒入白桃果泥。",
+      "加入普罗塞克，用吧勺轻轻搅几下。",
+      "滤掉冰块，倒进冰好的香槟杯。"
+    ],
+    "tips": [
+      "白桃太酸可以加几滴糖浆。",
+      "把白桃泥换成草莓泥，就是另一款经典罗西尼（Rossini）。"
+    ],
+    "flavors": [
+      "fruity",
+      "fizzy",
+      "sweet",
+      "light"
+    ],
+    "occasions": [
+      "brunch",
+      "date",
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F2BFA2",
+        "#F6D3BC"
+      ],
+      "opacity": 0.85,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/bellini/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "hugo_spritz",
+    "name": "雨果气泡",
+    "nameEn": "Hugo Spritz",
+    "tagline": "接骨木花配薄荷，清甜带草本香，比阿佩罗气泡更轻盈。",
+    "story": "2005 年由意大利南蒂罗尔的酒保 Roland Gruber 创作，最初用香蜂草糖浆，后来多改用接骨木花。",
+    "base": "prosecco",
+    "items": [
+      {
+        "ingredient": "mint",
+        "amount": {
+          "value": 8,
+          "unit": "leaf"
+        }
+      },
+      {
+        "ingredient": "elderflower_liqueur",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "prosecco",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 30,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "wine",
+    "ice": "cubes",
+    "garnish": [
+      "limeWedge",
+      "mint"
+    ],
+    "steps": [
+      "薄荷叶在掌心拍一下出香，放进葡萄酒杯。",
+      "杯里装满冰块。",
+      "倒入接骨木花利口酒和普罗塞克。",
+      "补少许苏打水，轻轻搅一下，放青柠角和薄荷枝装饰。"
+    ],
+    "tips": [
+      "用接骨木花糖浆代替利口酒的话，用量减到 15 ml。",
+      "喜欢酸一点，挤几滴青柠汁进去。"
+    ],
+    "flavors": [
+      "floral",
+      "refreshing",
+      "fizzy",
+      "light"
+    ],
+    "occasions": [
+      "summer",
+      "brunch",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#EDEAC0"
+      ],
+      "opacity": 0.35,
+      "bubbles": true,
+      "fill": 0.82
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "garibaldi",
+    "name": "加里波第",
+    "nameEn": "Garibaldi",
+    "tagline": "金巴利配上打得蓬松的鲜橙汁，苦味变得柔软起来。",
+    "story": "以意大利统一运动的将领加里波第命名。据说金巴利的红代表他的红衫军，橙子代表他率军登陆的西西里。",
+    "base": "campari",
+    "items": [
+      {
+        "ingredient": "campari",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_juice",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        },
+        "note": "现榨后打出泡沫"
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "orangeSlice"
+    ],
+    "steps": [
+      "橙汁用搅拌机空打 10 秒左右，打出细密泡沫。",
+      "海波杯装满冰块，倒入金巴利。",
+      "倒入打好的橙汁，轻轻搅一下。",
+      "放一片橙子装饰。"
+    ],
+    "tips": [
+      "尽量用现榨橙汁，泡沫更足；没有搅拌机，就倒进摇酒壶不加冰用力摇 15 秒。",
+      "嫌苦可以把金巴利换成阿佩罗。"
+    ],
+    "flavors": [
+      "bitter",
+      "citrus",
+      "fruity"
+    ],
+    "occasions": [
+      "brunch",
+      "aperitif"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#D9461E",
+        "#F28C28"
+      ],
+      "opacity": 0.9,
+      "foam": true,
+      "fill": 0.85
+    },
+    "source": "iba",
+    "aliases": [],
+    "versionName": "经典收录版",
+    "sourceURL": "https://iba-world.com/iba-cocktail/garibaldi/",
+    "sourceNote": "用量按IBA官方配方；把橙汁打出泡沫是可选的家用做法。"
+  },
+  {
+    "id": "negroni_sbagliato",
+    "name": "错误的尼格罗尼",
+    "nameEn": "Negroni Sbagliato",
+    "tagline": "金酒换成起泡酒，苦甜还在，喝起来轻了很多。",
+    "story": "出自米兰的 Bar Basso。据说酒保调尼格罗尼时错拿了起泡酒代替金酒，sbagliato 在意大利语里就是“弄错了”。",
+    "base": "campari",
+    "items": [
+      {
+        "ingredient": "campari",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sweet_vermouth",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sparkling_wine",
+        "amount": {
+          "value": 60,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [
+      "orangeSlice"
+    ],
+    "steps": [
+      "古典杯装满冰块。",
+      "倒入金巴利和甜味美思，搅几下。",
+      "补满起泡酒，用吧勺轻轻提拉一次。",
+      "放一片橙子装饰。"
+    ],
+    "tips": [
+      "起泡酒提前冰好，最后再倒，气泡才不会散。"
+    ],
+    "flavors": [
+      "bitter",
+      "herbal",
+      "fizzy",
+      "citrus"
+    ],
+    "occasions": [
+      "aperitif",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#8F1C22",
+        "#B5322C"
+      ],
+      "opacity": 0.75,
+      "bubbles": true,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "champagne_cocktail",
+    "name": "香槟鸡尾酒",
+    "nameEn": "Champagne Cocktail",
+    "tagline": "浸了苦精的方糖沉在杯底，细密气泡一路向上。",
+    "story": "1862 年 Jerry Thomas 的调酒书里已有记载，用的是糖、苦精、柠檬皮和香槟，干邑是后来才加进去的。",
+    "base": "champagne",
+    "items": [
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 1,
+          "unit": "cube"
+        }
+      },
+      {
+        "ingredient": "angostura_bitters",
+        "amount": {
+          "value": 2,
+          "unit": "dash"
+        }
+      },
+      {
+        "ingredient": "cognac",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grand_marnier",
+        "amount": {
+          "value": 1,
+          "unit": "dash"
+        },
+        "optional": true,
+        "note": "几滴即可"
+      },
+      {
+        "ingredient": "champagne",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "flute",
+    "ice": "none",
+    "garnish": [
+      "orangeTwist",
+      "cherry"
+    ],
+    "steps": [
+      "方糖放进香槟杯，往糖上加 2 抖苦精。",
+      "倒入干邑，喜欢的话再加几滴柑曼怡。",
+      "沿杯壁慢慢倒入冰香槟，不用搅拌。",
+      "拧一条橙皮，放一颗樱桃装饰。"
+    ],
+    "tips": [
+      "没有香槟，用其他干型起泡酒也可以。"
+    ],
+    "flavors": [
+      "fizzy",
+      "sweet",
+      "spicy"
+    ],
+    "occasions": [
+      "date",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#E2B465",
+        "#EED497"
+      ],
+      "opacity": 0.45,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/champagne-cocktail/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "kalimotxo",
+    "name": "红酒可乐",
+    "nameEn": "Kalimotxo",
+    "tagline": "红酒和可乐一比一，冰凉微甜带气泡，巴斯克人的节庆喝法。",
+    "story": "西班牙巴斯克地区的经典喝法。1972 年在比斯开省阿尔戈塔的一场节庆上走红，名字取自两位调制者的绰号。",
+    "base": "red_wine",
+    "items": [
+      {
+        "ingredient": "red_wine",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        },
+        "note": "普通干红即可"
+      },
+      {
+        "ingredient": "cola",
+        "amount": {
+          "value": 90,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWedge"
+    ],
+    "steps": [
+      "海波杯装满冰块。",
+      "倒入红葡萄酒。",
+      "补入等量的可乐，轻轻搅一下，放一角柠檬。"
+    ],
+    "tips": [
+      "不用好酒，可乐会盖住它的缺点。",
+      "红酒和可乐都提前冰好，冰块化得慢，味道不容易变淡。"
+    ],
+    "flavors": [
+      "sweet",
+      "fruity",
+      "fizzy",
+      "light"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#3E1218",
+        "#5A1A22"
+      ],
+      "opacity": 0.85,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "mulled_wine",
+    "name": "热红酒",
+    "nameEn": "Mulled Wine",
+    "tagline": "红酒里煨着橙片、肉桂和丁香，冬夜捧在手心的一杯。",
+    "base": "red_wine",
+    "items": [
+      {
+        "ingredient": "red_wine",
+        "amount": {
+          "value": 150,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "brandy",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        },
+        "optional": true
+      },
+      {
+        "ingredient": "honey",
+        "amount": {
+          "value": 2,
+          "unit": "tsp"
+        },
+        "note": "按口味增减"
+      },
+      {
+        "ingredient": "orange",
+        "amount": {
+          "value": 2,
+          "unit": "slice"
+        }
+      },
+      {
+        "ingredient": "cinnamon",
+        "amount": {
+          "value": 0.5,
+          "unit": "piece"
+        }
+      },
+      {
+        "ingredient": "clove",
+        "amount": {
+          "value": 2,
+          "unit": "piece"
+        }
+      },
+      {
+        "ingredient": "star_anise",
+        "amount": {
+          "value": 0.5,
+          "unit": "piece"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "teacup",
+    "ice": "hot",
+    "garnish": [
+      "orangeSlice",
+      "cinnamon"
+    ],
+    "steps": [
+      "把所有材料放进小锅。",
+      "小火加热 10 到 15 分钟，冒热气就好，不要煮沸。",
+      "尝一下甜度，不够再加点蜂蜜。",
+      "滤掉香料，倒进耐热杯，放一片橙子，喜欢的话再插一根肉桂棒。"
+    ],
+    "tips": [
+      "一瓶 750 ml 红酒大约做 5 杯，人多时直接按瓶煮。",
+      "加几片生姜，辛香更足。"
+    ],
+    "flavors": [
+      "spicy",
+      "fruity",
+      "sweet"
+    ],
+    "occasions": [
+      "winter",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#5A1420",
+        "#6E1C26"
+      ],
+      "opacity": 0.85,
+      "fill": 0.75
+    },
+    "source": "classic",
+    "aliases": [
+      "Glühwein",
+      "Vin chaud",
+      "Vinho quente",
+      "Глинтвейн"
+    ],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "sangria",
+    "name": "桑格利亚",
+    "nameEn": "Sangria",
+    "tagline": "红酒泡着橙子和苹果，冰过以后果香满满，适合一壶分享。",
+    "story": "源自西班牙和葡萄牙，用这个名字称呼它至少可以追溯到 18 世纪。按欧盟规定，只有这两国出产的才能直接标作 Sangria。",
+    "base": "red_wine",
+    "items": [
+      {
+        "ingredient": "orange",
+        "amount": {
+          "value": 2,
+          "unit": "slice"
+        }
+      },
+      {
+        "ingredient": "apple",
+        "amount": {
+          "value": 3,
+          "unit": "slice"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "brandy",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "red_wine",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 30,
+          "unit": "topUp"
+        },
+        "optional": true
+      }
+    ],
+    "method": "build",
+    "glass": "wine",
+    "ice": "cubes",
+    "garnish": [
+      "orangeSlice",
+      "appleSlice"
+    ],
+    "steps": [
+      "橙子和苹果切片放进壶里，加入糖浆、白兰地和橙味利口酒。",
+      "倒入红葡萄酒和橙汁，搅匀后冷藏至少 2 小时。",
+      "杯里加冰，连酒带水果一起倒入。",
+      "喜欢气泡的话，最后补一点苏打水。"
+    ],
+    "tips": [
+      "一瓶 750 ml 红酒大约做 6 杯，按 6 人份来调最方便。",
+      "红酒选果香足、单宁轻的，比如西班牙的丹魄或歌海娜。"
+    ],
+    "flavors": [
+      "fruity",
+      "sweet",
+      "citrus"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#5C1422",
+        "#7A2030"
+      ],
+      "opacity": 0.8,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "aliases": [
+      "Clericot"
+    ],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "bamboo",
+    "name": "竹子",
+    "nameEn": "Bamboo",
+    "tagline": "雪莉酒版的马天尼：干爽、微咸，带坚果和草本香。",
+    "story": "1886 年的美国报纸上已经提到它。Boothby 1908 年的书把它归于横滨格兰德酒店的 Louis Eppinger，但他到日本还要晚几年。",
+    "base": "dry_sherry",
+    "items": [
+      {
+        "ingredient": "dry_sherry",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "菲诺或曼萨尼亚"
+      },
+      {
+        "ingredient": "dry_vermouth",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_bitters",
+        "amount": {
+          "value": 2,
+          "unit": "dash"
+        }
+      },
+      {
+        "ingredient": "angostura_bitters",
+        "amount": {
+          "value": 1,
+          "unit": "dash"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "lemonTwist"
+    ],
+    "steps": [
+      "碟形杯提前冰好。",
+      "调酒杯加冰，倒入雪莉酒、干味美思和两种苦精。",
+      "搅拌约 30 秒，直到杯壁冰凉。",
+      "滤进冰好的杯子，拧一条柠檬皮装饰。"
+    ],
+    "tips": [
+      "雪莉酒和味美思开瓶后都要冷藏，尽快喝完。",
+      "想柔和一点，用白味美思换掉三分之一的干味美思。"
+    ],
+    "flavors": [
+      "herbal",
+      "nutty",
+      "light"
+    ],
+    "occasions": [
+      "aperitif",
+      "solo"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E4D296"
+      ],
+      "opacity": 0.4,
+      "fill": 0.75
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "white_port_tonic",
+    "name": "白波特汤力",
+    "nameEn": "White Port & Tonic",
+    "tagline": "葡萄牙的夏日开胃酒：白波特的蜜香配上汤力水的微苦。",
+    "story": "葡萄牙波尔图一带的传统开胃喝法，当地人叫它 Porto Tónico。",
+    "base": "white_port",
+    "items": [
+      {
+        "ingredient": "white_port",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        },
+        "note": "选标着 Dry 的干型"
+      },
+      {
+        "ingredient": "tonic_water",
+        "amount": {
+          "value": 100,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "mint",
+      "limeTwist"
+    ],
+    "steps": [
+      "海波杯装满冰块。",
+      "倒入白波特酒。",
+      "沿着吧勺慢慢倒入汤力水，轻轻提拉一次。",
+      "放几片薄荷叶和一条青柠皮装饰。"
+    ],
+    "tips": [
+      "白波特有干有甜，用偏甜的就多加点汤力水。"
+    ],
+    "flavors": [
+      "refreshing",
+      "bitter",
+      "fizzy",
+      "light"
+    ],
+    "occasions": [
+      "summer",
+      "aperitif"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#EEE2B2"
+      ],
+      "opacity": 0.35,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "Porto Tónico",
+      "Portonic"
+    ],
+    "versionName": "经典收录版",
+    "sourceURL": "https://www.taylor.pt/en/enjoy-port-wine/cocktails-with-port/port-tonic",
+    "sourceNote": "比例按 Taylor's 的 1:2，原文没有写毫升数。"
+  }
+]

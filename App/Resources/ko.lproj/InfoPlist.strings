@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Menulet";
+"NSCameraUsageDescription" = "완성한 칵테일을 촬영해 일지에 남기거나 병을 촬영해 클라우드로 인식합니다.";
+"NSPhotoLibraryUsageDescription" = "사진을 선택해 칵테일 일지에 남기거나 사진 보관함의 술병을 인식해요.";
+"NSPhotoLibraryAddUsageDescription" = "공유 카드를 사진 보관함에 저장해요.";

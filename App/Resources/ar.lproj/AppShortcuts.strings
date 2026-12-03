@@ -1,0 +1,5 @@
+"${applicationName}今晚能调什么" = "ماذا يمكنني تحضير الليلة مع ${applicationName}؟";
+"用${applicationName}看看今晚喝什么" = "استخدم ${applicationName} لاختيار مشروب الليلة";
+"${applicationName}今晚喝什么" = "ماذا أشرب الليلة مع ${applicationName}؟";
+"打开${applicationName}的酒单" = "افتح قائمة ${applicationName}";
+"用${applicationName}查看${target}" = "اعرض ${target} في ${applicationName}";

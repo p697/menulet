@@ -1,0 +1,738 @@
+import Catalog
+import Engine
+import Ink
+import SwiftUI
+
+/// A recipe, written like a page from a bartender's notebook. The first screen shows the drink, what it still needs and
+/// the start of its ingredients; drinks like it and where it comes from follow the method.
+public struct RecipeDetailScreen: View {
+    public struct Model: Sendable {
+        public var recipe: Recipe
+        public var strength: Strength
+        public var lines: [LineMatch]
+        public var catalog: Catalog
+        public var versions: [Recipe]
+        public var isFavorite: Bool
+        /// Ingredients already on the shopping list (so their "+" turns into a tick).
+        public var onShoppingList: Set<IngredientID>
+        /// Drinks like this one (`SimilarDrinks`), listed after the method.
+        public var similar: [DrinkSummary]
+        /// "收进了 配方 › 我的收藏" under the heart, the first time a drink is kept.
+        public var showsFavoriteHint: Bool
+        public var tweaks: [RecipeTweak]
+
+        public init(recipe: Recipe, strength: Strength, lines: [LineMatch], catalog: Catalog, isFavorite: Bool, onShoppingList: Set<IngredientID>,
+                    versions: [Recipe] = [], similar: [DrinkSummary] = [], showsFavoriteHint: Bool = false, tweaks: [RecipeTweak] = []) {
+            self.versions = versions
+            self.recipe = recipe
+            self.strength = strength
+            self.lines = lines
+            self.catalog = catalog
+            self.isFavorite = isFavorite
+            self.onShoppingList = onShoppingList
+            self.similar = similar
+            self.showsFavoriteHint = showsFavoriteHint
+            self.tweaks = tweaks
+        }
+
+        public var missingCount: Int { lines.filter { $0.status.blocksMaking }.count }
+    }
+
+    public struct Actions {
+        public var followAlong: (Int) -> Void
+        public var log: () -> Void
+        public var selectVersion: (Recipe) -> Void
+        public var addToShoppingList: (Ingredient) -> Void
+        /// Open an ingredient's page (`IngredientDetailScreen`), as the cabinet does.
+        public var openIngredient: (Ingredient) -> Void
+        /// Open another drink, from "相近的几杯".
+        public var openRecipe: (Recipe) -> Void
+        /// "报告配方问题": write to us about this recipe. Hidden when nil, and on the user's own recipes.
+        public var reportProblem: (() -> Void)?
+        public var batch: (() -> Void)?
+        public var replay: (RecipeSnapshot) -> Void
+
+        public init(followAlong: @escaping (Int) -> Void, log: @escaping () -> Void, selectVersion: @escaping (Recipe) -> Void = { _ in },
+                    addToShoppingList: @escaping (Ingredient) -> Void, openIngredient: @escaping (Ingredient) -> Void = { _ in },
+                    openRecipe: @escaping (Recipe) -> Void = { _ in }, reportProblem: (() -> Void)? = nil, batch: (() -> Void)? = nil,
+                    replay: @escaping (RecipeSnapshot) -> Void = { _ in }) {
+            self.followAlong = followAlong
+            self.log = log
+            self.selectVersion = selectVersion
+            self.addToShoppingList = addToShoppingList
+            self.openIngredient = openIngredient
+            self.openRecipe = openRecipe
+            self.reportProblem = reportProblem
+            self.batch = batch
+            self.replay = replay
+        }
+    }
+
+    let model: Model
+    let actions: Actions
+    @State private var servings = 1
+    @State private var showingDemonstration = false
+    @State private var followAfterDemonstration = false
+    /// The page's visible height, and how far below the drawing the second ingredient ends: together they say how tall
+    /// the drawing can be with the first two ingredients still on the first screen. 0 until measured.
+    @State private var visibleHeight: CGFloat = 0
+    @State private var heroBottom: CGFloat = 0
+    @State private var firstLinesBottom: CGFloat = 0
+    /// The drink has been poured: the seal goes down after it.
+    @State private var poured = false
+    /// How many times each ingredient line has been pointed out by the status, to pulse its mark.
+    @State private var pointedOut: [Int: Int] = [:]
+    @Environment(\.inkTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.isStaticRender) private var isStatic
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openURL) private var openURL
+    @Environment(\.inkZoom) private var zoom
+    @State private var followSource = "follow-button-" + UUID().uuidString
+
+    public init(model: Model, actions: Actions) {
+        self.model = model
+        self.actions = actions
+    }
+
+    private var recipe: Recipe { model.recipe }
+
+    public var body: some View {
+        ScrollViewReader { scroller in
+            InkScroll {
+                VStack(alignment: .leading, spacing: 0) {
+                    hero
+                    titleBlock { line in point(at: line, with: scroller) }.padding(.top, 6)
+                    if model.versions.count > 1 { versionPicker.padding(.top, 14) }
+                    if typeSize.isAccessibilitySize { actionButtons.padding(.top, 20) }
+                    SpecStrip(recipe: recipe, strength: model.strength).padding(.top, 22)
+                    ingredients.padding(.top, 30)
+                    if !model.tweaks.isEmpty {
+                        RecipeTweaks(entries: model.tweaks, catalog: model.catalog, replay: actions.replay).padding(.top, 30)
+                    }
+                    steps.padding(.top, 30)
+                    if !recipe.tips.isEmpty { tips.padding(.top, 28) }
+                    if let story = recipe.story { StoryNote(text: story).padding(.top, 28) }
+                    if !model.similar.isEmpty { similar.padding(.top, 34) }
+                    source.padding(.top, 30)
+                    if let report = actions.reportProblem, !recipe.isPersonal {
+                        InkTextLink(L10n.tr("配方有不对的地方？"), title: L10n.tr("报告配方问题"), action: report)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 24)
+                    }
+                    Color.clear.frame(height: 120)
+                }
+                .frame(maxWidth: 720)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 24)
+                .coordinateSpace(.named(Self.page))
+            }
+            // The scroll view's own frame lies between the navigation bar and the buttons.
+            .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height } action: { visibleHeight = $1 }
+            // Laid out flat, the gallery has no scroll view to ask: the page's own frame, above the buttons, stands in.
+            .frame(minHeight: isStatic ? 0 : nil, maxHeight: isStatic ? .infinity : nil, alignment: .top)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if isStatic { visibleHeight = $0 } }
+        }
+        .background(PaperBackground())
+        .overlay(alignment: .topTrailing) { favoriteHint }
+        .safeAreaInset(edge: .bottom) {
+            if !typeSize.isAccessibilitySize { actionBar }
+        }
+        .sheet(isPresented: $showingDemonstration, onDismiss: {
+            if followAfterDemonstration { followAfterDemonstration = false; actions.followAlong(servings) }
+        }) {
+            if let demonstration {
+                NavigationStack {
+                    MixingPreviewScreen(plan: demonstration, close: { showingDemonstration = false }, follow: {
+                        followAfterDemonstration = true
+                        showingDemonstration = false
+                    })
+                }
+            }
+        }
+    }
+
+    /// Scrolls the ingredient list to `line` and pulses its mark, so the status line shows what it means.
+    private func point(at line: Int, with scroller: ScrollViewProxy) {
+        withAnimation(reduceMotion ? nil : .snappy) { scroller.scrollTo(Self.lineID(line), anchor: .center) }
+        if !reduceMotion { pointedOut[line, default: 0] += 1 }
+    }
+
+    private static func lineID(_ index: Int) -> String { "ingredient-\(index)" }
+
+    // MARK: Sections
+
+    nonisolated private static let page = "recipe-page"
+
+    /// The drawing is 270 tall, and gives way (down to 190) only as far as it takes to show the first two ingredients
+    /// on the first screen: on a short phone, at large text sizes, or under long words.
+    nonisolated static func heroHeight(visible: CGFloat, below: CGFloat) -> CGFloat {
+        guard visible > 0, below > 0 else { return 270 }
+        // 4 above the drawing, and a little room before the buttons' fade.
+        return min(270, max(190, visible - below - 4 - 12))
+    }
+
+    private var hero: some View {
+        let height = Self.heroHeight(visible: visibleHeight, below: firstLinesBottom - heroBottom)
+        return ZStack {
+            if theme.artStyle == .riso {
+                ColorWash(hex: ColorWash.signature(of: recipe.look.colors), seed: InkRandom.hash(recipe.id))
+                    .frame(width: 230 * height / 270, height: 230 * height / 270)
+                    .offset(x: 18 * height / 270, y: 6 * height / 270)
+            }
+            PouringDrink(recipe) { poured = true }
+                .transformEnvironment(\.inkTheme) { $0.watercolorBloom = true }
+                .frame(height: height)
+        }
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.page)).maxY } action: { heroBottom = $0 }
+        .padding(.top, 4)
+    }
+
+    private func titleBlock(point: @escaping (Int) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            // The status beside the name while both fit on one line, under it otherwise.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    name
+                    Spacer(minLength: 0)
+                    status(point: point)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    name
+                    status(point: point)
+                }
+            }
+            let secondaryLayout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+            secondaryLayout {
+                OriginalName(recipe.name, original: recipe.nameEn).font(InkFont.english(20)).foregroundStyle(theme.inkSoft)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                Button(action: actions.log) {
+                    Label(L10n.tr("记一杯"), systemImage: "square.and.pencil").labelStyle(InkLabelStyle())
+                }
+                .buttonStyle(.inkQuiet)
+                .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
+                .accessibilityIdentifier("recipe.log")
+            }
+            Text(recipe.tagline)
+                .font(InkFont.body(17))
+                .foregroundStyle(theme.ink.opacity(0.88))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8)
+        }
+    }
+
+    private var name: some View {
+        Text(recipe.name).font(InkFont.title(32)).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// What the drink still needs, by name when it is one thing; a tap takes the list to that line. A drink that can be
+    /// made gets a small confirmation once it has been poured.
+    @ViewBuilder private func status(point: @escaping (Int) -> Void) -> some View {
+        let lines = model.lines
+        if let index = lines.firstIndex(where: { $0.status.needsConfirmation }) {
+            StatusLink(color: theme.accent, action: { point(index) }) { Text(L10n.tr("需确认品类")) }
+        } else if let index = lines.firstIndex(where: { $0.status == .missing }) {
+            if model.missingCount == 1 {
+                let ingredient = lines[index].item.ingredient
+                StatusLink(color: theme.accent, action: { point(index) }) {
+                    Text(L10n.tr("还差{0}", model.catalog[ingredient]?.name ?? ingredient.rawValue))
+                }
+            } else {
+                StatusLink(color: theme.inkSoft, action: { point(index) }) { CountText("还差 {0} 样", count: model.missingCount) }
+            }
+        } else if let index = lines.firstIndex(where: { if case .substitute = $0.status { true } else { false } }) {
+            StatusLink(color: theme.inkSoft, action: { point(index) }) { Text(L10n.tr("替代后可调")) }
+        } else {
+            let status = InkStatus(L10n.tr("材料齐了"))
+            ZStack {
+                status.hidden()
+                if poured || isStatic { status.confirmIn(delay: 0) }
+            }
+        }
+    }
+
+    private var versionPicker: some View {
+        let label = Label(recipe.versionName, systemImage: "chevron.down").font(InkFont.item(17)).foregroundStyle(theme.ink)
+        return Group {
+            // A menu cannot be drawn into a still picture; the gallery shows what it reads.
+            if isStatic {
+                label
+            } else {
+                Menu {
+                    ForEach(model.versions) { version in
+                        Button { actions.selectVersion(version) } label: {
+                            Label(version.versionName, systemImage: version.id == recipe.id ? "checkmark" : "wineglass")
+                        }
+                    }
+                } label: { label }
+            }
+        }
+        .accessibilityIdentifier("recipe-version")
+    }
+
+    private var ingredients: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                MenuSectionTitle(title: L10n.tr("材料"), english: "Ingredients")
+                Spacer()
+                ServingsStepper(servings: $servings)
+            }
+            if let batch = actions.batch { Button(L10n.tr("整瓶预调"), action: batch).buttonStyle(.inkQuiet) }
+            HandRule(seed: 41, color: theme.ink.opacity(0.7)).padding(.top, 6).padding(.bottom, 6)
+            ForEach(Array(model.lines.enumerated()), id: \.offset) { index, line in
+                IngredientLine(line: line, catalog: model.catalog, servings: servings, localizeRecipeNote: !recipe.isPersonal,
+                               isOnList: model.onShoppingList.contains(line.item.ingredient), pointedOut: pointedOut[index, default: 0],
+                               add: actions.addToShoppingList, open: actions.openIngredient)
+                    .id(Self.lineID(index))
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.page)).maxY } action: {
+                        if index == min(1, model.lines.count - 1) { firstLinesBottom = $0 }
+                    }
+            }
+            if let note = Self.measureNote(for: recipe.items) {
+                Text(amounts: note, size: 13)
+                    .font(InkFont.caption(13))
+                    .foregroundStyle(theme.inkSoft)
+                    .padding(.top, 6)
+            }
+        }
+    }
+
+    /// "1 抖 ≈ 0.8 ml · 1 吧勺 ≈ 5 ml": what the bar's own measures come to, in the units the rest is read in. A footnote
+    /// under the list, only when the recipe uses them. Each pair is isolated (FSI…PDI) so right-to-left text keeps its
+    /// number and unit together rather than running "ml · 1" into one stretch.
+    nonisolated static func measureNote(for items: [RecipeItem]) -> String? {
+        let units = [AmountUnit.dash, .barspoon].filter { unit in items.contains { $0.amount.unit == unit } }
+        guard !units.isEmpty else { return nil }
+        return units.map { unit in
+            let one = Amount(1, unit)
+            return "\u{2068}" + Serving.text(for: one) + " ≈ " + Serving.volume(one.millilitres ?? 0) + "\u{2069}"
+        }.joined(separator: " · ")
+    }
+
+    private var steps: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                MenuSectionTitle(title: L10n.tr("做法"), english: "Method")
+                Spacer(minLength: 8)
+                if demonstration != nil {
+                    Button { showingDemonstration = true } label: { Label(L10n.tr("看调酒"), systemImage: "play.circle") }
+                        .buttonStyle(.inkQuiet)
+                        .accessibilityIdentifier("recipe.method-demonstration")
+                }
+            }
+            HandRule(seed: 42, color: theme.ink.opacity(0.7)).padding(.top, 6).padding(.bottom, 10)
+            ForEach(Array(recipe.steps.enumerated()), id: \.offset) { index, step in
+                HStack(alignment: .firstTextBaseline, spacing: 14) {
+                    Text("\(index + 1)")
+                        .font(InkFont.hand(26))
+                        .foregroundStyle(theme.accent)
+                        .frame(width: 18, alignment: .center)
+                    Text(amounts: step, size: 17)
+                        .font(InkFont.body(17))
+                        .foregroundStyle(theme.ink)
+                        .lineSpacing(4)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.vertical, 8)
+            }
+        }
+    }
+
+    private var demonstration: MixingPlan? { MixingPlan(recipe: recipe, lines: model.lines, catalog: model.catalog) }
+
+    private var tips: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: "pencil.line").font(.system(size: 14))
+                Text(L10n.tr("小贴士")).font(InkFont.item(17))
+            }
+            .foregroundStyle(theme.ink)
+            ForEach(recipe.tips, id: \.self) { tip in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text("—").font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
+                    Text(amounts: tip, size: 15.5)
+                        .font(InkFont.body(15.5))
+                        .foregroundStyle(theme.ink.opacity(0.85))
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: 3).fill(theme.paperShade)
+                .rotationEffect(.degrees(-0.6))
+        }
+    }
+
+    /// Three drinks like this one, the makeable ones first, in the menu's own lines.
+    private var similar: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            MenuSectionTitle(title: L10n.tr("相近的几杯"), english: "More like this")
+            HandRule(seed: 43, color: theme.ink.opacity(0.7)).padding(.top, 6).padding(.bottom, 4)
+            ForEach(model.similar) { drink in
+                Button { actions.openRecipe(drink.recipe) } label: { MenuRow(drink, showsStatus: true) }
+                    .buttonStyle(.plain)
+            }
+        }
+    }
+
+    /// Where the recipe comes from, as a footnote: the note, then the link out.
+    @ViewBuilder private var source: some View {
+        let link = recipe.sourceURL.flatMap(URL.init(string:)).flatMap { ["http", "https"].contains($0.scheme ?? "") ? $0 : nil }
+        if recipe.sourceNote != nil || link != nil {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L10n.tr("出处")).font(InkFont.caption(13)).foregroundStyle(theme.inkSoft).accessibilityAddTraits(.isHeader)
+                if let note = recipe.sourceNote {
+                    Text(note)
+                        .font(InkFont.caption(13))
+                        .foregroundStyle(theme.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let link {
+                    Button { openURL(link) } label: {
+                        Label(L10n.tr("查看配方来源"), systemImage: "arrow.up.forward")
+                            .labelStyle(InkLabelStyle(iconTrailing: true))
+                            .font(InkFont.caption(14))
+                            .foregroundStyle(theme.ink)
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(.isLink)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var favoriteHint: some View {
+        if model.showsFavoriteHint {
+            Text(L10n.tr("收进了 配方 › 我的收藏"))
+                .font(InkFont.caption(14))
+                .foregroundStyle(theme.inkSoft)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                // Paper showing through around the words, without an edge, so they read over the page.
+                .background { theme.paper.blur(radius: 6) }
+                .padding(.trailing, 14)
+                .transition(.opacity)
+        }
+    }
+
+    private var actionBar: some View {
+        actionButtons
+        .padding(.horizontal, 24)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+        // Paper under the whole bar, and the page fading into it just above.
+        .background {
+            PaperBackground()
+                .overlay(alignment: .top) {
+                    LinearGradient(colors: [theme.paper.opacity(0), theme.paper], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 28)
+                        .offset(y: -28)
+                }
+                .ignoresSafeArea(edges: .bottom)
+        }
+    }
+
+    /// Equal-width actions when they fit; long translations and larger text stack without truncation.
+    private var actionButtons: some View {
+        ViewThatFits(in: .horizontal) {
+            EqualWidthRow(spacing: 12) { followButton; watchButton }
+            VStack(spacing: 10) { followButton; watchButton }
+        }
+    }
+
+    @ViewBuilder private var watchButton: some View {
+        if demonstration != nil {
+            Button { showingDemonstration = true } label: {
+                actionLabel(L10n.tr("看调酒"), systemImage: "play.fill")
+            }
+            .buttonStyle(.ink)
+            .accessibilityIdentifier("recipe.demonstration")
+        }
+    }
+
+    private var followButton: some View {
+        Button { zoom.from(followSource) { actions.followAlong(servings) } } label: {
+            actionLabel(L10n.tr("跟着调"), systemImage: "arrow.forward")
+        }
+        .inkZoomSource(followSource)
+        .buttonStyle(InkButtonStyle(demonstration == nil ? .primary : .secondary))
+        .accessibilityIdentifier("recipe.follow")
+    }
+
+    private func actionLabel(_ title: String, systemImage: String?) -> some View {
+        Group {
+            if let systemImage { Label(title, systemImage: systemImage).labelStyle(InkLabelStyle()) } else { Text(title) }
+        }
+        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+        .frame(maxWidth: .infinity, minHeight: 44)
+    }
+}
+
+/// The page's status in words, as a link down to the line it is about.
+private struct StatusLink<Label: View>: View {
+    let color: Color
+    let action: () -> Void
+    @ViewBuilder let label: Label
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                label.font(InkFont.item(16))
+                Image(systemName: "arrow.down").font(.system(size: 11, weight: .medium)).accessibilityHidden(true)
+            }
+            .foregroundStyle(color)
+            // A finger's height to tap, without taking that much room beside the name.
+            .contentShape(.rect.inset(by: -12))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(L10n.tr("查看材料"))
+    }
+}
+
+// MARK: - Pieces
+
+/// Chinese section title with a small English echo.
+struct MenuSectionTitle: View {
+    let title: String
+    let english: String
+    @Environment(\.inkTheme) private var theme
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(title).font(InkFont.headline()).foregroundStyle(theme.ink)
+            if L10n.showsEnglishEcho(english, title: title) {
+                Text(english).font(InkFont.english(15)).foregroundStyle(theme.inkSoft).accessibilityHidden(true)
+            }
+        }
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Method · glass · ice · strength, laid out like the spec line on a menu. Chinese labels four short columns; other
+/// languages write the values on one line, like the share card, and fall back to two rows of two where it does not fit.
+struct SpecStrip: View {
+    let recipe: Recipe
+    let strength: Strength
+    @Environment(\.inkTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// An alcohol-free drink says so rather than "about 0%".
+    private var specs: [(label: String, value: String)] {
+        [(L10n.tr("做法"), recipe.method.name), (L10n.tr("杯子"), recipe.glass.name), (L10n.tr("冰"), recipe.ice.name),
+         (L10n.tr("酒精度"), recipe.isNonAlcoholic ? L10n.tr("无酒精") : L10n.tr("约 {0}%", strength.percent))]
+    }
+
+    var body: some View {
+        let specs = specs
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(spacing: 14) { ForEach(specs, id: \.label) { spec($0) } }
+            } else if L10n.isChinese {
+                HStack(spacing: 0) {
+                    ForEach(Array(specs.enumerated()), id: \.offset) { index, item in
+                        if index > 0 { divider }
+                        spec(item)
+                    }
+                }
+            } else {
+                let values = values(specs)
+                ViewThatFits(in: .horizontal) {
+                    line(values)
+                    VStack(spacing: 6) { line(Array(values.prefix(2))); line(Array(values.suffix(2))) }
+                    // Four columns cannot hold longer words; two rows of two keep every value whole.
+                    Grid(horizontalSpacing: 14, verticalSpacing: 14) {
+                        GridRow { spec(specs[0]); spec(specs[1]) }
+                        GridRow { spec(specs[2]); spec(specs[3]) }
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 12)
+        .overlay(alignment: .top) { HandRule(seed: 51, color: theme.inkFaint) }
+        .overlay(alignment: .bottom) { HandRule(seed: 52, color: theme.inkFaint) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(specs.map { "\($0.label) \($0.value)" }.joined(separator: L10n.listSeparator))
+    }
+
+    private func spec(_ item: (label: String, value: String)) -> some View {
+        VStack(spacing: 4) {
+            Text(item.label).font(InkFont.caption(12.5)).foregroundStyle(theme.inkSoft)
+            Text(item.value).font(InkFont.item(16)).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// The values without their labels, so the strength is said in full: "About 19% alcohol".
+    private func values(_ specs: [(label: String, value: String)]) -> [String] {
+        specs.prefix(3).map(\.value) + [recipe.isNonAlcoholic ? specs[3].value : L10n.tr("约 {0}% 酒精度", strength.percent)]
+    }
+
+    /// "Stir · Rocks glass · Big cube · About 19% alcohol", on one line. VoiceOver reads the labelled specs instead.
+    private func line(_ values: [String]) -> some View {
+        let dot = Text(verbatim: "  ·  ").foregroundStyle(theme.inkFaint)
+        return values.dropFirst().reduce(Text(verbatim: values[0])) { Text("\($0)\(dot)\(Text(verbatim: $1))") }
+            .font(InkFont.item(16))
+            .foregroundStyle(theme.ink)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity)
+            .accessibilityHidden(true)
+    }
+
+    private var divider: some View {
+        InkLine(pen: Pen(width: 1, wobble: 0.4, taper: 4, overshoot: 0, pressure: 0.2), seed: 7, color: theme.inkFaint) { rect in
+            var path = Path()
+            path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+            return path
+        }
+        .frame(width: 2, height: 30)
+    }
+}
+
+struct ServingsStepper: View {
+    @Binding var servings: Int
+    @Environment(\.inkTheme) private var theme
+
+    var body: some View {
+        HStack(spacing: 4) {
+            button("minus", enabled: servings > 1) { servings -= 1 }
+            Text(L10n.count("{0} 杯", servings))
+                .font(InkFont.item(16))
+                .foregroundStyle(theme.ink)
+                .monospacedDigit()
+                .frame(minWidth: 44)
+                .contentTransition(.numericText())
+                .animation(.snappy, value: servings)
+            button("plus", enabled: servings < 12) { servings += 1 }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L10n.tr("份数"))
+        .accessibilityValue(L10n.count("{0} 杯", servings))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: if servings < 12 { servings += 1 }
+            case .decrement: if servings > 1 { servings -= 1 }
+            @unknown default: break
+            }
+        }
+    }
+
+    private func button(_ symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(theme.ink.opacity(enabled ? 1 : 0.3))
+                .frame(width: 28, height: 28)
+                .background(HandRing(color: theme.ink.opacity(enabled ? 0.55 : 0.2)))
+                .frame(width: 36, height: 44)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+    }
+}
+
+/// One line of the recipe: tapping it opens the ingredient's page; a missing one keeps its own cart button.
+struct IngredientLine: View {
+    let line: LineMatch
+    let catalog: Catalog
+    let servings: Int
+    var localizeRecipeNote = true
+    let isOnList: Bool
+    /// Bumped when the page's status points at this line: its mark pulses once.
+    var pointedOut = 0
+    let add: (Ingredient) -> Void
+    let open: (Ingredient) -> Void
+    @Environment(\.inkTheme) private var theme
+
+    private var ingredient: Ingredient? { catalog[line.item.ingredient] }
+    private var name: String { ingredient?.name ?? line.item.ingredient.rawValue }
+    private var amount: String { Serving.text(for: line.item.amount, servings: servings) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Button { if let ingredient { open(ingredient) } } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        LineStatusMark(status: line.status)
+                            .frame(width: 18, height: 18)
+                            .phaseAnimator([1, 1.45, 1], trigger: pointedOut) { mark, scale in mark.scaleEffect(scale) }
+                            .alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 3 }
+                        // A long name wraps rather than losing its end to the cart button.
+                        Text(name)
+                            .font(InkFont.item(17))
+                            .foregroundStyle(line.status == .missing ? theme.accent : theme.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .layoutPriority(1)
+                        if line.item.optional {
+                            Text(L10n.tr("可省略")).font(InkFont.caption(12)).foregroundStyle(theme.inkSoft)
+                        }
+                        LeaderDots().alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 2 }.frame(minWidth: 10)
+                        Text(amounts: amount, size: 16)
+                            .font(InkFont.body(16))
+                            .foregroundStyle(theme.ink)
+                            .monospacedDigit()
+                            .fixedSize()
+                    }
+                    // The row's breathing room is part of what can be tapped, at least a finger's height.
+                    .padding(.vertical, 7)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .disabled(ingredient == nil)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spoken)
+                .accessibilityHint(L10n.tr("查看材料"))
+                .accessibilityAddTraits(.isButton)
+                if line.status == .missing, let ingredient {
+                    ShoppingListButton(ingredient: ingredient, isOnList: isOnList, add: add)
+                        .padding(.vertical, 7)
+                }
+            }
+            if let note = line.detailNote(catalog: catalog, localizeRecipeNote: localizeRecipeNote) {
+                Text(amounts: note, size: 13)
+                    .font(InkFont.caption(13))
+                    .foregroundStyle(theme.inkSoft)
+                    .padding(.leading, 28)
+                    .fixedSize(horizontal: false, vertical: true)
+                    // Tucked under its line, past the room the line keeps for a finger.
+                    .padding(.top, -9)
+                    .padding(.bottom, 7)
+            }
+        }
+    }
+
+    /// The name, the amount, and what the marks say. A category to confirm is said by the note under the line.
+    private var spoken: String {
+        var parts = [name, Serving.text(for: line.item.amount, servings: servings, spoken: true)]
+        if line.item.optional { parts.append(L10n.tr("可省略")) }
+        if line.status == .missing { parts.append(L10n.tr("家里没有")) }
+        return parts.joined(separator: L10n.listSeparator)
+    }
+}
+
+/// The drink's back-story, set like a quotation in the margin.
+struct StoryNote: View {
+    let text: String
+    @Environment(\.inkTheme) private var theme
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Text("“").font(.custom(InkFont.serif, size: 44)).foregroundStyle(theme.inkFaint).offset(y: -8)
+            Text(text)
+                .font(InkFont.body(15))
+                .foregroundStyle(theme.inkSoft)
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+

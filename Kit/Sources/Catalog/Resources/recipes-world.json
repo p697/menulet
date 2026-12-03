@@ -1,0 +1,2895 @@
+[
+  {
+    "id": "perroquet",
+    "name": "鹦鹉",
+    "nameEn": "Perroquet",
+    "tagline": "茴香酒兑冷水泛起乳白，一点薄荷糖浆染成浅绿。",
+    "story": "法国南部的开胃喝法：茴香酒加一点糖浆再兑冷水。按糖浆分名字，薄荷的叫鹦鹉，杏仁的叫 Mauresque，红石榴的叫 Tomate。",
+    "base": "pastis",
+    "items": [
+      {
+        "ingredient": "pastis",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "mint_syrup",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 150,
+          "unit": "ml"
+        },
+        "note": "冰凉的冷水，按口味增减"
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "海波杯里倒入茴香酒和薄荷糖浆。",
+      "慢慢加入冷水，酒会变得浑浊、泛起乳白。",
+      "加入冰块，轻轻搅匀。"
+    ],
+    "tips": [
+      "不加糖浆，只按 1:5 兑冷水，就是一杯原味茴香酒。",
+      "嫌甜可以把糖浆减到 10 ml。"
+    ],
+    "flavors": [
+      "herbal",
+      "sweet",
+      "refreshing",
+      "light"
+    ],
+    "occasions": [
+      "aperitif",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#BFDCA8"
+      ],
+      "opacity": 0.8,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://provence-alpes-cotedazur.com/provence/decouvrir/art-de-vivre/le-pastis/",
+    "sourceNote": "按普罗旺斯旅游局的 3 cl 茴香酒配 1.5 cl 糖浆，冷水按它说的 1:5 兑。",
+    "versionName": "薄荷糖浆版"
+  },
+  {
+    "id": "perroquet_mauresque",
+    "name": "鹦鹉",
+    "nameEn": "Perroquet",
+    "tagline": "杏仁糖浆让茴香酒多了奶香和坚果味，颜色更柔。",
+    "base": "pastis",
+    "items": [
+      {
+        "ingredient": "pastis",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orgeat",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 150,
+          "unit": "ml"
+        },
+        "note": "冰凉的冷水，按口味增减"
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "海波杯里倒入茴香酒和杏仁糖浆。",
+      "慢慢加入冷水，酒会变得浑浊、泛起乳白。",
+      "加入冰块，轻轻搅匀。"
+    ],
+    "tips": [
+      "嫌甜可以把糖浆减到 10 ml。"
+    ],
+    "flavors": [
+      "herbal",
+      "sweet",
+      "nutty",
+      "light"
+    ],
+    "occasions": [
+      "aperitif",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#ECE5CB"
+      ],
+      "opacity": 0.8,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "Mauresque"
+    ],
+    "sourceURL": "https://provence-alpes-cotedazur.com/provence/decouvrir/art-de-vivre/le-pastis/",
+    "sourceNote": "普罗旺斯旅游局原文：茴香酒 3 cl、杏仁糖浆 1.5 cl、冷水 15 cl 加冰。",
+    "versionName": "杏仁糖浆版",
+    "cocktailID": "perroquet"
+  },
+  {
+    "id": "perroquet_tomate",
+    "name": "鹦鹉",
+    "nameEn": "Perroquet",
+    "tagline": "红石榴糖浆把乳白的茴香酒染成番茄般的浅红。",
+    "base": "pastis",
+    "items": [
+      {
+        "ingredient": "pastis",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grenadine",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 150,
+          "unit": "ml"
+        },
+        "note": "冰凉的冷水，按口味增减"
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "海波杯里倒入茴香酒和红石榴糖浆。",
+      "慢慢加入冷水，酒会变得浑浊、泛起乳白。",
+      "加入冰块，轻轻搅匀。"
+    ],
+    "tips": [
+      "嫌甜可以把糖浆减到 10 ml。"
+    ],
+    "flavors": [
+      "herbal",
+      "sweet",
+      "fruity",
+      "light"
+    ],
+    "occasions": [
+      "aperitif",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#EAA79D"
+      ],
+      "opacity": 0.8,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "Tomate"
+    ],
+    "sourceURL": "https://provence-alpes-cotedazur.com/provence/decouvrir/art-de-vivre/le-pastis/",
+    "sourceNote": "按普罗旺斯旅游局的 3 cl 茴香酒配 1.5 cl 糖浆，冷水按它说的 1:5 兑。",
+    "versionName": "红石榴糖浆版",
+    "cocktailID": "perroquet"
+  },
+  {
+    "id": "vodka_bitter_lemon",
+    "name": "伏特加苦柠檬",
+    "nameEn": "Vodka Bitter Lemon",
+    "tagline": "苦柠檬汽水的奎宁微苦和柠檬酸，把伏特加拉成清爽长饮。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "bitter_lemon",
+        "amount": {
+          "value": 150,
+          "unit": "topUp"
+        }
+      },
+      {
+        "ingredient": "basil",
+        "amount": {
+          "value": 2,
+          "unit": "leaf"
+        },
+        "optional": true,
+        "note": "装饰用"
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWedge"
+    ],
+    "steps": [
+      "海波杯装满冰块。",
+      "倒入伏特加，补满苦柠檬汽水，轻轻搅一下。",
+      "放一角柠檬和两片罗勒叶装饰。"
+    ],
+    "tips": [
+      "没有苦柠檬汽水，可以用汤力水加几滴柠檬汁，柠檬味会淡一些。"
+    ],
+    "flavors": [
+      "bitter",
+      "citrus",
+      "fizzy",
+      "refreshing"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#EFE9C4"
+      ],
+      "opacity": 0.6,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "Vodka Lemon",
+      "Wodka Lemon"
+    ],
+    "sourceURL": "https://www.schweppes.de/mixen/cocktails/wodka-lemon",
+    "sourceNote": "按 Schweppes 德国官网的 Wodka Lemon 配方。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "radler",
+    "name": "拉德勒",
+    "nameEn": "Radler",
+    "tagline": "淡色啤酒兑柠檬汽水，麦香变轻，甜酸解渴。",
+    "story": "Radler 是通称，德国西北部叫 Alster，法国和瑞士叫 Panaché。北德常用皮尔森来调。",
+    "base": "beer",
+    "items": [
+      {
+        "ingredient": "beer",
+        "amount": {
+          "value": 150,
+          "unit": "ml"
+        },
+        "note": "淡色拉格或皮尔森"
+      },
+      {
+        "ingredient": "lemon_lime_soda",
+        "amount": {
+          "value": 150,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "两样材料都提前冰好。",
+      "把啤酒沿杯壁倒进杯里。",
+      "再慢慢倒入同样多的柠檬汽水。"
+    ],
+    "tips": [
+      "比例可以从 1:1 调到 3:2，啤酒多一些麦香更足。",
+      "要用雪碧、七喜这类带气的柠檬汽水，不是美式不带气的柠檬水。"
+    ],
+    "flavors": [
+      "refreshing",
+      "fizzy",
+      "citrus",
+      "light"
+    ],
+    "occasions": [
+      "summer",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#F0D37E"
+      ],
+      "opacity": 0.5,
+      "foam": true,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "Alster",
+      "Alsterwasser",
+      "Panaché",
+      "Clara",
+      "Shandy"
+    ],
+    "sourceURL": "https://de.wikipedia.org/wiki/Radler",
+    "sourceNote": "按德语维基百科：啤酒和柠檬汽水通常 1:1 到 3:2。",
+    "versionName": "德式版"
+  },
+  {
+    "id": "radler_monaco",
+    "name": "拉德勒",
+    "nameEn": "Radler",
+    "tagline": "红石榴糖浆垫底，柠檬汽水和啤酒对半，更甜，颜色发红。",
+    "base": "beer",
+    "items": [
+      {
+        "ingredient": "grenadine",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_lime_soda",
+        "amount": {
+          "value": 110,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "beer",
+        "amount": {
+          "value": 110,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "杯里先倒入红石榴糖浆。",
+      "加入柠檬汽水，再慢慢倒入冰啤酒。"
+    ],
+    "tips": [
+      "嫌甜就把红石榴糖浆减到 15 ml。"
+    ],
+    "flavors": [
+      "fruity",
+      "sweet",
+      "fizzy",
+      "light"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#D96A5A",
+        "#EFA07A"
+      ],
+      "opacity": 0.6,
+      "foam": true,
+      "bubbles": true,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "aliases": [
+      "Monaco"
+    ],
+    "sourceURL": "https://www.cocktailmag.fr/en/cocktail-recipe/other-alcohol/monaco",
+    "sourceNote": "按 cocktailmag.fr：红石榴糖浆 3 cl，柠檬汽水和金色啤酒各 11 cl。",
+    "versionName": "摩纳哥版",
+    "cocktailID": "radler"
+  },
+  {
+    "id": "weinschorle",
+    "name": "葡萄酒苏打",
+    "nameEn": "Wine Spritzer",
+    "tagline": "白葡萄酒兑等量气泡水，酒味变淡，清爽解渴。",
+    "story": "德语区常见的葡萄酒喝法。奥地利叫 G'spritzter，按当地法规，葡萄酒至少要占一半。",
+    "base": "white_wine",
+    "items": [
+      {
+        "ingredient": "white_wine",
+        "amount": {
+          "value": 125,
+          "unit": "ml"
+        },
+        "note": "清爽的干白，如雷司令"
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 125,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "wine",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "两样材料都提前冰好。",
+      "葡萄酒杯里倒入白葡萄酒。",
+      "再倒入同样多的苏打水，轻轻搅一下。"
+    ],
+    "tips": [
+      "夏天想更淡，可以按 1:3 兑，奥地利叫它 Sommerspritzer。",
+      "红葡萄酒也可以这样兑。"
+    ],
+    "flavors": [
+      "refreshing",
+      "fizzy",
+      "light",
+      "fruity"
+    ],
+    "occasions": [
+      "summer",
+      "aperitif"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#F0E8B6"
+      ],
+      "opacity": 0.35,
+      "bubbles": true,
+      "fill": 0.7
+    },
+    "source": "classic",
+    "aliases": [
+      "Weinschorle",
+      "Schorle",
+      "G'spritzter",
+      "Gespritzter",
+      "Spritzer"
+    ],
+    "sourceURL": "https://de.wikipedia.org/wiki/Weinschorle",
+    "sourceNote": "按德语维基百科的约 1:1 比例，用奥地利常见的 0.25 升一杯。",
+    "versionName": "苏打水版"
+  },
+  {
+    "id": "weinschorle_sweet",
+    "name": "葡萄酒苏打",
+    "nameEn": "Wine Spritzer",
+    "tagline": "气泡水换成柠檬汽水，多了甜味和柠檬香。",
+    "base": "white_wine",
+    "items": [
+      {
+        "ingredient": "white_wine",
+        "amount": {
+          "value": 125,
+          "unit": "ml"
+        },
+        "note": "清爽的干白，如雷司令"
+      },
+      {
+        "ingredient": "lemon_lime_soda",
+        "amount": {
+          "value": 125,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "wine",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "两样材料都提前冰好。",
+      "葡萄酒杯里倒入白葡萄酒。",
+      "再倒入同样多的柠檬汽水，轻轻搅一下。"
+    ],
+    "tips": [],
+    "flavors": [
+      "sweet",
+      "fizzy",
+      "citrus",
+      "light"
+    ],
+    "occasions": [
+      "summer",
+      "aperitif"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#EFE9BE"
+      ],
+      "opacity": 0.4,
+      "bubbles": true,
+      "fill": 0.7
+    },
+    "source": "classic",
+    "aliases": [
+      "Schorle süß",
+      "Weiß-Süß"
+    ],
+    "sourceURL": "https://de.wikipedia.org/wiki/Weinschorle",
+    "sourceNote": "德语维基百科：甜口的做法用柠檬汽水代替气泡水；蒂罗尔一带叫 Weiß-Süß，也是各占一半。",
+    "versionName": "柠檬汽水版",
+    "cocktailID": "weinschorle"
+  },
+  {
+    "id": "lillet_tonic",
+    "name": "利莱汤力",
+    "nameEn": "Lillet Tonic",
+    "tagline": "利莱白的柑橘蜜香配汤力水，草莓、薄荷和黄瓜点缀。",
+    "base": "lillet_blanc",
+    "items": [
+      {
+        "ingredient": "lillet_blanc",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "tonic_water",
+        "amount": {
+          "value": 100,
+          "unit": "topUp"
+        }
+      },
+      {
+        "ingredient": "strawberry",
+        "amount": {
+          "value": 1,
+          "unit": "piece"
+        },
+        "optional": true
+      },
+      {
+        "ingredient": "mint",
+        "amount": {
+          "value": 4,
+          "unit": "leaf"
+        },
+        "optional": true
+      },
+      {
+        "ingredient": "cucumber",
+        "amount": {
+          "value": 1,
+          "unit": "slice"
+        },
+        "optional": true
+      }
+    ],
+    "method": "build",
+    "glass": "wine",
+    "ice": "cubes",
+    "garnish": [
+      "strawberry",
+      "mint",
+      "cucumber"
+    ],
+    "steps": [
+      "葡萄酒杯里倒入利莱白。",
+      "加满冰块，倒入汤力水。",
+      "放上草莓、薄荷叶和黄瓜片，轻轻搅一下。"
+    ],
+    "tips": [
+      "草莓对半切开再放，香气更容易出来。"
+    ],
+    "flavors": [
+      "refreshing",
+      "fruity",
+      "fizzy",
+      "light"
+    ],
+    "occasions": [
+      "summer",
+      "aperitif"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#F2E3A6"
+      ],
+      "opacity": 0.4,
+      "bubbles": true,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "aliases": [
+      "Lillet Vive",
+      "Lillet & Tonic"
+    ],
+    "sourceURL": "https://www.schweppes.de/mixen/cocktails/lillet-vive",
+    "sourceNote": "按 Schweppes 德国官网的 Lillet Vive 配方。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "tinto_de_verano",
+    "name": "夏日红酒",
+    "nameEn": "Tinto de Verano",
+    "tagline": "红酒兑等量柠檬汽水，加满冰，比桑格利亚更省事。",
+    "story": "西班牙夏天的家常喝法，一般用日常餐酒来兑，装在直身玻璃杯里，冰要放得多。",
+    "base": "red_wine",
+    "items": [
+      {
+        "ingredient": "red_wine",
+        "amount": {
+          "value": 100,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_lime_soda",
+        "amount": {
+          "value": 100,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWheel"
+    ],
+    "steps": [
+      "高杯装满冰块。",
+      "倒入红葡萄酒和等量的柠檬汽水。",
+      "慢慢搅匀，可以放一片柠檬。"
+    ],
+    "tips": [
+      "红酒用日常餐酒就好，不必挑贵的。",
+      "嫌甜可以把一半柠檬汽水换成苏打水。"
+    ],
+    "flavors": [
+      "fruity",
+      "fizzy",
+      "refreshing",
+      "light"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#9E2B3C"
+      ],
+      "opacity": 0.7,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://es.wikipedia.org/wiki/Tinto_de_verano",
+    "sourceNote": "按西班牙语维基百科：红酒和汽水等量，加大量冰。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "rebujito",
+    "name": "雷布希托",
+    "nameEn": "Rebujito",
+    "tagline": "干型雪莉的咸鲜坚果味，被柠檬汽水和冰块拉成清爽长饮。",
+    "story": "安达卢西亚西部的节庆饮品，最早的记载见于 1985 年格拉纳达的基督圣体节，90 年代中期才传到别处。",
+    "base": "dry_sherry",
+    "items": [
+      {
+        "ingredient": "dry_sherry",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        },
+        "note": "曼萨尼亚或菲诺"
+      },
+      {
+        "ingredient": "lemon_lime_soda",
+        "amount": {
+          "value": 120,
+          "unit": "topUp"
+        }
+      },
+      {
+        "ingredient": "mint",
+        "amount": {
+          "value": 3,
+          "unit": "leaf"
+        },
+        "optional": true
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "mint"
+    ],
+    "steps": [
+      "高杯装满冰块。",
+      "倒入雪莉酒，补满柠檬汽水，轻轻搅一下。",
+      "喜欢的话放几片薄荷叶。"
+    ],
+    "tips": [
+      "想要酒味重一点，酒和汽水可以按 2:3 兑，奇克拉纳就是这么调的。",
+      "也有人用干姜水来兑，多一点姜的辛香。"
+    ],
+    "flavors": [
+      "refreshing",
+      "fizzy",
+      "light"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#F0EBCB"
+      ],
+      "opacity": 0.35,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://es.wikipedia.org/wiki/Rebujito",
+    "sourceNote": "按西班牙语维基百科的赫雷斯比例：酒 1/3、汽水 2/3；薄荷和干姜水的做法见 Sherry Notes。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "chilcano",
+    "name": "奇尔卡诺",
+    "nameEn": "Chilcano",
+    "tagline": "皮斯科配青柠和干姜水，几滴苦精收尾，清爽带姜香。",
+    "base": "pisco",
+    "items": [
+      {
+        "ingredient": "pisco",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "ginger_ale",
+        "amount": {
+          "value": 120,
+          "unit": "topUp"
+        }
+      },
+      {
+        "ingredient": "angostura_bitters",
+        "amount": {
+          "value": 2,
+          "unit": "drop"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "海波杯装满冰块，倒入皮斯科和青柠汁。",
+      "补满干姜水，再滴两滴安格斯特拉苦精。",
+      "放一角青柠装饰。"
+    ],
+    "tips": [
+      "喜欢甜一点，可以加 15 ml 糖浆。"
+    ],
+    "flavors": [
+      "refreshing",
+      "fizzy",
+      "citrus"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#ECDFA8"
+      ],
+      "opacity": 0.4,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "Pisco Chilcano",
+      "Chilcano de pisco"
+    ],
+    "sourceURL": "https://punchdrink.com/recipes/pisco-chilcano/",
+    "sourceNote": "按 PUNCH 刊出的 Fiorella Larrea（利马 Miraflores Park 酒店）配方。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "piscola",
+    "name": "皮斯可乐",
+    "nameEn": "Piscola",
+    "tagline": "智利人的家常喝法：皮斯科兑可乐，冰块装满杯。",
+    "story": "全国 Piscola 日由智利的皮斯科酒厂在 2003 年发起，定在每年 2 月 8 日。",
+    "base": "pisco",
+    "items": [
+      {
+        "ingredient": "pisco",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "angostura_bitters",
+        "amount": {
+          "value": 2,
+          "unit": "dash"
+        },
+        "optional": true
+      },
+      {
+        "ingredient": "cola",
+        "amount": {
+          "value": 110,
+          "unit": "topUp"
+        }
+      },
+      {
+        "ingredient": "lime",
+        "amount": {
+          "value": 1,
+          "unit": "wedge"
+        },
+        "optional": true,
+        "note": "挤汁后丢进杯里"
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "柯林杯装满冰块，倒入皮斯科，喜欢的话加 2 抖苦精。",
+      "补满可乐，轻轻搅一下。",
+      "喜欢的话挤一角青柠，丢进杯里。"
+    ],
+    "tips": [
+      "智利常见的倒法是冰块装满，皮斯科占三分之一，其余补可乐。"
+    ],
+    "flavors": [
+      "sweet",
+      "fizzy",
+      "citrus"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#3A1D12",
+        "#56301A"
+      ],
+      "opacity": 0.9,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/1564/piscola",
+    "sourceNote": "按 Difford's Guide 的配方。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "vampiro",
+    "name": "吸血鬼",
+    "nameEn": "Vampiro",
+    "tagline": "龙舌兰、桑格丽塔和西柚汽水按 1:2:3 调，咸、酸、辣都有。",
+    "base": "tequila",
+    "items": [
+      {
+        "ingredient": "salt",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        },
+        "note": "蘸杯口用"
+      },
+      {
+        "ingredient": "lime",
+        "amount": {
+          "value": 1,
+          "unit": "wedge"
+        },
+        "note": "抹杯口用"
+      },
+      {
+        "ingredient": "tequila",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sangrita",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grapefruit_soda",
+        "amount": {
+          "value": 90,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "saltRim",
+      "limeWheel"
+    ],
+    "steps": [
+      "用青柠角抹湿杯口，在盐碟里蘸一圈。",
+      "杯里装满冰块，倒入龙舌兰和桑格丽塔。",
+      "补满西柚汽水，搅匀，放一片青柠。"
+    ],
+    "tips": [
+      "比例是 1:2:3，按杯子大小放大就行。"
+    ],
+    "flavors": [
+      "spicy",
+      "sour",
+      "fizzy",
+      "citrus"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#C9503E"
+      ],
+      "opacity": 0.75,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "Vampire"
+    ],
+    "sourceURL": "https://www.junglejims.com/recipe/vampire-cocktail",
+    "sourceNote": "按 Jungle Jim's 的 1:2:3 比例，以 30 ml 为一份；原方指明用墨西哥的瓶装桑格丽塔。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "terremoto",
+    "name": "地震",
+    "nameEn": "Terremoto",
+    "tagline": "白葡萄酒泡着菠萝冰淇淋，淋上红石榴糖浆，甜得像甜品。",
+    "story": "智利国庆节（Fiestas Patrias）上的标配。名字就是西班牙语的“地震”，各家酒馆和家里的做法不尽相同。",
+    "base": "white_wine",
+    "items": [
+      {
+        "ingredient": "ice_cream",
+        "amount": {
+          "value": 2,
+          "unit": "scoop"
+        },
+        "note": "最好是菠萝味，原方 2 到 3 勺"
+      },
+      {
+        "ingredient": "white_wine",
+        "amount": {
+          "value": 200,
+          "unit": "ml"
+        },
+        "note": "原方用智利的乡村白葡萄酒，可换霞多丽"
+      },
+      {
+        "ingredient": "grenadine",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "fernet",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        },
+        "optional": true,
+        "note": "可省"
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "大杯里放入冰淇淋。",
+      "倒入白葡萄酒。",
+      "淋上红石榴糖浆，喜欢的话再加菲奈特。"
+    ],
+    "tips": [
+      "酒、糖浆再加上冰淇淋，满满一大杯，适合两个人分着喝。",
+      "没有菠萝冰淇淋，用菠萝雪葩也可以。"
+    ],
+    "flavors": [
+      "sweet",
+      "fruity",
+      "creamy"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#C23A4A",
+        "#EFE3A8",
+        "#F7EED2"
+      ],
+      "opacity": 0.85,
+      "foam": true,
+      "fill": 0.95
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://punchdrink.com/recipes/terremoto/",
+    "sourceNote": "按 PUNCH 刊出的圣地亚哥 Hotel Magnolia 配方；菲奈特可省。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "milano_torino",
+    "name": "米兰都灵",
+    "nameEn": "Milano Torino",
+    "tagline": "金巴利和甜味美思各半，加冰搅一下，美国佬和尼格罗尼都从这里来。",
+    "story": "1860 年代由加斯帕雷·金巴利在米兰自家的咖啡馆调出。名字取自米兰的金巴利和都灵的甜味美思。",
+    "base": "campari",
+    "items": [
+      {
+        "ingredient": "campari",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sweet_vermouth",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "rocks",
+    "ice": "bigCube",
+    "garnish": [
+      "orangeSlice"
+    ],
+    "steps": [
+      "古典杯里放一块大冰。",
+      "金巴利和甜味美思加冰搅拌至冰凉。",
+      "滤进杯里，放一片橙子。"
+    ],
+    "tips": [
+      "补上苏打水就成了美国佬，加上金酒就是尼格罗尼。"
+    ],
+    "flavors": [
+      "bitter",
+      "sweet",
+      "herbal"
+    ],
+    "occasions": [
+      "aperitif",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#7E1A1C",
+        "#9A2522"
+      ],
+      "opacity": 0.8,
+      "fill": 0.55
+    },
+    "source": "classic",
+    "aliases": [
+      "Mi-To",
+      "MiTo",
+      "Milano-Torino"
+    ],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/3495/milano-torino-mi-to",
+    "sourceNote": "按 Difford's Guide 的配方。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "bicicletta",
+    "name": "自行车",
+    "nameEn": "Bicicletta",
+    "tagline": "金巴利兑意大利干白，再补苏打水，苦甜分明、气泡足。",
+    "base": "campari",
+    "items": [
+      {
+        "ingredient": "campari",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "white_wine",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        },
+        "note": "意大利干白"
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 60,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "wine",
+    "ice": "cubes",
+    "garnish": [
+      "orangeWheel"
+    ],
+    "steps": [
+      "葡萄酒杯里倒入金巴利和白葡萄酒。",
+      "加满冰块，补满苏打水，轻轻搅一下。",
+      "放一片橙子装饰。"
+    ],
+    "tips": [
+      "布雷西亚的 Pirlo 几乎是同一杯：白葡萄酒、金巴利、气泡水各三分之一。",
+      "金巴利换成阿佩罗，苦味更轻。"
+    ],
+    "flavors": [
+      "bitter",
+      "fizzy",
+      "refreshing"
+    ],
+    "occasions": [
+      "aperitif",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#D23A3E"
+      ],
+      "opacity": 0.6,
+      "bubbles": true,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "aliases": [
+      "Pirlo"
+    ],
+    "sourceURL": "https://punchdrink.com/recipes/bicicletta/",
+    "sourceNote": "按 PUNCH 的配方；Pirlo 的比例见 Visit Brescia。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "angelo_azzurro",
+    "name": "蓝色天使",
+    "nameEn": "Angelo Azzurro",
+    "tagline": "金酒和橙味利口酒摇冰，一点蓝橙染成冰蓝，酒劲很足。",
+    "story": "1990 年代在意大利的迪斯科舞厅里流行开来。2020 年有文章认为它出自罗马调酒师 Giovanni Pepè 之手，此前来历一直说法不一。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "blue_curacao",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "martini",
+    "ice": "none",
+    "garnish": [
+      "lemonTwist"
+    ],
+    "steps": [
+      "马天尼杯先放冰箱冰好。",
+      "金酒、橙味利口酒和蓝橙利口酒倒进摇酒壶，加冰摇匀。",
+      "滤进冰好的杯子，拧一条柠檬皮装饰。"
+    ],
+    "tips": [
+      "这一杯很烈，想柔和一些可以试加柠檬汁的版本。"
+    ],
+    "flavors": [
+      "strong",
+      "citrus",
+      "sweet"
+    ],
+    "occasions": [
+      "party",
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#3E92D2"
+      ],
+      "opacity": 0.5,
+      "fill": 0.7
+    },
+    "source": "classic",
+    "aliases": [
+      "蓝天使"
+    ],
+    "sourceURL": "https://it.wikipedia.org/wiki/Angelo_azzurro_(cocktail)",
+    "sourceNote": "按意大利语维基百科记载的用量。",
+    "versionName": "原版"
+  },
+  {
+    "id": "angelo_azzurro_lemon",
+    "name": "蓝色天使",
+    "nameEn": "Angelo Azzurro",
+    "tagline": "少一点酒，加一点柠檬汁，酸甜更平衡。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "blue_curacao",
+        "amount": {
+          "value": 5,
+          "unit": "ml"
+        },
+        "note": "原方为“少许”"
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "碟形杯先放冰箱冰好。",
+      "所有材料倒进摇酒壶，加冰用力摇匀。",
+      "滤进冰好的杯子。"
+    ],
+    "tips": [],
+    "flavors": [
+      "citrus",
+      "sour",
+      "sweet"
+    ],
+    "occasions": [
+      "party",
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#64AEDB"
+      ],
+      "opacity": 0.5,
+      "fill": 0.6
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.dissapore.com/ricette/angelo-azzurro/",
+    "sourceNote": "按 Dissapore 的家用配方。",
+    "versionName": "加柠檬版",
+    "cocktailID": "angelo_azzurro"
+  },
+  {
+    "id": "rossini",
+    "name": "罗西尼",
+    "nameEn": "Rossini",
+    "tagline": "熟草莓压成泥，兑上普罗塞克，像草莓版的贝里尼。",
+    "story": "以意大利作曲家罗西尼命名，是威尼斯最受欢迎的贝里尼变体之一。",
+    "base": "prosecco",
+    "items": [
+      {
+        "ingredient": "strawberry",
+        "amount": {
+          "value": 4,
+          "unit": "piece"
+        },
+        "note": "约 50 g，压成泥"
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 0.5,
+          "unit": "tsp"
+        }
+      },
+      {
+        "ingredient": "prosecco",
+        "amount": {
+          "value": 100,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "flute",
+    "ice": "cubes",
+    "garnish": [
+      "strawberry"
+    ],
+    "steps": [
+      "草莓去蒂，放在滤网里用叉子压成泥，拌入柠檬汁和糖。",
+      "草莓泥放进香槟杯，倒入普罗塞克，用长柄勺轻轻搅匀。",
+      "加几块冰，杯沿挂一颗草莓，马上喝。"
+    ],
+    "tips": [
+      "不想加冰，就先把香槟杯冰好。",
+      "草莓要熟透，不够甜就多加一点糖。"
+    ],
+    "flavors": [
+      "fruity",
+      "fizzy",
+      "sweet",
+      "light"
+    ],
+    "occasions": [
+      "brunch",
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#D94A5C",
+        "#EE8A92"
+      ],
+      "opacity": 0.8,
+      "bubbles": true,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.dissapore.com/ricette/rossini-cocktail/",
+    "sourceNote": "按 Dissapore 的配方；原方用 50 g 草莓泥。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "caffe_corretto",
+    "name": "修正咖啡",
+    "nameEn": "Caffè Corretto",
+    "tagline": "一杯浓缩咖啡加一点格拉帕，苦香里透出果渣酒的辛辣。",
+    "story": "意大利咖啡吧的常见点法，按加的酒叫 corretto alla grappa、alla sambuca。有时酒单独装一小杯，客人自己加。",
+    "base": "grappa",
+    "items": [
+      {
+        "ingredient": "espresso",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "1 份，现煮"
+      },
+      {
+        "ingredient": "grappa",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        },
+        "note": "约 2 茶匙"
+      }
+    ],
+    "method": "build",
+    "glass": "teacup",
+    "ice": "hot",
+    "garnish": [],
+    "steps": [
+      "现煮一杯浓缩咖啡。",
+      "加入格拉帕，搅匀后趁热喝。"
+    ],
+    "tips": [
+      "也可以把酒单独倒一小杯，自己一点点加。"
+    ],
+    "flavors": [
+      "coffee",
+      "bitter"
+    ],
+    "occasions": [
+      "afterDinner"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#2A1A12",
+        "#6B4428"
+      ],
+      "opacity": 0.95,
+      "fill": 0.5
+    },
+    "source": "classic",
+    "aliases": [
+      "Espresso corretto",
+      "Corretto"
+    ],
+    "sourceURL": "https://en.wikipedia.org/wiki/Caff%C3%A8_corretto",
+    "sourceNote": "维基百科说最常加的是格拉帕；用量按 GialloZafferano 博客上给利口酒的 2 茶匙。",
+    "versionName": "格拉帕版"
+  },
+  {
+    "id": "caffe_corretto_sambuca",
+    "name": "修正咖啡",
+    "nameEn": "Caffè Corretto",
+    "tagline": "换成桑布卡，甜甜的茴香味裹住咖啡的苦。",
+    "base": "sambuca",
+    "items": [
+      {
+        "ingredient": "espresso",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "1 份，现煮"
+      },
+      {
+        "ingredient": "sambuca",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        },
+        "note": "约 2 茶匙"
+      }
+    ],
+    "method": "build",
+    "glass": "teacup",
+    "ice": "hot",
+    "garnish": [],
+    "steps": [
+      "现煮一杯浓缩咖啡。",
+      "加入桑布卡，搅匀后趁热喝。"
+    ],
+    "tips": [],
+    "flavors": [
+      "coffee",
+      "sweet",
+      "herbal"
+    ],
+    "occasions": [
+      "afterDinner"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#2A1A12",
+        "#6B4428"
+      ],
+      "opacity": 0.95,
+      "fill": 0.5
+    },
+    "source": "classic",
+    "aliases": [
+      "Caffè corretto alla sambuca"
+    ],
+    "sourceURL": "https://blog.giallozafferano.it/spuntidibonta/caffe-corretto-sambuca-o-liquore-dosi-e-preparazione/",
+    "sourceNote": "按 GialloZafferano 博客：咖啡里加 2 茶匙桑布卡。",
+    "versionName": "桑布卡版",
+    "cocktailID": "caffe_corretto"
+  },
+  {
+    "id": "sgroppino",
+    "name": "斯格罗皮诺",
+    "nameEn": "Sgroppino",
+    "tagline": "柠檬雪葩、普罗塞克和伏特加打成绵密泡沫，餐后清口。",
+    "story": "威尼托一带的餐后饮品，丰盛的一餐吃到最后才端上来，菜太多时也会在中途上一杯。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "lemon_sorbet",
+        "amount": {
+          "value": 3,
+          "unit": "tsp"
+        },
+        "note": "即 1 汤匙，稍回软"
+      },
+      {
+        "ingredient": "prosecco",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "blend",
+    "glass": "flute",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "雪葩提前拿出来，回软到能用勺子挖；两样酒都提前冰好。",
+      "三样材料放进搅拌机，打到细腻起泡。",
+      "倒进冰好的香槟杯，马上喝。"
+    ],
+    "tips": [
+      "没有搅拌机，可以用手持料理棒在碗里打。"
+    ],
+    "flavors": [
+      "citrus",
+      "refreshing",
+      "fizzy",
+      "sweet"
+    ],
+    "occasions": [
+      "afterDinner"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F4EEB9"
+      ],
+      "opacity": 0.9,
+      "foam": true,
+      "fill": 0.7
+    },
+    "source": "classic",
+    "aliases": [
+      "Sgroppino al limone"
+    ],
+    "sourceURL": "https://www.internazionale.it/notizie/rachel-roddy/2019/07/26/la-ricetta-dello-sgroppino-per-superare-il-caldo",
+    "sourceNote": "按 Internazionale 的 4 人份配方折成单杯。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "spritz_campari",
+    "name": "阿佩罗气泡",
+    "nameEn": "Aperol Spritz",
+    "tagline": "阿佩罗换成金巴利，颜色更红，苦味更足。",
+    "base": "campari",
+    "items": [
+      {
+        "ingredient": "prosecco",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "campari",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "wine",
+    "ice": "cubes",
+    "garnish": [
+      "orangeSlice"
+    ],
+    "steps": [
+      "葡萄酒杯装满冰块。",
+      "先倒入普罗塞克，再倒入金巴利。",
+      "加少许苏打水，用吧勺轻轻搅一下。",
+      "放一片橙子装饰。"
+    ],
+    "tips": [
+      "起泡酒和苏打水提前冰好，气泡更持久。"
+    ],
+    "flavors": [
+      "bitter",
+      "fizzy",
+      "citrus",
+      "refreshing"
+    ],
+    "occasions": [
+      "aperitif",
+      "summer",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#B81D2C",
+        "#CF3540"
+      ],
+      "opacity": 0.6,
+      "bubbles": true,
+      "fill": 0.82
+    },
+    "source": "classic",
+    "aliases": [
+      "Campari Spritz",
+      "Spritz Campari",
+      "金巴利气泡"
+    ],
+    "sourceURL": "https://www.campari.com/en-us/cocktails/campari-spritz/",
+    "sourceNote": "按金巴利官网的配方：金巴利、普罗塞克、苏打水 2:3:1。",
+    "versionName": "金巴利版",
+    "cocktailID": "spritz"
+  },
+  {
+    "id": "batida_de_maracuja",
+    "name": "百香果巴蒂达",
+    "nameEn": "Batida de Maracujá",
+    "tagline": "百香果、炼乳和卡莎萨加冰打匀，酸甜浓稠。",
+    "story": "巴西调酒师 Zarattini 在 1944 年的书里称 batida 是“最巴西的鸡尾酒”。它通常加冰用搅拌机打成。",
+    "base": "cachaca",
+    "items": [
+      {
+        "ingredient": "passion_fruit",
+        "amount": {
+          "value": 1,
+          "unit": "piece"
+        },
+        "note": "取果肉"
+      },
+      {
+        "ingredient": "condensed_milk",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cachaca",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "blend",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "百香果对半切开，用勺子挖出果肉。",
+      "果肉、炼乳、卡莎萨和几块冰放进搅拌机，打到均匀。",
+      "用滤网滤掉籽，倒进加了冰的杯子。"
+    ],
+    "tips": [
+      "嫌甜就把炼乳减到 20 ml。"
+    ],
+    "flavors": [
+      "tropical",
+      "sweet",
+      "creamy",
+      "sour"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F2C45E"
+      ],
+      "opacity": 0.95,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "aliases": [
+      "Batida de maracuja",
+      "Passion Fruit Batida"
+    ],
+    "sourceURL": "https://panelinha.com.br/receita/batida-de-maracuja",
+    "sourceNote": "按 Panelinha 的 4 杯份配方折成单杯。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "quentao",
+    "name": "巴西热姜酒",
+    "nameEn": "Quentão",
+    "tagline": "焦糖、姜和肉桂丁香煮进卡莎萨，六月节的一杯热饮。",
+    "story": "巴西六月节（Festa Junina）上少不了它，常装在大壶里用长勺舀给大家。巴西南部不少地方则用红葡萄酒来煮。",
+    "base": "cachaca",
+    "items": [
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 12,
+          "unit": "tsp"
+        },
+        "note": "即 1/4 杯"
+      },
+      {
+        "ingredient": "ginger",
+        "amount": {
+          "value": 0.5,
+          "unit": "tsp"
+        },
+        "note": "现磨"
+      },
+      {
+        "ingredient": "cinnamon",
+        "amount": {
+          "value": 0.5,
+          "unit": "piece"
+        }
+      },
+      {
+        "ingredient": "clove",
+        "amount": {
+          "value": 1,
+          "unit": "piece"
+        }
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 80,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cachaca",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange",
+        "amount": {
+          "value": 1,
+          "unit": "slice"
+        },
+        "note": "只削皮，不带白瓤"
+      },
+      {
+        "ingredient": "lime",
+        "amount": {
+          "value": 1,
+          "unit": "slice"
+        },
+        "note": "只削皮，不带白瓤"
+      },
+      {
+        "ingredient": "apple",
+        "amount": {
+          "value": 2,
+          "unit": "slice"
+        },
+        "optional": true,
+        "note": "切薄片"
+      }
+    ],
+    "method": "build",
+    "glass": "teacup",
+    "ice": "hot",
+    "garnish": [
+      "appleSlice"
+    ],
+    "steps": [
+      "糖、姜末、肉桂和丁香放进锅里，中火加热，偶尔搅动，直到糖化成金黄色焦糖。",
+      "关火，慢慢倒入水。焦糖会剧烈冒泡，脸和手离远一点。",
+      "重新开中火，加入卡莎萨和橙皮、青柠皮，煮开后转小火煮 25 分钟。",
+      "煮的时候别走开，别让火苗窜进锅里，也不要点燃酒液。",
+      "关火，舀进耐热杯，喜欢的话放几片苹果，趁热喝。"
+    ],
+    "tips": [
+      "6 杯一起煮最省事；只煮一两杯容易煮干，火要更小。",
+      "煮好的冷藏可放 3 天，喝前回锅加热。"
+    ],
+    "flavors": [
+      "spicy",
+      "sweet",
+      "citrus"
+    ],
+    "occasions": [
+      "winter",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#B8732E",
+        "#C98538"
+      ],
+      "opacity": 0.8,
+      "fill": 0.75
+    },
+    "source": "classic",
+    "aliases": [
+      "Quentao"
+    ],
+    "sourceURL": "https://panelinha.com.br/receita/quentao",
+    "sourceNote": "按 Panelinha 的 6 杯份配方折成单杯；肉桂取半根、丁香取 1 粒，比原方略多。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "caipirinha_caipirosca",
+    "name": "卡琵莉亚",
+    "nameEn": "Caipirinha",
+    "tagline": "卡莎萨换成伏特加，青柠和红糖的酸甜更突出。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "lime",
+        "amount": {
+          "value": 1.5,
+          "unit": "piece"
+        },
+        "note": "切成小块，去掉中间的白芯"
+      },
+      {
+        "ingredient": "brown_sugar",
+        "amount": {
+          "value": 3,
+          "unit": "tsp"
+        },
+        "note": "即 1 汤匙"
+      },
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        },
+        "optional": true,
+        "note": "原方建议加"
+      }
+    ],
+    "method": "muddle",
+    "glass": "rocks",
+    "ice": "crushed",
+    "garnish": [
+      "limeWheel"
+    ],
+    "steps": [
+      "青柠块和红糖放进摇酒壶，捣压出汁。",
+      "倒入伏特加和青柠汁，搅到糖溶化。",
+      "加入碎冰，短暂摇几下。",
+      "不用过滤，连冰带青柠一起倒进古典杯。"
+    ],
+    "tips": [
+      "没有红糖，用白砂糖也行，少了一点焦糖香。"
+    ],
+    "flavors": [
+      "sour",
+      "sweet",
+      "citrus",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E3EBC0"
+      ],
+      "opacity": 0.45,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "aliases": [
+      "Caipirosca",
+      "Caipiroska"
+    ],
+    "sourceURL": "https://cocktail-society.com/recipes/caipiroska/",
+    "sourceNote": "按 Cocktail Society 的配方：伏特加 2 oz、青柠 1.5 个、红糖 1 汤匙，另可加 1 汤匙青柠汁。",
+    "versionName": "伏特加版",
+    "cocktailID": "caipirinha"
+  },
+  {
+    "id": "poncha",
+    "name": "蓬查",
+    "nameEn": "Poncha",
+    "tagline": "甘蔗酒、柠檬和蜂蜜在杯里搓转起泡，马德拉岛的招牌酸甜味。",
+    "story": "马德拉岛的代表饮品，当地用一根叫 mexelote 的木棒在杯里搓转搅匀。2014 年地方政府通过了确认其地理标志、规范生产的法令草案。",
+    "base": "rhum_agricole",
+    "items": [
+      {
+        "ingredient": "lemon",
+        "amount": {
+          "value": 2,
+          "unit": "slice"
+        },
+        "note": "只削皮，不带白瓤"
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 0.5,
+          "unit": "tsp"
+        }
+      },
+      {
+        "ingredient": "rhum_agricole",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        },
+        "note": "原方用略少于 1.5 oz 的白色农业朗姆"
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_juice",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "honey",
+        "amount": {
+          "value": 1,
+          "unit": "tsp"
+        }
+      }
+    ],
+    "method": "muddle",
+    "glass": "rocks",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "酒和果汁都提前冰好。",
+      "厚底杯里放柠檬皮和糖，捣成均匀的糊。",
+      "加入农业朗姆、柠檬汁、橙汁和蜂蜜。",
+      "把木勺插进杯里，用双手掌心搓转，搅到均匀起泡。",
+      "尝一下，按口味补柠檬汁或蜂蜜，再滤进小杯。"
+    ],
+    "tips": [
+      "没有农业朗姆，可以用卡莎萨，都是甘蔗汁蒸馏的烈酒。",
+      "也可以倒进装满冰的高杯里喝。"
+    ],
+    "flavors": [
+      "citrus",
+      "sour",
+      "sweet"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F1C569"
+      ],
+      "opacity": 0.75,
+      "foam": true,
+      "fill": 0.55
+    },
+    "source": "classic",
+    "aliases": [
+      "Poncha Regional",
+      "Poncha da Madeira"
+    ],
+    "sourceURL": "https://punchdrink.com/recipes/poncha/",
+    "sourceNote": "按 PUNCH 刊出的马德拉 Quinta Grande 的 Ilda Marques 配方，即加橙汁的 Poncha Regional。杯型按英文维基百科用古典杯，PUNCH 原方滤进小高脚杯。",
+    "versionName": "加橙汁版"
+  },
+  {
+    "id": "raki_water",
+    "name": "拉克酒兑水",
+    "nameEn": "Rakı & Water",
+    "tagline": "透明的拉克酒一兑冰水就变成乳白色，茴香味清凉绵长。",
+    "story": "土耳其的拉克酒 2009 年起受地理标志保护。兑水后变成乳白色，俗称“狮子奶”，常配白奶酪和甜瓜慢慢喝。",
+    "base": "anise_spirit",
+    "items": [
+      {
+        "ingredient": "anise_spirit",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        },
+        "note": "拉克、乌佐或亚力酒"
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 75,
+          "unit": "ml"
+        },
+        "note": "冰水，按口味加到 1 到 2 倍"
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "高窄杯里倒入拉克酒。",
+      "慢慢加入冰水，酒会变成乳白色。",
+      "喜欢更冰，最后再放一两块冰。"
+    ],
+    "tips": [
+      "酒占杯子的三分之一到一半，其余按口味加水。"
+    ],
+    "flavors": [
+      "herbal",
+      "strong"
+    ],
+    "occasions": [
+      "aperitif",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#F2F2EC"
+      ],
+      "opacity": 0.85,
+      "fill": 0.6
+    },
+    "source": "classic",
+    "aliases": [
+      "Rakı",
+      "Raki",
+      "Aslan sütü",
+      "Lion's Milk",
+      "狮子奶",
+      "Ouzo",
+      "Arak"
+    ],
+    "sourceURL": "https://turkeytravelplanner.com/details/Food/raki-drinking.html",
+    "sourceNote": "喝法参考 Turkey Travel Planner：酒占杯子三分之一到一半，再按口味兑水或加冰。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "cassis_orange",
+    "name": "黑加仑橙",
+    "nameEn": "Cassis Orange",
+    "tagline": "黑加仑利口酒兑橙汁，酸甜果香，酒味很轻。",
+    "story": "1980 年以后才出现，在日本是很受欢迎的标准款，在日本以外却不太有名。",
+    "base": "creme_de_cassis",
+    "items": [
+      {
+        "ingredient": "creme_de_cassis",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_juice",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "orangeSlice"
+    ],
+    "steps": [
+      "杯子装满冰块，倒入黑加仑利口酒。",
+      "慢慢倒入橙汁，放一片橙子，喝之前搅匀。"
+    ],
+    "tips": [
+      "橙汁沿杯壁慢慢倒、先不搅，能看到上下两层颜色。"
+    ],
+    "flavors": [
+      "fruity",
+      "sweet",
+      "citrus",
+      "light"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#7A2234",
+        "#F29A36"
+      ],
+      "opacity": 0.85,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "カシスオレンジ",
+      "カシオレ"
+    ],
+    "sourceURL": "https://delishkitchen.tv/recipes/332984197620695453",
+    "sourceNote": "按 DELISH KITCHEN 的配方：黑加仑利口酒和橙汁 1:4。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "kahlua_milk",
+    "name": "咖啡利口酒牛奶",
+    "nameEn": "Coffee Liqueur & Milk",
+    "tagline": "咖啡利口酒兑三倍牛奶，像一杯微甜的冰拿铁。",
+    "story": "1980 年代随着日本的咖啡吧热潮流行起来。",
+    "base": "coffee_liqueur",
+    "items": [
+      {
+        "ingredient": "coffee_liqueur",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "milk",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "古典杯放冰块，倒入咖啡利口酒。",
+      "沿冰块慢慢倒入牛奶，喝之前搅匀。"
+    ],
+    "tips": [
+      "1:3 是最常见的比例，想淡一点就把牛奶加到 120 ml。"
+    ],
+    "flavors": [
+      "coffee",
+      "creamy",
+      "sweet",
+      "light"
+    ],
+    "occasions": [
+      "afterDinner",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#4A2C1C",
+        "#D8C2A4"
+      ],
+      "opacity": 0.95,
+      "fill": 0.7
+    },
+    "source": "classic",
+    "aliases": [
+      "甘露牛奶",
+      "Kahlua Milk",
+      "Kahlúa Milk",
+      "カルーアミルク"
+    ],
+    "sourceURL": "https://ja.wikipedia.org/wiki/カルーア・ミルク",
+    "sourceNote": "按日语维基百科的标准比例 1:3。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "china_blue",
+    "name": "中国蓝",
+    "nameEn": "China Blue",
+    "tagline": "荔枝利口酒配西柚汁，一点蓝橙染出瓷器般的蓝。",
+    "story": "据说出自日本富山县一家酒吧的调酒师之手，名字取自景德镇瓷器那种鲜亮的蓝。",
+    "base": "lychee_liqueur",
+    "items": [
+      {
+        "ingredient": "lychee_liqueur",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "blue_curacao",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grapefruit_juice",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "杯子装满冰块。",
+      "依次倒入荔枝利口酒、蓝橙利口酒和西柚汁，轻轻搅匀。"
+    ],
+    "tips": [
+      "蓝橙利口酒最后沿杯壁慢慢倒，会沉成渐变色，喝前再搅。"
+    ],
+    "flavors": [
+      "fruity",
+      "sweet",
+      "citrus"
+    ],
+    "occasions": [
+      "party",
+      "date"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#3FA0C2"
+      ],
+      "opacity": 0.55,
+      "fill": 0.75
+    },
+    "source": "classic",
+    "aliases": [
+      "荔枝蓝",
+      "チャイナ・ブルー"
+    ],
+    "sourceURL": "https://ja.wikipedia.org/wiki/チャイナ・ブルー",
+    "sourceNote": "按日语维基百科引用的日本调酒师协会规格。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "shandy_gaff",
+    "name": "香迪佳夫",
+    "nameEn": "Shandy Gaff",
+    "tagline": "啤酒和干姜水各半，麦香里带着姜的微辣。",
+    "story": "英国酒馆里的老喝法，早年用姜汁啤酒兑艾尔。如今英国酒馆多用柠檬汽水来兑，日本的标准配方则是啤酒和干姜水各半。",
+    "base": "beer",
+    "items": [
+      {
+        "ingredient": "beer",
+        "amount": {
+          "value": 150,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "ginger_ale",
+        "amount": {
+          "value": 150,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "两样材料都提前冰好。",
+      "先把啤酒倒进杯里，再倒满干姜水。",
+      "轻轻搅一下。"
+    ],
+    "tips": [
+      "干姜水换成姜汁啤酒，姜味更冲，更接近老做法。"
+    ],
+    "flavors": [
+      "refreshing",
+      "fizzy",
+      "spicy",
+      "light"
+    ],
+    "occasions": [
+      "summer",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#E2B65E"
+      ],
+      "opacity": 0.5,
+      "foam": true,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "Shandygaff",
+      "シャンディガフ"
+    ],
+    "sourceURL": "https://ja.wikipedia.org/wiki/シャンディ・ガフ",
+    "sourceNote": "按日语维基百科：啤酒和干姜水各一半。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "spumoni",
+    "name": "斯普莫尼",
+    "nameEn": "Spumoni",
+    "tagline": "金巴利和西柚汁，再用汤力水拉长，微苦、清爽、橙红色。",
+    "story": "源自意大利，名字来自意大利语 spumare，意思是“起泡”。",
+    "base": "campari",
+    "items": [
+      {
+        "ingredient": "campari",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grapefruit_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "tonic_water",
+        "amount": {
+          "value": 90,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "grapefruitSlice"
+    ],
+    "steps": [
+      "杯子装满冰块，倒入金巴利和西柚汁。",
+      "补满汤力水，轻轻搅一下。"
+    ],
+    "tips": [
+      "嫌苦可以把金巴利减到 20 ml。"
+    ],
+    "flavors": [
+      "bitter",
+      "citrus",
+      "fizzy",
+      "refreshing"
+    ],
+    "occasions": [
+      "aperitif",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#EC7C78"
+      ],
+      "opacity": 0.55,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "スプモーニ"
+    ],
+    "sourceURL": "https://ja.wikipedia.org/wiki/スプモーニ",
+    "sourceNote": "按日语维基百科的标准用量；汤力水补满，用量为估算。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "red_eye",
+    "name": "红眼啤酒",
+    "nameEn": "Red Eye",
+    "tagline": "番茄汁兑啤酒，鲜咸微酸，酒味很轻。",
+    "story": "1970 年代末到 80 年代初，日本的酒吧里已经能点到这杯，1982 年的调酒书也收录了它。",
+    "base": "beer",
+    "items": [
+      {
+        "ingredient": "tomato_juice",
+        "amount": {
+          "value": 150,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "beer",
+        "amount": {
+          "value": 150,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "两样材料都提前冰好。",
+      "先把番茄汁倒进杯里，再慢慢倒入啤酒。",
+      "轻轻搅一下。"
+    ],
+    "tips": [
+      "番茄汁用含盐或无盐的都行。"
+    ],
+    "flavors": [
+      "refreshing",
+      "sour",
+      "fizzy",
+      "light"
+    ],
+    "occasions": [
+      "brunch",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#C9452C"
+      ],
+      "opacity": 0.9,
+      "foam": true,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "レッドアイ",
+      "番茄啤酒",
+      "Red Beer",
+      "Tomato Beer"
+    ],
+    "sourceURL": "https://ja.wikipedia.org/wiki/レッド・アイ",
+    "sourceNote": "按日语维基百科：番茄汁和啤酒各一半，先倒番茄汁。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "peach_oolong",
+    "name": "蜜桃乌龙",
+    "nameEn": "Peach Oolong",
+    "tagline": "蜜桃利口酒兑无糖乌龙茶，桃香甜、茶味清，挤一点柠檬更爽口。",
+    "base": "peach_schnapps",
+    "items": [
+      {
+        "ingredient": "peach_schnapps",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "oolong_tea",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon",
+        "amount": {
+          "value": 1,
+          "unit": "wedge"
+        },
+        "optional": true,
+        "note": "喝前挤汁"
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWedge"
+    ],
+    "steps": [
+      "杯子装满冰块，倒入蜜桃利口酒。",
+      "倒入乌龙茶，轻轻搅匀。",
+      "放一角柠檬，喝之前挤进去。"
+    ],
+    "tips": [
+      "乌龙茶按口味增减，多一点更清淡。"
+    ],
+    "flavors": [
+      "tea",
+      "fruity",
+      "sweet",
+      "light"
+    ],
+    "occasions": [
+      "party",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#C98E44"
+      ],
+      "opacity": 0.5,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "Reggae Punch",
+      "レゲエパンチ",
+      "ピーチウーロン"
+    ],
+    "sourceURL": "https://delishkitchen.tv/recipes/332968943457141149",
+    "sourceNote": "按 DELISH KITCHEN 的 Reggae Punch 配方，乌龙茶约 120 ml。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "mizuwari",
+    "name": "威士忌水割",
+    "nameEn": "Mizuwari",
+    "tagline": "威士忌兑两倍多的冷水，香气变柔，度数变低，适合边吃边喝。",
+    "story": "1970 年代在日本普及。此前日本人喝威士忌多是纯饮或兑苏打水，后来厂商主推用它配日本料理。",
+    "base": "whiskey",
+    "items": [
+      {
+        "ingredient": "whiskey",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "日本威士忌或调和威士忌"
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 100,
+          "unit": "ml"
+        },
+        "note": "冰过的矿泉水"
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "杯子装满冰块。",
+      "倒入威士忌，搅拌让酒冷下来。",
+      "加入冰过的水，再轻轻搅几下。"
+    ],
+    "tips": [
+      "水按威士忌的 2 到 2.5 倍兑，想淡一点就多加水。"
+    ],
+    "flavors": [
+      "light",
+      "refreshing"
+    ],
+    "occasions": [
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#E6C27E"
+      ],
+      "opacity": 0.35,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "水割り",
+      "水割",
+      "Whisky Mizuwari",
+      "Whisky & Water"
+    ],
+    "sourceURL": "https://ja.wikipedia.org/wiki/水割り",
+    "sourceNote": "按日语维基百科：威士忌 30 到 45 ml，和水 1:2 到 1:2.5。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "green_tea_hai",
+    "name": "绿茶嗨",
+    "nameEn": "Green Tea Hai",
+    "tagline": "烧酎兑五倍冰绿茶，茶香清淡，微涩不甜。",
+    "base": "shochu",
+    "items": [
+      {
+        "ingredient": "shochu",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "green_tea",
+        "amount": {
+          "value": 150,
+          "unit": "ml"
+        },
+        "note": "提前冰好"
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "杯子装满冰块。",
+      "倒入烧酎和绿茶。",
+      "充分搅匀。"
+    ],
+    "tips": [
+      "瓶装绿茶偏涩，可以多放些冰，让口感柔和一点。",
+      "用茶叶冷泡一夜的绿茶，颜色更绿，苦味更少。"
+    ],
+    "flavors": [
+      "tea",
+      "refreshing",
+      "light"
+    ],
+    "occasions": [
+      "solo",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#D3D79A"
+      ],
+      "opacity": 0.45,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "緑茶ハイ",
+      "緑茶割り"
+    ],
+    "sourceURL": "https://www.takarashuzo.co.jp/products/ochawari/",
+    "sourceNote": "按宝酒造的配方：25 度烧酎和绿茶 1:5。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "somaek",
+    "name": "烧啤",
+    "nameEn": "Somaek",
+    "tagline": "烧酒兑啤酒，比例 1:3，麦香里多一点烧酒的清甜。",
+    "story": "2000 年代起在韩国聚餐时很常见，还有印着比例刻线的专用杯。",
+    "base": "soju",
+    "items": [
+      {
+        "ingredient": "soju",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "beer",
+        "amount": {
+          "value": 150,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "两样材料都提前冰好。",
+      "先倒烧酒，再沿杯壁慢慢倒入啤酒。",
+      "轻轻搅一下就好。"
+    ],
+    "tips": [
+      "据说 1:3 最好喝，也有人用 3:7；想淡一点就多加啤酒。"
+    ],
+    "flavors": [
+      "refreshing",
+      "fizzy",
+      "light"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#EECB62"
+      ],
+      "opacity": 0.5,
+      "foam": true,
+      "bubbles": true,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "aliases": [
+      "소맥",
+      "烧酒啤酒"
+    ],
+    "sourceURL": "https://www.edaily.co.kr/News/Read?newsId=01285766615894152&mediaCodeNo=257",
+    "sourceNote": "按 Edaily 报道里传闻最好喝的 1:3 比例；3:7 的说法见英文维基百科。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "thai_sabai",
+    "name": "泰式萨拜",
+    "nameEn": "Thai Sabai",
+    "tagline": "金朗姆配青柠和泰国甜罗勒摇冰，补一点苏打水，酸甜带草本香。",
+    "story": "泰国湄公酒推出的招牌调酒。sabai 在泰语里是“舒服、自在”的意思。",
+    "base": "gold_rum",
+    "items": [
+      {
+        "ingredient": "basil",
+        "amount": {
+          "value": 6,
+          "unit": "leaf"
+        },
+        "note": "泰国甜罗勒，另留一小枝装饰；原方 4 到 8 片"
+      },
+      {
+        "ingredient": "gold_rum",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "原方用泰国湄公酒"
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 25,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 30,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "罗勒叶拍一下、撕碎，放进摇酒壶。",
+      "加入金朗姆、青柠汁和糖浆，加冰用力摇匀。",
+      "双重过滤到装满冰的古典杯里，补一点苏打水。",
+      "放一枝罗勒和一角青柠装饰。"
+    ],
+    "tips": [
+      "普通罗勒也可以，少了一点茴香味。",
+      "手边有香料朗姆也可以用，湄公酒官网就把它称作泰国香料朗姆。"
+    ],
+    "flavors": [
+      "herbal",
+      "sour",
+      "refreshing",
+      "citrus"
+    ],
+    "occasions": [
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E8E4B4"
+      ],
+      "opacity": 0.45,
+      "bubbles": true,
+      "fill": 0.7
+    },
+    "source": "classic",
+    "aliases": [
+      "萨拜萨拜",
+      "Sabai Sabai",
+      "Mekhong Thai Sabai"
+    ],
+    "sourceURL": "https://www.mekhong.com/thai_sabai.html",
+    "sourceNote": "按湄公酒官网配方，用金朗姆代替湄公酒。",
+    "versionName": "经典收录版"
+  }
+]

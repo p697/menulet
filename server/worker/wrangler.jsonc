@@ -1,0 +1,127 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "menulet-api-local",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-11",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "limits": {
+    "cpu_ms": 100
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false
+    }
+  },
+  "vars": {
+    "APPLE_TEAM_ID": "C8TM82D73W",
+    "APPLE_BUNDLE_ID": "com.ziweiliu.xiaojiudan",
+    "DEVICE_DAILY_LIMIT": "20",
+    "MONTHLY_REQUEST_LIMIT": "50000",
+    "DAILY_REQUEST_LIMIT": "5000",
+    "MONTHLY_BUDGET_USD": "100",
+    "PROVIDER_BUDGET_CAP_USD": "100",
+    "ADMIN_EMAIL": "owner@example.com",
+    "ALERT_SENDER": "alerts@example.com",
+    "ACCESS_TEAM_DOMAIN": "example.cloudflareaccess.com",
+    "ACCESS_AUD": ""
+  },
+  "secrets": {
+    "required": [
+      "OPENAI_API_KEY",
+      "CHALLENGE_SECRET"
+    ]
+  },
+  "ratelimits": [
+    {
+      "name": "IP_LIMIT",
+      "namespace_id": "2026101101",
+      "simple": {
+        "limit": 30,
+        "period": 60
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "DEVICES",
+        "class_name": "DeviceAccess"
+      },
+      {
+        "name": "BUDGETS",
+        "class_name": "VisionBudget"
+      },
+      {
+        "name": "CONTROL",
+        "class_name": "VisionControl"
+      },
+      {
+        "name": "ORIGIN",
+        "class_name": "VisionOrigin"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "DeviceAccess",
+        "VisionBudget"
+      ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "VisionControl"
+      ]
+    },
+    {
+      "tag": "v3",
+      "new_sqlite_classes": [
+        "VisionOrigin"
+      ]
+    }
+  ],
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "allowed_sender_addresses": [
+        "alerts@example.com"
+      ],
+      "allowed_destination_addresses": [
+        "owner@example.com"
+      ]
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "17 0 * * *"
+    ]
+  },
+  "containers": [
+    {
+      "class_name": "VisionOrigin",
+      "scheduling_policy": "durable_object",
+      "observability": {
+        "logs": {
+          "enabled": true
+        }
+      }
+    }
+  ],
+  "rules": [
+    {
+      "type": "Text",
+      "globs": [
+        "**/origin-server.mjs"
+      ],
+      "fallthrough": true
+    }
+  ]
+}

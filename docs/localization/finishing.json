@@ -1,0 +1,4 @@
+[
+{"source":"添上{0}，就能调{1}等 {2} 款酒","contexts":["Cabinet next-purchase suggestion. {0} is an INGREDIENT NAME (not a Buy... phrase), {1} first unlocked cocktail name, {2} total number of different unlocked cocktail RECIPES. Write one fluent complete sentence; do not imply volume/servings. Example: Add {0} for {1} and more — {2} new cocktails."]},
+{"source":"添上{0}，就能调{1}","contexts":["Same shopping suggestion when exactly one cocktail unlocked. {0} ingredient name, {1} cocktail name. Example: Add {0} to make {1}."]}
+]

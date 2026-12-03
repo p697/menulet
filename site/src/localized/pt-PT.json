@@ -1,0 +1,96 @@
+{
+  "title": [
+    "Um pequeno bar.",
+    "À tua maneira."
+  ],
+  "intro": "Algumas garrafas, as tuas pessoas favoritas e algo bom para preparar. O Menulet junta tudo para as tuas noites de cocktails em casa.",
+  "explore": "Descobre a app",
+  "browse": "Encontra uma receita",
+  "available": "Em breve na App Store",
+  "strip": [
+    "Para iPhone e iPad",
+    "19 idiomas na app",
+    "Começa grátis. Sem anúncios."
+  ],
+  "cabinet": [
+    "01 / O TEU BAR EM CASA",
+    "O próximo cocktail\njá está na prateleira.",
+    "Organiza as tuas garrafas e ingredientes do dia a dia. Descobre os cocktails que já podes preparar. Também podes identificar garrafas por fotografia e confirmar antes de as adicionares."
+  ],
+  "menu": [
+    "02 / A TUA CARTA",
+    "A noite é tua.\nA carta também.",
+    "Escolhe os cocktails, dá um nome à noite e cria a tua carta. Ilustrações em aguarela e um estilo próprio, para exportar e partilhar com os amigos."
+  ],
+  "mixing": [
+    "03 / APRENDE OS GESTOS",
+    "Uma pequena ajuda.\nUm ótimo cocktail.",
+    "Vê que ingrediente juntar, em que momento e em que quantidade. Segue as animações ao teu ritmo, da primeira dose ao toque final."
+  ],
+  "create": [
+    "04 / CRIA O TEU",
+    "Uma cor\npara o teu estado de espírito.",
+    "Escolhe o copo, a cor e a decoração. Escreve a tua receita e dá-lhe um nome. A tua imaginação merece um cocktail só teu."
+  ],
+  "journal": [
+    "05 / REGISTA CADA COPO",
+    "Os bons cocktails\nmerecem um novo capítulo.",
+    "Guarda os cocktails no calendário, com avaliações e notas de prova. Recorda os pequenos ajustes que tornaram aquela receita especial."
+  ],
+  "ipad": [
+    "ESPAÇO PARA AS TUAS IDEIAS",
+    "À vontade no iPad.",
+    "A lista de receitas e os detalhes lado a lado. Mais espaço para escolher, preparar os ingredientes e planear a carta da noite."
+  ],
+  "close": [
+    "Uma boa noite\ncomeça com uma pequena carta.",
+    "O Menulet está a chegar ao iPhone e ao iPad. Entretanto, instala-te e explora as receitas."
+  ],
+  "ui": {
+    "support": "Ajuda",
+    "privacy": "Privacidade",
+    "terms": "Termos de uso",
+    "home": "Início",
+    "all": "Todos os cocktails",
+    "recipes": "Começa por estes clássicos",
+    "recipeIntro": "Vê os ingredientes e prepara um clássico à tua maneira.",
+    "ingredients": "Ingredientes",
+    "steps": "Preparação",
+    "tips": "Algumas dicas",
+    "story": "A história do cocktail",
+    "source": "Fonte da receita",
+    "versions": "Outras versões",
+    "optional": "opcional",
+    "topUp": "completar",
+    "serving": "Para um copo",
+    "approx": "As quantidades em US fl oz são arredondadas. Usa ml para medidas exatas.",
+    "notFound": "Esta página não foi encontrada.",
+    "notFoundText": "Verifica a ligação ou volta à lista de cocktails.",
+    "age": "Somente para adultos com idade legal para consumir álcool em seu país; 21 anos nos Estados Unidos. Beba com moderação.",
+    "promise": "Uma pequena promessa.",
+    "promiseText": "Começa grátis, sem anúncios. Uma compra única do Menulet Plus desbloqueia a coleção sem álcool e receitas pessoais ilimitadas. Preço nos Estados Unidos: US$9.99. Consulta o preço local na app.",
+    "supportIntro": "Uma dúvida, um problema ou uma ideia? Escreve-nos.",
+    "feedback": "Indica o dispositivo, as versões do sistema e da app e os passos do problema. Envia capturas de ecrã apenas se aceitares partilhar todas as informações visíveis.",
+    "email": "Envia um e-mail",
+    "policyNote": "Os textos completos de privacidade e termos de uso estão disponíveis em inglês e chinês simplificado.",
+    "skip": "Ir para o conteúdo",
+    "languages": "Idiomas",
+    "count": "cocktails para descobrir",
+    "release": "A ligação para a App Store estará disponível aqui após o lançamento."
+  },
+  "units": [
+    "gota(s)",
+    "colher(es)",
+    "cm",
+    "dash(es)",
+    "colher(es) de bar",
+    "colher(es) de chá",
+    "unidade(s)",
+    "fatia(s)",
+    "gomo(s)",
+    "folha(s)",
+    "ramo(s)",
+    "pitada(s)",
+    "cubo(s)"
+  ]
+}

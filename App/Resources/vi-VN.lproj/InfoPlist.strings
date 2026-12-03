@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Menulet";
+"NSCameraUsageDescription" = "Chụp ly cocktail cho nhật ký hoặc chụp chai để nhận diện trên đám mây.";
+"NSPhotoLibraryUsageDescription" = "Chọn ảnh để ghi vào nhật ký pha chế, hoặc nhận diện chai rượu từ Ảnh.";
+"NSPhotoLibraryAddUsageDescription" = "Lưu thẻ chia sẻ vào thư viện ảnh của bạn.";

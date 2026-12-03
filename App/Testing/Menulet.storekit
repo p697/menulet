@@ -1,0 +1,28 @@
+{
+  "identifier" : "MENUletLifetimeLocalTests",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : false,
+      "internalID" : "6822349105",
+      "localizations" : [
+        { "description" : "Alcohol-free collection and unlimited personal recipes.", "displayName" : "Menulet Plus Lifetime", "locale" : "en_US" },
+        { "description" : "一次买断，解锁无酒精专题和不限量个人配方。", "displayName" : "Menulet Plus 永久解锁", "locale" : "zh_Hans" }
+      ],
+      "productID" : "com.ziweiliu.xiaojiudan.plus.lifetime",
+      "referenceName" : "Menulet Plus Lifetime",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6822348134",
+    "_developerTeamID" : "C8TM82D73W",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : []
+  },
+  "subscriptionGroups" : [],
+  "version" : { "major" : 3, "minor" : 0 }
+}

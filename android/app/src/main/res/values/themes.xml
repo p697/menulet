@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.Menulet" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:colorAccent">#356553</item>
+        <item name="android:windowBackground">#F7F3EA</item>
+    </style>
+</resources>

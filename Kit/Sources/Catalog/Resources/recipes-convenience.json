@@ -1,0 +1,1117 @@
+[
+  {
+    "id": "jasmine_breeze",
+    "name": "茉莉晚风",
+    "nameEn": "Jasmine Breeze",
+    "tagline": "茉莉花茶托着柑橘的酸甜，清清淡淡，便利店就能买齐。",
+    "story": "维C饮料负责酸甜，无糖茉莉花茶把甜度摊薄，又添一层花香；伏特加味道中性，只给这杯添上酒感。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "vitamin_c_drink",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "jasmine_tea",
+        "amount": {
+          "value": 60,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "jasmine"
+    ],
+    "steps": [
+      "杯子装满冰块。",
+      "倒入伏特加和维C柑橘饮料。",
+      "补满无糖茉莉花茶，轻轻搅匀。"
+    ],
+    "tips": [
+      "茉莉花茶一定选无糖的，甜度交给维C饮料。",
+      "想更有酒感，伏特加加到 45 ml。"
+    ],
+    "flavors": [
+      "refreshing",
+      "tea",
+      "citrus",
+      "light"
+    ],
+    "occasions": [
+      "solo",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#E8DE9A",
+        "#EFE8B8"
+      ],
+      "opacity": 0.45,
+      "fill": 0.86
+    },
+    "source": "original",
+    "aliases": [],
+    "sourceNote": "小酒单自拟配方，可按口味调整。",
+    "versionName": "小酒单版"
+  },
+  {
+    "id": "oolong_hai",
+    "name": "乌龙嗨",
+    "nameEn": "Oolong Hai",
+    "tagline": "烧酎兑冰乌龙茶，焙火香、不甜，配烤串和炸物都合适。",
+    "story": "日本居酒屋的常备款。名字里的“嗨”是 highball 在日本的简称，这里借指烧酎兑乌龙茶的喝法。",
+    "base": "shochu",
+    "items": [
+      {
+        "ingredient": "shochu",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "oolong_tea",
+        "amount": {
+          "value": 135,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "杯子装满冰块，搅几圈让杯子变冷，倒掉化出的水。",
+      "倒入烧酎，搅拌让它冷透。",
+      "补满冰过的无糖乌龙茶，轻轻搅一两下。"
+    ],
+    "tips": [
+      "烧酎和乌龙茶 1:3 是常见比例，想更清淡就 1:4。",
+      "没有烧酎，可以用韩国烧酒 70 ml，或伏特加 30 ml。"
+    ],
+    "flavors": [
+      "tea",
+      "refreshing",
+      "light"
+    ],
+    "occasions": [
+      "solo",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#B07A36",
+        "#C49456"
+      ],
+      "opacity": 0.5,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "lemon_sour",
+    "name": "柠檬沙瓦",
+    "nameEn": "Lemon Sour",
+    "tagline": "烧酎、鲜柠檬和苏打水，酸得干脆，气泡扎实。",
+    "story": "日本居酒屋里的“沙瓦”多指烧酎加果汁再兑苏打水，比西式酸酒清淡得多。",
+    "base": "shochu",
+    "items": [
+      {
+        "ingredient": "shochu",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        },
+        "note": "约半颗柠檬"
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        },
+        "optional": true,
+        "note": "居酒屋做法多半不加糖，喜欢甜再加"
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 120,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWheel"
+    ],
+    "steps": [
+      "杯子装满冰块，搅凉后倒掉化出的水。",
+      "倒入烧酎和柠檬汁，喜欢甜一点再加糖浆，搅拌冷却。",
+      "沿杯壁慢慢倒入苏打水，提拉搅拌一次，保住气泡。",
+      "放一片柠檬。"
+    ],
+    "tips": [
+      "柠檬一定现挤，比瓶装柠檬汁香得多。",
+      "没有烧酎可以换伏特加 40 ml。"
+    ],
+    "flavors": [
+      "sour",
+      "citrus",
+      "fizzy",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#F1EDCB",
+        "#F6F3DC"
+      ],
+      "opacity": 0.35,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "umeshu_soda",
+    "name": "梅酒苏打",
+    "nameEn": "Umeshu Soda",
+    "tagline": "梅酒的酸甜被苏打水拉长，青梅香一路飘到杯口。",
+    "story": "日本的梅酒用青梅、冰糖和烈酒浸泡而成，不少家庭每年初夏青梅上市时会自己泡一罐。",
+    "base": "umeshu",
+    "items": [
+      {
+        "ingredient": "umeshu",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 90,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "杯子装满冰块。",
+      "倒入梅酒。",
+      "沿杯壁慢慢倒入冰苏打水，轻轻提拉一次。"
+    ],
+    "tips": [
+      "梅酒和苏打水 4:6 是梅酒厂商推荐的比例，想更淡就 1:2。",
+      "瓶里如果泡着梅子，可以夹一颗放进杯里。"
+    ],
+    "flavors": [
+      "fruity",
+      "sweet",
+      "fizzy",
+      "light"
+    ],
+    "occasions": [
+      "summer",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#DDB45E",
+        "#E9CB86"
+      ],
+      "opacity": 0.45,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "yakult_soju",
+    "name": "养乐多烧酒",
+    "nameEn": "Yakult Soju",
+    "tagline": "养乐多的酸甜奶香裹住烧酒，再用柠檬汽水提起气泡。",
+    "story": "韩国叫它“酸奶烧酒”，那边习惯把养乐多这类小瓶乳酸菌饮料叫作酸奶。",
+    "base": "soju",
+    "items": [
+      {
+        "ingredient": "yakult",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        },
+        "note": "约大半瓶"
+      },
+      {
+        "ingredient": "soju",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_lime_soda",
+        "amount": {
+          "value": 60,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "杯子装半杯冰块。",
+      "倒入养乐多和烧酒，搅匀。",
+      "补满柠檬汽水，轻轻搅一下。"
+    ],
+    "tips": [
+      "嫌甜就把柠檬汽水换成苏打水。",
+      "用果味烧酒会更香更甜，度数也更低。"
+    ],
+    "flavors": [
+      "sweet",
+      "creamy",
+      "fizzy",
+      "light"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#EFE6D4",
+        "#F4EEE2"
+      ],
+      "opacity": 0.75,
+      "bubbles": true,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "whisky_cola",
+    "name": "威士忌可乐",
+    "nameEn": "Whisky Coke",
+    "tagline": "威士忌兑可乐，挤一角柠檬，甜里带着木桶香，收尾清爽。",
+    "base": "whiskey",
+    "items": [
+      {
+        "ingredient": "whiskey",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cola",
+        "amount": {
+          "value": 135,
+          "unit": "topUp"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 5,
+          "unit": "ml"
+        },
+        "optional": true,
+        "note": "挤一角柠檬即可"
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWedge"
+    ],
+    "steps": [
+      "杯子装满冰块，搅凉后倒掉化出的水。",
+      "倒入威士忌，搅拌冷却。",
+      "沿杯壁慢慢倒入可乐，轻轻提拉一次。",
+      "挤一角柠檬，丢进杯里。"
+    ],
+    "tips": [
+      "威士忌和可乐 1:3 是常见比例，想更清淡就 1:4。",
+      "波本的香草焦糖味和可乐最搭。"
+    ],
+    "flavors": [
+      "sweet",
+      "fizzy",
+      "refreshing"
+    ],
+    "occasions": [
+      "party",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#3A1E10",
+        "#55301A"
+      ],
+      "opacity": 0.9,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": ["Jack and Coke", "Whiskey and Coke", "Whiskey Coke", "Bourbon and Coke"],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "sake_tonic",
+    "name": "清酒汤力",
+    "nameEn": "Sake Tonic",
+    "tagline": "清酒的米香遇上汤力水的微苦，清淡、干爽，适合开胃。",
+    "base": "sake",
+    "items": [
+      {
+        "ingredient": "sake",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "tonic_water",
+        "amount": {
+          "value": 90,
+          "unit": "topUp"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 5,
+          "unit": "ml"
+        },
+        "optional": true,
+        "note": "挤一角青柠，柠檬也行"
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "杯子装满冰块。",
+      "倒入冰过的清酒。",
+      "沿杯壁慢慢倒入汤力水，轻轻提拉一次。",
+      "挤一角青柠，丢进杯里。"
+    ],
+    "tips": [
+      "清酒和汤力水 1:1 喝得出米香，想更清淡就 1:2。",
+      "清酒和汤力水都提前冰好，气泡更足。"
+    ],
+    "flavors": [
+      "refreshing",
+      "bitter",
+      "fizzy",
+      "light"
+    ],
+    "occasions": [
+      "aperitif",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#EFF1E2"
+      ],
+      "opacity": 0.3,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "erguotou_sprite",
+    "name": "后海汽水",
+    "nameEn": "Houhai Soda",
+    "tagline": "二锅头兑柠檬汽水，再挤两角柠檬，粮香清亮，气泡扑面。",
+    "story": "清香型白酒本身干净，带粮香。柠檬汽水的甜压住白酒的冲劲，柠檬的酸和皮油再把香气提上来；一比四兑开，酒香还在，但不扎口。",
+    "base": "light_aroma_baijiu",
+    "items": [
+      {
+        "ingredient": "light_aroma_baijiu",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "便宜的二锅头就很好"
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        },
+        "note": "约两角柠檬，有青柠更香"
+      },
+      {
+        "ingredient": "lemon_lime_soda",
+        "amount": {
+          "value": 120,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWedge"
+    ],
+    "steps": [
+      "杯子装满冰块。",
+      "倒入白酒，挤入两角柠檬的汁。",
+      "沿杯壁补满冰柠檬汽水，轻轻提拉一次。",
+      "把挤过的柠檬角丢进杯里。"
+    ],
+    "tips": [
+      "汽水要冰透，白酒的冲劲会柔和很多。",
+      "觉得酒味冲，汽水加到 150 ml。"
+    ],
+    "flavors": [
+      "refreshing",
+      "citrus",
+      "fizzy",
+      "sweet"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#EAF1DC",
+        "#F1F6E8"
+      ],
+      "opacity": 0.3,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "original",
+    "aliases": [],
+    "sourceNote": "小酒单自拟配方，可按口味调整。",
+    "versionName": "小酒单版"
+  },
+  {
+    "id": "suanmei_baijiu",
+    "name": "胡同酸梅",
+    "nameEn": "Hutong Plum",
+    "tagline": "酸梅汤兑清香型白酒，乌梅的烟熏和粮香叠在一起。",
+    "story": "酸梅汤里有乌梅的烟熏、山楂的酸和冰糖的甜，本身就很平衡。清香型白酒不抢味，只把粮香垫在底下，让余味更长。",
+    "base": "light_aroma_baijiu",
+    "items": [
+      {
+        "ingredient": "light_aroma_baijiu",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "suanmeitang",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "osmanthus_syrup",
+        "amount": {
+          "value": 5,
+          "unit": "ml"
+        },
+        "optional": true,
+        "note": "有就加，桂花和酸梅是老搭配"
+      }
+    ],
+    "method": "build",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "古典杯装满冰块。",
+      "倒入白酒和冰过的酸梅汤。",
+      "搅拌十来圈，直到杯壁冰凉。",
+      "有糖桂花的话，在表面淋一小勺。"
+    ],
+    "tips": [
+      "酸梅汤选偏酸的老北京口味，太甜会盖住白酒的香。",
+      "想更清爽，补 30 ml 苏打水。"
+    ],
+    "flavors": [
+      "sour",
+      "sweet",
+      "fruity"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#5A271A",
+        "#74382A"
+      ],
+      "opacity": 0.75,
+      "fill": 0.8
+    },
+    "source": "original",
+    "aliases": [],
+    "sourceNote": "小酒单自拟配方，可按口味调整。",
+    "versionName": "小酒单版"
+  },
+  {
+    "id": "hk_lemon_tea_gin",
+    "name": "旺角柠茶",
+    "nameEn": "Mong Kok Lemon Tea",
+    "tagline": "港式柠檬茶加金酒和鲜柠檬，茶味浓，酸甜利落。",
+    "story": "港式柠檬茶茶味浓、单宁足，单喝偏甜。金酒的杜松和柑橘皮香顺着柠檬味走，鲜柠檬汁补上瓶装茶缺的那点新鲜酸度。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_tea",
+        "amount": {
+          "value": 150,
+          "unit": "topUp"
+        },
+        "note": "茶味重的盒装港式柠檬茶"
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWheel"
+    ],
+    "steps": [
+      "杯子装满冰块。",
+      "倒入金酒和柠檬汁。",
+      "补满冰柠檬茶，搅拌几下。",
+      "放一片柠檬。"
+    ],
+    "tips": [
+      "嫌甜就多挤半颗柠檬。",
+      "没有港式柠檬茶，用冰红茶也行，柠檬汁加到 15 ml。"
+    ],
+    "flavors": [
+      "tea",
+      "citrus",
+      "sour",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#C2852C",
+        "#D49A3E"
+      ],
+      "opacity": 0.6,
+      "fill": 0.86
+    },
+    "source": "original",
+    "aliases": [],
+    "sourceNote": "小酒单自拟配方，可按口味调整。",
+    "versionName": "小酒单版"
+  },
+  {
+    "id": "coconut_rum_milk",
+    "name": "椰云",
+    "nameEn": "Coconut Cloud",
+    "tagline": "朗姆和椰汁摇出绵密泡沫，一点柠檬让甜味不腻。",
+    "story": "罐装椰汁自带椰子的甜香，和甘蔗做的朗姆是热带调酒里的老搭配。用力摇能让椰汁起一层细密泡沫，柠檬的酸让整杯不腻口。",
+    "base": "rum",
+    "items": [
+      {
+        "ingredient": "rum",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "白朗姆或金朗姆都行"
+      },
+      {
+        "ingredient": "coconut_milk_drink",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        },
+        "note": "有青柠汁更香"
+      }
+    ],
+    "method": "shake",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWheel"
+    ],
+    "steps": [
+      "所有材料倒进摇酒壶，加满冰块。",
+      "用力摇 15 秒，摇出泡沫。",
+      "杯子装满新冰块，把酒滤进杯里，泡沫铺在最上面。"
+    ],
+    "tips": [
+      "没有摇酒壶，用带盖的玻璃瓶摇也行。",
+      "用金朗姆会多一点焦糖香，和椰香更合。"
+    ],
+    "flavors": [
+      "creamy",
+      "tropical",
+      "sweet"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F2EDE1",
+        "#F7F4EC"
+      ],
+      "opacity": 0.95,
+      "foam": true,
+      "fill": 0.85
+    },
+    "source": "original",
+    "aliases": [],
+    "sourceNote": "小酒单自拟配方，可按口味调整。",
+    "versionName": "小酒单版"
+  },
+  {
+    "id": "black_tea_vodka",
+    "name": "琥珀街灯",
+    "nameEn": "Amber Streetlight",
+    "tagline": "冰红茶加伏特加，再挤半颗柠檬，甜里透出清亮的酸。",
+    "story": "冰红茶本身是甜的柠檬红茶，只缺新鲜的酸。伏特加不改变味道，只添酒感；半颗鲜柠檬把甜度压下来，茶香反而更清楚。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        },
+        "note": "约半颗柠檬"
+      },
+      {
+        "ingredient": "iced_black_tea",
+        "amount": {
+          "value": 150,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWheel"
+    ],
+    "steps": [
+      "杯子装满冰块。",
+      "倒入伏特加和柠檬汁。",
+      "补满冰红茶，搅拌几下。",
+      "放一片柠檬。"
+    ],
+    "tips": [
+      "冰红茶甜度各家不同，偏甜的就多挤一点柠檬。",
+      "放两三片薄荷叶，会更清凉。"
+    ],
+    "flavors": [
+      "tea",
+      "sweet",
+      "citrus",
+      "refreshing"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#94461A",
+        "#AE5824"
+      ],
+      "opacity": 0.65,
+      "fill": 0.86
+    },
+    "source": "original",
+    "aliases": [],
+    "sourceNote": "小酒单自拟配方，可按口味调整。",
+    "versionName": "小酒单版"
+  },
+  {
+    "id": "white_peach_fizz",
+    "name": "桃夭",
+    "nameEn": "Peach Blossom",
+    "tagline": "金酒配白桃气泡水，柠檬收住甜，桃香轻轻浮在气泡上。",
+    "story": "白桃的花果香和金酒的杜松、柑橘皮香很合拍。零糖气泡水只带香气和一点甜，酸度交给柠檬汁，整杯干净不黏。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "peach_sparkling_water",
+        "amount": {
+          "value": 150,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWheel"
+    ],
+    "steps": [
+      "杯子装满冰块。",
+      "倒入金酒和柠檬汁，搅拌冷却。",
+      "沿杯壁补满冰白桃气泡水，轻轻提拉一次。",
+      "放一片柠檬。"
+    ],
+    "tips": [
+      "零糖气泡水甜度低，喜欢甜一点可以加 10 ml 糖浆。",
+      "换成其他口味的果味气泡水也行，青瓜味最清爽。"
+    ],
+    "flavors": [
+      "fruity",
+      "floral",
+      "fizzy",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "date"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#F3F1E4"
+      ],
+      "opacity": 0.3,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "original",
+    "aliases": [],
+    "sourceNote": "小酒单自拟配方，可按口味调整。",
+    "versionName": "小酒单版"
+  },
+  {
+    "id": "yuzu_toddy",
+    "name": "围炉柚子",
+    "nameEn": "Yuzu Toddy",
+    "tagline": "蜂蜜柚子茶冲热水，再加一份威士忌，柚皮清苦，蜜香甜润。",
+    "story": "蜂蜜柚子茶里有柚皮的清苦和蜂蜜的甜，正好顶替热托蒂里蜂蜜加柠檬的角色。威士忌的香草和木桶味让它更圆润。",
+    "base": "whiskey",
+    "items": [
+      {
+        "ingredient": "yuzu_tea",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "约 2 汤匙，连果皮一起"
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        },
+        "note": "约 80 ℃ 的热水"
+      },
+      {
+        "ingredient": "whiskey",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 5,
+          "unit": "ml"
+        },
+        "optional": true,
+        "note": "喜欢酸一点就挤几滴柠檬"
+      }
+    ],
+    "method": "build",
+    "glass": "teacup",
+    "ice": "hot",
+    "garnish": [],
+    "steps": [
+      "先用热水把杯子烫一下，倒掉。",
+      "舀入蜂蜜柚子茶，冲入热水，搅到化开。",
+      "最后倒入威士忌，喜欢酸就挤几滴柠檬，轻轻搅匀，趁热喝。"
+    ],
+    "tips": [
+      "热水别用刚烧开的，威士忌的香气会散得快。",
+      "波本更甜润，调和苏格兰威士忌更清爽。"
+    ],
+    "flavors": [
+      "citrus",
+      "sweet",
+      "fruity"
+    ],
+    "occasions": [
+      "winter",
+      "solo",
+      "afterDinner"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#E2A644",
+        "#EDBE64"
+      ],
+      "opacity": 0.6,
+      "fill": 0.75
+    },
+    "source": "original",
+    "aliases": [],
+    "sourceNote": "小酒单自拟配方，可按口味调整。",
+    "versionName": "小酒单版"
+  },
+  {
+    "id": "baijiu_tonic",
+    "name": "白露",
+    "nameEn": "White Dew",
+    "tagline": "清香型白酒兑汤力水，贴几片黄瓜，清苦干净，像清晨的露水。",
+    "story": "思路和金汤力一样：汤力水的微苦和甜裹住白酒的辛辣，黄瓜的青香让清香型白酒的粮香更干净。",
+    "base": "light_aroma_baijiu",
+    "items": [
+      {
+        "ingredient": "cucumber",
+        "amount": {
+          "value": 3,
+          "unit": "slice"
+        },
+        "optional": true,
+        "note": "没有就挤一角柠檬"
+      },
+      {
+        "ingredient": "light_aroma_baijiu",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "tonic_water",
+        "amount": {
+          "value": 120,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "cucumber"
+    ],
+    "steps": [
+      "杯子装满冰块，把黄瓜片沿杯壁插进冰里。",
+      "倒入冰过的白酒。",
+      "沿吧勺慢慢倒入汤力水，轻轻提拉一次。"
+    ],
+    "tips": [
+      "白酒提前冰镇，入口更柔和。",
+      "想更干一点，汤力水换一半苏打水。"
+    ],
+    "flavors": [
+      "refreshing",
+      "bitter",
+      "fizzy"
+    ],
+    "occasions": [
+      "aperitif",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#ECF2E2"
+      ],
+      "opacity": 0.3,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "original",
+    "aliases": [],
+    "sourceNote": "小酒单自拟配方，可按口味调整。",
+    "versionName": "小酒单版"
+  },
+  {
+    "id": "baileys_latte",
+    "name": "驼色毛衣",
+    "nameEn": "Camel Sweater",
+    "tagline": "瓶装拿铁兑百利甜，再加一点美式压住甜，柔软得像毛衣。",
+    "story": "瓶装拿铁和百利甜都偏甜，直接兑会腻。加一点美式把咖啡的焙烤苦味补回来，百利甜里的可可和威士忌香才显得出来。",
+    "base": "irish_cream",
+    "items": [
+      {
+        "ingredient": "irish_cream",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "bottled_latte",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "coffee",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        },
+        "optional": true,
+        "note": "便利店的美式就行，能压住甜度，推荐加"
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "杯子装满冰块。",
+      "倒入爱尔兰奶油利口酒和瓶装拿铁。",
+      "加入美式，搅拌均匀。"
+    ],
+    "tips": [
+      "怕甜就选低糖的瓶装拿铁。",
+      "天冷时把拿铁温热，去冰直接兑，美式也用热的。"
+    ],
+    "flavors": [
+      "creamy",
+      "coffee",
+      "sweet"
+    ],
+    "occasions": [
+      "afterDinner",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#BE9670",
+        "#D2B08E"
+      ],
+      "opacity": 0.95,
+      "fill": 0.85
+    },
+    "source": "original",
+    "aliases": [],
+    "sourceNote": "小酒单自拟配方，可按口味调整。",
+    "versionName": "小酒单版"
+  }
+]

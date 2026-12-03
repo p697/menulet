@@ -1,0 +1,96 @@
+{
+  "title": [
+    "Un pequeño bar.",
+    "A tu estilo."
+  ],
+  "intro": "Unas botellas, tu gente favorita y algo rico para preparar. Menulet te acompaña a disfrutar de la coctelería en casa.",
+  "explore": "Descubre la app",
+  "browse": "Busca una receta",
+  "available": "Próximamente en el App Store",
+  "strip": [
+    "Para iPhone y iPad",
+    "19 idiomas en la app",
+    "Empieza gratis. Sin anuncios."
+  ],
+  "cabinet": [
+    "01 / TU BAR EN CASA",
+    "Tu próximo trago\nya está en casa.",
+    "Organiza botellas e ingredientes cotidianos y descubre qué cocteles puedes preparar con ellos. También puedes identificar botellas con una foto y confirmar antes de añadirlas."
+  ],
+  "menu": [
+    "02 / TU CARTA",
+    "Tú pones la casa.\nTú armas el menú.",
+    "Elige los cocteles, ponle nombre a la reunión y crea tu menú. Ilustraciones en acuarela y tu propio estilo, listo para exportar y compartir con tus amigos."
+  ],
+  "mixing": [
+    "03 / APRENDE PASO A PASO",
+    "Un poco de ayuda.\nUna trago estupenda.",
+    "Mira qué ingrediente añadir, cuándo y en qué cantidad. Sigue las animaciones a tu ritmo, desde la primera medida hasta la decoración final."
+  ],
+  "create": [
+    "04 / HAZLO TUYO",
+    "Un color\npara tu estado de ánimo.",
+    "Elige una trago, un color y una decoración. Escribe tu receta y dale un nombre. Tu imaginación merece su propio coctel."
+  ],
+  "journal": [
+    "05 / RECUERDA CADA COPA",
+    "Los buenos cocteles\nmerecen repetirse.",
+    "Guarda tus cocteles en el calendario, con calificaciones y notas de sabor. Recuerda los pequeños cambios que hicieron especial aquella receta."
+  ],
+  "ipad": [
+    "ESPACIO PARA TUS IDEAS",
+    "Como en casa, en el iPad.",
+    "La lista de recetas y sus detalles, una al lado de los otros. Más espacio para elegir, preparar los ingredientes y organizar la menú de esta noche."
+  ],
+  "close": [
+    "Una buena reunión\nempieza con una pequeña menú.",
+    "Menulet llegará a iPhone y iPad. Mientras tanto, ponte cómodo y explora las recetas."
+  ],
+  "ui": {
+    "support": "Ayuda",
+    "privacy": "Privacidad",
+    "terms": "Condiciones de uso",
+    "home": "Inicio",
+    "all": "Todos los cocteles",
+    "recipes": "Empieza por estos clásicos",
+    "recipeIntro": "Consulta los ingredientes y prepara un clásico a tu gusto.",
+    "ingredients": "Ingredientes",
+    "steps": "Preparación",
+    "tips": "Unos consejos",
+    "story": "La historia del coctel",
+    "source": "Fuente de la receta",
+    "versions": "Otras versiones",
+    "optional": "opcional",
+    "topUp": "completar",
+    "serving": "Para una trago",
+    "approx": "Las cantidades en US fl oz están redondeadas. Usa ml para medidas exactas.",
+    "notFound": "No encontramos esta página.",
+    "notFoundText": "Comprueba el enlace o vuelve a la lista de cocteles.",
+    "age": "Solo para adultos que hayan alcanzado la edad legal para beber en su país; 21 años en Estados Unidos. Disfruta con moderación.",
+    "promise": "Una pequeña promesa.",
+    "promiseText": "Empieza gratis, sin anuncios. Una compra única de Menulet Plus desbloquea la colección sin alcohol y recetas personales ilimitadas. Precio en Estados Unidos: US$9.99. Consulta el precio local en la app.",
+    "supportIntro": "¿Una pregunta, un problema o una idea? Escríbenos.",
+    "feedback": "Indica tu dispositivo, las versiones del sistema y de la app, y los pasos del problema. Envía capturas solo si aceptas compartir todo lo que aparece en ellas.",
+    "email": "Escríbenos",
+    "policyNote": "Los textos completos de privacidad y condiciones de uso están disponibles en inglés y chino simplificado.",
+    "skip": "Ir al contenido",
+    "languages": "Idiomas",
+    "count": "cocteles por descubrir",
+    "release": "Tras el lanzamiento encontrarás aquí el enlace al App Store."
+  },
+  "units": [
+    "gota(s)",
+    "cucharada(s)",
+    "cm",
+    "golpe(s)",
+    "cucharilla(s) de bar",
+    "cucharadita(s)",
+    "unidad(es)",
+    "rebanada(s)",
+    "gajo(s)",
+    "hoja(s)",
+    "ramita(s)",
+    "pizca(s)",
+    "cubo(s)"
+  ]
+}

@@ -1,0 +1,26 @@
+name: Website and recognition service
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'server/**', 'Kit/Sources/Catalog/Resources/**', 'Kit/Sources/Ink/Resources/Fonts/**', '.github/workflows/web-service.yml']
+  pull_request:
+    paths: ['site/**', 'server/**', 'Kit/Sources/Catalog/Resources/**', 'Kit/Sources/Ink/Resources/Fonts/**', '.github/workflows/web-service.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.3'
+      - run: python3 scripts/validate-catalog.py
+      - run: npm --prefix site run check
+      - run: npm ci --prefix server/worker
+      - run: npm --prefix server/worker run typecheck
+      - run: npm --prefix server/worker test
+      - run: node --test server/worker/test/origin.test.mjs
+      - run: npm --prefix server/worker run test:dashboard

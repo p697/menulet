@@ -1,0 +1,19 @@
+{
+  "name": "menulet-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "check": "npm run build && npm test",
+    "dry-run": "node scripts/wrangler.mjs deploy --dry-run",
+    "dev": "node scripts/wrangler.mjs dev",
+    "deploy": "node scripts/wrangler.mjs deploy --config wrangler.production.jsonc",
+    "smoke": "node scripts/smoke.mjs",
+    "seo-smoke": "node scripts/seo-smoke.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

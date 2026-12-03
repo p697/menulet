@@ -1,0 +1,200 @@
+name: Xiaojiudan
+options:
+  bundleIdPrefix: com.ziweiliu
+  deploymentTarget:
+    iOS: "26.0"
+  xcodeVersion: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+  fileTypes:
+    # Icon Composer documents are folders that actool compiles; XcodeGen would otherwise list their contents.
+    icon:
+      file: true
+      buildPhase: resources
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: C8TM82D73W
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "2026120301"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+packages:
+  Kit:
+    path: Kit
+schemes:
+  XiaojiudanReleaseAcceptance:
+    build:
+      targets:
+        Xiaojiudan: all
+    test:
+      config: Release
+      targets:
+        - name: XiaojiudanUITests
+          selectedTests:
+            - ReleaseSmokeTests
+  XiaojiudanStoreKit:
+    build:
+      targets:
+        Xiaojiudan: all
+    run:
+      config: Debug
+      storeKitConfiguration: App/Testing/Menulet.storekit
+    test:
+      config: Debug
+      targets:
+        - XiaojiudanTests
+        - XiaojiudanUITests
+targets:
+  Xiaojiudan:
+    type: application
+    configFiles:
+      Release: Config/Analytics.xcconfig
+    platform: iOS
+    sources:
+      - path: App/Sources
+      - path: App/Shared
+      - path: App/Resources
+    dependencies:
+      - package: Kit
+        product: Catalog
+      - package: Kit
+        product: Engine
+      - package: Kit
+        product: Ink
+      - package: Kit
+        product: Screens
+      - package: Kit
+        product: Scan
+      - target: XiaojiudanWidgets
+    entitlements:
+      path: App/Xiaojiudan.entitlements
+      properties:
+        com.apple.developer.associated-domains:
+          - applinks:menulet.app
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.com.ziweiliu.xiaojiudan
+        com.apple.developer.icloud-services:
+          - CloudKit
+        aps-environment: development
+        com.apple.developer.devicecheck.appattest-environment: production
+        com.apple.security.application-groups:
+          - group.com.ziweiliu.xiaojiudan
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
+    info:
+      path: App/Info.plist
+      properties:
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        MenuletPostHogToken: $(MENULET_POSTHOG_TOKEN)
+        VisionServiceURL: https://api.menulet.app/v1/recognize
+        CFBundleDisplayName: Menulet
+        AppStoreID: "6822348134"
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, zh-Hans, zh-Hant, ja, ko, de, es, tr, fr-FR, pt-BR, ru-RU, uk-UA, vi-VN, th-TH, hi-IN, es-419, it-IT, pt-PT, ar]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.ziweiliu.xiaojiudan
+            CFBundleURLSchemes:
+              - xiaojiudan
+        LSApplicationCategoryType: public.app-category.food-and-drink
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIBackgroundModes:
+          - remote-notification
+        NSCameraUsageDescription: Photograph a finished drink for your journal, or bottles for cloud recognition.
+        NSPhotoLibraryUsageDescription: Choose a photo for your cocktail journal, or identify bottles from your photo library.
+        NSPhotoLibraryAddUsageDescription: Save share cards to your photo library.
+    settings:
+      base:
+        PRODUCT_NAME: Xiaojiudan
+        PRODUCT_BUNDLE_IDENTIFIER: com.ziweiliu.xiaojiudan
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+    scheme:
+      testTargets:
+        - XiaojiudanTests
+        - XiaojiudanUITests
+  XiaojiudanWidgets:
+    type: app-extension
+    platform: iOS
+    postBuildScripts:
+      - name: Exclude unused branded bottle artwork
+        path: scripts/prune-widget-bottle-art.sh
+        basedOnDependencyAnalysis: false
+        outputFileLists:
+          - scripts/widget-bottle-artwork.xcfilelist
+    sources:
+      - path: App/Widget
+      - path: App/Shared
+    dependencies:
+      - package: Kit
+        product: Catalog
+      - package: Kit
+        product: Engine
+      - package: Kit
+        product: Ink
+      - package: Kit
+        product: Screens
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    entitlements:
+      path: App/Widget/XiaojiudanWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.ziweiliu.xiaojiudan
+    info:
+      path: App/Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Menulet
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, zh-Hans, zh-Hant, ja, ko, de, es, tr, fr-FR, pt-BR, ru-RU, uk-UA, vi-VN, th-TH, hi-IN, es-419, it-IT, pt-PT, ar]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_NAME: XiaojiudanWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.ziweiliu.xiaojiudan.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME: LaunchBackground
+  XiaojiudanTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: App/Tests
+      - path: App/Testing/Menulet.storekit
+        buildPhase: resources
+    dependencies:
+      - target: Xiaojiudan
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.ziweiliu.xiaojiudan.tests
+  XiaojiudanUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: App/UITests
+      - path: App/Testing/Menulet.storekit
+        buildPhase: resources
+    dependencies:
+      - target: Xiaojiudan
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.ziweiliu.xiaojiudan.uitests
+        TEST_TARGET_NAME: Xiaojiudan

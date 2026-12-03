@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Menulet";
+"NSCameraUsageDescription" = "Photographiez un cocktail pour votre journal ou des bouteilles pour les identifier dans le cloud.";
+"NSPhotoLibraryUsageDescription" = "Choisissez une photo pour le carnet de cocktails ou identifiez des bouteilles depuis Photos.";
+"NSPhotoLibraryAddUsageDescription" = "Enregistrez la fiche à partager dans vos photos.";

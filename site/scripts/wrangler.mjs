@@ -1,0 +1,12 @@
+import { existsSync } from 'node:fs';
+import { spawnSync, execFileSync } from 'node:child_process';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const site = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: site, encoding: 'utf8' }).trim();
+const candidates = [process.env.MENULET_WRANGLER, resolve(site, '../server/worker/node_modules/wrangler/bin/wrangler.js'), resolve(common, '../server/worker/node_modules/wrangler/bin/wrangler.js')].filter(Boolean);
+const executable = candidates.find(existsSync);
+if (!executable) throw new Error('Install the existing server/worker dependencies with npm ci, or set MENULET_WRANGLER to wrangler/bin/wrangler.js.');
+const result = spawnSync(process.execPath, [executable, ...process.argv.slice(2)], { cwd: site, stdio: 'inherit' });
+if (result.error) throw result.error;
+process.exit(result.status ?? 1);

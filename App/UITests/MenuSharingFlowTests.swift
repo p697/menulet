@@ -1,0 +1,111 @@
+import XCTest
+
+final class MenuSharingFlowTests: XCTestCase {
+    override func setUp() { continueAfterFailure = false }
+
+    @MainActor private func launch() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-cabinet"]
+        app.launch()
+        XCTAssertTrue(app.buttons["写配方"].waitForExistence(timeout: 12))
+        XCTAssertFalse(app.buttons["分享今晚的酒单"].exists)
+        return app
+    }
+
+    @MainActor private func openTonight(_ app: XCUIApplication) {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH '今晚能调'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["tonight.create-menu"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor private func capture(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name; shot.lifetime = .keepAlways; add(shot)
+    }
+
+    @MainActor func testFilteredTonightBecomesAnEditableSavedMenu() {
+        let app = launch()
+        capture(app, "配方_只保留写配方")
+        openTonight(app)
+        app.buttons["金酒"].firstMatch.tap()
+        capture(app, "今晚能调_制作酒单入口")
+        app.buttons["tonight.create-menu"].tap()
+        let search = app.textFields["ink.search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["menu.confirm-drinks"].isEnabled)
+        search.tap(); search.typeText("cuba libre")
+        XCTAssertTrue(app.staticTexts["没找到“cuba libre”"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["menu.pick.cuba_libre"].exists, "Only the captured gin filter is offered")
+        app.buttons["search.clear"].tap(); search.typeText("gin tonic")
+        let gin = app.buttons["menu.pick.gin_tonic"]
+        XCTAssertTrue(gin.waitForExistence(timeout: 5)); gin.tap()
+        app.buttons["search.clear"].tap(); search.typeText("gimlet")
+        let gimlet = app.buttons["menu.pick.gimlet"]
+        XCTAssertTrue(gimlet.waitForExistence(timeout: 5)); gimlet.tap()
+        capture(app, "制作酒单_已选两杯")
+        app.buttons["menu.confirm-drinks"].tap()
+        XCTAssertTrue(app.buttons["menu.design"].waitForExistence(timeout: 8))
+        app.buttons["menu.drinks"].tap()
+        XCTAssertTrue(app.buttons["menu.drink.gin_tonic"].exists)
+        XCTAssertTrue(app.buttons["menu.drink.gimlet"].exists)
+        XCTAssertFalse(app.buttons["menu.drink.cuba_libre"].exists)
+        XCTAssertTrue(app.buttons["menu.reorder"].isEnabled)
+        app.buttons["menu.reorder"].tap()
+        capture(app, "酒单_统一排序编辑")
+        app.buttons["menu.reorder"].tap()
+        app.buttons["menu.design"].tap()
+        XCTAssertTrue(app.buttons["menu.panel.layout"].waitForExistence(timeout: 12))
+        capture(app, "酒单_统一纸张图片")
+        app.buttons["menu.panel.style"].tap()
+        app.buttons["黑板"].tap()
+        app.buttons["menu.panel.copy"].tap()
+        // The ink checkbox keeps native switch semantics for accessibility.
+        let measures = app.switches["用量"]
+        measures.tap()
+        XCTAssertEqual(measures.value as? String, "1")
+        XCTAssertTrue(app.buttons["menu.design-done"].isEnabled)
+        capture(app, "酒单_统一黑板图片")
+        app.buttons["menu.design-done"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        let menus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open."))
+        XCTAssertTrue(menus.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(menus.count, 1)
+        capture(app, "酒单_已保存可复用")
+        menus.firstMatch.tap()
+        app.buttons["menu.design"].tap()
+        XCTAssertTrue(app.buttons["menu.panel.layout"].waitForExistence(timeout: 12))
+        app.buttons["menu.panel.style"].tap()
+        XCTAssertTrue(app.buttons["黑板"].isSelected)
+        app.buttons["menu.panel.copy"].tap()
+        XCTAssertEqual(app.switches["用量"].value as? String, "1")
+    }
+
+    @MainActor func testCancelDoesNotLeaveDraftsAndAllSelectedDrinksSurvive() {
+        let app = launch()
+        openTonight(app)
+        for _ in 0..<2 {
+            app.buttons["tonight.create-menu"].tap()
+            XCTAssertTrue(app.buttons["menu.select-all"].waitForExistence(timeout: 5))
+            app.buttons["sheet.close"].tap()
+            XCTAssertTrue(app.buttons["tonight.create-menu"].waitForExistence(timeout: 5))
+        }
+        app.tabBars.buttons["酒单"].tap()
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open.")).count, 0)
+        app.tabBars.buttons["配方"].tap()
+        app.buttons["tonight.create-menu"].tap()
+        app.buttons["menu.select-all"].tap()
+        let confirm = app.buttons["menu.confirm-drinks"]
+        XCTAssertTrue(confirm.isEnabled)
+        let count = Int(confirm.label.filter(\.isNumber)) ?? 0
+        XCTAssertGreaterThan(count, 10)
+        app.buttons["menu.select-all"].tap()
+        XCTAssertFalse(confirm.isEnabled)
+        app.buttons["menu.select-all"].tap()
+        confirm.tap()
+        XCTAssertTrue(app.buttons["menu.design"].waitForExistence(timeout: 8))
+        app.buttons["menu.drinks"].tap()
+        XCTAssertTrue(app.staticTexts["酒款：\(count)"].exists)
+        app.buttons["menu.design"].tap()
+        XCTAssertTrue(app.buttons["menu.panel.layout"].waitForExistence(timeout: 12))
+        capture(app, "酒单_全部酒款进入统一长图")
+    }
+}

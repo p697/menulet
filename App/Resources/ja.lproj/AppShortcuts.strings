@@ -1,0 +1,5 @@
+"${applicationName}今晚能调什么" = "${applicationName}で今夜は何が作れる？";
+"用${applicationName}看看今晚喝什么" = "${applicationName}で今夜の一杯を探す";
+"${applicationName}今晚喝什么" = "${applicationName}で今夜は何を飲む？";
+"打开${applicationName}的酒单" = "${applicationName}のメニューを開く";
+"用${applicationName}查看${target}" = "${applicationName}で${target}を見る";

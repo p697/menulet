@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Menulet";
+"NSCameraUsageDescription" = "完成した一杯を撮影して日記に残すか、ボトルを撮影してクラウドで識別します。";
+"NSPhotoLibraryUsageDescription" = "写真を選んでカクテル手帳に残すか、写真ライブラリからボトルを認識します。";
+"NSPhotoLibraryAddUsageDescription" = "共有カードを写真ライブラリに保存します。";

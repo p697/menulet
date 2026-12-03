@@ -1,0 +1,131 @@
+import Foundation
+
+/// The bundled, read-only knowledge base: ingredients, products and recipes.
+public struct Catalog: Sendable {
+    public let ingredients: [IngredientID: Ingredient]
+    public let products: [Product]
+    public let recipes: [Recipe]
+
+    private let recipeIndex: [String: Int]
+    private let childrenIndex: [IngredientID: [IngredientID]]
+    private let lineageIndex: [IngredientID: [IngredientID]]
+    private let descendantsIndex: [IngredientID: [IngredientID]]
+
+    /// Things every kitchen has. Recipes may use them without the cabinet listing them.
+    public static let staples: [Ingredient] = [
+        Ingredient(id: "water", name: "水", nameEn: "Water", kind: .pantry, note: "常温或热水，按配方说的来", vessel: .jar, color: "#DCEBF0"),
+        Ingredient(id: "ice", name: "冰块", nameEn: "Ice", kind: .pantry, vessel: .jar, color: "#E6F2F5"),
+    ]
+
+    public init(ingredients: [Ingredient], products: [Product], recipes: [Recipe]) {
+        var all = Dictionary(ingredients.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for staple in Self.staples where all[staple.id] == nil { all[staple.id] = staple }
+        self.ingredients = all
+        self.products = products
+        self.recipes = recipes
+        recipeIndex = Dictionary(recipes.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var children: [IngredientID: [IngredientID]] = [:]
+        for ingredient in all.values {
+            if let parent = ingredient.parent { children[parent, default: []].append(ingredient.id) }
+        }
+        childrenIndex = children.mapValues { $0.sorted() }
+
+        // Lineage and descendants are asked for constantly while matching; compute them once.
+        let byID = self.ingredients
+        var lineages: [IngredientID: [IngredientID]] = [:]
+        var descendants: [IngredientID: [IngredientID]] = [:]
+        for id in byID.keys {
+            var chain = [id]
+            var current = id
+            while let parent = byID[current]?.parent, !chain.contains(parent) {
+                chain.append(parent)
+                current = parent
+            }
+            lineages[id] = chain
+            for ancestor in chain.dropFirst() { descendants[ancestor, default: []].append(id) }
+        }
+        lineageIndex = lineages
+        descendantsIndex = descendants.mapValues { $0.sorted() }
+    }
+
+    public subscript(id: IngredientID) -> Ingredient? { ingredients[id] }
+
+    public func recipe(_ id: String) -> Recipe? { recipeIndex[id].map { recipes[$0] } }
+
+    /// Exactly one editorial default per drink. Extra versions never inflate the drink count.
+    public var drinks: [Recipe] {
+        let groups = Dictionary(grouping: recipes, by: \.cocktailID)
+        return groups.keys.sorted().compactMap { id in groups[id]?.first(where: { $0.id == id }) ?? groups[id]?.first }
+    }
+
+    public func versions(of cocktailID: String) -> [Recipe] {
+        recipes.filter { $0.cocktailID == cocktailID }.sorted {
+            if ($0.id == cocktailID) != ($1.id == cocktailID) { return $0.id == cocktailID }
+            return $0.id < $1.id
+        }
+    }
+
+    /// `id` followed by each more general ancestor, e.g. `london_dry_gin`, `gin`.
+    public func lineage(of id: IngredientID) -> [IngredientID] { lineageIndex[id] ?? [id] }
+
+    public func children(of id: IngredientID) -> [IngredientID] { childrenIndex[id] ?? [] }
+
+    /// Every ingredient below `id` in the hierarchy (not including `id`).
+    public func descendants(of id: IngredientID) -> [IngredientID] { descendantsIndex[id] ?? [] }
+
+    /// Root category of an ingredient (top of its lineage).
+    public func root(of id: IngredientID) -> IngredientID { lineage(of: id).last ?? id }
+
+    /// Whether `id` brings any alcohol: an ABV anywhere up its lineage, or bitters, which are alcohol-based even where
+    /// no ABV is listed. Alcohol-free drinks may use none of these.
+    public func containsAlcohol(_ id: IngredientID) -> Bool {
+        lineage(of: id).contains { level in
+            guard let ingredient = self[level] else { return false }
+            return (ingredient.abv ?? 0) > 0 || ingredient.kind == .bitters
+        }
+    }
+}
+
+public enum CatalogError: Error, CustomStringConvertible {
+    case missingResource(String)
+    case decoding(file: String, underlying: Error)
+
+    public var description: String {
+        switch self {
+        case .missingResource(let name): "Missing catalog resource \(name)"
+        case .decoding(let file, let underlying): "Failed to decode \(file): \(underlying)"
+        }
+    }
+}
+
+extension Catalog {
+    /// Loads the catalog bundled with this module.
+    public static func bundled() throws -> Catalog {
+        try load(from: Bundle.module)
+    }
+
+    /// The bundled catalog, loaded once. Crashes only if the shipped JSON is malformed, which tests guard against.
+    public static let shared: Catalog = {
+        do { return try bundled() } catch { fatalError("Bundled catalog is invalid: \(error)") }
+    }()
+
+    static func load(from bundle: Bundle) throws -> Catalog {
+        let decoder = JSONDecoder()
+        func decode<T: Decodable>(_ type: T.Type, _ url: URL) throws -> T {
+            do { return try decoder.decode(type, from: Data(contentsOf: url)) } catch {
+                throw CatalogError.decoding(file: url.lastPathComponent, underlying: error)
+            }
+        }
+        let jsonFiles = bundle.urls(forResourcesWithExtension: "json", subdirectory: nil) ?? []
+        guard let ingredientsURL = jsonFiles.first(where: { $0.lastPathComponent == "ingredients.json" }) else {
+            throw CatalogError.missingResource("ingredients.json")
+        }
+        let productsURL = jsonFiles.first(where: { $0.lastPathComponent == "products.json" })
+        let recipeURLs = jsonFiles.filter { $0.lastPathComponent.hasPrefix("recipes") }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        let ingredients = try decode([Ingredient].self, ingredientsURL)
+        let products = try productsURL.map { try decode([Product].self, $0) } ?? []
+        let recipes = try recipeURLs.flatMap { try decode([Recipe].self, $0) }
+        return Catalog(ingredients: ingredients, products: products, recipes: recipes)
+    }
+}

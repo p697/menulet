@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_background" android:orientation="vertical" android:padding="12dp">
+    <TextView android:id="@+id/widget_heading"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="MENULET" android:textSize="10sp" android:letterSpacing="0.1"
+        android:textColor="#758173" android:maxLines="1" android:ellipsize="end" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/widget_recipe"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:fontFamily="serif" android:text="@string/app_name" android:textColor="#2E443C"
+            android:textSize="18sp" android:maxLines="2" android:ellipsize="end"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="14sp"
+            android:autoSizeMaxTextSize="18sp" android:autoSizeStepGranularity="1sp" />
+        <ImageView android:id="@+id/widget_art"
+            android:layout_width="52dp" android:layout_height="70dp"
+            android:scaleType="fitCenter" android:importantForAccessibility="no" />
+    </LinearLayout>
+    <TextView android:id="@+id/widget_tagline" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" />
+    <TextView android:id="@+id/widget_ready"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="11sp" android:textColor="#2E443C" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:id="@+id/widget_almost" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" />
+    <TextView android:id="@+id/widget_open"
+        android:layout_width="match_parent" android:layout_height="36dp" android:gravity="center_vertical"
+        android:textSize="11sp" android:textStyle="bold" android:textColor="#2E443C" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:id="@+id/widget_bar" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+</LinearLayout>

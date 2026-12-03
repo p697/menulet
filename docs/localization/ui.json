@@ -1,0 +1,4091 @@
+[
+  {
+    "source": "酒单",
+    "contexts": [
+      "App/Sources/App/RootView.swift:17",
+      "Kit/Sources/Screens/Menu/MenuScreen.swift:211"
+    ]
+  },
+  {
+    "source": "酒柜",
+    "contexts": [
+      "App/Sources/App/RootView.swift:20"
+    ]
+  },
+  {
+    "source": "记录",
+    "contexts": [
+      "App/Sources/App/RootView.swift:23"
+    ]
+  },
+  {
+    "source": "上次喜欢的比例",
+    "contexts": [
+      "App/Sources/App/XiaojiudanApp.swift:45"
+    ]
+  },
+  {
+    "source": "为了尼格罗尼",
+    "contexts": [
+      "App/Sources/App/XiaojiudanApp.swift:50"
+    ]
+  },
+  {
+    "source": "为了古典",
+    "contexts": [
+      "App/Sources/App/XiaojiudanApp.swift:51"
+    ]
+  },
+  {
+    "source": "周六傍晚的第一杯。汤力水提前冰了一晚，气泡细得很。",
+    "contexts": [
+      "App/Sources/App/XiaojiudanApp.swift:65"
+    ]
+  },
+  {
+    "source": "刚刚好",
+    "contexts": [
+      "App/Sources/App/XiaojiudanApp.swift:65",
+      "App/Sources/App/XiaojiudanApp.swift:66",
+      "App/Sources/App/XiaojiudanApp.swift:72",
+      "Kit/Sources/Screens/Shared/Models.swift:87"
+    ]
+  },
+  {
+    "source": "比例改成 30 / 25 / 30，苦味更利落。",
+    "contexts": [
+      "App/Sources/App/XiaojiudanApp.swift:66"
+    ]
+  },
+  {
+    "source": "下次还调",
+    "contexts": [
+      "App/Sources/App/XiaojiudanApp.swift:66",
+      "App/Sources/App/XiaojiudanApp.swift:69",
+      "App/Sources/App/XiaojiudanApp.swift:71",
+      "Kit/Sources/Screens/Shared/Models.swift:87"
+    ]
+  },
+  {
+    "source": "咖啡放凉了再摇，泡沫厚得能立住三颗咖啡豆。",
+    "contexts": [
+      "App/Sources/App/XiaojiudanApp.swift:67"
+    ]
+  },
+  {
+    "source": "适合分享",
+    "contexts": [
+      "App/Sources/App/XiaojiudanApp.swift:67",
+      "App/Sources/App/XiaojiudanApp.swift:69",
+      "Kit/Sources/Screens/Shared/Models.swift:87"
+    ]
+  },
+  {
+    "source": "茉莉花茶换成无糖的，柠檬多挤半个。",
+    "contexts": [
+      "App/Sources/App/XiaojiudanApp.swift:68"
+    ]
+  },
+  {
+    "source": "再酸一点",
+    "contexts": [
+      "App/Sources/App/XiaojiudanApp.swift:68",
+      "Kit/Sources/Screens/Shared/Models.swift:87"
+    ]
+  },
+  {
+    "source": "国庆在阳台调了一大壶，薄荷轻轻压三下就够。",
+    "contexts": [
+      "App/Sources/App/XiaojiudanApp.swift:69"
+    ]
+  },
+  {
+    "source": "可乐倒多了，喝起来就是可乐。",
+    "contexts": [
+      "App/Sources/App/XiaojiudanApp.swift:70"
+    ]
+  },
+  {
+    "source": "淡了",
+    "contexts": [
+      "App/Sources/App/XiaojiudanApp.swift:70",
+      "Kit/Sources/Screens/Shared/Models.swift:87"
+    ]
+  },
+  {
+    "source": "第一次做盐边，只沾了半圈。",
+    "contexts": [
+      "App/Sources/App/XiaojiudanApp.swift:71"
+    ]
+  },
+  {
+    "source": "下雨天，奶油浮在上面慢慢化开。",
+    "contexts": [
+      "App/Sources/App/XiaojiudanApp.swift:72"
+    ]
+  },
+  {
+    "source": "找不到这杯酒",
+    "contexts": [
+      "App/Sources/Features/FollowAlongContainer.swift:30",
+      "App/Sources/Features/RecipeContainer.swift:65"
+    ]
+  },
+  {
+    "source": "这次不加",
+    "contexts": [
+      "App/Sources/Features/FollowAlongContainer.swift:76"
+    ]
+  },
+  {
+    "source": "同时保存为我的常用版本",
+    "contexts": [
+      "App/Sources/Features/FollowAlongContainer.swift:86"
+    ]
+  },
+  {
+    "source": "取消",
+    "contexts": [
+      "App/Sources/Features/FollowAlongContainer.swift:96",
+      "App/Sources/Features/IngredientPickerFlow.swift:63",
+      "App/Sources/Features/CloudBottleScanner.swift:118",
+      "App/Sources/Features/RecipeEditorContainer.swift:66",
+      "App/Sources/Features/RecipeEditorContainer.swift:210",
+      "App/Sources/Features/RecipeEditorContainer.swift:244"
+    ]
+  },
+  {
+    "source": "为了{0}",
+    "contexts": [
+      "App/Sources/Features/FollowAlongContainer.swift:130",
+      "App/Sources/Features/RecipeContainer.swift:29"
+    ],
+    "arguments": [
+      "recipe.name"
+    ]
+  },
+  {
+    "source": " · 本次调整",
+    "contexts": [
+      "App/Sources/Features/FollowAlongContainer.swift:142"
+    ]
+  },
+  {
+    "source": "我的常用版",
+    "contexts": [
+      "App/Sources/Features/FollowAlongContainer.swift:145"
+    ]
+  },
+  {
+    "source": "用户保存的个人版本，基于{0}调整。",
+    "contexts": [
+      "App/Sources/Features/FollowAlongContainer.swift:147"
+    ],
+    "arguments": [
+      "snapshot.recipe.versionName"
+    ]
+  },
+  {
+    "source": "常用版本没能保存，请重试。",
+    "contexts": [
+      "App/Sources/Features/FollowAlongContainer.swift:149"
+    ]
+  },
+  {
+    "source": "取消收藏",
+    "contexts": [
+      "App/Sources/Features/RecipeContainer.swift:46"
+    ]
+  },
+  {
+    "source": "收藏",
+    "contexts": [
+      "App/Sources/Features/RecipeContainer.swift:46"
+    ]
+  },
+  {
+    "source": "分享配方卡片",
+    "contexts": [
+      "App/Sources/Features/RecipeContainer.swift:54"
+    ]
+  },
+  {
+    "source": "把酒标对准镜头，一次拍几瓶也可以。照片只在手机上识别。",
+    "contexts": [
+      "App/Sources/Features/IngredientPickerFlow.swift:53"
+    ]
+  },
+  {
+    "source": "上传这次选取的照片？",
+    "contexts": [
+      "App/Sources/Features/IngredientPickerFlow.swift:61"
+    ]
+  },
+  {
+    "source": "这张图片无法读取，请换一张。",
+    "contexts": [
+      "App/Sources/Features/IngredientPickerFlow.swift:121"
+    ]
+  },
+  {
+    "source": "我的酒柜",
+    "contexts": [
+      "App/Sources/Features/IngredientPickerFlow.swift:242",
+      "Kit/Sources/Screens/Cabinet/CabinetScreen.swift:142"
+    ]
+  },
+  {
+    "source": "放进酒柜",
+    "contexts": [
+      "App/Sources/Features/IngredientPickerFlow.swift:243",
+      "App/Sources/Features/CloudBottleScanner.swift:100",
+      "Kit/Sources/Screens/Cabinet/CabinetShoppingList.swift:112",
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:198"
+    ]
+  },
+  {
+    "source": "清空酒柜",
+    "contexts": [
+      "App/Sources/Features/IngredientPickerFlow.swift:244"
+    ]
+  },
+  {
+    "source": "清空酒柜？",
+    "contexts": [
+      "App/Sources/Features/IngredientPickerFlow.swift:255"
+    ]
+  },
+  {
+    "source": "清空",
+    "contexts": [
+      "App/Sources/Features/IngredientPickerFlow.swift:256",
+      "App/Sources/Features/JournalContainer.swift:103",
+      "Kit/Sources/Ink/Components/OnboardingControls.swift:53"
+    ]
+  },
+  {
+    "source": "再想想",
+    "contexts": [
+      "App/Sources/Features/IngredientPickerFlow.swift:257"
+    ]
+  },
+  {
+    "source": "酒柜里的 {0} 样都会拿掉。",
+    "contexts": [
+      "App/Sources/Features/IngredientPickerFlow.swift:259"
+    ],
+    "arguments": [
+      "initial.count"
+    ]
+  },
+  {
+    "source": "保存这次用量",
+    "contexts": [
+      "App/Sources/Features/LogContainer.swift:85"
+    ]
+  },
+  {
+    "source": "这次调的是哪一杯？",
+    "contexts": [
+      "App/Sources/Features/LogContainer.swift:144"
+    ]
+  },
+  {
+    "source": "选一杯",
+    "contexts": [
+      "App/Sources/Features/LogContainer.swift:145"
+    ]
+  },
+  {
+    "source": "写配方",
+    "contexts": [
+      "App/Sources/Features/MenuContainer.swift:33"
+    ]
+  },
+  {
+    "source": "酒名、材料或口味",
+    "contexts": [
+      "App/Sources/Features/MenuContainer.swift:49"
+    ]
+  },
+  {
+    "source": "这组酒暂时空了",
+    "contexts": [
+      "App/Sources/Features/MenuContainer.swift:65"
+    ]
+  },
+  {
+    "source": "品牌与产品名称",
+    "contexts": [
+      "App/Sources/Features/CloudBottleScanner.swift:101",
+      "App/Sources/Features/CabinetContainer.swift:165"
+    ]
+  },
+  {
+    "source": "设置",
+    "contexts": [
+      "App/Sources/Features/JournalContainer.swift:27",
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:83"
+    ]
+  },
+  {
+    "source": "记一杯",
+    "contexts": [
+      "App/Sources/Features/JournalContainer.swift:34",
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:226",
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:216"
+    ]
+  },
+  {
+    "source": "好的",
+    "contexts": [
+      "App/Sources/Features/JournalContainer.swift:98",
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:116"
+    ]
+  },
+  {
+    "source": "清空小酒单的所有数据？",
+    "contexts": [
+      "App/Sources/Features/JournalContainer.swift:102"
+    ]
+  },
+  {
+    "source": "隐私说明",
+    "contexts": [
+      "App/Sources/Features/JournalContainer.swift:137",
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:180"
+    ]
+  },
+  {
+    "source": "配方数据与许可",
+    "contexts": [
+      "App/Sources/Features/JournalContainer.swift:141"
+    ]
+  },
+  {
+    "source": "Bar Assistant 数据来源",
+    "contexts": [
+      "App/Sources/Features/JournalContainer.swift:142"
+    ]
+  },
+  {
+    "source": "你的酒柜、购物清单、收藏和调酒手帐只保存在这台设备上；如果你登录了 iCloud，它们会通过你自己的 iCloud 账户在你的设备之间同步，我们无法读取。",
+    "contexts": [
+      "App/Sources/Features/JournalContainer.swift:162"
+    ]
+  },
+  {
+    "source": "手帐里的照片只保存在你的设备和你的 iCloud 中。删除记录或在设置里清空数据，相应内容会一并删除。",
+    "contexts": [
+      "App/Sources/Features/JournalContainer.swift:164"
+    ]
+  },
+  {
+    "source": "没能存到相册",
+    "contexts": [
+      "App/Sources/Features/Share.swift:54"
+    ]
+  },
+  {
+    "source": "好",
+    "contexts": [
+      "App/Sources/Features/Share.swift:55"
+    ]
+  },
+  {
+    "source": "请在「设置 › 小酒单 › 照片」里允许小酒单添加照片。",
+    "contexts": [
+      "App/Sources/Features/Share.swift:57"
+    ]
+  },
+  {
+    "source": "纸张",
+    "contexts": [
+      "App/Sources/Features/Share.swift:76"
+    ]
+  },
+  {
+    "source": "黑板",
+    "contexts": [
+      "App/Sources/Features/Share.swift:77"
+    ]
+  },
+  {
+    "source": "分享卡片预览",
+    "contexts": [
+      "App/Sources/Features/Share.swift:92"
+    ]
+  },
+  {
+    "source": "已保存",
+    "contexts": [
+      "App/Sources/Features/Share.swift:99"
+    ]
+  },
+  {
+    "source": "存到相册",
+    "contexts": [
+      "App/Sources/Features/Share.swift:99"
+    ]
+  },
+  {
+    "source": "分享",
+    "contexts": [
+      "App/Sources/Features/Share.swift:108"
+    ]
+  },
+  {
+    "source": "分享今晚的酒单",
+    "contexts": [
+      "App/Sources/Features/Share.swift:169"
+    ]
+  },
+  {
+    "source": "酒名",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:26",
+      "Kit/Sources/Screens/Journal/LogSheet.swift:260"
+    ]
+  },
+  {
+    "source": "英文名（选填）",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:27"
+    ]
+  },
+  {
+    "source": "版本名称",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:28"
+    ]
+  },
+  {
+    "source": "一句话描述（选填）",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:29"
+    ]
+  },
+  {
+    "source": "材料 · 每杯用量",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:31"
+    ]
+  },
+  {
+    "source": "添加材料",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:36",
+      "App/Sources/Features/CabinetContainer.swift:41",
+      "Kit/Sources/Screens/Cabinet/CabinetScreen.swift:282",
+      "Kit/Sources/Screens/Cabinet/CabinetScreen.swift:283"
+    ]
+  },
+  {
+    "source": "做法",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:38",
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:163",
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:267",
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:277"
+    ]
+  },
+  {
+    "source": "调法",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:39"
+    ]
+  },
+  {
+    "source": "冰块",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:45",
+      "Kit/Sources/Catalog/Recipe.swift:59",
+      "Kit/Sources/Catalog/Catalog.swift:17"
+    ]
+  },
+  {
+    "source": "来源链接（选填）",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:53"
+    ]
+  },
+  {
+    "source": "作者或出处（选填）",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:54"
+    ]
+  },
+  {
+    "source": "删除这个版本",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:57"
+    ]
+  },
+  {
+    "source": "写一款配方",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:63"
+    ]
+  },
+  {
+    "source": "我的版本",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:63",
+      "App/Sources/Features/RecipeEditorContainer.swift:119",
+      "App/Sources/Features/RecipeEditorContainer.swift:135",
+      "App/Sources/Features/RecipeEditorContainer.swift:159"
+    ]
+  },
+  {
+    "source": "保存",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:67",
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:289"
+    ]
+  },
+  {
+    "source": "删除这个版本？已记录的配方仍会保留。",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:72"
+    ]
+  },
+  {
+    "source": "删除版本",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:73"
+    ]
+  },
+  {
+    "source": "放弃这次编辑？",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:75"
+    ]
+  },
+  {
+    "source": "放弃编辑",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:76"
+    ]
+  },
+  {
+    "source": "这次没能保存，请重试。刚才填写的内容还在。",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:90"
+    ]
+  },
+  {
+    "source": "个人调整；原配方参考：",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:139"
+    ]
+  },
+  {
+    "source": "记下自己喜欢的配方",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:154"
+    ]
+  },
+  {
+    "source": "用户自行记录的配方",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:161"
+    ]
+  },
+  {
+    "source": "用量",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:174"
+    ]
+  },
+  {
+    "source": "{0}用量",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:175"
+    ],
+    "arguments": [
+      "catalog[item.ingredient]?.name ?? \"材料\""
+    ]
+  },
+  {
+    "source": "单位",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:176"
+    ]
+  },
+  {
+    "source": "可选材料",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:180"
+    ]
+  },
+  {
+    "source": "材料名或品牌",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:207"
+    ]
+  },
+  {
+    "source": "选一种材料",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:208"
+    ]
+  },
+  {
+    "source": "新建材料",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:211"
+    ]
+  },
+  {
+    "source": "基酒",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:254",
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:12",
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:44",
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:32",
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:300"
+    ]
+  },
+  {
+    "source": "利口酒",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:254",
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:45",
+      "Kit/Sources/Screens/Menu/DrinkFamily.swift:22",
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:301"
+    ]
+  },
+  {
+    "source": "苦精",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:254",
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:47",
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:303"
+    ]
+  },
+  {
+    "source": "果汁",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:254",
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:49",
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:305"
+    ]
+  },
+  {
+    "source": "糖浆",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:254",
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:51",
+      "Kit/Sources/Scan/CloudRecognition.swift:18"
+    ]
+  },
+  {
+    "source": "水果",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:254",
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:53",
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:308"
+    ]
+  },
+  {
+    "source": "香草",
+    "contexts": [
+      "App/Sources/Features/RecipeEditorContainer.swift:254",
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:54",
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:309"
+    ]
+  },
+  {
+    "source": "这台设备暂不支持云端验证，已改用离线识别。",
+    "contexts": [
+      "App/Sources/Features/CloudDeviceIdentity.swift:68"
+    ]
+  },
+  {
+    "source": "设备验证暂时未完成，已改用离线识别，请稍后再试。",
+    "contexts": [
+      "App/Sources/Features/CloudDeviceIdentity.swift:69"
+    ]
+  },
+  {
+    "source": "今天的云端识别次数已用完，已改用离线识别。",
+    "contexts": [
+      "App/Sources/Features/CloudDeviceIdentity.swift:70"
+    ]
+  },
+  {
+    "source": "云端识别额度暂时用完，已改用离线识别。",
+    "contexts": [
+      "App/Sources/Features/CloudDeviceIdentity.swift:71"
+    ]
+  },
+  {
+    "source": "云端暂时不可用，已为你改用手机离线识别。",
+    "contexts": [
+      "App/Sources/Features/CloudDeviceIdentity.swift:72"
+    ]
+  },
+  {
+    "source": "管理品牌",
+    "contexts": [
+      "App/Sources/Features/CabinetContainer.swift:89"
+    ]
+  },
+  {
+    "source": "家里的{0}",
+    "contexts": [
+      "App/Sources/Features/CabinetContainer.swift:154"
+    ],
+    "arguments": [
+      "ingredient.name"
+    ]
+  },
+  {
+    "source": "未记品牌",
+    "contexts": [
+      "App/Sources/Features/CabinetContainer.swift:156"
+    ]
+  },
+  {
+    "source": "有",
+    "contexts": [
+      "App/Sources/Features/CabinetContainer.swift:158"
+    ]
+  },
+  {
+    "source": "快用完",
+    "contexts": [
+      "App/Sources/Features/CabinetContainer.swift:159"
+    ]
+  },
+  {
+    "source": "没有",
+    "contexts": [
+      "App/Sources/Features/CabinetContainer.swift:160"
+    ]
+  },
+  {
+    "source": "再加一个品牌",
+    "contexts": [
+      "App/Sources/Features/CabinetContainer.swift:164"
+    ]
+  },
+  {
+    "source": "加入酒柜",
+    "contexts": [
+      "App/Sources/Features/CabinetContainer.swift:166"
+    ]
+  },
+  {
+    "source": "标记为没有会从酒柜移除这瓶；同品类的其他品牌会保留。快用完仍计入今晚能调。",
+    "contexts": [
+      "App/Sources/Features/CabinetContainer.swift:169"
+    ]
+  },
+  {
+    "source": "品牌与库存",
+    "contexts": [
+      "App/Sources/Features/CabinetContainer.swift:173"
+    ]
+  },
+  {
+    "source": "完成",
+    "contexts": [
+      "App/Sources/Features/CabinetContainer.swift:174"
+    ]
+  },
+  {
+    "source": "今晚能调什么",
+    "contexts": [
+      "App/Sources/Intents/TonightIntents.swift:8",
+      "App/Sources/Intents/TonightIntents.swift:40"
+    ]
+  },
+  {
+    "source": "看看家里的酒今晚能调哪几杯。",
+    "contexts": [
+      "App/Sources/Intents/TonightIntents.swift:9"
+    ]
+  },
+  {
+    "source": "先打开小酒单，告诉它你家有哪些酒。",
+    "contexts": [
+      "App/Sources/Intents/TonightIntents.swift:16"
+    ]
+  },
+  {
+    "source": "家里的酒还差一点，打开小酒单看看只差一样的酒。",
+    "contexts": [
+      "App/Sources/Intents/TonightIntents.swift:16"
+    ]
+  },
+  {
+    "source": "今晚能调 {0} 杯。推荐{1}：{2}",
+    "contexts": [
+      "App/Sources/Intents/TonightIntents.swift:20"
+    ],
+    "arguments": [
+      "ready.count",
+      "pick.name",
+      "pick.tagline"
+    ]
+  },
+  {
+    "source": "打开今晚的酒单",
+    "contexts": [
+      "App/Sources/Intents/TonightIntents.swift:28"
+    ]
+  },
+  {
+    "source": "{0}今晚能调什么",
+    "contexts": [
+      "App/Sources/Intents/TonightIntents.swift:39"
+    ],
+    "arguments": [
+      ".applicationName"
+    ]
+  },
+  {
+    "source": "用{0}看看今晚喝什么",
+    "contexts": [
+      "App/Sources/Intents/TonightIntents.swift:39"
+    ],
+    "arguments": [
+      ".applicationName"
+    ]
+  },
+  {
+    "source": "{0}今晚喝什么",
+    "contexts": [
+      "App/Sources/Intents/TonightIntents.swift:39"
+    ],
+    "arguments": [
+      ".applicationName"
+    ]
+  },
+  {
+    "source": "打开{0}",
+    "contexts": [
+      "App/Sources/Intents/TonightIntents.swift:45"
+    ],
+    "arguments": [
+      ".applicationName"
+    ]
+  },
+  {
+    "source": "打开{0}的酒单",
+    "contexts": [
+      "App/Sources/Intents/TonightIntents.swift:45"
+    ],
+    "arguments": [
+      ".applicationName"
+    ]
+  },
+  {
+    "source": "今晚的酒单",
+    "contexts": [
+      "App/Sources/Intents/TonightIntents.swift:46"
+    ]
+  },
+  {
+    "source": "今晚这一杯",
+    "contexts": [
+      "App/Widget/TonightWidget.swift:59",
+      "Kit/Sources/Screens/Widget/TonightWidgetContent.swift:32",
+      "Kit/Sources/Screens/Widget/TonightWidgetContent.swift:53",
+      "Kit/Sources/Screens/Menu/MenuScreen.swift:216"
+    ]
+  },
+  {
+    "source": "每天从你家酒柜里挑一杯能调的酒。",
+    "contexts": [
+      "App/Widget/TonightWidget.swift:60"
+    ]
+  },
+  {
+    "source": "今晚：{0}",
+    "contexts": [
+      "App/Widget/TonightWidget.swift:82"
+    ],
+    "arguments": [
+      "$0.name"
+    ]
+  },
+  {
+    "source": "今晚喝点什么？",
+    "contexts": [
+      "App/Widget/TonightWidget.swift:82"
+    ]
+  },
+  {
+    "source": "今晚能调 {0} 杯",
+    "contexts": [
+      "App/Widget/TonightWidget.swift:85"
+    ],
+    "arguments": [
+      "entry.readyCount"
+    ]
+  },
+  {
+    "source": "先整理一下酒柜",
+    "contexts": [
+      "App/Widget/TonightWidget.swift:86"
+    ]
+  },
+  {
+    "source": "我的记录",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/JournalScreen.swift:97"
+    ]
+  },
+  {
+    "source": "这个月还没记过，调一杯吧。",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/JournalScreen.swift:267"
+    ]
+  },
+  {
+    "source": "这个月没有记录。",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/JournalScreen.swift:267"
+    ]
+  },
+  {
+    "source": "上个月",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/JournalScreen.swift:318"
+    ]
+  },
+  {
+    "source": "下个月",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/JournalScreen.swift:320"
+    ]
+  },
+  {
+    "source": "轻点跳到这一天的记录",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/JournalScreen.swift:385"
+    ]
+  },
+  {
+    "source": "{0} 颗星",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/JournalScreen.swift:565",
+      "Kit/Sources/Ink/Components/JournalStars.swift:25"
+    ],
+    "arguments": [
+      "rating"
+    ]
+  },
+  {
+    "source": "调完一杯，拍下来记在这里。",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/JournalScreen.swift:603"
+    ]
+  },
+  {
+    "source": "每记一杯，月历上就多一张小贴纸。写两句味道，下次就知道怎么调得更好。",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/JournalScreen.swift:607"
+    ]
+  },
+  {
+    "source": "记下第一杯",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/JournalScreen.swift:613"
+    ]
+  },
+  {
+    "source": "当时的配方 · {0} · {1} 杯",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogEntryScreen.swift:71"
+    ],
+    "arguments": [
+      "snapshot.recipe.versionName",
+      "snapshot.servings"
+    ]
+  },
+  {
+    "source": "这条旧记录没有保存当时用量，下面打开的是当前配方。",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogEntryScreen.swift:80"
+    ]
+  },
+  {
+    "source": "分享这一杯",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogEntryScreen.swift:92"
+    ]
+  },
+  {
+    "source": "编辑",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogEntryScreen.swift:96"
+    ]
+  },
+  {
+    "source": "删掉这条记录？",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogEntryScreen.swift:101"
+    ]
+  },
+  {
+    "source": "删掉",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogEntryScreen.swift:102"
+    ]
+  },
+  {
+    "source": "留着",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogEntryScreen.swift:103",
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:290"
+    ]
+  },
+  {
+    "source": "删掉后就找不回来了。",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogEntryScreen.swift:105"
+    ]
+  },
+  {
+    "source": "{0}的照片",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogEntryScreen.swift:139",
+      "Kit/Sources/Screens/Journal/LogEntryScreen.swift:260"
+    ],
+    "arguments": [
+      "title"
+    ]
+  },
+  {
+    "source": "轻点查看大图",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogEntryScreen.swift:140"
+    ]
+  },
+  {
+    "source": "标签：",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogEntryScreen.swift:191"
+    ]
+  },
+  {
+    "source": "查看当前配方",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogEntryScreen.swift:197",
+      "Kit/Sources/Screens/Journal/LogEntryScreen.swift:203"
+    ]
+  },
+  {
+    "source": "照上次再调",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogEntryScreen.swift:197",
+      "Kit/Sources/Screens/Journal/LogEntryScreen.swift:203"
+    ]
+  },
+  {
+    "source": "删掉这条记录",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogEntryScreen.swift:208"
+    ]
+  },
+  {
+    "source": "{0} · {1}杯",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:126"
+    ],
+    "arguments": [
+      "snapshot.recipe.versionName",
+      "snapshot.servings"
+    ]
+  },
+  {
+    "source": "核对用量",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:128"
+    ]
+  },
+  {
+    "source": "不改了？",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:148"
+    ]
+  },
+  {
+    "source": "不记了？",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:148"
+    ]
+  },
+  {
+    "source": "丢掉",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:149"
+    ]
+  },
+  {
+    "source": "接着改",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:150"
+    ]
+  },
+  {
+    "source": "接着写",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:150"
+    ]
+  },
+  {
+    "source": "刚才改的会丢掉。",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:152"
+    ]
+  },
+  {
+    "source": "写的会丢掉。",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:152"
+    ]
+  },
+  {
+    "source": "这一杯的照片",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:178"
+    ]
+  },
+  {
+    "source": "拍一张",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:192"
+    ]
+  },
+  {
+    "source": "选一张照片",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:198"
+    ]
+  },
+  {
+    "source": "从相册选",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:198"
+    ]
+  },
+  {
+    "source": "重拍一张",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:213"
+    ]
+  },
+  {
+    "source": "从相册换一张",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:215"
+    ]
+  },
+  {
+    "source": "不要这张",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:216"
+    ]
+  },
+  {
+    "source": "更换照片",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:224"
+    ]
+  },
+  {
+    "source": "这一杯叫什么？",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:250"
+    ]
+  },
+  {
+    "source": "日期：{0}",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:290"
+    ],
+    "arguments": [
+      "day"
+    ]
+  },
+  {
+    "source": "时间：{0}",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:293"
+    ],
+    "arguments": [
+      "time"
+    ]
+  },
+  {
+    "source": "轻点修改",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:315"
+    ]
+  },
+  {
+    "source": "日期",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:321"
+    ]
+  },
+  {
+    "source": "时间",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:328"
+    ]
+  },
+  {
+    "source": "最近调过",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:346"
+    ]
+  },
+  {
+    "source": "从酒单里挑",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:356"
+    ]
+  },
+  {
+    "source": "换一杯",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:356"
+    ]
+  },
+  {
+    "source": "怎么样",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:370"
+    ]
+  },
+  {
+    "source": "写两句：味道、比例、和谁一起喝……",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:389"
+    ]
+  },
+  {
+    "source": "笔记",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:399"
+    ]
+  },
+  {
+    "source": "打个分",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:419"
+    ]
+  },
+  {
+    "source": "不太行",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:430"
+    ]
+  },
+  {
+    "source": "还行",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:430"
+    ]
+  },
+  {
+    "source": "不错",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:430"
+    ]
+  },
+  {
+    "source": "很好喝",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:430"
+    ]
+  },
+  {
+    "source": "完美的一杯",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:430"
+    ]
+  },
+  {
+    "source": "保存修改",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:434"
+    ]
+  },
+  {
+    "source": "记下这一杯",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:434"
+    ]
+  },
+  {
+    "source": "照片还在处理",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:439"
+    ]
+  },
+  {
+    "source": "先写下这一杯的名字",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/LogSheet.swift:439"
+    ]
+  },
+  {
+    "source": "今天",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/JournalPieces.swift:49"
+    ]
+  },
+  {
+    "source": "昨天",
+    "contexts": [
+      "Kit/Sources/Screens/Journal/JournalPieces.swift:50"
+    ]
+  },
+  {
+    "source": "正在检查…",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:32"
+    ]
+  },
+  {
+    "source": "已开启",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:33"
+    ]
+  },
+  {
+    "source": "未登录",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:34"
+    ]
+  },
+  {
+    "source": "暂时不可用",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:35"
+    ]
+  },
+  {
+    "source": "所有记录都存在这台设备和你自己的 iCloud 里，换手机也不会丢。",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:42"
+    ]
+  },
+  {
+    "source": "记录只存在这台设备上。在系统设置里登录 iCloud，换手机也不会丢。",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:43"
+    ]
+  },
+  {
+    "source": "暂时连不上 iCloud，记录先存在这台设备上。",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:44"
+    ]
+  },
+  {
+    "source": "从你家已有的酒出发：今晚能调什么、下一瓶该买什么，再把每一杯记下来。",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:111"
+    ]
+  },
+  {
+    "source": "理性饮酒",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:131"
+    ]
+  },
+  {
+    "source": "酒精度是估算值，仅供参考。慢慢喝，适可而止。",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:135"
+    ]
+  },
+  {
+    "source": "数据与同步",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:143"
+    ]
+  },
+  {
+    "source": "iCloud 同步",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:145"
+    ]
+  },
+  {
+    "source": "字体与致谢",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:160"
+    ]
+  },
+  {
+    "source": "霞鹜文楷",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:162"
+    ]
+  },
+  {
+    "source": "霞鹜漫黑",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:163"
+    ]
+  },
+  {
+    "source": "以上字体均以 SIL 开源字体许可证 1.1 发布，谢谢作者们。",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:168"
+    ]
+  },
+  {
+    "source": "隐私与反馈",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:179"
+    ]
+  },
+  {
+    "source": "清空所有数据",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:188"
+    ]
+  },
+  {
+    "source": "在家，也好好喝一杯。",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:201"
+    ]
+  },
+  {
+    "source": "版本 {0}",
+    "contexts": [
+      "Kit/Sources/Screens/Settings/SettingsScreen.swift:202"
+    ],
+    "arguments": [
+      "model.version"
+    ]
+  },
+  {
+    "source": "杯",
+    "contexts": [
+      "Kit/Sources/Screens/Widget/TonightWidgetContent.swift:69",
+      "Kit/Sources/Screens/Tonight/TonightScreen.swift:83",
+      "Kit/Sources/Screens/Menu/MenuScreen.swift:416",
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:344"
+    ]
+  },
+  {
+    "source": "打开小酒单，把家里的酒圈出来，这里每天会出现一杯你能调的酒。",
+    "contexts": [
+      "Kit/Sources/Screens/Widget/TonightWidgetContent.swift:79"
+    ]
+  },
+  {
+    "source": "你家有哪些酒？",
+    "contexts": [
+      "Kit/Sources/Screens/Widget/TonightWidgetContent.swift:89"
+    ]
+  },
+  {
+    "source": "再添一两样，今晚就有得调",
+    "contexts": [
+      "Kit/Sources/Screens/Widget/TonightWidgetContent.swift:89"
+    ]
+  },
+  {
+    "source": "结束跟着调？",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:112"
+    ]
+  },
+  {
+    "source": "结束",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:113"
+    ]
+  },
+  {
+    "source": "接着调",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:114"
+    ]
+  },
+  {
+    "source": "做到第 {0} 步了，结束后要从头再来。",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:116"
+    ],
+    "arguments": [
+      "index"
+    ]
+  },
+  {
+    "source": "备料：先把这些备齐",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:136"
+    ]
+  },
+  {
+    "source": "{0}，调成了",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:137"
+    ],
+    "arguments": [
+      "model.recipe.name"
+    ]
+  },
+  {
+    "source": "结束跟着调",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:173"
+    ]
+  },
+  {
+    "source": "备料",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:186"
+    ]
+  },
+  {
+    "source": "已完成",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:187"
+    ]
+  },
+  {
+    "source": "第 {0} 步，共 {1} 步",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:188"
+    ],
+    "arguments": [
+      "page",
+      "plan.steps.count"
+    ]
+  },
+  {
+    "source": "再看看配方",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:217",
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:225"
+    ]
+  },
+  {
+    "source": "开始调",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:222"
+    ]
+  },
+  {
+    "source": "记下这 {0} 杯",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:226"
+    ],
+    "arguments": [
+      "model.servings"
+    ]
+  },
+  {
+    "source": "上一步",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:229"
+    ]
+  },
+  {
+    "source": "调好了",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:231"
+    ]
+  },
+  {
+    "source": "下一步",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:232"
+    ]
+  },
+  {
+    "source": "材料",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:271",
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:216",
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:148"
+    ]
+  },
+  {
+    "source": "装饰",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:281"
+    ]
+  },
+  {
+    "source": "工具",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:284"
+    ]
+  },
+  {
+    "source": "先把这些备齐",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:306"
+    ]
+  },
+  {
+    "source": "{0} 杯 · {1} 步",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:316"
+    ],
+    "arguments": [
+      "model.servings",
+      "plan.steps.count"
+    ]
+  },
+  {
+    "source": "这杯的主角{0}还没到，补上再调。",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:338"
+    ],
+    "arguments": [
+      "base"
+    ]
+  },
+  {
+    "source": "{0}和{1}",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:343"
+    ],
+    "arguments": [
+      "names[0]",
+      "names[1]"
+    ]
+  },
+  {
+    "source": "这 {0} 样",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:344"
+    ],
+    "arguments": [
+      "names.count"
+    ]
+  },
+  {
+    "source": "少了{0}，味道会走样。",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:346"
+    ],
+    "arguments": [
+      "what"
+    ]
+  },
+  {
+    "source": "这杯还没写做法",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:359"
+    ]
+  },
+  {
+    "source": "第 {0} 步：{1}",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:408"
+    ],
+    "arguments": [
+      "number",
+      "step.text"
+    ]
+  },
+  {
+    "source": "调成",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:459",
+      "Short celebratory line below the finished drink, in normal case and with wrapping. en: Cheers!"
+    ]
+  },
+  {
+    "source": "慢慢享用。",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:491"
+    ]
+  },
+  {
+    "source": "计时 {0} 秒",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:541"
+    ],
+    "arguments": [
+      "seconds"
+    ]
+  },
+  {
+    "source": "加满",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:667",
+      "Kit/Sources/Screens/Share/ShareParts.swift:114"
+    ]
+  },
+  {
+    "source": " 约 ",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:667"
+    ]
+  },
+  {
+    "source": " × {0} 杯",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:672"
+    ],
+    "arguments": [
+      "servings"
+    ]
+  },
+  {
+    "source": "装饰：{0}",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:717"
+    ],
+    "arguments": [
+      "garnish.name"
+    ]
+  },
+  {
+    "source": "先做好",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:729"
+    ]
+  },
+  {
+    "source": "要用到：",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:761"
+    ]
+  },
+  {
+    "source": "{0} 个{1}",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:766"
+    ],
+    "arguments": [
+      "glasses",
+      "tool.name"
+    ]
+  },
+  {
+    "source": "进度",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowAlongScreen.swift:846"
+    ]
+  },
+  {
+    "source": "用{0}自制",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:41"
+    ],
+    "arguments": [
+      "stand"
+    ]
+  },
+  {
+    "source": "备料时用{0}做好的",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:42"
+    ],
+    "arguments": [
+      "stand"
+    ]
+  },
+  {
+    "source": "用{0}做{1}：{2}",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:43"
+    ],
+    "arguments": [
+      "stand",
+      "name",
+      "note"
+    ]
+  },
+  {
+    "source": "代替{0}",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:46"
+    ],
+    "arguments": [
+      "name"
+    ]
+  },
+  {
+    "source": "先确认已备齐",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:49"
+    ]
+  },
+  {
+    "source": "每杯 {0}，共 {1} 杯",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:68"
+    ],
+    "arguments": [
+      "Serving.text(for: amount, servings: 1)",
+      "servings"
+    ]
+  },
+  {
+    "source": "毫升",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:70"
+    ]
+  },
+  {
+    "source": "家里没有",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:71"
+    ]
+  },
+  {
+    "source": "可省略",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:78",
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:372",
+      "Kit/Sources/Screens/Share/ShareParts.swift:162"
+    ]
+  },
+  {
+    "source": "调酒杯",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:152",
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:303",
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:353"
+    ]
+  },
+  {
+    "source": "{0} 杯并排一起做，用量都按一杯写。",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:168"
+    ],
+    "arguments": [
+      "servings"
+    ]
+  },
+  {
+    "source": "分倒进 {0} 个杯子。",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:170"
+    ],
+    "arguments": [
+      "servings"
+    ]
+  },
+  {
+    "source": "其他",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:218",
+      "Kit/Sources/Screens/Menu/DrinkFamily.swift:23",
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:40"
+    ]
+  },
+  {
+    "source": "冰",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:286",
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:271",
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:281"
+    ]
+  },
+  {
+    "source": "搅拌机",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:294",
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:351"
+    ]
+  },
+  {
+    "source": "摇酒壶",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:294",
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:347"
+    ]
+  },
+  {
+    "source": "滤冰器",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:294",
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:348"
+    ]
+  },
+  {
+    "source": "捣棒",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:295",
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:349"
+    ]
+  },
+  {
+    "source": "吧勺",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:295",
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:350"
+    ]
+  },
+  {
+    "source": "量酒器",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:295",
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:352"
+    ]
+  },
+  {
+    "source": "搅打",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:298",
+      "Kit/Sources/Catalog/Recipe.swift:38"
+    ]
+  },
+  {
+    "source": "柠檬片",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:365"
+    ]
+  },
+  {
+    "source": "柠檬角",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:366"
+    ]
+  },
+  {
+    "source": "柠檬皮",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:367"
+    ]
+  },
+  {
+    "source": "青柠片",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:368"
+    ]
+  },
+  {
+    "source": "青柠角",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:369"
+    ]
+  },
+  {
+    "source": "青柠皮",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:370"
+    ]
+  },
+  {
+    "source": "橙片",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:371"
+    ]
+  },
+  {
+    "source": "橙皮",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:372"
+    ]
+  },
+  {
+    "source": "橙子片",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:373"
+    ]
+  },
+  {
+    "source": "西柚片",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:374"
+    ]
+  },
+  {
+    "source": "樱桃",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:375"
+    ]
+  },
+  {
+    "source": "橄榄",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:376"
+    ]
+  },
+  {
+    "source": "薄荷枝",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:377"
+    ]
+  },
+  {
+    "source": "黄瓜片",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:378"
+    ]
+  },
+  {
+    "source": "菠萝角",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:379"
+    ]
+  },
+  {
+    "source": "草莓",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:380"
+    ]
+  },
+  {
+    "source": "莓果",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:381"
+    ]
+  },
+  {
+    "source": "咖啡豆",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:382"
+    ]
+  },
+  {
+    "source": "肉豆蔻粉",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:383"
+    ]
+  },
+  {
+    "source": "盐边",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:384"
+    ]
+  },
+  {
+    "source": "糖边",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:385"
+    ]
+  },
+  {
+    "source": "小纸伞",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:386"
+    ]
+  },
+  {
+    "source": "迷迭香",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:387"
+    ]
+  },
+  {
+    "source": "肉桂棒",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:388"
+    ]
+  },
+  {
+    "source": "苹果片",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:389"
+    ]
+  },
+  {
+    "source": "糖渍姜",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:390"
+    ]
+  },
+  {
+    "source": "西芹",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:391"
+    ]
+  },
+  {
+    "source": "食用花",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:392"
+    ]
+  },
+  {
+    "source": "荔枝",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:393"
+    ]
+  },
+  {
+    "source": "茉莉花",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/FollowPlan.swift:394"
+    ]
+  },
+  {
+    "source": "编辑我的版本",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:91"
+    ]
+  },
+  {
+    "source": "存为我的版本",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:91"
+    ]
+  },
+  {
+    "source": "查看配方来源",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:95"
+    ]
+  },
+  {
+    "source": "需确认品类",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:132"
+    ]
+  },
+  {
+    "source": "替代后可调",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:137",
+      "Kit/Sources/Screens/Tonight/TonightScreen.swift:101"
+    ]
+  },
+  {
+    "source": "小贴士",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:186"
+    ]
+  },
+  {
+    "source": "跟着调",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:211"
+    ]
+  },
+  {
+    "source": "杯子",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:268",
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:279"
+    ]
+  },
+  {
+    "source": "酒精度",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:272",
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:283",
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:171"
+    ]
+  },
+  {
+    "source": "约 {0}%",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:272",
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:283",
+      "Kit/Sources/Screens/Share/DrinkShareCard.swift:48"
+    ],
+    "arguments": [
+      "strength"
+    ]
+  },
+  {
+    "source": "份数",
+    "contexts": [
+      "Kit/Sources/Screens/Recipe/RecipeDetailScreen.swift:329"
+    ]
+  },
+  {
+    "source": "快用完了",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShoppingList.swift:8",
+      "Kit/Sources/Screens/Cabinet/CabinetShoppingList.swift:252",
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:184"
+    ]
+  },
+  {
+    "source": "购物清单",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShoppingList.swift:51"
+    ]
+  },
+  {
+    "source": "买到了就勾掉，它会自己搬进酒柜。",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShoppingList.swift:66"
+    ]
+  },
+  {
+    "source": "还有 {0} 样",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShoppingList.swift:91",
+      "Kit/Sources/Screens/Share/ShareParts.swift:145"
+    ],
+    "arguments": [
+      "lines.count - shown.count"
+    ]
+  },
+  {
+    "source": "还有 {0} 样，展开",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShoppingList.swift:101"
+    ],
+    "arguments": [
+      "count"
+    ]
+  },
+  {
+    "source": "买到了",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShoppingList.swift:107"
+    ]
+  },
+  {
+    "source": "把买到的这几样放进酒柜",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShoppingList.swift:115"
+    ]
+  },
+  {
+    "source": "已买到",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShoppingList.swift:188"
+    ]
+  },
+  {
+    "source": "未买到",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShoppingList.swift:188"
+    ]
+  },
+  {
+    "source": "放回清单",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShoppingList.swift:190"
+    ]
+  },
+  {
+    "source": "勾掉，稍后放进酒柜",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShoppingList.swift:190"
+    ]
+  },
+  {
+    "source": "移出清单",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShoppingList.swift:192"
+    ]
+  },
+  {
+    "source": "把{0}移出清单",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShoppingList.swift:205"
+    ],
+    "arguments": [
+      "entry.ingredient.name"
+    ]
+  },
+  {
+    "source": "加到清单",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShoppingList.swift:258"
+    ]
+  },
+  {
+    "source": "把{0}加到购物清单",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShoppingList.swift:263"
+    ],
+    "arguments": [
+      "names"
+    ]
+  },
+  {
+    "source": "无酒精",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetSupport.swift:21"
+    ]
+  },
+  {
+    "source": "便利店",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetSupport.swift:26"
+    ]
+  },
+  {
+    "source": "超市或网购",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetSupport.swift:27"
+    ]
+  },
+  {
+    "source": "酒行或网购",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetSupport.swift:27"
+    ]
+  },
+  {
+    "source": "在酒柜里",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:151"
+    ]
+  },
+  {
+    "source": "还没有",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:157"
+    ]
+  },
+  {
+    "source": "你家的",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:165"
+    ]
+  },
+  {
+    "source": "常见牌子",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:167"
+    ]
+  },
+  {
+    "source": "哪里买",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:169"
+    ]
+  },
+  {
+    "source": "归类",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:171"
+    ]
+  },
+  {
+    "source": "已勾选",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:194"
+    ]
+  },
+  {
+    "source": "未勾选",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:194"
+    ]
+  },
+  {
+    "source": "标记后可以顺手加进购物清单",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:195"
+    ]
+  },
+  {
+    "source": "加到购物清单",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:202"
+    ]
+  },
+  {
+    "source": "你有{0}，可以直接用。",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:218"
+    ],
+    "arguments": [
+      "cover.name"
+    ]
+  },
+  {
+    "source": "能用它调的酒",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:229"
+    ]
+  },
+  {
+    "source": "现有的配方里还没用到它。",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:232"
+    ]
+  },
+  {
+    "source": "全部 {0} 杯",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:263",
+      "Kit/Sources/Screens/Menu/MenuScreen.swift:303"
+    ],
+    "arguments": [
+      "model.drinks.count"
+    ]
+  },
+  {
+    "source": "{0}，全部 {1} 杯，展开",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:272"
+    ],
+    "arguments": [
+      "group.kind.title",
+      "group.drinks.count"
+    ]
+  },
+  {
+    "source": "{0}，约 {1}% 酒精度，{2}",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:276",
+      "Kit/Sources/Screens/Shared/MenuRow.swift:59"
+    ],
+    "arguments": [
+      "drink.recipe.name",
+      "drink.strength.percent",
+      "drink.recipe.tagline"
+    ]
+  },
+  {
+    "source": "从酒柜拿走",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:282"
+    ]
+  },
+  {
+    "source": "拿走{0}？",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:288"
+    ],
+    "arguments": [
+      "ingredient.name"
+    ]
+  },
+  {
+    "source": "拿走",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:289"
+    ]
+  },
+  {
+    "source": "现在能调的酒里，有 {0} 杯用到它。",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:293"
+    ],
+    "arguments": [
+      "ready"
+    ]
+  },
+  {
+    "source": "现在能调的酒里没有用到它。",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:293"
+    ]
+  },
+  {
+    "source": "也想备一份",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:304"
+    ]
+  },
+  {
+    "source": "我已经有了",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:319",
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:326"
+    ]
+  },
+  {
+    "source": "加入购物清单",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:350"
+    ]
+  },
+  {
+    "source": "现在就能调",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:387",
+      "Kit/Sources/Screens/Tonight/TonightScreen.swift:95",
+      "Kit/Sources/Screens/Menu/MenuCollectionScreen.swift:48"
+    ]
+  },
+  {
+    "source": "有了它就能调",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:388"
+    ]
+  },
+  {
+    "source": "还差别的",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/IngredientDetailScreen.swift:389"
+    ]
+  },
+  {
+    "source": "利口酒、葡萄酒与苦精",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:13"
+    ]
+  },
+  {
+    "source": "汽水、果汁与糖浆",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:14"
+    ]
+  },
+  {
+    "source": "冰箱与橱柜",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:15"
+    ]
+  },
+  {
+    "source": "葡萄酒类",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:46"
+    ]
+  },
+  {
+    "source": "汽水",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:48",
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:35",
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:304"
+    ]
+  },
+  {
+    "source": "茶饮",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:50",
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:311"
+    ]
+  },
+  {
+    "source": "奶与蛋",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:52"
+    ]
+  },
+  {
+    "source": "厨房常备",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:55"
+    ]
+  },
+  {
+    "source": "{0}，{1} 样",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:106"
+    ],
+    "arguments": [
+      "tier.name",
+      "count"
+    ]
+  },
+  {
+    "source": "酒\n酒",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:162"
+    ]
+  },
+  {
+    "source": "，快用完了",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:176"
+    ]
+  },
+  {
+    "source": "查看详情",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetShelves.swift:177"
+    ]
+  },
+  {
+    "source": "柜子里",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetScreen.swift:121"
+    ]
+  },
+  {
+    "source": "酒柜还空着",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetScreen.swift:136"
+    ]
+  },
+  {
+    "source": "把家里的酒、汽水和果汁摆上来，小酒单就知道你今晚能调什么。",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetScreen.swift:136"
+    ]
+  },
+  {
+    "source": "摆上第一瓶",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetScreen.swift:137"
+    ]
+  },
+  {
+    "source": "看看还能买什么",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetScreen.swift:267"
+    ]
+  },
+  {
+    "source": "下一瓶：{0}，就能调{1}",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetScreen.swift:268"
+    ],
+    "arguments": [
+      "ingredient.purchasePhrase",
+      "names"
+    ]
+  },
+  {
+    "source": "看看还有哪些值得买",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetScreen.swift:268"
+    ]
+  },
+  {
+    "source": "先把家里常备的也摆上来",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetScreen.swift:281"
+    ]
+  },
+  {
+    "source": "汽水、果汁、糖浆都算",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetScreen.swift:281"
+    ]
+  },
+  {
+    "source": "先把家里常备的也摆上来，汽水、果汁、糖浆都算",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/CabinetScreen.swift:282"
+    ]
+  },
+  {
+    "source": "下一瓶买什么",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/NextBottleScreen.swift:62"
+    ]
+  },
+  {
+    "source": "按你酒柜里现有的算：买哪一样，能多调几杯。",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/NextBottleScreen.swift:62"
+    ]
+  },
+  {
+    "source": "暂时没有哪一瓶能立刻多调一杯",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/NextBottleScreen.swift:65"
+    ]
+  },
+  {
+    "source": "把果汁、糖浆和汽水也都摆上来，建议会准很多。",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/NextBottleScreen.swift:65"
+    ]
+  },
+  {
+    "source": "去添几样常用的",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/NextBottleScreen.swift:66"
+    ]
+  },
+  {
+    "source": "{0}，多调 {1} 杯",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/NextBottleScreen.swift:126"
+    ],
+    "arguments": [
+      "ingredient.name",
+      "suggestion.unlocks.count"
+    ]
+  },
+  {
+    "source": "查看材料",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/NextBottleScreen.swift:127",
+      "Kit/Sources/Screens/Cabinet/NextBottleScreen.swift:242"
+    ]
+  },
+  {
+    "source": "查看配方",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/NextBottleScreen.swift:189",
+      "Kit/Sources/Screens/Cabinet/NextBottleScreen.swift:270"
+    ]
+  },
+  {
+    "source": "还有 {0} 杯",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/NextBottleScreen.swift:232"
+    ],
+    "arguments": [
+      "count"
+    ]
+  },
+  {
+    "source": "还有 {0} 杯：",
+    "contexts": [
+      "Kit/Sources/Screens/Cabinet/NextBottleScreen.swift:241"
+    ],
+    "arguments": [
+      "count"
+    ]
+  },
+  {
+    "source": "用{0}代替",
+    "contexts": [
+      "Kit/Sources/Screens/Shared/IngredientLineParts.swift:29"
+    ],
+    "arguments": [
+      "catalog[id]?.name ?? id.rawValue"
+    ]
+  },
+  {
+    "source": "酒柜只记了{0}，请确认具体品类",
+    "contexts": [
+      "Kit/Sources/Screens/Shared/IngredientLineParts.swift:32"
+    ],
+    "arguments": [
+      "catalog[id]?.name ?? id.rawValue"
+    ]
+  },
+  {
+    "source": "需确认材料品类",
+    "contexts": [
+      "Kit/Sources/Screens/Shared/MenuRow.swift:47",
+      "Kit/Sources/Screens/Menu/MenuLine.swift:142"
+    ]
+  },
+  {
+    "source": "再甜一点",
+    "contexts": [
+      "Kit/Sources/Screens/Shared/Models.swift:87"
+    ]
+  },
+  {
+    "source": "酒味重了",
+    "contexts": [
+      "Kit/Sources/Screens/Shared/Models.swift:87"
+    ]
+  },
+  {
+    "source": "今晚能调",
+    "contexts": [
+      "Kit/Sources/Screens/Tonight/TonightScreen.swift:56",
+      "Kit/Sources/Screens/Tonight/TonightScreen.swift:75",
+      "Kit/Sources/Screens/Menu/MenuScreen.swift:313"
+    ]
+  },
+  {
+    "source": "家里的酒还调不出一杯。去酒柜添几样，这里就会列出来。",
+    "contexts": [
+      "Kit/Sources/Screens/Tonight/TonightScreen.swift:58"
+    ]
+  },
+  {
+    "source": "只差一样",
+    "contexts": [
+      "Kit/Sources/Screens/Tonight/TonightScreen.swift:74",
+      "Kit/Sources/Screens/Tonight/TonightScreen.swift:116",
+      "Kit/Sources/Screens/Menu/MenuScreen.swift:313"
+    ]
+  },
+  {
+    "source": "再买一样就能调。点右边的小推车，放进购物清单。",
+    "contexts": [
+      "Kit/Sources/Screens/Tonight/TonightScreen.swift:87"
+    ]
+  },
+  {
+    "source": "挑个心情，或者从第一杯开始。",
+    "contexts": [
+      "Kit/Sources/Screens/Tonight/TonightScreen.swift:87"
+    ]
+  },
+  {
+    "source": "风味会有变化，开始前核对替代材料。",
+    "contexts": [
+      "Kit/Sources/Screens/Tonight/TonightScreen.swift:102"
+    ]
+  },
+  {
+    "source": "这个口味今晚还调不出来，换个心情试试。",
+    "contexts": [
+      "Kit/Sources/Screens/Tonight/TonightScreen.swift:108"
+    ]
+  },
+  {
+    "source": "今天推荐",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuScreen.swift:219"
+    ]
+  },
+  {
+    "source": "再调上次喜欢的",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuScreen.swift:226"
+    ]
+  },
+  {
+    "source": "早上好",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuScreen.swift:258"
+    ]
+  },
+  {
+    "source": "中午好",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuScreen.swift:259"
+    ]
+  },
+  {
+    "source": "下午好",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuScreen.swift:260"
+    ]
+  },
+  {
+    "source": "晚上好",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuScreen.swift:261"
+    ]
+  },
+  {
+    "source": "夜深了，少喝一点",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuScreen.swift:262"
+    ]
+  },
+  {
+    "source": "专题",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuScreen.swift:326"
+    ]
+  },
+  {
+    "source": "按基酒筛选",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuScreen.swift:355"
+    ]
+  },
+  {
+    "source": "看配方",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuScreen.swift:460"
+    ]
+  },
+  {
+    "source": "家里有哪些酒？",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuScreen.swift:493"
+    ]
+  },
+  {
+    "source": "整理我的酒柜",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuScreen.swift:514"
+    ]
+  },
+  {
+    "source": "现在能调",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuLine.swift:143"
+    ]
+  },
+  {
+    "source": "还差{0}",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuLine.swift:144"
+    ],
+    "arguments": [
+      "drink.missing[0].name"
+    ]
+  },
+  {
+    "source": "还差 {0} 样",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuLine.swift:145"
+    ],
+    "arguments": [
+      "drink.missing.count"
+    ]
+  },
+  {
+    "source": "，可加{0}",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuLine.swift:148"
+    ],
+    "arguments": [
+      "optionalHits.joined(separator: \"、\")"
+    ]
+  },
+  {
+    "source": "{0}，{1}，约 {2}% 酒精度。材料：{3}{4}{5}",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuLine.swift:150"
+    ],
+    "arguments": [
+      "drink.recipe.name",
+      "status",
+      "drink.strength.percent",
+      "names.map(\\.name).joined(separator: \"、\")",
+      "extra",
+      "tagline"
+    ]
+  },
+  {
+    "source": "金酒",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/SearchScreen.swift:32",
+      "Kit/Sources/Screens/Menu/DrinkFamily.swift:15"
+    ]
+  },
+  {
+    "source": "青柠",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/SearchScreen.swift:32"
+    ]
+  },
+  {
+    "source": "清爽",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/SearchScreen.swift:32",
+      "Kit/Sources/Engine/Mood.swift:12",
+      "Kit/Sources/Catalog/Recipe.swift:78"
+    ]
+  },
+  {
+    "source": "按口味",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/SearchScreen.swift:63"
+    ]
+  },
+  {
+    "source": "按场合",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/SearchScreen.swift:64"
+    ]
+  },
+  {
+    "source": "按基酒",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/SearchScreen.swift:65"
+    ]
+  },
+  {
+    "source": "搜索结果",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/SearchScreen.swift:93"
+    ]
+  },
+  {
+    "source": "没找到“{0}”",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/SearchScreen.swift:120"
+    ],
+    "arguments": [
+      "query"
+    ]
+  },
+  {
+    "source": "换个词试试",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/SearchScreen.swift:125"
+    ]
+  },
+  {
+    "source": "清空重来",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/SearchScreen.swift:133"
+    ]
+  },
+  {
+    "source": "三样材料以内，倒进杯里就成。",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuCollections.swift:40"
+    ]
+  },
+  {
+    "source": "除了基酒，别的楼下便利店都买得到。",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuCollections.swift:46"
+    ]
+  },
+  {
+    "source": "小酒单特调",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuCollections.swift:52"
+    ]
+  },
+  {
+    "source": "小酒单自己写的配方，别处喝不到。",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuCollections.swift:52"
+    ]
+  },
+  {
+    "source": "经典必会",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuCollections.swift:58"
+    ]
+  },
+  {
+    "source": "国际调酒师协会认定的经典，先从这几杯练起。",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuCollections.swift:58"
+    ]
+  },
+  {
+    "source": "低度微醺",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuCollections.swift:64"
+    ]
+  },
+  {
+    "source": "酒精度不到 10%，适合慢慢喝。",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuCollections.swift:64"
+    ]
+  },
+  {
+    "source": "朋友来了",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuCollections.swift:71"
+    ]
+  },
+  {
+    "source": "好做也好分，一次多调几杯也不慌。",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuCollections.swift:71"
+    ]
+  },
+  {
+    "source": "餐后一杯",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuCollections.swift:78"
+    ]
+  },
+  {
+    "source": "吃饱了，来一杯甜一点或浓一点的。",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuCollections.swift:78"
+    ]
+  },
+  {
+    "source": "冬夜小酌",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuCollections.swift:85"
+    ]
+  },
+  {
+    "source": "天冷了，来一杯厚一点、暖一点的。",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuCollections.swift:85"
+    ]
+  },
+  {
+    "source": "还差材料",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/MenuCollectionScreen.swift:49"
+    ]
+  },
+  {
+    "source": "伏特加",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/DrinkFamily.swift:16"
+    ]
+  },
+  {
+    "source": "朗姆",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/DrinkFamily.swift:17"
+    ]
+  },
+  {
+    "source": "威士忌",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/DrinkFamily.swift:18"
+    ]
+  },
+  {
+    "source": "龙舌兰",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/DrinkFamily.swift:19"
+    ]
+  },
+  {
+    "source": "白兰地",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/DrinkFamily.swift:20"
+    ]
+  },
+  {
+    "source": "起泡与开胃",
+    "contexts": [
+      "Kit/Sources/Screens/Menu/DrinkFamily.swift:21"
+    ]
+  },
+  {
+    "source": "这张没认出来",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:70",
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:138"
+    ]
+  },
+  {
+    "source": "这些都在你的酒柜里了。",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:82"
+    ]
+  },
+  {
+    "source": "认错的点一下划掉，其余的放进酒柜。",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:82"
+    ]
+  },
+  {
+    "source": "还有没拍到的？",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:92"
+    ]
+  },
+  {
+    "source": "手动添加",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:92",
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:154"
+    ]
+  },
+  {
+    "source": "都不放了",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:116"
+    ]
+  },
+  {
+    "source": "酒标有时不好认，换个拍法再试一次：",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:138"
+    ]
+  },
+  {
+    "source": "让酒标正对镜头，占满大半个画面。",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:141"
+    ]
+  },
+  {
+    "source": "开灯，避开玻璃上的反光。",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:142"
+    ]
+  },
+  {
+    "source": "一次拍一两瓶，别让瓶子挡住彼此。",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:143"
+    ]
+  },
+  {
+    "source": "再拍一张",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:161"
+    ]
+  },
+  {
+    "source": "已划掉",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:198"
+    ]
+  },
+  {
+    "source": "酒标上写着 {0}",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:217"
+    ],
+    "arguments": [
+      "Text(candidate.evidence).font(.custom(InkFont.serif, size: 15, relativeTo: .caption))"
+    ]
+  },
+  {
+    "source": "已在酒柜",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:228",
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:270"
+    ]
+  },
+  {
+    "source": "正在读酒标",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:330"
+    ]
+  },
+  {
+    "source": "有点慢，再等一下",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:334"
+    ]
+  },
+  {
+    "source": "正在识别，请稍等",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/ScanReviewScreen.swift:334"
+    ]
+  },
+  {
+    "source": "家里有什么酒\n今晚就调什么",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/WelcomeScreen.swift:91"
+    ]
+  },
+  {
+    "source": "小酒单",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/WelcomeScreen.swift:101",
+      "Kit/Sources/Screens/Share/ShareParts.swift:20"
+    ]
+  },
+  {
+    "source": "利口酒、味美思和苦精",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:33"
+    ]
+  },
+  {
+    "source": "果汁与水果",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:36"
+    ]
+  },
+  {
+    "source": "便利店饮品",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:38"
+    ]
+  },
+  {
+    "source": "家里还有",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:146"
+    ]
+  },
+  {
+    "source": "没看到你家那瓶？",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:152"
+    ]
+  },
+  {
+    "source": "自己添一样",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:152",
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:247",
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:268"
+    ]
+  },
+  {
+    "source": "搜索全部材料，比如「青柠」",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:210"
+    ]
+  },
+  {
+    "source": "搜索材料",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:210"
+    ]
+  },
+  {
+    "source": "都不是？",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:247"
+    ]
+  },
+  {
+    "source": "添加「{0}」",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:247",
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:268"
+    ],
+    "arguments": [
+      "$0"
+    ]
+  },
+  {
+    "source": "材料库里还没有「{0}」",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:259"
+    ],
+    "arguments": [
+      "trimmedQuery"
+    ]
+  },
+  {
+    "source": "换个叫法试试，比如写品类而不是品牌。",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:263"
+    ]
+  },
+  {
+    "source": "圈几样你家有的",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:330"
+    ]
+  },
+  {
+    "source": "还调不出",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/IngredientPickerScreen.swift:340"
+    ]
+  },
+  {
+    "source": "添一样新材料",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:179"
+    ]
+  },
+  {
+    "source": "材料库里找不到的，在这里记上。",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:179"
+    ]
+  },
+  {
+    "source": "名字",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:192",
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:193"
+    ]
+  },
+  {
+    "source": "比如：自泡青梅酒",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:193"
+    ]
+  },
+  {
+    "source": "名字短一点，{0} 个字以内就好。",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:197"
+    ],
+    "arguments": [
+      "CustomIngredientDraft.maxNameLength"
+    ]
+  },
+  {
+    "source": "材料库里已经有「{0}」了，不用再添。",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:199"
+    ],
+    "arguments": [
+      "twin.name"
+    ]
+  },
+  {
+    "source": "相当于",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:214"
+    ]
+  },
+  {
+    "source": "搜索材料库",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:219"
+    ]
+  },
+  {
+    "source": "搜索相当于的材料",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:219"
+    ]
+  },
+  {
+    "source": "材料库里没有「{0}」，换个叫法，或者选「都不是」。",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:222"
+    ],
+    "arguments": [
+      "parentQuery.trimmingCharacters(in: .whitespaces)"
+    ]
+  },
+  {
+    "source": "都不是",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:229"
+    ]
+  },
+  {
+    "source": "种类",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:261"
+    ]
+  },
+  {
+    "source": "就用「{0}」",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:283"
+    ],
+    "arguments": [
+      "twin.name"
+    ]
+  },
+  {
+    "source": "还是新添一样",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:286"
+    ]
+  },
+  {
+    "source": "葡萄酒",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:302"
+    ]
+  },
+  {
+    "source": "糖浆和蜜",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:306"
+    ]
+  },
+  {
+    "source": "奶和蛋",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:307"
+    ]
+  },
+  {
+    "source": "调料",
+    "contexts": [
+      "Kit/Sources/Screens/Onboarding/CustomIngredientScreen.swift:310"
+    ]
+  },
+  {
+    "source": "{0}分享卡片",
+    "contexts": [
+      "Kit/Sources/Screens/Share/DrinkShareCard.swift:249"
+    ],
+    "arguments": [
+      "name"
+    ]
+  },
+  {
+    "source": "约 {0}% 酒精度",
+    "contexts": [
+      "Kit/Sources/Screens/Share/DrinkShareCard.swift:250"
+    ],
+    "arguments": [
+      "strength"
+    ]
+  },
+  {
+    "source": "{0} 星",
+    "contexts": [
+      "Kit/Sources/Screens/Share/DrinkShareCard.swift:251",
+      "Kit/Sources/Screens/Share/ShareParts.swift:200"
+    ],
+    "arguments": [
+      "rating"
+    ]
+  },
+  {
+    "source": "我家的小酒单",
+    "contexts": [
+      "Kit/Sources/Screens/Share/MenuPosterCard.swift:12"
+    ]
+  },
+  {
+    "source": "今晚营业",
+    "contexts": [
+      "Kit/Sources/Screens/Share/MenuPosterCard.swift:52"
+    ]
+  },
+  {
+    "source": "估算酒精度",
+    "contexts": [
+      "Kit/Sources/Screens/Share/MenuPosterCard.swift:86"
+    ]
+  },
+  {
+    "source": "还有 {0} 杯，来我家喝",
+    "contexts": [
+      "Kit/Sources/Screens/Share/MenuPosterCard.swift:98"
+    ],
+    "arguments": [
+      "more"
+    ]
+  },
+  {
+    "source": "，还有 {0} 杯",
+    "contexts": [
+      "Kit/Sources/Screens/Share/MenuPosterCard.swift:109"
+    ],
+    "arguments": [
+      "more"
+    ]
+  },
+  {
+    "source": "{0}  ·  酒精度约 {1}",
+    "contexts": [
+      "Kit/Sources/Screens/Share/MenuPosterCard.swift:202"
+    ],
+    "arguments": [
+      "Text(drink.recipe.nameEn).font(InkFont.english(17))",
+      "Text(\"\\(drink.strength.percent)%\").font(InkFont.hand(22)).foregroundStyle(theme.ink)"
+    ]
+  },
+  {
+    "source": "{0} 滴",
+    "contexts": [
+      "Kit/Sources/Engine/Serving.swift:15"
+    ],
+    "arguments": [
+      "number(value)"
+    ]
+  },
+  {
+    "source": "{0} 球",
+    "contexts": [
+      "Kit/Sources/Engine/Serving.swift:16"
+    ],
+    "arguments": [
+      "fraction(value)"
+    ]
+  },
+  {
+    "source": "{0} 厘米",
+    "contexts": [
+      "Kit/Sources/Engine/Serving.swift:17"
+    ],
+    "arguments": [
+      "number(value)"
+    ]
+  },
+  {
+    "source": "{0} 抖",
+    "contexts": [
+      "Kit/Sources/Engine/Serving.swift:18"
+    ],
+    "arguments": [
+      "number(value.rounded())"
+    ]
+  },
+  {
+    "source": "{0} 吧勺",
+    "contexts": [
+      "Kit/Sources/Engine/Serving.swift:19"
+    ],
+    "arguments": [
+      "fraction(value)"
+    ]
+  },
+  {
+    "source": "{0} 茶匙",
+    "contexts": [
+      "Kit/Sources/Engine/Serving.swift:20"
+    ],
+    "arguments": [
+      "fraction(value)"
+    ]
+  },
+  {
+    "source": "{0} 个",
+    "contexts": [
+      "Kit/Sources/Engine/Serving.swift:21"
+    ],
+    "arguments": [
+      "pieces(value)"
+    ]
+  },
+  {
+    "source": "{0} 片",
+    "contexts": [
+      "Kit/Sources/Engine/Serving.swift:22",
+      "Kit/Sources/Engine/Serving.swift:24"
+    ],
+    "arguments": [
+      "number(value.rounded(.up))"
+    ]
+  },
+  {
+    "source": "{0} 角",
+    "contexts": [
+      "Kit/Sources/Engine/Serving.swift:23"
+    ],
+    "arguments": [
+      "pieces(value)"
+    ]
+  },
+  {
+    "source": "{0} 枝",
+    "contexts": [
+      "Kit/Sources/Engine/Serving.swift:25"
+    ],
+    "arguments": [
+      "number(value.rounded(.up))"
+    ]
+  },
+  {
+    "source": "{0} 撮",
+    "contexts": [
+      "Kit/Sources/Engine/Serving.swift:26"
+    ],
+    "arguments": [
+      "number(value.rounded(.up))"
+    ]
+  },
+  {
+    "source": "{0} 块",
+    "contexts": [
+      "Kit/Sources/Engine/Serving.swift:27"
+    ],
+    "arguments": [
+      "number(value.rounded(.up))"
+    ]
+  },
+  {
+    "source": "酸甜",
+    "contexts": [
+      "Kit/Sources/Engine/Mood.swift:13"
+    ]
+  },
+  {
+    "source": "微苦",
+    "contexts": [
+      "Kit/Sources/Engine/Mood.swift:14",
+      "Kit/Sources/Catalog/Recipe.swift:81"
+    ]
+  },
+  {
+    "source": "果香",
+    "contexts": [
+      "Kit/Sources/Engine/Mood.swift:15",
+      "Kit/Sources/Catalog/Recipe.swift:83"
+    ]
+  },
+  {
+    "source": "奶香",
+    "contexts": [
+      "Kit/Sources/Engine/Mood.swift:16",
+      "Kit/Sources/Catalog/Recipe.swift:87"
+    ]
+  },
+  {
+    "source": "有气泡",
+    "contexts": [
+      "Kit/Sources/Engine/Mood.swift:17"
+    ]
+  },
+  {
+    "source": "茶感",
+    "contexts": [
+      "Kit/Sources/Engine/Mood.swift:18",
+      "Kit/Sources/Catalog/Recipe.swift:94"
+    ]
+  },
+  {
+    "source": "低度",
+    "contexts": [
+      "Kit/Sources/Engine/Mood.swift:19",
+      "Kit/Sources/Catalog/Recipe.swift:96"
+    ]
+  },
+  {
+    "source": "烈一点",
+    "contexts": [
+      "Kit/Sources/Engine/Mood.swift:20"
+    ]
+  },
+  {
+    "source": "未评分",
+    "contexts": [
+      "Kit/Sources/Ink/Components/JournalStars.swift:25"
+    ]
+  },
+  {
+    "source": "评分",
+    "contexts": [
+      "Kit/Sources/Ink/Components/JournalStars.swift:63"
+    ]
+  },
+  {
+    "source": "把{0}加入购物清单",
+    "contexts": [
+      "Kit/Sources/Ink/Components/CabinetMarks.swift:129"
+    ],
+    "arguments": [
+      "name"
+    ]
+  },
+  {
+    "source": "已在清单",
+    "contexts": [
+      "Kit/Sources/Ink/Components/CabinetMarks.swift:143"
+    ]
+  },
+  {
+    "source": "碟形杯",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:9"
+    ]
+  },
+  {
+    "source": "马天尼杯",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:10"
+    ]
+  },
+  {
+    "source": "尼克诺拉杯",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:11"
+    ]
+  },
+  {
+    "source": "古典杯",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:12"
+    ]
+  },
+  {
+    "source": "海波杯",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:13"
+    ]
+  },
+  {
+    "source": "柯林杯",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:14"
+    ]
+  },
+  {
+    "source": "铜杯",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:15"
+    ]
+  },
+  {
+    "source": "葡萄酒杯",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:16"
+    ]
+  },
+  {
+    "source": "香槟杯",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:17"
+    ]
+  },
+  {
+    "source": "飓风杯",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:18"
+    ]
+  },
+  {
+    "source": "提基杯",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:19"
+    ]
+  },
+  {
+    "source": "子弹杯",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:20"
+    ]
+  },
+  {
+    "source": "玛格丽特杯",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:21"
+    ]
+  },
+  {
+    "source": "白兰地杯",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:22"
+    ]
+  },
+  {
+    "source": "爱尔兰咖啡杯",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:23"
+    ]
+  },
+  {
+    "source": "朱利普杯",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:24"
+    ]
+  },
+  {
+    "source": "茶杯",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:25"
+    ]
+  },
+  {
+    "source": "摇和",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:35"
+    ]
+  },
+  {
+    "source": "搅拌",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:36"
+    ]
+  },
+  {
+    "source": "直调",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:37"
+    ]
+  },
+  {
+    "source": "分层",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:39"
+    ]
+  },
+  {
+    "source": "捣压",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:40"
+    ]
+  },
+  {
+    "source": "无冰摇",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:41"
+    ]
+  },
+  {
+    "source": "不加冰",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:57"
+    ]
+  },
+  {
+    "source": "热饮",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:58"
+    ]
+  },
+  {
+    "source": "大冰块",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:60"
+    ]
+  },
+  {
+    "source": "碎冰",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:61"
+    ]
+  },
+  {
+    "source": "酸",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:79"
+    ]
+  },
+  {
+    "source": "甜",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:80"
+    ]
+  },
+  {
+    "source": "柑橘",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:82"
+    ]
+  },
+  {
+    "source": "热带",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:84"
+    ]
+  },
+  {
+    "source": "草本",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:85"
+    ]
+  },
+  {
+    "source": "花香",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:86"
+    ]
+  },
+  {
+    "source": "咖啡",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:88"
+    ]
+  },
+  {
+    "source": "巧克力",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:89"
+    ]
+  },
+  {
+    "source": "坚果",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:90"
+    ]
+  },
+  {
+    "source": "烟熏",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:91"
+    ]
+  },
+  {
+    "source": "辛香",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:92"
+    ]
+  },
+  {
+    "source": "气泡",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:93"
+    ]
+  },
+  {
+    "source": "浓烈",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:95"
+    ]
+  },
+  {
+    "source": "一个人",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:106"
+    ]
+  },
+  {
+    "source": "约会",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:107"
+    ]
+  },
+  {
+    "source": "聚会",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:108"
+    ]
+  },
+  {
+    "source": "餐后",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:109"
+    ]
+  },
+  {
+    "source": "餐前",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:110"
+    ]
+  },
+  {
+    "source": "夏天",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:111"
+    ]
+  },
+  {
+    "source": "冬天",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:112"
+    ]
+  },
+  {
+    "source": "早午餐",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:113"
+    ]
+  },
+  {
+    "source": "经典版",
+    "contexts": [
+      "Kit/Sources/Catalog/Recipe.swift:250",
+      "Kit/Sources/Catalog/Recipe.swift:303"
+    ]
+  },
+  {
+    "source": "水",
+    "contexts": [
+      "Kit/Sources/Catalog/Catalog.swift:16"
+    ]
+  },
+  {
+    "source": "常温或热水，按配方说的来",
+    "contexts": [
+      "Kit/Sources/Catalog/Catalog.swift:16"
+    ]
+  },
+  {
+    "source": "语言",
+    "contexts": [
+      "Planned language picker / complete sentences / iOS permissions"
+    ]
+  },
+  {
+    "source": "跟随系统",
+    "contexts": [
+      "Planned language picker / complete sentences / iOS permissions"
+    ]
+  },
+  {
+    "source": "应用语言",
+    "contexts": [
+      "Planned language picker / complete sentences / iOS permissions"
+    ]
+  },
+  {
+    "source": "拍照识别结果会使用此语言。瓶身原文和你写的配方、笔记保持原样。",
+    "contexts": [
+      "Planned language picker / complete sentences / iOS permissions"
+    ]
+  },
+  {
+    "source": "收录 {0} 款酒，离线也能查看配方。",
+    "contexts": [
+      "Planned language picker / complete sentences / iOS permissions"
+    ]
+  },
+  {
+    "source": "拍下调好的那一杯记进手帐，或者拍一张酒瓶，让小酒单认出是哪些酒。离线识别在设备上完成，云端增强会在上传前另行征求同意。",
+    "contexts": [
+      "Planned language picker / complete sentences / iOS permissions"
+    ]
+  },
+  {
+    "source": "选一张照片记进调酒手帐，或者从相册里识别酒瓶。",
+    "contexts": [
+      "Planned language picker / complete sentences / iOS permissions"
+    ]
+  },
+  {
+    "source": "把分享卡片保存到你的相册。",
+    "contexts": [
+      "Planned language picker / complete sentences / iOS permissions"
+    ]
+  },
+  {
+    "source": "正在准备照片",
+    "contexts": [
+      "App/Sources/Features/IngredientPickerFlow.swift"
+    ]
+  },
+  {
+    "source": "正在连接识别服务",
+    "contexts": [
+      "App/Sources/Features/IngredientPickerFlow.swift"
+    ]
+  }
+]

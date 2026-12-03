@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Menulet";
+"NSCameraUsageDescription" = "صوّر مشروبك لتسجيله في اليوميات أو الزجاجات للتعرف عليها سحابيًا.";
+"NSPhotoLibraryUsageDescription" = "اختر صورة لتسجيلها في سجل المشروبات، أو تعرّف على الزجاجات من صورك.";
+"NSPhotoLibraryAddUsageDescription" = "احفظ بطاقة المشاركة في صورك.";

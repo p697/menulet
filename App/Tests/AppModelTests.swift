@@ -1,0 +1,213 @@
+import Catalog
+import UIKit
+import Testing
+@testable import Xiaojiudan
+
+@MainActor
+@Suite struct AppModelTests {
+    func makeModel() -> AppModel { AppModel(container: Store.makeContainer(inMemory: true), publishesWidgetSnapshot: false) }
+
+    @Test func addingIngredientsUpdatesPantryAndMenu() {
+        let model = makeModel()
+        #expect(model.menu.ready.isEmpty)
+        model.add(["gin", "campari", "sweet_vermouth"])
+        #expect(model.pantry.owned == ["gin", "campari", "sweet_vermouth"])
+        #expect(model.menu.ready.contains { $0.recipe.id == "negroni" })
+    }
+
+    @Test func buyingRemovesFromShoppingList() {
+        let model = makeModel()
+        model.addToShoppingList("campari", reason: "为了尼格罗尼")
+        #expect(model.shopping.map(\.ingredient.id) == ["campari"])
+        model.markBought(["campari"])
+        #expect(model.shopping.isEmpty)
+        #expect(model.pantry.owned.contains("campari"))
+    }
+
+    @Test func buyingSeveralAtOnce() {
+        let model = makeModel()
+        model.add(["gin"])
+        model.setRunningLow(["gin"], true)
+        model.addToShoppingList("campari")
+        model.addToShoppingList("sweet_vermouth")
+        model.addToShoppingList("gin", allowOwned: true)
+        model.markBought(["campari", "sweet_vermouth", "gin"])
+        #expect(model.shopping.isEmpty)
+        #expect(model.pantry.owned == ["gin", "campari", "sweet_vermouth"])
+        #expect(model.cabinet.allSatisfy { !$0.isRunningLow }, "restocked")
+        #expect(model.menu.ready.contains { $0.recipe.id == "negroni" })
+    }
+
+    @Test func addingTwiceDoesNotDuplicate() {
+        let model = makeModel()
+        model.add(["gin"])
+        model.add(["gin"])
+        #expect(model.cabinet.count == 1)
+    }
+
+    @Test func customIngredientCountsAsItsParent() {
+        let model = makeModel()
+        let id = model.addCustomIngredient(name: "自家泡的青梅酒", kind: .spirit, parent: "gin")
+        model.add([id])
+        #expect(model.catalog[id]?.name == "自家泡的青梅酒")
+        let negroni = model.catalog.recipe("negroni")!
+        #expect(model.lines(for: negroni).first?.status == .have(id))
+    }
+
+    @Test func loggingAndDeleting() {
+        let model = makeModel()
+        let recipe = model.catalog.recipe("negroni")!
+        let id = model.log(recipe, title: recipe.name, draft: .init(rating: 5, note: "  很好喝 ", tags: ["刚刚好"]))
+        #expect(model.logs.first?.note == "很好喝")
+        model.deleteLog(id)
+        #expect(model.logs.isEmpty)
+    }
+
+    @Test func favoritesToggle() {
+        let model = makeModel()
+        model.toggleFavorite("negroni")
+        #expect(model.isFavorite("negroni"))
+        model.toggleFavorite("negroni")
+        #expect(!model.isFavorite("negroni"))
+    }
+
+    @Test func editingTheCabinetKeepsWhatThePickerNeverShowed() {
+        let model = makeModel()
+        model.add(["gin", "campari"])
+        let shown = model.pantry.owned
+        // Something synced in while the picker was open.
+        model.add(["tonic_water"])
+        model.applyCabinetEdit(from: shown, to: ["gin", "lime_juice"])
+        #expect(model.pantry.owned == ["gin", "lime_juice", "tonic_water"])
+    }
+
+    @Test func onboardingOverSyncedDataOnlyAdds() {
+        let model = makeModel()
+        model.add(["gin", "campari", "sweet_vermouth"])
+        model.add(Set<IngredientID>(["vodka"]))
+        #expect(model.pantry.owned == ["gin", "campari", "sweet_vermouth", "vodka"])
+    }
+
+    @Test func pickedBottlesAreMarkedAndRemovedTogether() {
+        let model = makeModel()
+        model.add(["gin", "campari", "sweet_vermouth", "vodka"])
+        model.setRunningLow(["gin", "campari"], true)
+        let low = Set(model.cabinet.filter { $0.isRunningLow }.map(\.id))
+        #expect(low == ["gin", "campari"])
+        model.setRunningLow(["gin", "campari"], false)
+        #expect(model.cabinet.allSatisfy { !$0.isRunningLow })
+
+        #expect(model.drinksLost(removing: ["campari"]) > 0, "negroni needs it")
+        #expect(model.drinksLost(removing: []) == 0)
+        model.remove(["campari", "vodka"])
+        #expect(model.pantry.owned == ["gin", "sweet_vermouth"])
+        #expect(!model.menu.ready.contains { $0.recipe.id == "negroni" })
+    }
+
+    @Test func togglingRunningLowFollowsWhatTheShelfShows() {
+        let model = makeModel()
+        model.addBottle("gin", brand: "品牌 A")
+        model.addBottle("gin", brand: "品牌 B")
+        // One brand running low: the shelf shows the gin as not running low, so a toggle marks both.
+        model.setBottle(model.bottles(for: "gin")[0], state: 1)
+        #expect(model.cabinet.first?.isRunningLow == false)
+        model.toggleRunningLow("gin")
+        let marked = model.bottles(for: "gin").map(\.isRunningLow)
+        #expect(marked == [true, true])
+        model.toggleRunningLow("gin")
+        let unmarked = model.bottles(for: "gin").map(\.isRunningLow)
+        #expect(unmarked == [false, false])
+    }
+
+    @Test func editingAnEntryKeepsItsPhoto() {
+        let model = makeModel()
+        let recipe = model.catalog.recipe("negroni")!
+        let photo = UIImage(systemName: "wineglass")!.pngData()!
+        let id = model.log(recipe, title: recipe.name, draft: .init(rating: 4, note: "第一次", photo: photo))
+        model.log(recipe, title: recipe.name, draft: .init(rating: 5, note: "改了笔记", photo: model.fullPhoto(for: id)), editing: id)
+        #expect(model.fullPhoto(for: id) == photo)
+        #expect(model.logs.first?.note == "改了笔记")
+        #expect(model.logs.first?.photo != nil, "list keeps a thumbnail")
+    }
+}
+
+@MainActor
+@Suite struct HomeBarModelTests {
+    func model() -> AppModel { AppModel(container: Store.makeContainer(inMemory: true), publishesWidgetSnapshot: false) }
+    @Test func brandsCoexistAndRemovingOneKeepsTheOther() {
+        let m = model()
+        m.addBottle("gin", brand: "品牌 A")
+        m.addBottle("gin", brand: "品牌 B")
+        m.addBottle("gin", brand: "品牌 A")
+        #expect(m.bottles(for: "gin").count == 2)
+        m.setBottle(m.bottles(for: "gin")[0], state: 1)
+        #expect(m.pantry.contains("gin"))
+        #expect(m.cabinet.first?.isRunningLow == false)
+        m.setBottle(m.bottles(for: "gin")[0], state: 2)
+        #expect(m.bottles(for: "gin").count == 1)
+        #expect(m.pantry.contains("gin"))
+        m.setBottle(m.bottles(for: "gin")[0], state: 2)
+        #expect(!m.pantry.contains("gin"))
+    }
+    @Test func editingOrDeletingPersonalVersionNeverChangesHistoricalRecipe() throws {
+        let m = model()
+        var version = try #require(m.catalog.recipe("negroni"))
+        version.id = "personal_test"; version.versionName = "我的偏苦版"
+        version.items[0] = RecipeItem("gin", Amount(40, .ml))
+        try m.savePersonalRecipe(version)
+        let snapshot = m.snapshot(of: version, servings: 2)
+        let id = m.log(version, title: version.name, draft: .init(rating: 5, snapshot: snapshot))
+        version.items[0] = RecipeItem("gin", Amount(20, .ml))
+        try m.savePersonalRecipe(version)
+        #expect(m.preferredRecipe(for: "negroni")?.id == version.id)
+        #expect(m.logs.first?.snapshot?.recipe.items[0].amount.value == 40)
+        m.deletePersonalRecipe(version)
+        m.log(nil, title: "仍然保留", draft: .init(note: "只改笔记"), editing: id)
+        #expect(m.logs.first?.snapshot == snapshot)
+        #expect(m.preferredRecipe(for: "negroni")?.id == "negroni")
+    }
+    @Test func editingLegacyLogDoesNotInventSnapshot() throws {
+        let m = model(); let recipe = try #require(m.catalog.recipe("negroni"))
+        let id = m.log(recipe, title: recipe.name, draft: .init())
+        m.log(recipe, title: recipe.name, draft: .init(snapshot: m.snapshot(of: recipe)), editing: id)
+        #expect(m.logs.first?.snapshot == nil)
+    }
+    @Test func aSnapshotRewrittenElsewhereIsReadAgain() throws {
+        let container = Store.makeContainer(inMemory: true)
+        let m = AppModel(container: container, publishesWidgetSnapshot: false)
+        let negroni = try #require(m.catalog.recipe("negroni")), daiquiri = try #require(m.catalog.recipe("daiquiri"))
+        m.log(negroni, title: negroni.name, draft: .init(snapshot: m.snapshot(of: negroni)))
+        // Synced from another device: the decoded copy must not outlive the bytes it came from.
+        let stored = try #require(try container.mainContext.fetch(FetchDescriptor<StoredLog>()).first)
+        stored.recipeSnapshot = try JSONEncoder().encode(m.snapshot(of: daiquiri))
+        try container.mainContext.save()
+        m.reload()
+        #expect(m.logs.first?.snapshot?.recipe.id == "daiquiri")
+    }
+}
+
+import SwiftData
+
+@MainActor
+@Suite struct PersistenceTests {
+    @Test func diskStoreReopensWithVersionsBrandsAndRecipeSnapshot() throws {
+        let directory = URL.temporaryDirectory.appending(path: "xiaojiudan-store-test-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "test.store")
+        let config = ModelConfiguration(schema: Store.schema, url: url, cloudKitDatabase: .none)
+        let first = try ModelContainer(for: Store.schema, configurations: config)
+        let model = AppModel(container: first, publishesWidgetSnapshot: false)
+        model.addBottle("gin", brand: "Test Gin")
+        var recipe = try #require(model.catalog.recipe("negroni"))
+        recipe.id = "personal_disk_test"; recipe.versionName = "磁盘测试版"
+        try model.savePersonalRecipe(recipe)
+        let snapshot = model.snapshot(of: recipe, servings: 2)
+        model.log(recipe, title: recipe.name, draft: .init(rating: 5, snapshot: snapshot))
+        let second = try ModelContainer(for: Store.schema, configurations: config)
+        let reopened = AppModel(container: second, publishesWidgetSnapshot: false)
+        #expect(reopened.preferredRecipe(for: "negroni")?.id == recipe.id)
+        #expect(reopened.bottles(for: "gin").first?.brand == "Test Gin")
+        #expect(reopened.logs.first?.snapshot == snapshot)
+    }
+}

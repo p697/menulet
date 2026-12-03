@@ -1,0 +1,982 @@
+{
+  "app" : "Menulet iOS schema fixture",
+  "cabinet" : [
+    {
+      "addedAt" : "2026-10-23T10:20:30Z",
+      "brand" : "House Batch 23",
+      "ingredient" : "custom_interop_gin",
+      "isRunningLow" : true,
+      "name" : "家酿金酒"
+    }
+  ],
+  "customIngredients" : [
+    {
+      "abv" : 0.43,
+      "createdAt" : "2026-10-23T10:20:30Z",
+      "id" : "custom_interop_gin",
+      "kind" : "spirit",
+      "name" : "家酿金酒",
+      "parent" : "gin"
+    }
+  ],
+  "deletedDefaultMenuIDs" : [
+    "DC27A301-6373-4E04-983D-38A8A0B2D103"
+  ],
+  "drinkMenus" : [
+    {
+      "createdAt" : "2026-10-23T10:20:30Z",
+      "date" : "2026-10-23T10:20:30Z",
+      "design" : {
+        "artStyle" : "watercolor",
+        "caption" : "今晚有你 · Cheers",
+        "layout" : "right",
+        "longImage" : true,
+        "pageCount" : 2,
+        "showsStrength" : true,
+        "showsTitle" : false,
+        "spacing" : 1.2,
+        "stickers" : [
+          {
+            "asset" : "orange",
+            "id" : "44444444-5555-4666-8777-888888888888",
+            "page" : 1,
+            "rotation" : -15,
+            "size" : 0.2,
+            "x" : 0.25,
+            "y" : 0.75
+          }
+        ],
+        "text" : {
+          "22222222-3333-4444-8555-666666666666" : {
+            "illustrationOnRight" : false,
+            "name" : "House special",
+            "note" : "仅酒单文案"
+          }
+        },
+        "textScale" : 1.1
+      },
+      "drinks" : [
+        {
+          "id" : "22222222-3333-4444-8555-666666666666",
+          "snapshot" : {
+            "baseline" : {
+              "brands" : {
+                "gin" : "Original brand"
+              },
+              "ingredients" : [
+                {
+                  "abv" : 0.4,
+                  "aliases" : [
+                    "琴酒",
+                    "杜松子酒"
+                  ],
+                  "color" : "#DCE8E4",
+                  "convenienceStore" : false,
+                  "id" : "gin",
+                  "kind" : "spirit",
+                  "name" : "金酒",
+                  "nameEn" : "Gin",
+                  "note" : "杜松子和草本香，调酒里最百搭的基酒之一",
+                  "provides" : [
+
+                  ],
+                  "substitutes" : [
+
+                  ],
+                  "vessel" : "tallBottle"
+                },
+                {
+                  "abv" : 0.25,
+                  "aliases" : [
+                    "金巴丽",
+                    "Campari"
+                  ],
+                  "color" : "#C8102E",
+                  "convenienceStore" : false,
+                  "id" : "campari",
+                  "kind" : "liqueur",
+                  "name" : "金巴利",
+                  "nameEn" : "Campari",
+                  "note" : "标志性的红色苦味开胃酒",
+                  "provides" : [
+
+                  ],
+                  "substitutes" : [
+                    {
+                      "id" : "aperol",
+                      "note" : "更甜更淡，苦味轻很多"
+                    }
+                  ],
+                  "vessel" : "slimBottle"
+                },
+                {
+                  "abv" : 0.16,
+                  "aliases" : [
+                    "红味美思",
+                    "红威末",
+                    "Rosso"
+                  ],
+                  "color" : "#7A2E1F",
+                  "convenienceStore" : false,
+                  "id" : "sweet_vermouth",
+                  "kind" : "wine",
+                  "name" : "甜味美思",
+                  "nameEn" : "Sweet Vermouth",
+                  "note" : "开瓶后冷藏，一个月内用完",
+                  "provides" : [
+
+                  ],
+                  "substitutes" : [
+
+                  ],
+                  "vessel" : "slimBottle"
+                }
+              ],
+              "recipe" : {
+                "aliases" : [
+                  "内格罗尼",
+                  "尼格罗尼酒"
+                ],
+                "base" : "gin",
+                "cocktailID" : "negroni",
+                "difficulty" : 1,
+                "flavors" : [
+                  "bitter",
+                  "sweet",
+                  "herbal",
+                  "strong"
+                ],
+                "garnish" : [
+                  "orangeSlice"
+                ],
+                "glass" : "rocks",
+                "ice" : "bigCube",
+                "id" : "negroni",
+                "items" : [
+                  {
+                    "amount" : {
+                      "unit" : "ml",
+                      "value" : 30
+                    },
+                    "ingredient" : "gin",
+                    "optional" : false
+                  },
+                  {
+                    "amount" : {
+                      "unit" : "ml",
+                      "value" : 30
+                    },
+                    "ingredient" : "campari",
+                    "optional" : false
+                  },
+                  {
+                    "amount" : {
+                      "unit" : "ml",
+                      "value" : 30
+                    },
+                    "ingredient" : "sweet_vermouth",
+                    "optional" : false
+                  }
+                ],
+                "look" : {
+                  "bubbles" : false,
+                  "colors" : [
+                    "#9E1B22",
+                    "#C2302B"
+                  ],
+                  "fill" : 0.72,
+                  "foam" : false,
+                  "foamRise" : 0,
+                  "layered" : false,
+                  "opacity" : 0.82,
+                  "straw" : false
+                },
+                "method" : "stir",
+                "name" : "尼格罗尼",
+                "nameEn" : "Negroni",
+                "occasions" : [
+                  "aperitif",
+                  "solo"
+                ],
+                "source" : "iba",
+                "sourceNote" : "参考IBA配方整理，家用调整见材料备注。",
+                "sourceURL" : "https://iba-world.com/iba-cocktail/negroni/",
+                "steps" : [
+                  "古典杯装满冰，最好是一整块大冰。",
+                  "金酒、金巴利和甜味美思直接倒进杯里。",
+                  "用吧勺轻轻搅拌约 20 秒，让酒变冷变顺。",
+                  "放半片橙子装饰。"
+                ],
+                "story" : "1919 年前后诞生于佛罗伦萨。据说尼格罗尼伯爵嫌美国佬鸡尾酒不够劲，让酒保把其中的苏打水换成了金酒。",
+                "tagline" : "三样酒各一份，苦、甜、草本刚好打个平手。",
+                "tips" : [
+                  "没有大冰块就用普通冰块，只是化得快，酒会更快变淡。",
+                  "觉得太苦，可以把金巴利减到 20 ml。"
+                ],
+                "versionName" : "家用收录版"
+              }
+            },
+            "brands" : {
+              "custom_interop_gin" : "House Batch 23"
+            },
+            "ingredients" : [
+              {
+                "abv" : 0.43,
+                "aliases" : [
+
+                ],
+                "color" : "#DCE8E4",
+                "convenienceStore" : false,
+                "id" : "custom_interop_gin",
+                "kind" : "spirit",
+                "name" : "家酿金酒",
+                "nameEn" : "House gin",
+                "parent" : "gin",
+                "provides" : [
+
+                ],
+                "substitutes" : [
+
+                ],
+                "vessel" : "tallBottle"
+              },
+              {
+                "abv" : 0.4,
+                "aliases" : [
+                  "琴酒",
+                  "杜松子酒"
+                ],
+                "color" : "#DCE8E4",
+                "convenienceStore" : false,
+                "id" : "gin",
+                "kind" : "spirit",
+                "name" : "金酒",
+                "nameEn" : "Gin",
+                "note" : "杜松子和草本香，调酒里最百搭的基酒之一",
+                "provides" : [
+
+                ],
+                "substitutes" : [
+
+                ],
+                "vessel" : "tallBottle"
+              },
+              {
+                "abv" : 0.25,
+                "aliases" : [
+                  "金巴丽",
+                  "Campari"
+                ],
+                "color" : "#C8102E",
+                "convenienceStore" : false,
+                "id" : "campari",
+                "kind" : "liqueur",
+                "name" : "金巴利",
+                "nameEn" : "Campari",
+                "note" : "标志性的红色苦味开胃酒",
+                "provides" : [
+
+                ],
+                "substitutes" : [
+                  {
+                    "id" : "aperol",
+                    "note" : "更甜更淡，苦味轻很多"
+                  }
+                ],
+                "vessel" : "slimBottle"
+              },
+              {
+                "abv" : 0.16,
+                "aliases" : [
+                  "红味美思",
+                  "红威末",
+                  "Rosso"
+                ],
+                "color" : "#7A2E1F",
+                "convenienceStore" : false,
+                "id" : "sweet_vermouth",
+                "kind" : "wine",
+                "name" : "甜味美思",
+                "nameEn" : "Sweet Vermouth",
+                "note" : "开瓶后冷藏，一个月内用完",
+                "provides" : [
+
+                ],
+                "substitutes" : [
+
+                ],
+                "vessel" : "slimBottle"
+              }
+            ],
+            "recipe" : {
+              "aliases" : [
+                "内格罗尼",
+                "尼格罗尼酒"
+              ],
+              "base" : "gin",
+              "cocktailID" : "negroni",
+              "difficulty" : 1,
+              "flavors" : [
+                "bitter",
+                "sweet",
+                "herbal",
+                "strong"
+              ],
+              "garnish" : [
+                "orangeSlice"
+              ],
+              "glass" : "rocks",
+              "ice" : "bigCube",
+              "id" : "personal_schema_interop",
+              "items" : [
+                {
+                  "amount" : {
+                    "unit" : "ml",
+                    "value" : 35
+                  },
+                  "ingredient" : "custom_interop_gin",
+                  "note" : "历史材料",
+                  "optional" : false
+                },
+                {
+                  "amount" : {
+                    "unit" : "ml",
+                    "value" : 30
+                  },
+                  "ingredient" : "campari",
+                  "optional" : false
+                },
+                {
+                  "amount" : {
+                    "unit" : "ml",
+                    "value" : 30
+                  },
+                  "ingredient" : "sweet_vermouth",
+                  "optional" : false
+                }
+              ],
+              "look" : {
+                "bubbles" : false,
+                "colors" : [
+                  "#9E1B22",
+                  "#C2302B"
+                ],
+                "fill" : 0.72,
+                "foam" : false,
+                "foamRise" : 0,
+                "layered" : false,
+                "opacity" : 0.82,
+                "straw" : false
+              },
+              "method" : "stir",
+              "name" : "家里的尼格罗尼 🍊",
+              "nameEn" : "Negroni",
+              "occasions" : [
+                "aperitif",
+                "solo"
+              ],
+              "source" : "iba",
+              "sourceNote" : "测试来源备注，保留扩展字段",
+              "sourceRecipeID" : "negroni",
+              "sourceURL" : "https://example.com/personal-schema-fixture",
+              "steps" : [
+                "古典杯装满冰，最好是一整块大冰。",
+                "金酒、金巴利和甜味美思直接倒进杯里。",
+                "用吧勺轻轻搅拌约 20 秒，让酒变冷变顺。",
+                "放半片橙子装饰。"
+              ],
+              "story" : "双向备份测试：中文、日本語、العربية、emoji 🍸",
+              "tagline" : "三样酒各一份，苦、甜、草本刚好打个平手。",
+              "tips" : [
+                "这是夹具提示，不改用户配方。"
+              ],
+              "versionName" : "我的历史版本"
+            },
+            "servings" : 3
+          }
+        }
+      ],
+      "id" : "33333333-4444-4555-8666-777777777777",
+      "ingredients" : [
+        {
+          "abv" : 0.43,
+          "aliases" : [
+
+          ],
+          "color" : "#DCE8E4",
+          "convenienceStore" : false,
+          "id" : "custom_interop_gin",
+          "kind" : "spirit",
+          "name" : "家酿金酒",
+          "nameEn" : "House gin",
+          "parent" : "gin",
+          "provides" : [
+
+          ],
+          "substitutes" : [
+
+          ],
+          "vessel" : "tallBottle"
+        },
+        {
+          "abv" : 0.4,
+          "aliases" : [
+            "琴酒",
+            "杜松子酒"
+          ],
+          "color" : "#DCE8E4",
+          "convenienceStore" : false,
+          "id" : "gin",
+          "kind" : "spirit",
+          "name" : "金酒",
+          "nameEn" : "Gin",
+          "note" : "杜松子和草本香，调酒里最百搭的基酒之一",
+          "provides" : [
+
+          ],
+          "substitutes" : [
+
+          ],
+          "vessel" : "tallBottle"
+        },
+        {
+          "abv" : 0.25,
+          "aliases" : [
+            "金巴丽",
+            "Campari"
+          ],
+          "color" : "#C8102E",
+          "convenienceStore" : false,
+          "id" : "campari",
+          "kind" : "liqueur",
+          "name" : "金巴利",
+          "nameEn" : "Campari",
+          "note" : "标志性的红色苦味开胃酒",
+          "provides" : [
+
+          ],
+          "substitutes" : [
+            {
+              "id" : "aperol",
+              "note" : "更甜更淡，苦味轻很多"
+            }
+          ],
+          "vessel" : "slimBottle"
+        },
+        {
+          "abv" : 0.16,
+          "aliases" : [
+            "红味美思",
+            "红威末",
+            "Rosso"
+          ],
+          "color" : "#7A2E1F",
+          "convenienceStore" : false,
+          "id" : "sweet_vermouth",
+          "kind" : "wine",
+          "name" : "甜味美思",
+          "nameEn" : "Sweet Vermouth",
+          "note" : "开瓶后冷藏，一个月内用完",
+          "provides" : [
+
+          ],
+          "substitutes" : [
+
+          ],
+          "vessel" : "slimBottle"
+        }
+      ],
+      "isArchived" : false,
+      "isPinned" : true,
+      "modifiedAt" : "2026-10-23T10:20:30Z",
+      "paper" : "kraft",
+      "posterStyle" : "gilded",
+      "showsDescriptions" : true,
+      "showsMeasures" : true,
+      "style" : "paper",
+      "subtitle" : "完整酒单设计和历史快照",
+      "title" : "相聚 · Interop",
+      "usesIngredients" : true
+    }
+  ],
+  "exportedAt" : "2026-10-23T10:20:30Z",
+  "favorites" : [
+    {
+      "addedAt" : "2026-10-23T10:20:30Z",
+      "recipe" : "personal_schema_interop"
+    }
+  ],
+  "journal" : [
+    {
+      "date" : "2026-10-23T10:20:30Z",
+      "id" : "11111111-2222-4333-8444-555555555555",
+      "note" : "原始手帐不改写\nsecond line",
+      "photo" : "photos/11111111-2222-4333-8444-555555555555.jpg",
+      "rating" : 4,
+      "recipe" : "personal_schema_interop",
+      "recipeSnapshot" : {
+        "baseline" : {
+          "brands" : {
+            "gin" : "Original brand"
+          },
+          "ingredients" : [
+            {
+              "abv" : 0.4,
+              "aliases" : [
+                "琴酒",
+                "杜松子酒"
+              ],
+              "color" : "#DCE8E4",
+              "convenienceStore" : false,
+              "id" : "gin",
+              "kind" : "spirit",
+              "name" : "金酒",
+              "nameEn" : "Gin",
+              "note" : "杜松子和草本香，调酒里最百搭的基酒之一",
+              "provides" : [
+
+              ],
+              "substitutes" : [
+
+              ],
+              "vessel" : "tallBottle"
+            },
+            {
+              "abv" : 0.25,
+              "aliases" : [
+                "金巴丽",
+                "Campari"
+              ],
+              "color" : "#C8102E",
+              "convenienceStore" : false,
+              "id" : "campari",
+              "kind" : "liqueur",
+              "name" : "金巴利",
+              "nameEn" : "Campari",
+              "note" : "标志性的红色苦味开胃酒",
+              "provides" : [
+
+              ],
+              "substitutes" : [
+                {
+                  "id" : "aperol",
+                  "note" : "更甜更淡，苦味轻很多"
+                }
+              ],
+              "vessel" : "slimBottle"
+            },
+            {
+              "abv" : 0.16,
+              "aliases" : [
+                "红味美思",
+                "红威末",
+                "Rosso"
+              ],
+              "color" : "#7A2E1F",
+              "convenienceStore" : false,
+              "id" : "sweet_vermouth",
+              "kind" : "wine",
+              "name" : "甜味美思",
+              "nameEn" : "Sweet Vermouth",
+              "note" : "开瓶后冷藏，一个月内用完",
+              "provides" : [
+
+              ],
+              "substitutes" : [
+
+              ],
+              "vessel" : "slimBottle"
+            }
+          ],
+          "recipe" : {
+            "aliases" : [
+              "内格罗尼",
+              "尼格罗尼酒"
+            ],
+            "base" : "gin",
+            "cocktailID" : "negroni",
+            "difficulty" : 1,
+            "flavors" : [
+              "bitter",
+              "sweet",
+              "herbal",
+              "strong"
+            ],
+            "garnish" : [
+              "orangeSlice"
+            ],
+            "glass" : "rocks",
+            "ice" : "bigCube",
+            "id" : "negroni",
+            "items" : [
+              {
+                "amount" : {
+                  "unit" : "ml",
+                  "value" : 30
+                },
+                "ingredient" : "gin",
+                "optional" : false
+              },
+              {
+                "amount" : {
+                  "unit" : "ml",
+                  "value" : 30
+                },
+                "ingredient" : "campari",
+                "optional" : false
+              },
+              {
+                "amount" : {
+                  "unit" : "ml",
+                  "value" : 30
+                },
+                "ingredient" : "sweet_vermouth",
+                "optional" : false
+              }
+            ],
+            "look" : {
+              "bubbles" : false,
+              "colors" : [
+                "#9E1B22",
+                "#C2302B"
+              ],
+              "fill" : 0.72,
+              "foam" : false,
+              "foamRise" : 0,
+              "layered" : false,
+              "opacity" : 0.82,
+              "straw" : false
+            },
+            "method" : "stir",
+            "name" : "尼格罗尼",
+            "nameEn" : "Negroni",
+            "occasions" : [
+              "aperitif",
+              "solo"
+            ],
+            "source" : "iba",
+            "sourceNote" : "参考IBA配方整理，家用调整见材料备注。",
+            "sourceURL" : "https://iba-world.com/iba-cocktail/negroni/",
+            "steps" : [
+              "古典杯装满冰，最好是一整块大冰。",
+              "金酒、金巴利和甜味美思直接倒进杯里。",
+              "用吧勺轻轻搅拌约 20 秒，让酒变冷变顺。",
+              "放半片橙子装饰。"
+            ],
+            "story" : "1919 年前后诞生于佛罗伦萨。据说尼格罗尼伯爵嫌美国佬鸡尾酒不够劲，让酒保把其中的苏打水换成了金酒。",
+            "tagline" : "三样酒各一份，苦、甜、草本刚好打个平手。",
+            "tips" : [
+              "没有大冰块就用普通冰块，只是化得快，酒会更快变淡。",
+              "觉得太苦，可以把金巴利减到 20 ml。"
+            ],
+            "versionName" : "家用收录版"
+          }
+        },
+        "brands" : {
+          "custom_interop_gin" : "House Batch 23"
+        },
+        "ingredients" : [
+          {
+            "abv" : 0.43,
+            "aliases" : [
+
+            ],
+            "color" : "#DCE8E4",
+            "convenienceStore" : false,
+            "id" : "custom_interop_gin",
+            "kind" : "spirit",
+            "name" : "家酿金酒",
+            "nameEn" : "House gin",
+            "parent" : "gin",
+            "provides" : [
+
+            ],
+            "substitutes" : [
+
+            ],
+            "vessel" : "tallBottle"
+          },
+          {
+            "abv" : 0.4,
+            "aliases" : [
+              "琴酒",
+              "杜松子酒"
+            ],
+            "color" : "#DCE8E4",
+            "convenienceStore" : false,
+            "id" : "gin",
+            "kind" : "spirit",
+            "name" : "金酒",
+            "nameEn" : "Gin",
+            "note" : "杜松子和草本香，调酒里最百搭的基酒之一",
+            "provides" : [
+
+            ],
+            "substitutes" : [
+
+            ],
+            "vessel" : "tallBottle"
+          },
+          {
+            "abv" : 0.25,
+            "aliases" : [
+              "金巴丽",
+              "Campari"
+            ],
+            "color" : "#C8102E",
+            "convenienceStore" : false,
+            "id" : "campari",
+            "kind" : "liqueur",
+            "name" : "金巴利",
+            "nameEn" : "Campari",
+            "note" : "标志性的红色苦味开胃酒",
+            "provides" : [
+
+            ],
+            "substitutes" : [
+              {
+                "id" : "aperol",
+                "note" : "更甜更淡，苦味轻很多"
+              }
+            ],
+            "vessel" : "slimBottle"
+          },
+          {
+            "abv" : 0.16,
+            "aliases" : [
+              "红味美思",
+              "红威末",
+              "Rosso"
+            ],
+            "color" : "#7A2E1F",
+            "convenienceStore" : false,
+            "id" : "sweet_vermouth",
+            "kind" : "wine",
+            "name" : "甜味美思",
+            "nameEn" : "Sweet Vermouth",
+            "note" : "开瓶后冷藏，一个月内用完",
+            "provides" : [
+
+            ],
+            "substitutes" : [
+
+            ],
+            "vessel" : "slimBottle"
+          }
+        ],
+        "recipe" : {
+          "aliases" : [
+            "内格罗尼",
+            "尼格罗尼酒"
+          ],
+          "base" : "gin",
+          "cocktailID" : "negroni",
+          "difficulty" : 1,
+          "flavors" : [
+            "bitter",
+            "sweet",
+            "herbal",
+            "strong"
+          ],
+          "garnish" : [
+            "orangeSlice"
+          ],
+          "glass" : "rocks",
+          "ice" : "bigCube",
+          "id" : "personal_schema_interop",
+          "items" : [
+            {
+              "amount" : {
+                "unit" : "ml",
+                "value" : 35
+              },
+              "ingredient" : "custom_interop_gin",
+              "note" : "历史材料",
+              "optional" : false
+            },
+            {
+              "amount" : {
+                "unit" : "ml",
+                "value" : 30
+              },
+              "ingredient" : "campari",
+              "optional" : false
+            },
+            {
+              "amount" : {
+                "unit" : "ml",
+                "value" : 30
+              },
+              "ingredient" : "sweet_vermouth",
+              "optional" : false
+            }
+          ],
+          "look" : {
+            "bubbles" : false,
+            "colors" : [
+              "#9E1B22",
+              "#C2302B"
+            ],
+            "fill" : 0.72,
+            "foam" : false,
+            "foamRise" : 0,
+            "layered" : false,
+            "opacity" : 0.82,
+            "straw" : false
+          },
+          "method" : "stir",
+          "name" : "家里的尼格罗尼 🍊",
+          "nameEn" : "Negroni",
+          "occasions" : [
+            "aperitif",
+            "solo"
+          ],
+          "source" : "iba",
+          "sourceNote" : "测试来源备注，保留扩展字段",
+          "sourceRecipeID" : "negroni",
+          "sourceURL" : "https://example.com/personal-schema-fixture",
+          "steps" : [
+            "古典杯装满冰，最好是一整块大冰。",
+            "金酒、金巴利和甜味美思直接倒进杯里。",
+            "用吧勺轻轻搅拌约 20 秒，让酒变冷变顺。",
+            "放半片橙子装饰。"
+          ],
+          "story" : "双向备份测试：中文、日本語、العربية、emoji 🍸",
+          "tagline" : "三样酒各一份，苦、甜、草本刚好打个平手。",
+          "tips" : [
+            "这是夹具提示，不改用户配方。"
+          ],
+          "versionName" : "我的历史版本"
+        },
+        "servings" : 3
+      },
+      "storedTags" : [
+        "menulet:tag:v1:eyJwcmVzZXQiOnsiXzAiOiJtYWtlQWdhaW4ifX0=",
+        "menulet:tag:v1:eyJjdXN0b20iOnsiXzAiOiLoh6rlt7HlhpnnmoTmoIfnrb4g8J+NuCJ9fQ=="
+      ],
+      "tags" : [
+        "下次还调",
+        "自己写的标签 🍸"
+      ],
+      "title" : "家里的尼格罗尼 🍊"
+    },
+    {
+      "date" : "2026-10-23T10:20:30Z",
+      "id" : "55555555-6666-4777-8888-999999999999",
+      "note" : "保持历史缺失状态",
+      "rating" : 0,
+      "recipe" : "negroni",
+      "tags" : [
+
+      ],
+      "title" : "无快照的旧记录"
+    }
+  ],
+  "personalRecipes" : [
+    {
+      "id" : "personal_schema_interop",
+      "modifiedAt" : "2026-10-23T10:20:30Z",
+      "recipe" : {
+        "aliases" : [
+          "内格罗尼",
+          "尼格罗尼酒"
+        ],
+        "base" : "gin",
+        "cocktailID" : "negroni",
+        "difficulty" : 1,
+        "flavors" : [
+          "bitter",
+          "sweet",
+          "herbal",
+          "strong"
+        ],
+        "garnish" : [
+          "orangeSlice"
+        ],
+        "glass" : "rocks",
+        "ice" : "bigCube",
+        "id" : "personal_schema_interop",
+        "items" : [
+          {
+            "amount" : {
+              "unit" : "ml",
+              "value" : 35
+            },
+            "ingredient" : "custom_interop_gin",
+            "note" : "历史材料",
+            "optional" : false
+          },
+          {
+            "amount" : {
+              "unit" : "ml",
+              "value" : 30
+            },
+            "ingredient" : "campari",
+            "optional" : false
+          },
+          {
+            "amount" : {
+              "unit" : "ml",
+              "value" : 30
+            },
+            "ingredient" : "sweet_vermouth",
+            "optional" : false
+          }
+        ],
+        "look" : {
+          "bubbles" : false,
+          "colors" : [
+            "#9E1B22",
+            "#C2302B"
+          ],
+          "fill" : 0.72,
+          "foam" : false,
+          "foamRise" : 0,
+          "layered" : false,
+          "opacity" : 0.82,
+          "straw" : false
+        },
+        "method" : "stir",
+        "name" : "家里的尼格罗尼 🍊",
+        "nameEn" : "Negroni",
+        "occasions" : [
+          "aperitif",
+          "solo"
+        ],
+        "source" : "iba",
+        "sourceNote" : "测试来源备注，保留扩展字段",
+        "sourceRecipeID" : "negroni",
+        "sourceURL" : "https://example.com/personal-schema-fixture",
+        "steps" : [
+          "古典杯装满冰，最好是一整块大冰。",
+          "金酒、金巴利和甜味美思直接倒进杯里。",
+          "用吧勺轻轻搅拌约 20 秒，让酒变冷变顺。",
+          "放半片橙子装饰。"
+        ],
+        "story" : "双向备份测试：中文、日本語、العربية、emoji 🍸",
+        "tagline" : "三样酒各一份，苦、甜、草本刚好打个平手。",
+        "tips" : [
+          "这是夹具提示，不改用户配方。"
+        ],
+        "versionName" : "我的历史版本"
+      }
+    }
+  ],
+  "preferredVersions" : [
+    {
+      "cocktail" : "negroni",
+      "modifiedAt" : "2026-10-23T10:20:30Z",
+      "recipe" : "personal_schema_interop"
+    }
+  ],
+  "schemaVersion" : 1,
+  "shoppingList" : [
+    {
+      "addedAt" : "2026-10-23T10:20:30Z",
+      "ingredient" : "campari",
+      "name" : "金巴利",
+      "reason" : "为了尼格罗尼",
+      "storedReason" : "menulet:reason:v1:eyJyZWNpcGVzIjp7Il8wIjpbeyJmYWxsYmFja05hbWUiOiLlsLzmoLznvZflsLwiLCJpZCI6Im5lZ3JvbmkifV0sInRvdGFsIjoxfX0="
+    }
+  ]
+}

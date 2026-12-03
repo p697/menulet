@@ -1,0 +1,53 @@
+# macOS
+.DS_Store
+
+# Xcode
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+.build/
+build/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Swift Package Manager
+.swiftpm/
+
+Package.resolved
+
+# Local artifacts
+.agent-scratch/
+artifacts/local/
+*.xcresult
+
+# Python tooling and private vision configuration
+__pycache__/
+*.pyc
+.env
+.env.*
+*.key
+
+# Cloudflare Worker build and local credentials
+node_modules/
+.wrangler/
+.dev.vars
+.dev.vars.*
+
+# Android local machine state and generated outputs
+android/.gradle/
+android/.kotlin/
+android/local.properties
+*.jks
+*.keystore
+artifacts/android/
+
+# Local release settings and developer credentials
+Config/Local.xcconfig
+wrangler.production.jsonc
+*.p8
+*.p12
+*.mobileprovision
+*.pem
+*.xcarchive/

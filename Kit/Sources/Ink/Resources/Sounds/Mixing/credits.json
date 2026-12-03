@@ -1,0 +1,242 @@
+{
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "notes": "Extracted from the approved V6 edit. Pour and strain are 16 dB below V5; no individual or global normalization. Source downloads are public HQ MP3 previews, not original recordings by this project.",
+  "sources": [
+    {
+      "asset": "shaker-ken.mp3",
+      "title": "Cocktail Shaker.wav",
+      "author": "KenRT",
+      "source_url": "https://freesound.org/people/KenRT/sounds/319995/",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-10-17",
+      "format": "Public HQ MP3 preview from Freesound CDN",
+      "edits": "cut, source-specific EQ, short fades, pitch-preserving time stretch, level adjustment",
+      "eq": "highpass=f=170,equalizer=f=420:t=q:w=0.8:g=-2,treble=g=1:f=3400,lowpass=f=10500",
+      "sha256": "2c69ea0f6a0eeb4ee438d11e6ae09b119f79be6ce659221d2204bd32a3c5b89f"
+    },
+    {
+      "asset": "martini-phil.mp3",
+      "title": "martini_shake_pour.wav",
+      "author": "philberts",
+      "source_url": "https://freesound.org/people/philberts/sounds/71415/",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-10-17",
+      "format": "Public HQ MP3 preview from Freesound CDN",
+      "edits": "cut, source-specific EQ, short fades, pitch-preserving time stretch, level adjustment",
+      "eq": "highpass=f=165,equalizer=f=420:t=q:w=0.8:g=-1.5,lowpass=f=10500",
+      "sha256": "7aa065815b092824188efb32ef091b2e212c345e9d038d41c6d1681ad29a5398"
+    },
+    {
+      "asset": "pour-water.mp3",
+      "title": "Telemaque_water_poured_in_glass.wav",
+      "author": "telemaque",
+      "source_url": "https://freesound.org/people/telemaque/sounds/518132/",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-10-17",
+      "format": "Public HQ MP3 preview from Freesound CDN",
+      "edits": "cut, source-specific EQ, short fades, pitch-preserving time stretch, level adjustment",
+      "eq": "highpass=f=165,equalizer=f=380:t=q:w=0.8:g=-2.2,treble=g=1.2:f=3300,lowpass=f=11200",
+      "sha256": "d743cc0d9a271a72d3060eadf208613069f1a41d1d0f5ab4f7870d74dae661f0"
+    },
+    {
+      "asset": "ice-page.mp3",
+      "title": "Ice moving in glass",
+      "author": "Rvgerxini",
+      "source_url": "https://freesound.org/people/Rvgerxini/sounds/464451/",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-10-17",
+      "format": "Public HQ MP3 preview from Freesound CDN",
+      "edits": "cut, source-specific EQ, short fades, pitch-preserving time stretch, level adjustment",
+      "eq": "highpass=f=240,equalizer=f=450:t=q:w=0.7:g=-1.5,treble=g=1.3:f=3000,lowpass=f=11200",
+      "sha256": "e7f3544c78c733eb687016b5691d0d717da2e13fb97d863c9b1983d36f31e106"
+    },
+    {
+      "asset": "stir-tom.mp3",
+      "title": "Water stirred in glass with metal spoon",
+      "author": "Tom_Kaszuba",
+      "source_url": "https://freesound.org/people/Tom_Kaszuba/sounds/657552/",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-10-17",
+      "format": "Public HQ MP3 preview from Freesound CDN",
+      "edits": "cut, source-specific EQ, short fades, pitch-preserving time stretch, level adjustment",
+      "eq": "highpass=f=260,equalizer=f=550:t=q:w=0.8:g=-2.5,equalizer=f=1800:t=q:w=1:g=1.5,equalizer=f=4400:t=q:w=0.8:g=1.5,equalizer=f=6800:t=q:w=2:g=-1.5,lowpass=f=11200",
+      "sha256": "dbca79ab315ea042c1bae67b89addf418e949031600290e688a3321a834f45e4"
+    }
+  ],
+  "clips": [
+    {
+      "asset": "pour-1.m4a",
+      "source": "pour-water",
+      "source_range": [
+        1.48,
+        3.17
+      ],
+      "approved_film": "A-soft.mp4",
+      "film_start": 1.5,
+      "duration": 0.775,
+      "sha256": "2d959a7a28322f47c4610db71b621824da633d5e0edf1b31f451af17ec46c6a3"
+    },
+    {
+      "asset": "pour-2.m4a",
+      "source": "pour-water",
+      "source_range": [
+        16.97,
+        18.0
+      ],
+      "approved_film": "A-soft.mp4",
+      "film_start": 2.7333,
+      "duration": 0.8083,
+      "sha256": "67505535bd078bd8de7540e65a2ff1d6848a458cc84bbc78aa8f43fd2eed279e"
+    },
+    {
+      "asset": "pour-3.m4a",
+      "source": "pour-water",
+      "source_range": [
+        29.66,
+        30.94
+      ],
+      "approved_film": "A-soft.mp4",
+      "film_start": 5.1,
+      "duration": 0.775,
+      "sha256": "b6965a409727bd2d64976fbb58214ca2701b57ef9c6a950a151b6ee524904e2b"
+    },
+    {
+      "asset": "pour-4.m4a",
+      "source": "pour-water",
+      "source_range": [
+        34.42,
+        35.67
+      ],
+      "approved_film": "A-soft.mp4",
+      "film_start": 6.3333,
+      "duration": 0.8083,
+      "sha256": "1068f90ad3f6b392b8c678f47fd3e0637fdd81c99f8aedcb312df4e46e7b29a9"
+    },
+    {
+      "asset": "ice-1.m4a",
+      "source": "ice-page",
+      "source_range": [
+        0.26499999999999996,
+        0.43499999999999994
+      ],
+      "approved_film": "A-soft.mp4",
+      "film_start": 13.888,
+      "duration": 0.17,
+      "sha256": "15b90b2302fe5ad86669772dd724703f64c956c044f52662f86514eb4f231fa5"
+    },
+    {
+      "asset": "ice-2.m4a",
+      "source": "ice-page",
+      "source_range": [
+        0.475,
+        0.645
+      ],
+      "approved_film": "A-soft.mp4",
+      "film_start": 14.0047,
+      "duration": 0.17,
+      "sha256": "52b46020b03a86e0f843412e228e4773a92247537c0b26c2b97400226150f8b2"
+    },
+    {
+      "asset": "ice-3.m4a",
+      "source": "ice-page",
+      "source_range": [
+        0.735,
+        0.905
+      ],
+      "approved_film": "A-soft.mp4",
+      "film_start": 14.1213,
+      "duration": 0.17,
+      "sha256": "aae85d6f750fdd30178bd4edd005f41ba73287b0f0fbb0f7756fbe9591ebc79b"
+    },
+    {
+      "asset": "ice-4.m4a",
+      "source": "ice-page",
+      "source_range": [
+        1.135,
+        1.305
+      ],
+      "approved_film": "A-soft.mp4",
+      "film_start": 14.238,
+      "duration": 0.17,
+      "sha256": "f9497c72ee1148b80da1f20290ca10a518af09c6bef71b2055276641e9d6ab57"
+    },
+    {
+      "asset": "ice-5.m4a",
+      "source": "ice-page",
+      "source_range": [
+        2.495,
+        2.665
+      ],
+      "approved_film": "A-soft.mp4",
+      "film_start": 14.338,
+      "duration": 0.17,
+      "sha256": "f7e3754e28260f44b33a57f8f26f75f275d16ad4e3379eb62ff11a5184768a6c"
+    },
+    {
+      "asset": "shake.m4a",
+      "source": "shaker-ken",
+      "source_range": [
+        0.38,
+        3.97
+      ],
+      "approved_film": "A-soft.mp4",
+      "film_start": 16.522,
+      "duration": 3.456,
+      "sha256": "021217cd5728d0051c446018ca6a36968d014d804e5c8690f0c77b09465b7799"
+    },
+    {
+      "asset": "seal.m4a",
+      "source": "martini-phil",
+      "source_range": [
+        4.42,
+        4.94
+      ],
+      "approved_film": "A-soft.mp4",
+      "film_start": 14.955,
+      "duration": 0.52,
+      "sha256": "0f4e738faa3a7bf5ead12205fb27071fdd6b416dac7599d102e5cb03b5955b0c"
+    },
+    {
+      "asset": "unseal.m4a",
+      "source": "martini-phil",
+      "source_range": [
+        4.84,
+        5.38
+      ],
+      "approved_film": "A-soft.mp4",
+      "film_start": 21.43,
+      "duration": 0.54,
+      "sha256": "e5ececba1226b295950b764cb6882dc51468b77331539cad7716df0c5c40a10d"
+    },
+    {
+      "asset": "strain.m4a",
+      "source": "martini-phil",
+      "source_range": [
+        5.58,
+        7.95
+      ],
+      "approved_film": "A-soft.mp4",
+      "film_start": 24.0167,
+      "duration": 1.5916,
+      "sha256": "fba63bb62d7a2e14c1714266a04b4f87bb8fdee17311e3d55852f2c436510d61"
+    },
+    {
+      "asset": "stir.m4a",
+      "source": "stir-tom",
+      "source_range": [
+        4.12,
+        5.85
+      ],
+      "approved_film": "D-soft.mp4",
+      "film_start": 15.132,
+      "duration": 1.632,
+      "sha256": "42faa20643d419f70fe9af8d724be3e20195aee5deccd2fd54b20b0dced59e04"
+    }
+  ]
+}

@@ -1,0 +1,5200 @@
+[
+  {
+    "id": "pimms_cup",
+    "name": "飘仙杯",
+    "nameEn": "Pimm's Cup",
+    "tagline": "飘仙一号兑柠檬汽水和干姜水，黄瓜和水果浮在冰块之间。",
+    "story": "相传飘仙一号是伦敦生蚝酒馆老板 James Pimm 在 1840 年前后调出的，配方至今保密。",
+    "base": "pimms_no1",
+    "items": [
+      {
+        "ingredient": "pimms_no1",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange",
+        "amount": {
+          "value": 1,
+          "unit": "slice"
+        },
+        "optional": true
+      },
+      {
+        "ingredient": "lemon",
+        "amount": {
+          "value": 1,
+          "unit": "slice"
+        }
+      },
+      {
+        "ingredient": "cucumber",
+        "amount": {
+          "value": 1,
+          "unit": "slice"
+        }
+      },
+      {
+        "ingredient": "strawberry",
+        "amount": {
+          "value": 2,
+          "unit": "slice"
+        },
+        "optional": true
+      },
+      {
+        "ingredient": "lemon_lime_soda",
+        "amount": {
+          "value": 60,
+          "unit": "topUp"
+        },
+        "note": "英式配方说的 lemonade 就是它"
+      },
+      {
+        "ingredient": "ginger_ale",
+        "amount": {
+          "value": 75,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "mint"
+    ],
+    "steps": [
+      "柯林杯先装半杯冰块，倒入飘仙一号。",
+      "放入橙子片、柠檬片、黄瓜片和草莓片，再把冰块加满。",
+      "倒入柠檬汽水和干姜水加满，轻轻搅一下。",
+      "插一束薄荷装饰。"
+    ],
+    "tips": [
+      "只用柠檬汽水或只用干姜水也行，前者更甜，后者带一点姜味。",
+      "英国配方里的 lemonade 是柠檬汽水，不是美式柠檬水。"
+    ],
+    "flavors": [
+      "refreshing",
+      "fruity",
+      "fizzy",
+      "light"
+    ],
+    "occasions": [
+      "summer",
+      "brunch",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#B4632E",
+        "#C98A4E"
+      ],
+      "opacity": 0.6,
+      "bubbles": true,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [
+      "Pimms Cup",
+      "Classic Pimm's",
+      "Pimm's"
+    ],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/1523/pimms-cup-or-classic-pimms",
+    "sourceNote": "按 Difford's 配方；英式 lemonade 用柠檬汽水，橙子片和草莓片可省。",
+    "versionName": "英式经典版"
+  },
+  {
+    "id": "pimms_cup_new_orleans",
+    "name": "飘仙杯",
+    "nameEn": "Pimm's Cup",
+    "tagline": "飘仙一号配美式柠檬水和柠檬汽水，只放一片黄瓜。",
+    "story": "1940 年代，新奥尔良法国区 Napoleon House 的老板给它加了柠檬水、七喜和黄瓜，从此成了当地夏天的常备。",
+    "base": "pimms_no1",
+    "items": [
+      {
+        "ingredient": "pimms_no1",
+        "amount": {
+          "value": 37.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemonade",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_lime_soda",
+        "amount": {
+          "value": 60,
+          "unit": "topUp"
+        }
+      },
+      {
+        "ingredient": "cucumber",
+        "amount": {
+          "value": 1,
+          "unit": "slice"
+        },
+        "optional": true
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "cucumber"
+    ],
+    "steps": [
+      "高杯装满冰块，倒入飘仙一号和美式柠檬水。",
+      "倒入柠檬汽水加满，轻轻搅匀。",
+      "放一片黄瓜装饰。"
+    ],
+    "tips": [
+      "美式柠檬水不带气；买不到的话，用柠檬汁、糖浆和冷水兑一杯也行。"
+    ],
+    "flavors": [
+      "refreshing",
+      "citrus",
+      "fizzy",
+      "light"
+    ],
+    "occasions": [
+      "summer",
+      "brunch"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#C58A4A",
+        "#D9AE6E"
+      ],
+      "opacity": 0.55,
+      "bubbles": true,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [
+      "Napoleon House Pimm's Cup"
+    ],
+    "sourceURL": "https://www.neworleans.com/drink/cocktails/pimms-cup/",
+    "sourceNote": "按新奥尔良旅游局（New Orleans & Company）刊出的配方；原方用七喜，补满的量为估算。",
+    "versionName": "新奥尔良版",
+    "cocktailID": "pimms_cup"
+  },
+  {
+    "id": "long_beach_iced_tea",
+    "name": "长滩冰茶",
+    "nameEn": "Long Beach Iced Tea",
+    "tagline": "长岛冰茶的五种酒不变，可乐换成蔓越莓汁，颜色转成宝石红。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "tequila",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 25,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cranberry_juice",
+        "amount": {
+          "value": 60,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWheel"
+    ],
+    "steps": [
+      "海波杯装满冰块，倒入伏特加、龙舌兰、白朗姆、金酒和橙味利口酒。",
+      "加入柠檬汁和糖浆。",
+      "倒入蔓越莓汁加满，轻轻搅匀，放一片柠檬装饰。"
+    ],
+    "tips": [
+      "五种酒加起来有 75 ml，比一般长饮烈得多，慢慢喝。"
+    ],
+    "flavors": [
+      "fruity",
+      "sour",
+      "sweet",
+      "strong"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#A3263A",
+        "#B83A4B"
+      ],
+      "opacity": 0.75,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [
+      "Long Beach Tea"
+    ],
+    "sourceURL": "https://en.wikipedia.org/wiki/Long_Island_iced_tea",
+    "sourceNote": "按 Wikipedia：长岛冰茶把可乐换成蔓越莓汁就是长滩冰茶；用量沿用 IBA 长岛冰茶。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "tokyo_iced_tea",
+    "name": "东京冰茶",
+    "nameEn": "Tokyo Iced Tea",
+    "tagline": "六种酒摇进青柠汁，蜜瓜利口酒把整杯染成浅绿。",
+    "story": "Difford's 把它和 1990 年代中期的 TGI Fridays 连锁餐吧联系在一起，最早见诸书面是 2007 年的《10,000 Drinks》。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "tequila",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "melon_liqueur",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_lime_soda",
+        "amount": {
+          "value": 60,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWheel",
+      "cherry"
+    ],
+    "steps": [
+      "青柠汁、白朗姆、金酒、伏特加、龙舌兰、橙味利口酒和蜜瓜利口酒倒进摇酒壶，加冰摇 10 秒左右。",
+      "海波杯装满冰块，把酒滤进杯中。",
+      "补满柠檬汽水，轻轻搅一下，放柠檬片和樱桃装饰。"
+    ],
+    "tips": [
+      "六种酒加起来有 90 ml，酒精量比看上去高得多。"
+    ],
+    "flavors": [
+      "sweet",
+      "sour",
+      "fruity",
+      "strong"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#9CC83E",
+        "#B5D85C"
+      ],
+      "opacity": 0.6,
+      "bubbles": true,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [
+      "Tokyo Tea"
+    ],
+    "sourceURL": "https://punchdrink.com/recipes/tokyo-iced-tea/",
+    "sourceNote": "按 PUNCH 配方，1 oz 按 30 ml 换算；柠檬汽水补满的量为估算。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "vodka_tonic",
+    "name": "伏特加汤力",
+    "nameEn": "Vodka Tonic",
+    "tagline": "伏特加让汤力水的苦味更干净，挤一角青柠就很清爽。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "tonic_water",
+        "amount": {
+          "value": 120,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "海波杯装满冰块，倒入伏特加。",
+      "沿杯壁倒入汤力水加满，用吧勺轻轻搅一下。",
+      "挤一角青柠进杯里，或者挂在杯沿。"
+    ],
+    "tips": [
+      "汤力水要冰透，别直接冲在冰块上，气泡能留得更久。",
+      "青柠换成柠檬角也行，或者两样都放。"
+    ],
+    "flavors": [
+      "refreshing",
+      "bitter",
+      "fizzy"
+    ],
+    "occasions": [
+      "summer",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#E9F0EC",
+        "#F2F6F2"
+      ],
+      "opacity": 0.3,
+      "bubbles": true,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [
+      "Vodka & Tonic",
+      "V&T",
+      "伏特加汤尼"
+    ],
+    "sourceURL": "https://vinepair.com/cocktail-recipe/vodka-tonic-recipe/",
+    "sourceNote": "按 VinePair 配方，1 oz 按 30 ml 换算。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "vodka_soda",
+    "name": "伏特加苏打",
+    "nameEn": "Vodka Soda",
+    "tagline": "伏特加兑冰苏打水，再挤一角青柠，干净清爽，一点不甜。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 120,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "海波杯装满冰块，倒入伏特加。",
+      "倒入苏打水加满，轻轻搅一下，别把气泡搅散。",
+      "挤一角青柠，再把青柠角丢进杯里。"
+    ],
+    "tips": [
+      "想更清淡，苏打水可以加到 150 ml。",
+      "苏打水换成柠檬汽水会甜很多，喜欢甜口的可以试试。"
+    ],
+    "flavors": [
+      "refreshing",
+      "fizzy",
+      "citrus"
+    ],
+    "occasions": [
+      "summer",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#EEF3F3"
+      ],
+      "opacity": 0.25,
+      "bubbles": true,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [
+      "Vodka & Soda",
+      "Vodka Club Soda"
+    ],
+    "sourceURL": "https://vinepair.com/cocktail-recipe/vodka-soda-recipe/",
+    "sourceNote": "按 VinePair 配方，1 oz 按 30 ml 换算。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "swimming_pool",
+    "name": "游泳池",
+    "nameEn": "Swimming Pool",
+    "tagline": "椰子、奶油和菠萝摇成一杯奶白，蓝橙利口酒最后浮上来，像池水。",
+    "story": "德国调酒师 Charles Schumann 1979 年的作品，收在他 1995 年出版的《American Bar》里。",
+    "base": "white_rum",
+    "items": [
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cream",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cream_of_coconut",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "blue_curacao",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        },
+        "note": "最后浮在表面"
+      }
+    ],
+    "method": "shake",
+    "glass": "hurricane",
+    "ice": "crushed",
+    "garnish": [
+      "pineapple",
+      "cherry"
+    ],
+    "steps": [
+      "白朗姆、伏特加、菠萝汁、淡奶油和甜椰奶油倒进摇酒壶，加碎冰摇匀。",
+      "飓风杯装满新的碎冰，把酒滤进杯中。",
+      "沿吧勺背把蓝橙利口酒慢慢倒在最上面。",
+      "放菠萝角和樱桃装饰。"
+    ],
+    "tips": [
+      "蓝色会慢慢往下渗，喝之前再搅开。"
+    ],
+    "flavors": [
+      "tropical",
+      "creamy",
+      "sweet"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F2EAD6",
+        "#F2EAD6",
+        "#4A9AD0"
+      ],
+      "opacity": 0.95,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/9198/swimming-pool",
+    "sourceNote": "按 Difford's 配方，改编自 Schumann 1995 年的书。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "rum_runner",
+    "name": "朗姆走私客",
+    "nameEn": "Rum Runner",
+    "tagline": "两种朗姆配香蕉和黑莓利口酒，菠萝和青柠托底，果香很满。",
+    "story": "佛罗里达群岛的 Holiday Isle Tiki Bar 自称是它的发源地；名字指 20 世纪初以群岛为据点的私酒贩子。",
+    "base": "jamaican_rum",
+    "items": [
+      {
+        "ingredient": "jamaican_rum",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "陈年牙买加朗姆"
+      },
+      {
+        "ingredient": "gold_rum",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "creme_de_banane",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "creme_de_mure",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grenadine",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "hurricane",
+    "ice": "crushed",
+    "garnish": [
+      "pineapple",
+      "cherry"
+    ],
+    "steps": [
+      "飓风杯装满碎冰。",
+      "所有材料倒进摇酒壶，加冰摇 10 秒左右。",
+      "把酒滤进杯中，放菠萝角和樱桃装饰。"
+    ],
+    "tips": [
+      "美国各地做法差别很大，有加橙汁的，也有最后漂一层深色朗姆的；先照这一版做，再按口味调。"
+    ],
+    "flavors": [
+      "tropical",
+      "fruity",
+      "sweet",
+      "strong"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#B8452E",
+        "#D2703A"
+      ],
+      "opacity": 0.8,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [
+      "Rumrunner"
+    ],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/1715/rum-runner",
+    "sourceNote": "按 Difford's 配方；陈年牙买加朗姆和淡金朗姆各 30 ml。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "lava_flow",
+    "name": "熔岩流",
+    "nameEn": "Lava Flow",
+    "tagline": "绵密的椰子菠萝里翻起一道草莓红，像火山熔岩流过。",
+    "base": "white_rum",
+    "items": [
+      {
+        "ingredient": "strawberry",
+        "amount": {
+          "value": 5,
+          "unit": "piece"
+        },
+        "note": "冷冻草莓，约 60 g（2 oz）"
+      },
+      {
+        "ingredient": "coconut_liqueur",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "banana",
+        "amount": {
+          "value": 0.5,
+          "unit": "piece"
+        }
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cream_of_coconut",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "blend",
+    "glass": "hurricane",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "冷冻草莓、椰子利口酒和白朗姆放进搅拌机打成泥，倒进杯底。",
+      "搅拌机冲洗干净，放入香蕉、菠萝汁和甜椰奶油打匀。",
+      "把椰子菠萝那一份慢慢倒在草莓泥上，红色会沿杯壁翻上来。"
+    ],
+    "tips": [
+      "想更冰、更像冰沙，打椰子那一份时加一小碗冰。",
+      "也可以反过来，最后把草莓泥倒在上面。"
+    ],
+    "flavors": [
+      "tropical",
+      "creamy",
+      "fruity",
+      "sweet"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 3,
+    "look": {
+      "colors": [
+        "#C8283A",
+        "#F3E6CF"
+      ],
+      "layered": true,
+      "opacity": 1.0,
+      "fill": 0.9
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.hawaiimagazine.com/how-to-make-a-lava-flow-cocktail-like-the-ones-in-hawaii",
+    "sourceNote": "按 HAWAII Magazine 刊出的做法；原方 2 oz 冷冻草莓约合 60 g。",
+    "versionName": "分层搅打版"
+  },
+  {
+    "id": "lava_flow_royal_hawaiian",
+    "name": "熔岩流",
+    "nameEn": "Lava Flow",
+    "tagline": "草莓和香蕉在壶里捣碎，加金朗姆和甜椰奶油摇匀，更清爽。",
+    "base": "gold_rum",
+    "items": [
+      {
+        "ingredient": "strawberry",
+        "amount": {
+          "value": 2,
+          "unit": "piece"
+        }
+      },
+      {
+        "ingredient": "banana",
+        "amount": {
+          "value": 1,
+          "unit": "slice"
+        },
+        "note": "一段 2.5 到 5 厘米"
+      },
+      {
+        "ingredient": "cream_of_coconut",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "gold_rum",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "hurricane",
+    "ice": "cubes",
+    "garnish": [
+      "pineapple",
+      "umbrella"
+    ],
+    "steps": [
+      "草莓和香蕉段放进摇酒壶，用捣棒捣碎。",
+      "加满冰块，倒入甜椰奶油、菠萝汁和金朗姆，用力摇 10 秒左右。",
+      "连冰一起倒进飓风杯，放菠萝角和小纸伞装饰。"
+    ],
+    "tips": [
+      "原方用 Mount Gay 金朗姆，别的金朗姆也行。"
+    ],
+    "flavors": [
+      "tropical",
+      "fruity",
+      "creamy"
+    ],
+    "occasions": [
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E7A9A0",
+        "#F0C9BE"
+      ],
+      "opacity": 0.95,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "Royal Hawaiian Lava Flow"
+    ],
+    "sourceURL": "https://www.hawaiimagazine.com/how-to-make-a-lava-flow-cocktail-like-the-ones-in-hawaii",
+    "sourceNote": "按 HAWAII Magazine 刊出的皇家夏威夷酒店调酒师 Joey Gottesman 的做法。",
+    "versionName": "皇家夏威夷摇和版",
+    "cocktailID": "lava_flow"
+  },
+  {
+    "id": "woo_woo",
+    "name": "Woo Woo",
+    "nameEn": "Woo Woo",
+    "tagline": "伏特加、蜜桃利口酒和蔓越莓汁，甜里带酸，颜色是浅莓红。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "peach_schnapps",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cranberry_juice",
+        "amount": {
+          "value": 70,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "peach_bitters",
+        "amount": {
+          "value": 2,
+          "unit": "dash"
+        },
+        "optional": true,
+        "note": "原方注明可省"
+      }
+    ],
+    "method": "shake",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "所有材料倒进摇酒壶，加冰摇 10 秒左右。",
+      "古典杯装满冰块，把酒滤进杯中。",
+      "放一角青柠装饰。"
+    ],
+    "tips": [
+      "Wikipedia 收录的做法是直接在加冰的高杯里调：伏特加 60 ml、蜜桃利口酒 15 ml、蔓越莓汁 75 ml。"
+    ],
+    "flavors": [
+      "fruity",
+      "sweet",
+      "sour"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#C2304A",
+        "#D24C62"
+      ],
+      "opacity": 0.75,
+      "fill": 0.75
+    },
+    "source": "classic",
+    "aliases": [
+      "蜜桃蔓越莓",
+      "Woo-Woo"
+    ],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/2110/woo-woo",
+    "sourceNote": "按 Difford's 配方；桃子苦精原方注明可省。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "sweet_tart",
+    "name": "酸甜糖",
+    "nameEn": "Sweet Tart",
+    "tagline": "伏特加配覆盆子和杏仁利口酒，青柠拉出酸，柠檬汽水补满，杯口一圈糖。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "raspberry_liqueur",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "amaretto",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_lime_soda",
+        "amount": {
+          "value": 60,
+          "unit": "topUp"
+        }
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 1,
+          "unit": "tsp"
+        },
+        "note": "蘸杯口用",
+        "optional": true
+      }
+    ],
+    "method": "shake",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "sugarRim",
+      "berries"
+    ],
+    "steps": [
+      "用一点青柠汁抹湿柯林杯杯口，蘸一圈白砂糖，再装满冰块。",
+      "伏特加、覆盆子利口酒、杏仁利口酒和青柠汁倒进摇酒壶，加冰摇 10 秒左右。",
+      "把酒滤进杯中，补满柠檬汽水。",
+      "放几颗红醋栗或别的莓果装饰。"
+    ],
+    "tips": [
+      "原方用 Chambord 这类黑覆盆子利口酒。",
+      "里面有 60 ml 伏特加，喝起来酸甜，其实不轻。"
+    ],
+    "flavors": [
+      "fruity",
+      "sweet",
+      "sour",
+      "fizzy"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#B8405E",
+        "#CC6680"
+      ],
+      "opacity": 0.6,
+      "bubbles": true,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/1912/sweet-tart",
+    "sourceNote": "按 Difford's 配方；柠檬汽水补满的量为估算。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "melon_coconut_shot",
+    "name": "蜜瓜椰香小杯",
+    "nameEn": "Melon Coconut Shot",
+    "tagline": "蜜瓜、香蕉和椰子摇进一点奶油，顶上再挤一团，像甜品小杯。",
+    "base": "melon_liqueur",
+    "items": [
+      {
+        "ingredient": "creme_de_banane",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "melon_liqueur",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "coconut_liqueur",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cream",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        },
+        "note": "摇进酒里；原方用打发奶油"
+      }
+    ],
+    "method": "shake",
+    "glass": "shot",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "所有材料倒进摇酒壶，加冰用力摇，把奶油摇散。",
+      "滤进小杯；想要的话，顶上挤一点打发奶油。"
+    ],
+    "tips": [
+      "小杯慢慢喝，或者和朋友分着尝。"
+    ],
+    "flavors": [
+      "sweet",
+      "tropical",
+      "creamy",
+      "fruity"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#C3D38A"
+      ],
+      "opacity": 0.9,
+      "foam": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "Scooby Snack",
+      "Scooby Snack Shot"
+    ],
+    "sourceURL": "https://feastandwest.com/scooby-snack-shot/",
+    "sourceNote": "按 Feast and West 配方；摇进酒里的打发奶油按作者批量做时的建议换成淡奶油，量为其他材料的一半；顶上的打发奶油可省。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "water_moccasin",
+    "name": "水蝮蛇",
+    "nameEn": "Water Moccasin",
+    "tagline": "加拿大威士忌配蜜桃和橙酒，再摇进酸甜汁，甜里带一点果酸。",
+    "base": "canadian_whisky",
+    "items": [
+      {
+        "ingredient": "canadian_whisky",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "peach_schnapps",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sour_mix",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "rocks",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "古典杯先放冰箱冰一下。",
+      "所有材料倒进摇酒壶，加冰摇 10 秒左右。",
+      "把酒滤进冰过的杯子。"
+    ],
+    "tips": [
+      "原方是酒吧里的小杯酒，这一份量不小，可以分成几小杯。",
+      "没有酸甜预调汁，用柠檬汁和糖浆各 15 ml。"
+    ],
+    "flavors": [
+      "sweet",
+      "fruity",
+      "sour",
+      "strong"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E2A24A"
+      ],
+      "opacity": 0.7,
+      "fill": 0.6
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.sacurrent.com/food-drink/shot-of-the-week-water-moccasin-2260113",
+    "sourceNote": "按 San Antonio Current 的 Shot of the Week（2014）；原方用 Crown Royal，没写杯型，这里改成冰过的古典杯单杯。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "cuba_libre_spiced",
+    "name": "自由古巴",
+    "nameEn": "Cuba Libre",
+    "tagline": "香料朗姆的香草和肉桂味配可乐，挤一角青柠。",
+    "base": "spiced_rum",
+    "items": [
+      {
+        "ingredient": "spiced_rum",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cola",
+        "amount": {
+          "value": 90,
+          "unit": "topUp"
+        }
+      },
+      {
+        "ingredient": "lime",
+        "amount": {
+          "value": 1,
+          "unit": "wedge"
+        },
+        "note": "挤汁后丢进杯里"
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "海波杯装满冰块，倒入香料朗姆。",
+      "倒入可乐加满，挤入一角青柠，轻轻搅一下。"
+    ],
+    "tips": [
+      "可乐换成无糖可乐也行。"
+    ],
+    "flavors": [
+      "sweet",
+      "fizzy",
+      "spicy"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#2E160E",
+        "#4A2416"
+      ],
+      "opacity": 0.9,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "Captain and Coke",
+      "Captain and Cola",
+      "Spiced Rum and Coke",
+      "香料朗姆可乐"
+    ],
+    "sourceURL": "https://www.captainmorgan.com/en-us/cocktails/captain-and-cola",
+    "sourceNote": "按摩根船长官方的 Captain and Cola 配方。",
+    "versionName": "香料朗姆版",
+    "cocktailID": "cuba_libre"
+  },
+  {
+    "id": "green_tea_shot",
+    "name": "爱尔兰蜜桃小杯",
+    "nameEn": "Green Tea Shot",
+    "tagline": "爱尔兰威士忌配蜜桃利口酒和青柠，补一点柠檬汽水，颜色像淡茶。",
+    "base": "irish_whiskey",
+    "items": [
+      {
+        "ingredient": "irish_whiskey",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "peach_schnapps",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 4,
+          "unit": "ml"
+        },
+        "note": "原方用 2.5 ml 浓糖浆（2:1）"
+      },
+      {
+        "ingredient": "lemon_lime_soda",
+        "amount": {
+          "value": 15,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "shot",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "爱尔兰威士忌、蜜桃利口酒、青柠汁和糖浆倒进摇酒壶，加冰摇 10 秒左右。",
+      "细滤进冰过的小杯。",
+      "补满柠檬汽水。"
+    ],
+    "tips": [
+      "名字里有茶，酒里其实没有茶，叫法来自它的颜色。",
+      "想喝大杯，就把用量加倍，倒进马天尼杯慢慢喝。"
+    ],
+    "flavors": [
+      "fruity",
+      "sweet",
+      "sour"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#C8C46A"
+      ],
+      "opacity": 0.6,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/15752/green-tea-shot",
+    "sourceNote": "按 Difford's 配方；浓糖浆换成甜度相当的普通糖浆。",
+    "versionName": "威士忌版"
+  },
+  {
+    "id": "green_tea_shot_white",
+    "name": "爱尔兰蜜桃小杯",
+    "nameEn": "Green Tea Shot",
+    "tagline": "伏特加代替威士忌，蜜桃利口酒和酸甜汁摇匀，颜色清透。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "peach_schnapps",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sour_mix",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_lime_soda",
+        "amount": {
+          "value": 10,
+          "unit": "topUp"
+        },
+        "optional": true
+      }
+    ],
+    "method": "shake",
+    "glass": "shot",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "伏特加、蜜桃利口酒和酸甜预调汁倒进摇酒壶，加冰摇 10 到 20 秒。",
+      "滤进小杯，倒到四分之三满。",
+      "喜欢的话，补满柠檬汽水。"
+    ],
+    "tips": [
+      "没有酸甜预调汁，用柠檬汁和糖浆各 7.5 ml。"
+    ],
+    "flavors": [
+      "fruity",
+      "sweet",
+      "sour"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#EFE6C8"
+      ],
+      "opacity": 0.45,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "White Tea Shot"
+    ],
+    "sourceURL": "https://feastandwest.com/white-tea-shot/",
+    "sourceNote": "按 Feast and West 配方；柠檬汽水只补一点，量为估算。",
+    "versionName": "伏特加版（White Tea）",
+    "cocktailID": "green_tea_shot"
+  },
+  {
+    "id": "washington_apple",
+    "name": "华盛顿苹果",
+    "nameEn": "Washington Apple",
+    "tagline": "加拿大威士忌配酸苹果利口酒和蔓越莓，青苹果的酸透着一点莓果红。",
+    "base": "canadian_whisky",
+    "items": [
+      {
+        "ingredient": "canadian_whisky",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sour_apple_schnapps",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cranberry_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "rocks",
+    "ice": "bigCube",
+    "garnish": [
+      "appleSlice"
+    ],
+    "steps": [
+      "所有材料倒进调酒杯，加冰搅拌 20 秒左右。",
+      "古典杯放一块大冰，把酒滤进杯中。",
+      "放一片苹果装饰。"
+    ],
+    "tips": [
+      "也可以摇和，口感会轻一些。"
+    ],
+    "flavors": [
+      "fruity",
+      "sour",
+      "sweet"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#B24A35"
+      ],
+      "opacity": 0.75,
+      "fill": 0.6
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/19109/washington-apple",
+    "sourceNote": "按 Difford's 配方。",
+    "versionName": "加冰版"
+  },
+  {
+    "id": "washington_apple_shot",
+    "name": "华盛顿苹果",
+    "nameEn": "Washington Apple",
+    "tagline": "同样的三样材料搅冰后倒进小杯，补一点苏打水。",
+    "base": "canadian_whisky",
+    "items": [
+      {
+        "ingredient": "canadian_whisky",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sour_apple_schnapps",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cranberry_juice",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 10,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "shot",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "加拿大威士忌、酸苹果利口酒和蔓越莓汁倒进调酒杯，加冰搅拌 15 秒左右。",
+      "滤进冰过的小杯，补满苏打水。"
+    ],
+    "tips": [],
+    "flavors": [
+      "fruity",
+      "sour"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#B5463A"
+      ],
+      "opacity": 0.75,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "Washington Apple Shot"
+    ],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/15760/washington-apple-shot",
+    "sourceNote": "按 Difford's 配方。",
+    "versionName": "小杯版",
+    "cocktailID": "washington_apple"
+  },
+  {
+    "id": "kamikaze",
+    "name": "卡米卡泽",
+    "nameEn": "Kamikaze",
+    "tagline": "伏特加配橙味利口酒和青柠，酸甜利落，一小杯就够。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "shot",
+    "ice": "none",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "小杯提前冰镇。",
+      "所有材料倒进摇酒壶，加冰摇 10 秒左右。",
+      "细滤进杯中，放一角青柠。"
+    ],
+    "tips": [
+      "用量加倍、倒进碟形杯，就是一杯可以慢慢喝的短饮。"
+    ],
+    "flavors": [
+      "sour",
+      "citrus",
+      "strong"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#EDEBC8"
+      ],
+      "opacity": 0.45,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/1087/kamikaze",
+    "sourceNote": "按 Difford's 配方。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "mini_stout_shot",
+    "name": "迷你黑啤",
+    "nameEn": "Mini Stout Shot",
+    "tagline": "咖啡利口酒打底，浮一层爱尔兰奶油，看起来像一小杯黑啤。",
+    "base": "coffee_liqueur",
+    "items": [
+      {
+        "ingredient": "coffee_liqueur",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "irish_cream",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "layer",
+    "glass": "shot",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "两种利口酒和小杯提前冷藏。",
+      "咖啡利口酒倒进小杯。",
+      "吧勺背贴着杯壁，沿勺背慢慢倒入爱尔兰奶油利口酒，让它浮在上面。"
+    ],
+    "tips": [
+      "倒得越慢，分层越清楚。"
+    ],
+    "flavors": [
+      "coffee",
+      "creamy",
+      "sweet"
+    ],
+    "occasions": [
+      "afterDinner",
+      "party"
+    ],
+    "difficulty": 3,
+    "look": {
+      "colors": [
+        "#2A160E",
+        "#E9DCC2"
+      ],
+      "layered": true,
+      "opacity": 0.95,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [
+      "Baby Guinness",
+      "Mini G",
+      "迷你健力士"
+    ],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/141/baby-guinness",
+    "sourceNote": "按 Difford's 配方；Baileys 官方把它叫作 Mini G。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "chocolate_cake_shot",
+    "name": "巧克力蛋糕小杯",
+    "nameEn": "Chocolate Cake Shot",
+    "tagline": "榛子利口酒配柠檬味伏特加，再咬一口蘸糖的柠檬，像吃了块巧克力蛋糕。",
+    "base": "hazelnut_liqueur",
+    "items": [
+      {
+        "ingredient": "hazelnut_liqueur",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "citrus_vodka",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon",
+        "amount": {
+          "value": 1,
+          "unit": "wedge"
+        }
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 1,
+          "unit": "tsp"
+        },
+        "note": "蘸杯口和柠檬角用"
+      }
+    ],
+    "method": "build",
+    "glass": "shot",
+    "ice": "none",
+    "garnish": [
+      "sugarRim",
+      "lemonWedge"
+    ],
+    "steps": [
+      "用柠檬角擦一圈小杯杯口，再把杯口和柠檬角都蘸上白砂糖。",
+      "倒入榛子利口酒和柠檬味伏特加。",
+      "小口喝完，再咬一口蘸了糖的柠檬角。"
+    ],
+    "tips": [
+      "酒里没有巧克力，巧克力味是榛子香和裹糖柠檬凑出来的。",
+      "榛子利口酒有坚果风味，对坚果过敏的话先看酒标。"
+    ],
+    "flavors": [
+      "nutty",
+      "sweet",
+      "citrus"
+    ],
+    "occasions": [
+      "party",
+      "afterDinner"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#C99A5B"
+      ],
+      "opacity": 0.7,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "Chocolate Cake",
+      "巧克力蛋糕"
+    ],
+    "sourceURL": "https://frangelico.com/chocolate-cake-shot/",
+    "sourceNote": "按 Frangelico 官方配方，1 份按 30 ml 写。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "pickleback",
+    "name": "酸黄瓜追饮",
+    "nameEn": "Pickleback",
+    "tagline": "一小杯威士忌，旁边配一小杯酸黄瓜汁，咸酸把酒的辣劲收住。",
+    "story": "2006 年起源于布鲁克林的 Bushwick Country Club，第一份酸黄瓜汁来自寄存在酒吧地下室的 McClure's 腌黄瓜。",
+    "base": "whiskey",
+    "items": [
+      {
+        "ingredient": "whiskey",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "常用爱尔兰威士忌"
+      },
+      {
+        "ingredient": "pickle_brine",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "另装一个小杯"
+      }
+    ],
+    "method": "build",
+    "glass": "shot",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "两个小杯分别倒入威士忌和酸黄瓜汁。",
+      "先小口喝威士忌，再喝一口酸黄瓜汁。"
+    ],
+    "tips": [
+      "酸黄瓜汁用莳萝酸黄瓜罐里的就行，冰过更好喝。"
+    ],
+    "flavors": [
+      "strong",
+      "sour"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#C27A2E"
+      ],
+      "opacity": 0.6,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://punchdrink.com/articles/who-invented-the-pickleback-jameson-whiskey-shot/",
+    "sourceNote": "按 PUNCH 的口述史和 Wikipedia：一小杯酒配一小杯酸黄瓜汁；来源没写毫升数，这里按美式一小杯约 45 ml。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "whiskey_ginger",
+    "name": "威士忌姜汁汽水",
+    "nameEn": "Whiskey Ginger",
+    "tagline": "1 份威士忌兑 3 份干姜水，挤一角青柠，顺口不费事。",
+    "base": "whiskey",
+    "items": [
+      {
+        "ingredient": "whiskey",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "加拿大调和威士忌最常见"
+      },
+      {
+        "ingredient": "ginger_ale",
+        "amount": {
+          "value": 135,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "海波杯装满冰块，倒入威士忌。",
+      "倒入干姜水加满，轻轻搅一下。",
+      "挤一角青柠，放进杯里。"
+    ],
+    "tips": [
+      "干姜水换成姜汁啤酒，姜味会更冲。"
+    ],
+    "flavors": [
+      "refreshing",
+      "fizzy",
+      "spicy"
+    ],
+    "occasions": [
+      "party",
+      "summer",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#D7A858",
+        "#E2BE77"
+      ],
+      "opacity": 0.5,
+      "bubbles": true,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [
+      "Whisky Ginger",
+      "Whiskey & Ginger Ale",
+      "CC and Ginger"
+    ],
+    "sourceURL": "https://www.canadianclub.com/cocktails/cc-tm-and-ginger-ale-whisky",
+    "sourceNote": "按 Canadian Club 官方 1:3 的比例，按 45 ml 威士忌写。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "dirty_shirley",
+    "name": "脏秀兰",
+    "nameEn": "Dirty Shirley",
+    "tagline": "伏特加和樱桃利口酒摇进红石榴，干姜水补满，粉红带气泡。",
+    "story": "它是无酒精饮品秀兰·邓波儿的含酒版，那杯饮品以 1930 年代的童星 Shirley Temple 命名。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cherry_liqueur",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grenadine",
+        "amount": {
+          "value": 5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "ginger_ale",
+        "amount": {
+          "value": 120,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWheel",
+      "cherry"
+    ],
+    "steps": [
+      "伏特加、樱桃利口酒、红石榴糖浆和柠檬汁倒进摇酒壶，加冰摇 10 秒左右。",
+      "柯林杯装满冰块，把酒滤进杯中。",
+      "补满干姜水，放柠檬片和樱桃装饰。"
+    ],
+    "tips": [
+      "樱桃利口酒选深红色的那种，颜色和味道都对。"
+    ],
+    "flavors": [
+      "fruity",
+      "sweet",
+      "fizzy"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E2788A",
+        "#EC98A6"
+      ],
+      "opacity": 0.6,
+      "bubbles": true,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/15826/dirty-shirley",
+    "sourceNote": "用量按 Difford's；原方把干姜水倒进摇酒壶，这里改为滤入加冰杯后补满。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "lynchburg_lemonade",
+    "name": "林奇堡柠檬水",
+    "nameEn": "Lynchburg Lemonade",
+    "tagline": "田纳西威士忌配橙酒和柠檬，柠檬汽水补满，夏天的大杯。",
+    "story": "Lynchburg 是田纳西州杰克丹尼酒厂所在的小镇，这杯是酒厂主推的喝法。",
+    "base": "tennessee_whiskey",
+    "items": [
+      {
+        "ingredient": "tennessee_whiskey",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_lime_soda",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWedge"
+    ],
+    "steps": [
+      "海波杯装四分之三满的冰块，倒入田纳西威士忌。",
+      "加入橙味利口酒、柠檬汁和糖浆，搅匀。",
+      "倒入柠檬汽水，轻轻搅一两下。",
+      "放一角柠檬装饰。"
+    ],
+    "tips": [],
+    "flavors": [
+      "citrus",
+      "sweet",
+      "fizzy",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#E9C470",
+        "#F0D38E"
+      ],
+      "opacity": 0.5,
+      "bubbles": true,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.jackdaniels.com/en-us/recipes/lynchburg-lemonade",
+    "sourceNote": "按杰克丹尼官方配方，1 oz 按 30 ml 换算。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "fuzzy_navel",
+    "name": "桃绒脐橙",
+    "nameEn": "Fuzzy Navel",
+    "tagline": "蜜桃利口酒兑橙汁，甜润好入口，两样材料就能做。",
+    "story": "1984 年，为配合 DeKuyper 蜜桃利口酒在美国上市，广告公司起了这个名字：fuzzy 指桃子的绒毛，navel 指脐橙。",
+    "base": "peach_schnapps",
+    "items": [
+      {
+        "ingredient": "peach_schnapps",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_juice",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWheel"
+    ],
+    "steps": [
+      "蜜桃利口酒和橙汁倒进摇酒壶，加冰摇 10 秒左右。",
+      "柯林杯装满冰块，把酒滤进杯中。",
+      "放一片柠檬装饰。"
+    ],
+    "tips": [
+      "懒得摇的话，直接在加冰的杯里搅匀也行。",
+      "鲜榨橙汁做出来明显更香。"
+    ],
+    "flavors": [
+      "fruity",
+      "sweet",
+      "citrus",
+      "light"
+    ],
+    "occasions": [
+      "brunch",
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F4A43A"
+      ],
+      "opacity": 0.9,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "毛绒肚脐",
+      "ファジーネーブル"
+    ],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/822/fuzzy-navel",
+    "sourceNote": "按 Difford's 配方。",
+    "versionName": "经典版"
+  },
+  {
+    "id": "hairy_navel",
+    "name": "桃绒脐橙",
+    "nameEn": "Fuzzy Navel",
+    "tagline": "桃绒脐橙里加一份伏特加，果味不减，酒感更足。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "peach_schnapps",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_juice",
+        "amount": {
+          "value": 105,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "orangeWheel",
+      "cherry"
+    ],
+    "steps": [
+      "伏特加、蜜桃利口酒和橙汁倒进调酒杯，加冰搅匀。",
+      "海波杯装满冰块，把酒滤进杯中。",
+      "放橙片和樱桃装饰。"
+    ],
+    "tips": [
+      "Difford's 建议别摇，摇和会让它太稀。"
+    ],
+    "flavors": [
+      "fruity",
+      "citrus",
+      "sweet"
+    ],
+    "occasions": [
+      "brunch",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F2A033"
+      ],
+      "opacity": 0.9,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "Hairy Navel"
+    ],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/4276/hairy-navel",
+    "sourceNote": "按 Difford's 配方。",
+    "versionName": "加伏特加版（Hairy Navel）",
+    "cocktailID": "fuzzy_navel"
+  },
+  {
+    "id": "bay_breeze",
+    "name": "海湾风",
+    "nameEn": "Bay Breeze",
+    "tagline": "伏特加配蔓越莓和菠萝，酸甜之间带一点热带果香。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cranberry_juice",
+        "amount": {
+          "value": 80,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 35,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "pineapple"
+    ],
+    "steps": [
+      "所有材料倒进摇酒壶，加冰摇 10 秒左右。",
+      "柯林杯装满冰块，把酒滤进杯中。",
+      "在杯沿挂一块菠萝装饰。"
+    ],
+    "tips": [
+      "伏特加换成椰子利口酒，就是美国常见的椰香版。",
+      "菠萝汁换成西柚汁，就成了海风。"
+    ],
+    "flavors": [
+      "fruity",
+      "sour",
+      "tropical",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#C8455A",
+        "#D86A72"
+      ],
+      "opacity": 0.8,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/183/bay-breeze",
+    "sourceNote": "按 Difford's 配方。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "mudslide",
+    "name": "泥石流",
+    "nameEn": "Mudslide",
+    "tagline": "爱尔兰奶油利口酒、咖啡利口酒和伏特加，加香草冰淇淋打成冰沙，像大人的奶昔。",
+    "story": "常说出自开曼群岛 Rum Point 的 Wreck Bar：1970 年代有客人点白色俄罗斯，店里没有奶油，就用了爱尔兰奶油利口酒。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "irish_cream",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "coffee_liqueur",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "ice_cream",
+        "amount": {
+          "value": 3,
+          "unit": "scoop"
+        },
+        "note": "香草味"
+      }
+    ],
+    "method": "blend",
+    "glass": "hurricane",
+    "ice": "crushed",
+    "garnish": [],
+    "steps": [
+      "爱尔兰奶油利口酒、伏特加、咖啡利口酒和香草冰淇淋放进搅拌机，加一小碗碎冰（约 200 ml）。",
+      "打到顺滑，倒进飓风杯，配吸管。"
+    ],
+    "tips": [
+      "顶上可以撒一点碎巧克力。"
+    ],
+    "flavors": [
+      "creamy",
+      "coffee",
+      "sweet"
+    ],
+    "occasions": [
+      "afterDinner",
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#B79A7E",
+        "#C9AE92"
+      ],
+      "opacity": 1.0,
+      "fill": 0.9
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/1374/mudslide",
+    "sourceNote": "按 Difford's 冰沙配方；原方 7 oz 碎冰约合 200 ml。",
+    "versionName": "冰沙版"
+  },
+  {
+    "id": "mudslide_shaken",
+    "name": "泥石流",
+    "nameEn": "Mudslide",
+    "tagline": "不用搅拌机，三样酒加淡奶油摇匀，滤进马天尼杯，绵滑带咖啡香。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "coffee_liqueur",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "irish_cream",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cream",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "martini",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "马天尼杯提前冰镇。",
+      "伏特加、咖啡利口酒、爱尔兰奶油利口酒和淡奶油倒进摇酒壶，加冰用力摇 10 秒左右。",
+      "滤进杯中。"
+    ],
+    "tips": [
+      "原方会先在杯壁淋一圈巧克力酱，最后撒一点巧克力屑。"
+    ],
+    "flavors": [
+      "creamy",
+      "coffee",
+      "sweet"
+    ],
+    "occasions": [
+      "afterDinner",
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#A9876A",
+        "#BFA084"
+      ],
+      "opacity": 1.0,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://feastandwest.com/mudslide-cocktail/",
+    "sourceNote": "按 Feast and West 配方，1 oz 按 30 ml 换算。",
+    "versionName": "摇和版",
+    "cocktailID": "mudslide"
+  },
+  {
+    "id": "melon_sour",
+    "name": "蜜瓜酸酒",
+    "nameEn": "Melon Sour",
+    "tagline": "蜜瓜利口酒兑酸甜预调汁，亮绿色，酸甜各半。",
+    "story": "蜜瓜利口酒 Midori 1978 年在纽约 Studio 54 的派对上推向美国市场。",
+    "base": "melon_liqueur",
+    "items": [
+      {
+        "ingredient": "melon_liqueur",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sour_mix",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWedge"
+    ],
+    "steps": [
+      "古典杯装满冰块，倒入蜜瓜利口酒和酸甜预调汁。",
+      "搅匀，放一角柠檬装饰。"
+    ],
+    "tips": [
+      "没有酸甜预调汁，用柠檬汁和糖浆各 22.5 ml。"
+    ],
+    "flavors": [
+      "sweet",
+      "sour",
+      "fruity"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#8CCB4A"
+      ],
+      "opacity": 0.65,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "aliases": [
+      "Midori Sour",
+      "蜜多丽酸酒"
+    ],
+    "sourceURL": "https://www.midori-world.com/recipes/midori-sour",
+    "sourceNote": "按 Midori 官方配方，两样各 1 份，这里按 45 ml 写。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "japanese_slipper",
+    "name": "日本拖鞋",
+    "nameEn": "Japanese Slipper",
+    "tagline": "蜜瓜利口酒、橙酒和柠檬汁等量摇匀，翠绿明亮，酸甜干脆。",
+    "story": "1984 年由 Jean-Paul Bourguignon 在墨尔本的 Mietta's 餐厅创作。",
+    "base": "melon_liqueur",
+    "items": [
+      {
+        "ingredient": "melon_liqueur",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "martini",
+    "ice": "none",
+    "garnish": [
+      "cherry"
+    ],
+    "steps": [
+      "马天尼杯提前冰镇。",
+      "所有材料倒进摇酒壶，加冰摇 10 秒左右。",
+      "细滤进杯中，放一颗樱桃沉在杯底。"
+    ],
+    "tips": [
+      "橙味利口酒用君度这类透明的，颜色才是亮绿色。"
+    ],
+    "flavors": [
+      "sour",
+      "sweet",
+      "fruity"
+    ],
+    "occasions": [
+      "party",
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#A8CF4C"
+      ],
+      "opacity": 0.55,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/1057/japanese-slipper",
+    "sourceNote": "按 Difford's 配方，与 PUNCH 的用量一致。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "lychee_martini",
+    "name": "荔枝马天尼",
+    "nameEn": "Lychee Martini",
+    "tagline": "金酒和伏特加托着荔枝香，一点干味美思收干，杯里浮一颗荔枝。",
+    "story": "据 Difford's，荔枝马天尼一般认为最早出自 2001 年前后纽约的韩国餐厅 Clay。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 25,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 25,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lychee_liqueur",
+        "amount": {
+          "value": 25,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "dry_vermouth",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "peychauds_bitters",
+        "amount": {
+          "value": 1,
+          "unit": "dash"
+        }
+      },
+      {
+        "ingredient": "salt",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        },
+        "note": "原方也可用 6 滴盐水"
+      }
+    ],
+    "method": "stir",
+    "glass": "martini",
+    "ice": "none",
+    "garnish": [
+      "lychee"
+    ],
+    "steps": [
+      "马天尼杯提前冰镇。",
+      "金酒、伏特加、荔枝利口酒、干味美思、佩肖苦精和盐倒进调酒杯，加冰搅拌 20 秒左右。",
+      "滤进杯中，用签子串一颗荔枝装饰。"
+    ],
+    "tips": [
+      "盐只要一点点，能把荔枝香提起来，喝不出咸味。"
+    ],
+    "flavors": [
+      "floral",
+      "fruity",
+      "strong"
+    ],
+    "occasions": [
+      "date",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F3EDE6"
+      ],
+      "opacity": 0.35,
+      "fill": 0.75
+    },
+    "source": "classic",
+    "aliases": [
+      "Lychee-tini"
+    ],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/3190/lychee-martini",
+    "sourceNote": "按 Difford's 2025 年的新配方，不是 Clay 的原方；原方写盐水或一小撮盐，这里用盐。Clay 的来历见 Difford's 的 Juicy Lychee Martini 词条。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "honey_whiskey_lemonade",
+    "name": "蜂蜜威士忌柠檬水",
+    "nameEn": "Honey Whiskey Lemonade",
+    "tagline": "蜂蜜威士忌兑美式柠檬水，甜里带酸，薄荷和黑莓点缀。",
+    "base": "honey_whiskey",
+    "items": [
+      {
+        "ingredient": "honey_whiskey",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemonade",
+        "amount": {
+          "value": 120,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "mint",
+      "berries"
+    ],
+    "steps": [
+      "海波杯装四分之三满的冰块，倒入蜂蜜威士忌。",
+      "倒入美式柠檬水加满，搅一下。",
+      "放一枝薄荷和几颗黑莓装饰。"
+    ],
+    "tips": [
+      "官方也允许用柠檬汽水代替柠檬水，会更甜，还带气泡。"
+    ],
+    "flavors": [
+      "sweet",
+      "citrus",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#EAD08A",
+        "#F1DEA4"
+      ],
+      "opacity": 0.65,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [
+      "Tennessee Honey Lemonade",
+      "Jack Honey Lemonade",
+      "Tennessee Honey & Lemonade"
+    ],
+    "sourceURL": "https://www.jackdaniels.com/en-us/recipes/tennessee-honey-lemonade",
+    "sourceNote": "按杰克丹尼官方配方；柠檬水补满的量为估算，官方步骤里「双重过滤到岩石杯」一句按直调处理。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "appletini",
+    "name": "苹果马天尼",
+    "nameEn": "Appletini",
+    "tagline": "伏特加配酸苹果利口酒，青苹果的酸甜很直接，颜色翠绿。",
+    "story": "1996 年 7 月，洛杉矶西好莱坞 Lola's 餐厅的调酒师 Adam Karston 把伏特加和酸苹果利口酒调在一起，起初叫 Adam's Apple Martini。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sour_apple_schnapps",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        },
+        "note": "原方是 5 ml 浓糖浆加 5 ml 青柠甘露"
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 5,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "martini",
+    "ice": "none",
+    "garnish": [
+      "cherry",
+      "appleSlice"
+    ],
+    "steps": [
+      "马天尼杯提前冰镇。",
+      "所有材料倒进摇酒壶，加冰摇 10 秒左右。",
+      "细滤进杯中，放樱桃或苹果片装饰。"
+    ],
+    "tips": [
+      "酸苹果利口酒本身就很甜，糖浆可以按口味减。"
+    ],
+    "flavors": [
+      "sour",
+      "sweet",
+      "fruity"
+    ],
+    "occasions": [
+      "party",
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#B4D94C"
+      ],
+      "opacity": 0.55,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "aliases": [
+      "Apple Martini",
+      "Sour Apple Martini"
+    ],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/1797/appletini-sour-apple-martini",
+    "sourceNote": "按 Difford's 配方；浓糖浆和青柠甘露换算成普通糖浆和青柠汁。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "mexican_martini",
+    "name": "墨西哥马天尼",
+    "nameEn": "Mexican Martini",
+    "tagline": "龙舌兰、橙酒和青柠摇进一点橄榄盐水，咸鲜衬着酸甜。",
+    "story": "1980 年代初，奥斯汀的 Cedar Door 酒吧把它带进城，从此成了奥斯汀酒吧的常备。",
+    "base": "tequila",
+    "items": [
+      {
+        "ingredient": "tequila",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "olives",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        },
+        "note": "罐里的橄榄盐水，另留两颗橄榄装饰"
+      },
+      {
+        "ingredient": "salt",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        },
+        "optional": true,
+        "note": "做盐边用"
+      }
+    ],
+    "method": "shake",
+    "glass": "martini",
+    "ice": "none",
+    "garnish": [
+      "saltRim",
+      "limeWedge",
+      "olive"
+    ],
+    "steps": [
+      "想要盐边的话，先用青柠角擦湿马天尼杯口，蘸一圈盐。",
+      "龙舌兰、橙味利口酒、青柠汁和橄榄盐水倒进摇酒壶，加满冰用力摇 10 秒左右。",
+      "滤进杯中，杯沿挂一角青柠，用签子串两颗橄榄。"
+    ],
+    "tips": [
+      "这一份比一般马天尼大不少，可以分成两杯。"
+    ],
+    "flavors": [
+      "sour",
+      "citrus",
+      "strong"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E3E2B4"
+      ],
+      "opacity": 0.5,
+      "foam": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://punchdrink.com/recipes/mexican-martini/",
+    "sourceNote": "按 PUNCH 刊出的 Cedar Door 做法，1 oz 按 30 ml 换算。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "contessa",
+    "name": "伯爵夫人",
+    "nameEn": "Contessa",
+    "tagline": "金酒、阿佩罗和干味美思等量，比尼格罗尼轻盈，苦味里带橙香。",
+    "story": "波士顿 No. 9 Park 的 Ryan McGrale 和 John Gertsen 创作，2006 年见诸报道；名字把它当作尼格罗尼伯爵的夫人。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "aperol",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "dry_vermouth",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "rocks",
+    "ice": "bigCube",
+    "garnish": [
+      "lemonTwist"
+    ],
+    "steps": [
+      "金酒、阿佩罗和干味美思倒进调酒杯，加冰搅拌 20 秒左右。",
+      "古典杯放一块大冰，把酒滤进杯中。",
+      "在杯口拧一下柠檬皮。"
+    ],
+    "tips": [
+      "Difford's 用橙皮装饰，喜欢橙香可以换。"
+    ],
+    "flavors": [
+      "bitter",
+      "citrus",
+      "herbal"
+    ],
+    "occasions": [
+      "aperitif",
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#EC8A4C",
+        "#F0A060"
+      ],
+      "opacity": 0.55,
+      "fill": 0.6
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://drinkboston.com/2006/08/31/try-a-little-bitterness-no-9-park/",
+    "sourceNote": "按 2006 年 drinkboston 的原始报道（三样等份、柠檬皮），用量取 Difford's 的各 30 ml。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "cinnamon_whisky_ginger",
+    "name": "肉桂威士忌姜汁",
+    "nameEn": "Cinnamon Whisky & Ginger",
+    "tagline": "肉桂威士忌兑干姜水，像肉桂糖的甜辣配上清爽气泡。",
+    "base": "cinnamon_whisky",
+    "items": [
+      {
+        "ingredient": "cinnamon_whisky",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "ginger_ale",
+        "amount": {
+          "value": 135,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "海波杯装满冰块，倒入肉桂威士忌。",
+      "倒入干姜水加满，轻轻搅一下。"
+    ],
+    "tips": [
+      "肉桂威士忌本身就很甜，想清爽一点就多加点干姜水。"
+    ],
+    "flavors": [
+      "spicy",
+      "sweet",
+      "fizzy"
+    ],
+    "occasions": [
+      "party",
+      "winter"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#D99A4A",
+        "#E4B068"
+      ],
+      "opacity": 0.5,
+      "bubbles": true,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [
+      "Fireball and Ginger",
+      "Fireball & Ginger Ale"
+    ],
+    "sourceURL": "https://www.fireballwhisky.com/cocktail-recipes/",
+    "sourceNote": "按 Fireball 官方 Fireball & Ginger 1:3 的比例，按 45 ml 写。",
+    "versionName": "干姜水版"
+  },
+  {
+    "id": "cinnamon_whisky_cranberry",
+    "name": "肉桂威士忌姜汁",
+    "nameEn": "Cinnamon Whisky & Ginger",
+    "tagline": "肉桂威士忌配蔓越莓汁，甜辣里多一层莓果酸。",
+    "base": "cinnamon_whisky",
+    "items": [
+      {
+        "ingredient": "cinnamon_whisky",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cranberry_juice",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "海波杯装满冰块，倒入肉桂威士忌和蔓越莓汁。",
+      "搅匀。"
+    ],
+    "tips": [],
+    "flavors": [
+      "spicy",
+      "fruity",
+      "sweet"
+    ],
+    "occasions": [
+      "party",
+      "winter"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#A3263A"
+      ],
+      "opacity": 0.75,
+      "fill": 0.75
+    },
+    "source": "classic",
+    "aliases": [
+      "Fireball and Cran",
+      "Fireball Cranberry"
+    ],
+    "sourceURL": "https://www.fireballwhisky.com/cocktail-recipes/",
+    "sourceNote": "按 Fireball 官方 Fireball & Cran 1:2 的比例，按 45 ml 写。",
+    "versionName": "蔓越莓版",
+    "cocktailID": "cinnamon_whisky_ginger"
+  },
+  {
+    "id": "snowball",
+    "name": "雪球",
+    "nameEn": "Snowball",
+    "tagline": "蛋黄利口酒沉进柠檬汽水，搅一下就成了奶黄色的绵软气泡酒。",
+    "story": "大约在 1940 年代末到 1950 年代初的英国出现，1970 年代最流行。",
+    "base": "advocaat",
+    "items": [
+      {
+        "ingredient": "lemon_lime_soda",
+        "amount": {
+          "value": 105,
+          "unit": "ml"
+        },
+        "note": "英式配方说的 lemonade 就是它"
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "advocaat",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "limeWheel"
+    ],
+    "steps": [
+      "柯林杯装满冰块，倒入柠檬汽水和青柠汁。",
+      "加入蛋黄利口酒，它会沉到杯底。",
+      "轻轻搅几下混匀，别把气泡搅没，放一片青柠装饰。"
+    ],
+    "tips": [
+      "蛋黄利口酒含蛋，对鸡蛋过敏的话别喝。"
+    ],
+    "flavors": [
+      "creamy",
+      "sweet",
+      "fizzy"
+    ],
+    "occasions": [
+      "winter",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#F1DE96",
+        "#F5E8B8"
+      ],
+      "opacity": 0.9,
+      "bubbles": true,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [
+      "Snowball Cocktail"
+    ],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/1841/snowball",
+    "sourceNote": "按 Difford's 配方；英式 lemonade 用柠檬汽水。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "transfusion",
+    "name": "输血",
+    "nameEn": "Transfusion",
+    "tagline": "伏特加配康科德葡萄汁和干姜水，深紫色，酸甜带气泡。",
+    "story": "Difford's 说它在美国的高尔夫爱好者里很流行，通常用 Kedem 牌康科德葡萄汁。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grape_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "ginger_ale",
+        "amount": {
+          "value": 80,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grapes",
+        "amount": {
+          "value": 3,
+          "unit": "piece"
+        },
+        "optional": true,
+        "note": "红葡萄，串起来装饰"
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "伏特加、葡萄汁、青柠汁和干姜水倒进冰过的柯林杯。",
+      "加满冰块，轻轻搅一下。",
+      "用签子串三颗红葡萄装饰。"
+    ],
+    "tips": [],
+    "flavors": [
+      "fruity",
+      "fizzy",
+      "sweet"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#6A2A55",
+        "#7E3A66"
+      ],
+      "opacity": 0.7,
+      "bubbles": true,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/30170/transfusion",
+    "sourceNote": "按 Difford's 配方。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "chocolate_martini",
+    "name": "巧克力马天尼",
+    "nameEn": "Chocolate Martini",
+    "tagline": "伏特加配白可可利口酒和干味美思，清透的一杯，巧克力香很干净。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "creme_de_cacao_white",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "dry_vermouth",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "chocolate_bitters",
+        "amount": {
+          "value": 4,
+          "unit": "drop"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "martini",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "马天尼杯提前冰镇。",
+      "所有材料倒进调酒杯，加冰搅拌 20 秒左右。",
+      "细滤进杯中。"
+    ],
+    "tips": [
+      "原方会先用糖浆和可可粉给杯口做一圈边。"
+    ],
+    "flavors": [
+      "chocolate",
+      "strong",
+      "sweet"
+    ],
+    "occasions": [
+      "afterDinner",
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F2EDE2"
+      ],
+      "opacity": 0.3,
+      "fill": 0.75
+    },
+    "source": "classic",
+    "aliases": [
+      "Chocolate Vodkatini",
+      "Chocolatini"
+    ],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/427/chocolate-vodkatini",
+    "sourceNote": "按 Difford's 的 Chocolate Vodkatini 配方。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "alabama_slammer",
+    "name": "阿拉巴马猛击",
+    "nameEn": "Alabama Slammer",
+    "tagline": "伏特加、金馥、杏仁利口酒和黑刺李金酒配橙汁，果味浓，入口偏甜。",
+    "story": "Difford's 记载它 1980 年代已在美国酒吧流行，TGI Fridays 连锁餐吧也供应。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "southern_comfort",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "amaretto",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sloe_gin",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_juice",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "orangeWheel",
+      "cherry"
+    ],
+    "steps": [
+      "所有材料倒进调酒杯，加冰搅匀。",
+      "柯林杯装满冰块，把酒滤进杯中。",
+      "放橙片和樱桃装饰。"
+    ],
+    "tips": [
+      "有些老配方用红石榴糖浆代替黑刺李金酒，会更甜。"
+    ],
+    "flavors": [
+      "fruity",
+      "sweet",
+      "nutty"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E8783A",
+        "#EE9248"
+      ],
+      "opacity": 0.85,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/4274/alabama-slammer-long",
+    "sourceNote": "按 Difford's 长饮版配方。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "boilermaker",
+    "name": "威士忌配啤酒",
+    "nameEn": "Boilermaker",
+    "tagline": "一份波本倒进一品脱冰拉格，麦香和威士忌的甜辛融在一起。",
+    "story": "据 Wikipedia，美式 Boilermaker 1890 年代起源于蒙大拿州比尤特，最初只在矿工下班时供应。",
+    "base": "bourbon",
+    "items": [
+      {
+        "ingredient": "beer",
+        "amount": {
+          "value": 470,
+          "unit": "ml"
+        },
+        "note": "淡色拉格"
+      },
+      {
+        "ingredient": "bourbon",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "冰过的啤酒倒进大杯，留出一点空间。",
+      "把波本慢慢倒进啤酒里，轻轻搅一下，小口慢慢喝。"
+    ],
+    "tips": [
+      "也可以把威士忌留在小杯里，和啤酒交替着慢慢喝。"
+    ],
+    "flavors": [
+      "fizzy",
+      "bitter"
+    ],
+    "occasions": [
+      "party",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#E2B04A",
+        "#EBC46A"
+      ],
+      "opacity": 0.55,
+      "foam": true,
+      "bubbles": true,
+      "fill": 0.9
+    },
+    "source": "classic",
+    "aliases": [
+      "Shot and a Beer"
+    ],
+    "sourceURL": "https://en.wikipedia.org/wiki/Boilermaker_(beer_cocktail)",
+    "sourceNote": "用量按 Difford's（波本 30 ml、拉格一品脱）；喝法按 Wikipedia 所说倒入搅匀，不用把小杯丢进啤酒的做法。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "trident",
+    "name": "三叉戟",
+    "nameEn": "Trident",
+    "tagline": "阿夸维特、西纳和菲诺雪莉等量，像一杯北欧口音的尼格罗尼。",
+    "story": "西雅图的 Robert Hess 2000 年的作品，把尼格罗尼的三样换成三个航海国家的酒；Zig Zag Café 长年供应。",
+    "base": "aquavit",
+    "items": [
+      {
+        "ingredient": "aquavit",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cynar",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "dry_sherry",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "peach_bitters",
+        "amount": {
+          "value": 2,
+          "unit": "dash"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "lemonTwist"
+    ],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "所有材料倒进调酒杯，加冰搅拌 20 秒左右。",
+      "滤进杯中，在杯口拧一下柠檬皮。"
+    ],
+    "tips": [
+      "Hess 后来把两抖桃子苦精改成一抖桃子、一抖橙味苦精。"
+    ],
+    "flavors": [
+      "bitter",
+      "herbal",
+      "strong"
+    ],
+    "occasions": [
+      "aperitif",
+      "solo"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#8A5A2A",
+        "#9E6A36"
+      ],
+      "opacity": 0.6,
+      "fill": 0.75
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://punchdrink.com/recipes/trident/",
+    "sourceNote": "按 PUNCH 配方，1 oz 按 30 ml 换算。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "apple_whisky_cranberry",
+    "name": "苹果威士忌蔓越莓",
+    "nameEn": "Apple Whisky & Cranberry",
+    "tagline": "苹果味威士忌兑蔓越莓汁，脆苹果的甜香配莓果的酸。",
+    "base": "apple_whisky",
+    "items": [
+      {
+        "ingredient": "apple_whisky",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cranberry_juice",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [
+      "appleSlice"
+    ],
+    "steps": [
+      "古典杯装满冰块，倒入苹果味威士忌。",
+      "倒入蔓越莓汁，搅匀，放一片苹果装饰。"
+    ],
+    "tips": [],
+    "flavors": [
+      "fruity",
+      "sweet",
+      "sour"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#B02E40"
+      ],
+      "opacity": 0.75,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "Crownberry Apple"
+    ],
+    "sourceURL": "https://www.crownroyal.com/en-us/whisky-cocktails/crownberry-apple",
+    "sourceNote": "按 Crown Royal 官方的 Crownberry Apple 配方，1 oz 按 30 ml 换算。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "east_8_hold_up",
+    "name": "E8劫案",
+    "nameEn": "East 8 Hold-Up",
+    "tagline": "伏特加配菠萝和阿佩罗，百香果糖浆添香，酸甜里带一丝苦。",
+    "story": "2010 年前后 Kevin Armstrong 在伦敦 Milk & Honey 创作；E8 是伦敦 Hackney 一带的邮编，他就住在那里。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "aperol",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "passion_fruit_syrup",
+        "amount": {
+          "value": 5,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [
+      "pineapple",
+      "limeWedge"
+    ],
+    "steps": [
+      "所有材料倒进摇酒壶，加冰用力摇 10 秒左右。",
+      "古典杯装满冰块，把酒滤进杯中。",
+      "放菠萝和一角青柠装饰。"
+    ],
+    "tips": [],
+    "flavors": [
+      "fruity",
+      "tropical",
+      "sour",
+      "bitter"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F0A04A"
+      ],
+      "opacity": 0.75,
+      "fill": 0.75
+    },
+    "source": "classic",
+    "aliases": [
+      "East 8 Hold Up",
+      "E8 Hold-Up"
+    ],
+    "sourceURL": "https://australianbartender.com.au/2010/02/02/classic-east-8-hold-up/",
+    "sourceNote": "按 2010 年 Australian Bartender 刊出的创作者原方。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "chartreuse_swizzle",
+    "name": "查特酒斯威泽",
+    "nameEn": "Chartreuse Swizzle",
+    "tagline": "绿查特酒配菠萝、青柠和法勒南，碎冰里旋搅出满杯草本香。",
+    "story": "2003 年旧金山调酒师 Marco Dionysos 为查特酒赞助的调酒比赛创作，同年上了 Harry Denton's Starlight Room 的酒单。",
+    "base": "green_chartreuse",
+    "items": [
+      {
+        "ingredient": "green_chartreuse",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "falernum",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "crushed",
+    "garnish": [
+      "mint",
+      "nutmeg"
+    ],
+    "steps": [
+      "所有材料倒进高杯，加碎冰。",
+      "吧勺插到杯底快速旋搅，直到杯壁结霜。",
+      "再补满碎冰，放几片薄荷叶，磨一点肉豆蔻。"
+    ],
+    "tips": [
+      "绿查特酒有 55 度，香气浓，这一杯后劲不小。"
+    ],
+    "flavors": [
+      "herbal",
+      "tropical",
+      "strong"
+    ],
+    "occasions": [
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#C9D27A",
+        "#D6DC93"
+      ],
+      "opacity": 0.6,
+      "fill": 0.9
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/chartreuse-swizzle/",
+    "sourceNote": "按 IBA 现行配方。",
+    "versionName": "IBA版"
+  },
+  {
+    "id": "pisco_punch",
+    "name": "皮斯科潘趣",
+    "nameEn": "Pisco Punch",
+    "tagline": "丁香糖浆配皮斯科和菠萝，最后淋一点干白，花果香很亮。",
+    "base": "pisco",
+    "items": [
+      {
+        "ingredient": "clove",
+        "amount": {
+          "value": 3,
+          "unit": "piece"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "pisco",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "white_wine",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "wine",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "丁香和糖浆放进摇酒壶，用捣棒轻压几下。",
+      "加入皮斯科、菠萝汁和柠檬汁，加冰用力摇 10 秒左右。",
+      "双重过滤到大葡萄酒杯里。",
+      "最后倒入干白葡萄酒，轻轻搅一下。"
+    ],
+    "tips": [],
+    "flavors": [
+      "fruity",
+      "tropical",
+      "citrus"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F1E3A6"
+      ],
+      "opacity": 0.5,
+      "fill": 0.6
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/pisco-punch/",
+    "sourceNote": "按 IBA 现行配方。",
+    "versionName": "IBA版"
+  },
+  {
+    "id": "sherry_cobbler",
+    "name": "雪莉考布勒",
+    "nameEn": "Sherry Cobbler",
+    "tagline": "雪莉酒和柑橘片一起摇，倒在满杯碎冰上，坚果香里透着果香。",
+    "story": "狄更斯在 1843 至 1844 年的小说《马丁·瞿述伟》里写到它；吸管走进大众视野，也被归功于这杯酒。",
+    "base": "amontillado_sherry",
+    "items": [
+      {
+        "ingredient": "amontillado_sherry",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        },
+        "note": "IBA 为阿蒙提亚多和帕罗科尔塔多各 45 ml"
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 1,
+          "unit": "tsp"
+        }
+      },
+      {
+        "ingredient": "orange",
+        "amount": {
+          "value": 0.5,
+          "unit": "slice"
+        }
+      },
+      {
+        "ingredient": "lemon",
+        "amount": {
+          "value": 0.5,
+          "unit": "slice"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "julep",
+    "ice": "crushed",
+    "garnish": [
+      "berries",
+      "orangeSlice",
+      "lemonWheel"
+    ],
+    "steps": [
+      "雪莉酒、白砂糖、半片橙子和半片柠檬放进摇酒壶，加冰短摇几下。",
+      "朱利普杯装满碎冰，把酒滤进杯中。",
+      "放莓果和柑橘片装饰，插上吸管。"
+    ],
+    "tips": [
+      "PUNCH 的做法是橙片和 15 ml 糖浆先捣过，再加 105 ml 阿蒙提亚多一起摇。"
+    ],
+    "flavors": [
+      "nutty",
+      "fruity",
+      "light",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "aperitif"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#D7A04E"
+      ],
+      "opacity": 0.6,
+      "fill": 0.9
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/sherry-cobbler/",
+    "sourceNote": "按 IBA 现行配方；帕罗科尔塔多用阿蒙提亚多代替。",
+    "versionName": "IBA版"
+  },
+  {
+    "id": "dons_special_daiquiri",
+    "name": "唐氏特调代基里",
+    "nameEn": "Don's Special Daiquiri",
+    "tagline": "牙买加金朗姆配百香果和蜂蜜，碎冰快打，热带果香很足。",
+    "base": "jamaican_rum",
+    "items": [
+      {
+        "ingredient": "jamaican_rum",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "IBA 写牙买加金朗姆"
+      },
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        },
+        "note": "IBA 写古巴朗姆，美国买不到，用白朗姆代替"
+      },
+      {
+        "ingredient": "passion_fruit_syrup",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "honey_syrup",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "passion_fruit",
+        "amount": {
+          "value": 0.5,
+          "unit": "piece"
+        },
+        "optional": true,
+        "note": "切半装饰"
+      }
+    ],
+    "method": "blend",
+    "glass": "hurricane",
+    "ice": "crushed",
+    "garnish": [],
+    "steps": [
+      "牙买加朗姆、白朗姆、百香果糖浆、青柠汁和蜂蜜糖浆放进搅拌机，加一小碗碎冰，快速打几秒。",
+      "倒进高脚杯，再补满碎冰。",
+      "放半个百香果装饰。"
+    ],
+    "tips": [],
+    "flavors": [
+      "tropical",
+      "fruity",
+      "sour"
+    ],
+    "occasions": [
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E9B34A"
+      ],
+      "opacity": 0.75,
+      "fill": 0.9
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/dons-special-daiquiri/",
+    "sourceNote": "按 IBA 现行配方；古巴朗姆用白朗姆代替。",
+    "versionName": "IBA版"
+  },
+  {
+    "id": "illegal",
+    "name": "非法",
+    "nameEn": "Illegal",
+    "tagline": "梅斯卡尔的烟熏配牙买加高度朗姆和法勒南，酸得利落，香料味浓。",
+    "base": "mezcal",
+    "items": [
+      {
+        "ingredient": "mezcal",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "jamaican_overproof_rum",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "falernum",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "maraschino_liqueur",
+        "amount": {
+          "value": 1,
+          "unit": "barspoon"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "egg_white",
+        "amount": {
+          "value": 5,
+          "unit": "drop"
+        },
+        "optional": true,
+        "note": "几滴就够"
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "所有材料倒进摇酒壶，加冰用力摇 10 秒左右。",
+      "滤进杯中。"
+    ],
+    "tips": [
+      "IBA 也允许加冰块，倒进陶杯里喝。"
+    ],
+    "flavors": [
+      "smoky",
+      "sour",
+      "spicy",
+      "strong"
+    ],
+    "occasions": [
+      "solo"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#EEE8C8"
+      ],
+      "opacity": 0.45,
+      "fill": 0.75
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/illegal/",
+    "sourceNote": "按 IBA 现行配方。",
+    "versionName": "IBA版"
+  },
+  {
+    "id": "missionarys_downfall",
+    "name": "传教士的堕落",
+    "nameEn": "Missionary's Downfall",
+    "tagline": "白朗姆、蜂蜜、薄荷和菠萝一起打成冰沙，清凉又带蜜香。",
+    "story": "Difford's 记载它由 Donn Beach 在 1930 年代末于好莱坞的 Don the Beachcomber 创作。",
+    "base": "white_rum",
+    "items": [
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "peach_schnapps",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        },
+        "note": "IBA 写桃子白兰地，常用蜜桃利口酒代替"
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "honey_syrup",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "mint",
+        "amount": {
+          "value": 10,
+          "unit": "leaf"
+        }
+      },
+      {
+        "ingredient": "pineapple",
+        "amount": {
+          "value": 4,
+          "unit": "piece"
+        },
+        "note": "切块"
+      }
+    ],
+    "method": "blend",
+    "glass": "hurricane",
+    "ice": "crushed",
+    "garnish": [
+      "mint",
+      "pineapple"
+    ],
+    "steps": [
+      "白朗姆、蜜桃利口酒、青柠汁、蜂蜜糖浆、薄荷叶和菠萝块放进搅拌机，加半杯碎冰。",
+      "打到顺滑，倒进大杯。",
+      "放一枝薄荷和一片菠萝装饰。"
+    ],
+    "tips": [
+      "薄荷打碎后很快会变暗，做好就喝。"
+    ],
+    "flavors": [
+      "herbal",
+      "tropical",
+      "refreshing",
+      "sweet"
+    ],
+    "occasions": [
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#B7CF6A",
+        "#C8D985"
+      ],
+      "opacity": 0.9,
+      "fill": 0.9
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/missionarys-downfall/",
+    "sourceNote": "按 IBA 现行配方；桃子白兰地用蜜桃利口酒代替。",
+    "versionName": "IBA版"
+  },
+  {
+    "id": "three_dots_and_a_dash",
+    "name": "三点一划",
+    "nameEn": "Three Dots and a Dash",
+    "tagline": "农业朗姆配蜂蜜、柑橘和多香果，碎冰快打，香料味层层叠叠。",
+    "story": "名字是字母 V 的摩斯码，寓意胜利；Donn Beach 在二战期间创作。",
+    "base": "rhum_agricole",
+    "items": [
+      {
+        "ingredient": "rhum_agricole",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "aged_rum",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "falernum",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "allspice_dram",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "honey_syrup",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "angostura_bitters",
+        "amount": {
+          "value": 2,
+          "unit": "dash"
+        }
+      }
+    ],
+    "method": "blend",
+    "glass": "hurricane",
+    "ice": "crushed",
+    "garnish": [
+      "cherry",
+      "pineapple"
+    ],
+    "steps": [
+      "所有材料放进搅拌机，加约 360 ml 碎冰，快速打几秒。",
+      "倒进高脚杯，再补满碎冰。",
+      "用签子串三颗樱桃和一块菠萝装饰。"
+    ],
+    "tips": [
+      "三颗樱桃加一长条菠萝，摆出来就是三点一划。"
+    ],
+    "flavors": [
+      "spicy",
+      "tropical",
+      "strong"
+    ],
+    "occasions": [
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#D99A45"
+      ],
+      "opacity": 0.7,
+      "fill": 0.9
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/three-dots-and-a-dash/",
+    "sourceNote": "按 IBA 现行配方。",
+    "versionName": "IBA版"
+  },
+  {
+    "id": "ve_n_to",
+    "name": "维恩托",
+    "nameEn": "Ve.N.To",
+    "tagline": "格拉帕配柠檬和洋甘菊蜂蜜，柔和的花香里带一点葡萄皮的野性。",
+    "story": "2021 年由 Grappa Revolution 的 Samuele Ambrosi 和 Riva Bar 的 Leonardo Varesi 创作。",
+    "base": "grappa",
+    "items": [
+      {
+        "ingredient": "grappa",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "honey_syrup",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "IBA 另有 15 ml 洋甘菊 cordial（其实是洋甘菊利口酒），家用版省去，蜂蜜糖浆加到 30 ml"
+      },
+      {
+        "ingredient": "chamomile",
+        "amount": {
+          "value": 1,
+          "unit": "piece"
+        },
+        "note": "一个茶包泡浓，代替水调蜂蜜糖浆"
+      },
+      {
+        "ingredient": "egg_white",
+        "amount": {
+          "value": 5,
+          "unit": "drop"
+        },
+        "optional": true,
+        "note": "几滴就够"
+      },
+      {
+        "ingredient": "grapes",
+        "amount": {
+          "value": 3,
+          "unit": "piece"
+        },
+        "optional": true,
+        "note": "白葡萄，装饰用"
+      }
+    ],
+    "method": "shake",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [
+      "lemonTwist"
+    ],
+    "steps": [
+      "洋甘菊茶包用少量热水泡浓，和蜂蜜按 1:1 调成糖浆，放凉。",
+      "格拉帕、柠檬汁、洋甘菊蜂蜜糖浆和蛋清倒进摇酒壶，加冰用力摇 10 秒左右。",
+      "小古典杯装满冰块，把酒滤进杯中。",
+      "拧一下柠檬皮，再放几颗白葡萄装饰。"
+    ],
+    "tips": [
+      "蛋清只要几滴，能让口感更圆润，不加也行。"
+    ],
+    "flavors": [
+      "floral",
+      "citrus",
+      "herbal"
+    ],
+    "occasions": [
+      "aperitif",
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F0E4B4"
+      ],
+      "opacity": 0.5,
+      "fill": 0.7
+    },
+    "source": "iba",
+    "aliases": [
+      "Ve.n.to",
+      "Vento"
+    ],
+    "sourceURL": "https://iba-world.com/iba-cocktail/ve-n-to/",
+    "sourceNote": "参考 IBA 现行配方；省去 15 ml 洋甘菊利口酒（IBA 写作 cordial），洋甘菊蜂蜜糖浆加到 30 ml，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "eggnog",
+    "name": "蛋奶酒",
+    "nameEn": "Eggnog",
+    "tagline": "一整个鸡蛋和朗姆、白兰地摇出绵密泡沫，撒一层现磨肉豆蔻。",
+    "base": "dark_rum",
+    "items": [
+      {
+        "ingredient": "dark_rum",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "brandy",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "原方用干邑"
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cream",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        },
+        "note": "原方用 half-and-half（奶油和牛奶各半），也可以全用淡奶油"
+      },
+      {
+        "ingredient": "egg",
+        "amount": {
+          "value": 1,
+          "unit": "piece"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "nutmeg"
+    ],
+    "steps": [
+      "鸡蛋打进摇酒壶，倒入黑朗姆、白兰地、糖浆和淡奶油。",
+      "先不加冰用力摇 15 秒，把蛋摇匀。",
+      "加满冰再摇 10 秒左右，滤进碟形杯。",
+      "表面磨一层肉豆蔻。"
+    ],
+    "tips": [
+      "里面是生鸡蛋，建议用巴氏杀菌蛋。",
+      "基酒用深色朗姆、白兰地或威士忌随意搭配都行。"
+    ],
+    "flavors": [
+      "creamy",
+      "sweet",
+      "spicy"
+    ],
+    "occasions": [
+      "winter",
+      "afterDinner"
+    ],
+    "difficulty": 3,
+    "look": {
+      "colors": [
+        "#EFDDB0"
+      ],
+      "opacity": 0.95,
+      "foam": true,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "aliases": [
+      "Egg Nog"
+    ],
+    "sourceURL": "https://punchdrink.com/recipes/eggnog/",
+    "sourceNote": "按 PUNCH 单杯配方，1 oz 按 30 ml 换算。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "coquito",
+    "name": "科基托",
+    "nameEn": "Coquito",
+    "tagline": "朗姆、椰子和炼乳打匀冷藏，带着肉桂丁香香气的波多黎各圣诞酒。",
+    "story": "这份配方来自圣胡安 La Factoria 的 Roberto Berdecia，每到节日他都会做一大批放着。",
+    "base": "gold_rum",
+    "items": [
+      {
+        "ingredient": "coconut_milk",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        },
+        "note": "用香料煮过，做法见步骤"
+      },
+      {
+        "ingredient": "cinnamon",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        },
+        "note": "肉桂棒煮椰奶用，用量见步骤；上桌再撒一点肉桂粉"
+      },
+      {
+        "ingredient": "clove",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        },
+        "note": "整粒，煮椰奶用，用量见步骤"
+      },
+      {
+        "ingredient": "star_anise",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        },
+        "note": "整颗，煮椰奶用，用量见步骤"
+      },
+      {
+        "ingredient": "allspice",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        },
+        "note": "整粒，煮椰奶用，用量见步骤"
+      },
+      {
+        "ingredient": "gold_rum",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "原方用波多黎各金朗姆"
+      },
+      {
+        "ingredient": "cream_of_coconut",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "condensed_milk",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "blend",
+    "glass": "rocks",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "先做香料椰奶：无糖椰奶一罐（约 400 ml），加 2 根肉桂、3 粒丁香、2 颗八角和 3 粒多香果，小火煮 30 分钟，过滤放凉。",
+      "金朗姆、香料椰奶、甜椰奶油和炼乳放进搅拌机，打到均匀起泡。",
+      "装瓶冷藏几个小时，冰透再喝。",
+      "倒进小杯，不加冰，撒一点肉桂粉。"
+    ],
+    "tips": [
+      "一次多做几杯更省事，按同样的比例放大，冷藏保存。",
+      "各家放的朗姆多少差别很大，觉得太烈可以少放一点。"
+    ],
+    "flavors": [
+      "creamy",
+      "sweet",
+      "spicy",
+      "tropical"
+    ],
+    "occasions": [
+      "winter",
+      "afterDinner",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F2E8D2"
+      ],
+      "opacity": 1.0,
+      "fill": 0.6
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://imbibemagazine.com/recipe/coquito/",
+    "sourceNote": "按 Imbibe 刊出的 La Factoria 配方（2:1:1:1）；原方标 15 到 20 份，这里按 20 份换算成单杯。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "bahama_mama",
+    "name": "巴哈马妈妈",
+    "nameEn": "Bahama Mama",
+    "tagline": "深色朗姆和椰子朗姆配菠萝、橙汁和红石榴，甜美的度假酒。",
+    "story": "巴哈马调酒师 Oswald Greenslade 说，他 1963 年在 Pink Elephant 夜总会为三位客人调出这杯，后来用当地一位卡利普索歌手的艺名命名。",
+    "base": "dark_rum",
+    "items": [
+      {
+        "ingredient": "dark_rum",
+        "amount": {
+          "value": 37.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "coconut_liqueur",
+        "amount": {
+          "value": 37.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grenadine",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_juice",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "hurricane",
+    "ice": "cubes",
+    "garnish": [
+      "pineapple",
+      "orangeSlice",
+      "cherry"
+    ],
+    "steps": [
+      "所有材料倒进摇酒壶，加一把碎冰块用力摇匀。",
+      "连冰一起倒进大杯。",
+      "放菠萝、橙片和樱桃装饰。"
+    ],
+    "tips": [
+      "深色朗姆可以换成香料朗姆，会多一点香草和肉桂味。"
+    ],
+    "flavors": [
+      "tropical",
+      "fruity",
+      "sweet"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#D9502F",
+        "#EE8A3A"
+      ],
+      "opacity": 0.8,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/144/bahama-mama",
+    "sourceNote": "按创作者 Oswald Greenslade 2024 年提供给 Difford's 的原方，1 oz 按 30 ml 换算。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "brandy_milk_punch",
+    "name": "白兰地牛奶潘趣",
+    "nameEn": "Brandy Milk Punch",
+    "tagline": "白兰地配牛奶和奶油摇得冰凉，带香草甜香，撒一层肉豆蔻。",
+    "story": "殖民时期就有的老配方，禁酒令时期很流行，如今仍是新奥尔良周日早午餐的常客。",
+    "base": "brandy",
+    "items": [
+      {
+        "ingredient": "milk",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cream",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "brandy",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "vanilla_extract",
+        "amount": {
+          "value": 0.5,
+          "unit": "tsp"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "nutmeg"
+    ],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "所有材料倒进摇酒壶，加冰摇 10 秒左右。",
+      "滤进杯中，磨一层肉豆蔻。"
+    ],
+    "tips": [
+      "白兰地换成波本或朗姆也行；嫌太浓，可以用牛奶代替一部分奶油。"
+    ],
+    "flavors": [
+      "creamy",
+      "sweet"
+    ],
+    "occasions": [
+      "brunch",
+      "winter"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F3E9D6"
+      ],
+      "opacity": 1.0,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "aliases": [
+      "Milk Punch"
+    ],
+    "sourceURL": "https://imbibemagazine.com/recipe/brandy-milk-punch/",
+    "sourceNote": "按 Imbibe 配方，1 oz 按 30 ml 换算。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "hot_spiked_cider",
+    "name": "香料朗姆热苹果汁",
+    "nameEn": "Hot Spiked Cider",
+    "tagline": "热苹果汁里倒一份香料朗姆，放根肉桂，秋冬捧在手里慢慢喝。",
+    "story": "美式 apple cider 是不过滤、不含酒精的苹果汁，秋天常加热了喝；香料朗姆的香草和肉桂正好接住它的果香。",
+    "base": "spiced_rum",
+    "items": [
+      {
+        "ingredient": "apple_juice",
+        "amount": {
+          "value": 150,
+          "unit": "ml"
+        },
+        "note": "最好用不过滤的浑浊苹果汁，也就是美式 apple cider"
+      },
+      {
+        "ingredient": "spiced_rum",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cinnamon",
+        "amount": {
+          "value": 1,
+          "unit": "piece"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "irishCoffee",
+    "ice": "hot",
+    "garnish": [
+      "cinnamon"
+    ],
+    "steps": [
+      "苹果汁倒进小锅，小火加热到冒热气，别煮开。",
+      "杯子先用热水烫一下，倒掉。",
+      "倒入香料朗姆，冲入热苹果汁，放一根肉桂棒。"
+    ],
+    "tips": [
+      "香料朗姆换成波本也很好喝。",
+      "加热时可以放一两粒丁香或一条橙皮。"
+    ],
+    "flavors": [
+      "spicy",
+      "fruity",
+      "sweet"
+    ],
+    "occasions": [
+      "winter",
+      "solo",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#C98A3E",
+        "#D79D52"
+      ],
+      "opacity": 0.7,
+      "fill": 0.75
+    },
+    "source": "original",
+    "aliases": [
+      "Spiked Cider",
+      "Hot Apple Cider with Rum",
+      "Hot Spiked Apple Cider"
+    ],
+    "sourceURL": "https://en.wikipedia.org/wiki/Apple_cider",
+    "sourceNote": "小酒单原创；链接只用来说明美式 apple cider 是不含酒精的苹果汁。",
+    "versionName": "小酒单版"
+  },
+  {
+    "id": "blue_hawaiian",
+    "name": "蓝色夏威夷人",
+    "nameEn": "Blue Hawaiian",
+    "tagline": "白朗姆、蓝橙和甜椰奶油跟菠萝打成冰沙，奶蓝色像浅海。",
+    "story": "Difford's 认为它多半出自 Don the Beachcomber，是蓝色夏威夷的改编版。",
+    "base": "white_rum",
+    "items": [
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "blue_curacao",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cream_of_coconut",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "blend",
+    "glass": "hurricane",
+    "ice": "crushed",
+    "garnish": [
+      "pineapple",
+      "cherry"
+    ],
+    "steps": [
+      "所有材料放进搅拌机，加一小碗碎冰（约 180 ml）。",
+      "打到顺滑，倒进飓风杯，放菠萝角和樱桃装饰。"
+    ],
+    "tips": [
+      "它和蓝色夏威夷是两杯酒：这一杯有椰子、没有伏特加，要打成冰沙。"
+    ],
+    "flavors": [
+      "tropical",
+      "creamy",
+      "sweet"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#5BB5C9",
+        "#7CC6D4"
+      ],
+      "opacity": 0.95,
+      "fill": 0.9
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/260/blue-hawaiian",
+    "sourceNote": "按 Difford's 配方；6 oz 碎冰约合 180 ml。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "miami_vice",
+    "name": "迈阿密风云",
+    "nameEn": "Miami Vice",
+    "tagline": "杯底是捣碎的草莓，上面倒进椰子菠萝朗姆，一杯里红白两色。",
+    "story": "Difford's 说它诞生于 1980 年代初冰沙机流行的时候，有人把草莓代基里和椰林飘香倒进了同一个杯子。",
+    "base": "white_rum",
+    "items": [
+      {
+        "ingredient": "strawberry",
+        "amount": {
+          "value": 4,
+          "unit": "piece"
+        },
+        "note": "切片"
+      },
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "dark_rum",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "coconut_cream",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "无糖椰浆"
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 37.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "angostura_bitters",
+        "amount": {
+          "value": 1,
+          "unit": "dash"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "hurricane",
+    "ice": "crushed",
+    "garnish": [
+      "strawberry"
+    ],
+    "steps": [
+      "草莓放进飓风杯，用捣棒捣碎，再装满碎冰。",
+      "白朗姆、黑朗姆、椰浆、菠萝汁、糖浆和安格斯特拉苦精倒进摇酒壶，加冰摇 10 秒左右。",
+      "滤进杯中，再补一点碎冰，放一片草莓装饰。"
+    ],
+    "tips": [
+      "原方捣草莓时会滴几滴糖浆，草莓不够甜时更需要。"
+    ],
+    "flavors": [
+      "tropical",
+      "fruity",
+      "creamy",
+      "sweet"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#C8283A",
+        "#F3EBDA"
+      ],
+      "layered": true,
+      "opacity": 0.95,
+      "fill": 0.9
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://punchdrink.com/recipes/miami-vice/",
+    "sourceNote": "按 PUNCH 刊出的 Broken Shaker 摇和版，1 oz 按 30 ml 换算；经典做法是草莓代基里和椰林飘香两份冰沙倒在一起。",
+    "versionName": "收录版"
+  },
+  {
+    "id": "tom_and_jerry",
+    "name": "汤姆与杰瑞",
+    "nameEn": "Tom and Jerry",
+    "tagline": "香料蛋糊冲进白兰地、朗姆和热牛奶，起一层绵密泡沫。",
+    "story": "Jerry Thomas 1862 年的调酒书里已经收了它，不过这杯热饮出现得比他更早。",
+    "base": "brandy",
+    "items": [
+      {
+        "ingredient": "egg",
+        "amount": {
+          "value": 0.5,
+          "unit": "piece"
+        }
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 2,
+          "unit": "tsp"
+        }
+      },
+      {
+        "ingredient": "butter",
+        "amount": {
+          "value": 1,
+          "unit": "tsp"
+        }
+      },
+      {
+        "ingredient": "allspice",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        }
+      },
+      {
+        "ingredient": "cinnamon",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        }
+      },
+      {
+        "ingredient": "clove",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        }
+      },
+      {
+        "ingredient": "vanilla_extract",
+        "amount": {
+          "value": 4,
+          "unit": "drop"
+        }
+      },
+      {
+        "ingredient": "brandy",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "aged_rum",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "milk",
+        "amount": {
+          "value": 90,
+          "unit": "topUp"
+        },
+        "note": "热牛奶，也可以用热水，或者两样各半"
+      }
+    ],
+    "method": "build",
+    "glass": "irishCoffee",
+    "ice": "hot",
+    "garnish": [
+      "nutmeg"
+    ],
+    "steps": [
+      "做面糊：鸡蛋分开蛋黄和蛋清，蛋黄加黄油和白砂糖打匀。",
+      "蛋清另打到硬性发泡，轻轻拌进蛋黄糊，再拌入多香果、肉桂、丁香和香草精。",
+      "牛奶小火加热，杯子用热水烫一下再倒掉。",
+      "杯里放 1 汤匙面糊，一边搅一边倒入白兰地和陈年朗姆。",
+      "倒满热牛奶，搅到起泡，磨一层肉豆蔻。"
+    ],
+    "tips": [
+      "面糊里是生鸡蛋，建议用巴氏杀菌蛋；一个蛋的面糊能做好几杯，剩下的盖好冷藏，几小时内用完。"
+    ],
+    "flavors": [
+      "creamy",
+      "spicy",
+      "sweet"
+    ],
+    "occasions": [
+      "winter",
+      "afterDinner"
+    ],
+    "difficulty": 3,
+    "look": {
+      "colors": [
+        "#E9D3A8",
+        "#F4E8CF"
+      ],
+      "opacity": 1.0,
+      "foam": true,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "aliases": [
+      "Tom & Jerry"
+    ],
+    "sourceURL": "https://punchdrink.com/recipes/tom-jerry/",
+    "sourceNote": "按 PUNCH 的做法：每杯 1 汤匙面糊、白兰地和陈年朗姆各 1 oz，再倒满热牛奶。材料表的蛋、糖和黄油是整批面糊按原方标的 25 杯平摊的量；按每杯 1 汤匙算，面糊其实够做更多杯。",
+    "versionName": "单杯换算版"
+  },
+  {
+    "id": "frose",
+    "name": "桃红冰沙",
+    "nameEn": "Frosé",
+    "tagline": "桃红葡萄酒加糖浆和冰一起打成冰沙，粉嫩冰爽，度数不高。",
+    "story": "2016 年纽约 Bar Primi 调酒师做冰沙桃红的视频在网上爆红；这一版来自新奥尔良的 Willa Jean。",
+    "base": "rose_wine",
+    "items": [
+      {
+        "ingredient": "rose_wine",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "blend",
+    "glass": "wine",
+    "ice": "crushed",
+    "garnish": [],
+    "steps": [
+      "桃红葡萄酒、糖浆和约 470 ml 碎冰放进搅拌机。",
+      "打到顺滑，倒进葡萄酒杯，配吸管。"
+    ],
+    "tips": [
+      "选果味明显、偏干的桃红，冰沙不会太甜。",
+      "酒提前冰好，打出来更细。"
+    ],
+    "flavors": [
+      "fruity",
+      "refreshing",
+      "light",
+      "sweet"
+    ],
+    "occasions": [
+      "summer",
+      "brunch",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F4B7B0",
+        "#F8CDC6"
+      ],
+      "opacity": 0.95,
+      "fill": 0.9
+    },
+    "source": "classic",
+    "aliases": [
+      "Frose",
+      "Frozen Rosé"
+    ],
+    "sourceURL": "https://punchdrink.com/recipes/frose-yall/",
+    "sourceNote": "按 PUNCH 刊出的 Willa Jean 两杯份配方减半。",
+    "versionName": "收录版"
+  }
+]

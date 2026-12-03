@@ -1,0 +1,37 @@
+{
+  "instructions": "Translate recipe measure units with correct cardinal plurals. Each key is source|category; output all requested categories for your locale. Keep {0} even for one/two, since it is the measured amount. Use standard bar measures (a dash is not a drop); scoop is an ice-cream scoop, wedge is citrus wedge, leaf and slice are different contexts: shared '片' should be a neutral count if necessary. Millilitres and teaspoons can use customary uninflected abbreviations. Categories: en/de/es/es-419/fr-FR/pt-BR/pt-PT/it-IT/tr/hi-IN one,other; ru-RU/uk-UA one,few,many,other; ar zero,one,two,few,many,other; ja/ko/zh-Hant/th-TH/vi-VN other only. Copy your UI translation for other. Output <locale>-plurals.json.",
+  "sources": ["{0} 滴", "{0} 球", "{0} 厘米", "{0} 抖", "{0} 吧勺", "{0} 茶匙", "{0} 个", "{0} 片", "{0} 角", "{0} 枝", "{0} 撮", "{0} 块"],
+  "counts": {
+    "instructions": "Whole sentences around a count, chosen by plural form (L10n.count or CountText). Translate the full sentence for every category your language uses with whole numbers (en one/other; ru/uk one/few/many; ar zero/one/two/few/many/other; ja/ko/zh-Hant/th/vi other). {0} is the count and may move; keep the other placeholders. Write natural UI copy, never 'Label: {0}'. Key each form as source|category; no plain source key.",
+    "sources": [
+      {"source": "一共 {0} 杯", "contexts": ["Journal header: how many drinks the user has logged. en: 8 drinks logged"]},
+      {"source": "一共 {0} 杯 · 最常调 {1}", "contexts": ["Journal header with the drink logged most often ({1}, a drink name). en: 8 drinks logged · Your go-to: {1}"]},
+      {"source": "{0} 杯", "contexts": ["Journal calendar, beside the month name: drinks logged that month. en: 3 drinks", "Home menu, under each collection cover's title: how many drinks it holds. en: 8 drinks", "Recipe page servings stepper, between − and +: how many drinks the amounts are for. en: 2 drinks", "Shared by all three: keep them plain drink counts, not journal-specific: en 1 drink / 2 drinks, not '2 logged'"]},
+      {"source": "{1}，{0} 杯", "contexts": ["VoiceOver label of a collection cover on the home menu: {1} is the collection's title, {0} how many drinks it holds. en: Favorites, 4 drinks"]},
+      {"source": "全部 {0} 杯", "contexts": ["Search page catalog count. en: All 393 drinks", "The ingredient page also reads this source's plain key from ui.json through L10n.tr; that one stays as it is"]},
+      {"source": "买{1}，能多调 {0} 杯", "contexts": ["Home menu note while the cabinet makes few drinks: the bottle that adds the most ({1}, an ingredient name) and how many more drinks it makes; the names of those drinks follow on the next line. en: Pick up {1} and make {0} more drinks"]},
+      {"source": "还差 {0} 样", "contexts": ["Recipe page, beside the drink's name: two or more ingredients are missing (one is named instead); a tap scrolls down to the first. Short, a status not a sentence. en: 2 missing", "The menu line still reads this source's plain key through L10n.tr; keep that translation too"]},
+      {"source": "查看 {1} 的 {0} 杯", "contexts": ["Journal calendar link that scrolls down to that month's entries; {1} is a month such as 'October 2026'. en: See 3 drinks from {1}"]},
+      {"source": "，记了 {0} 杯", "contexts": ["VoiceOver, appended to the month name: drinks logged that month. Keep the leading separator. en: , 3 drinks logged"]},
+      {"source": "我已年满 {0} 岁，进来坐", "contexts": ["Welcome button that confirms the legal drinking age ({0}: 18–21, from the system region) and enters the app. en: I'm {0} or older. Let me in."]},
+      {"source": "未满 {0} 岁请不要使用小酒单 · 酒后请不要开车", "contexts": ["Welcome footnote under that button ({0}: the legal drinking age). Menulet is the app. en: Menulet is for adults {0} and older. Never drink and drive."]},
+      {"source": "认出了 {0} 样", "contexts": ["Title of the label-scan review: how many bottles one photo was read as, the number large. Also announced by VoiceOver. en: Found 4 bottles"]},
+      {"source": "放进酒柜 {0} 样", "contexts": ["Scan review button: circles the kept bottles in the cabinet being edited (saved there with its own Add to bar). en: Add 3 to my bar"]},
+      {"source": "圈了 {0} 样", "contexts": ["Cabinet picker's bottom bar, first half: how many things are circled, the number large. Followed by ' · ' and the next sentence. en: 12 picked"]},
+      {"source": "能调 {0} 杯", "contexts": ["Cabinet picker's bottom bar, second half: how many drinks the circled things make. en: makes 25 drinks"]},
+      {"source": "材料库里找到 {0} 样", "contexts": ["Above the picker's search results: how many ingredients matched. en: Found 6 in the library"]},
+      {"source": "材料库里找到 {0} 多样", "contexts": ["The same when more matched than are shown ({0} is the 40 shown). en: Found 40+ in the library"]},
+      {"source": "多调 {0} 杯", "contexts": ["Under a quick-start set in the cabinet picker: how many more drinks circling the set would make. Short, the number large. en: +12 drinks", "Raid the fridge page: how many more drinks the circled kitchen things make, the number large and rolling as they are circled. Short. en: +6 drinks"]},
+      {"source": "读到 {0} 样", "contexts": ["Title of the review after reading another app's cabinet from screenshots or a pasted list: how many things were read, the number large. Also announced by VoiceOver. en: Found 41 items"]},
+      {"source": "没认出的 {0} 行", "contexts": ["Section heading on that review: lines of the list that matched nothing, shown as written. en: 2 lines not recognized"]},
+      {"source": "这是一份 {0} 样的清单？", "contexts": ["Cabinet picker, when the search field holds several things separated by commas or lines (a pasted list); above a button that reads them one by one. en: A list of 4 things?"]},
+      {"source": "今晚能调 {0} 杯", "contexts": ["Title of the Ready tonight page, the number large: drinks the home bar makes as it is, with no ingredient swapped. Also after '{n} ingredients · ' in the bar's header, and on the widgets. en: 25 drinks ready tonight", "ui.json still lists the plain key as a stopgap until every language has these forms"]},
+      {"source": "换一样材料能调 {0} 杯", "contexts": ["The same title when every drink tonight needs an ingredient swapped for another (bourbon for rye); also the bar's header and the widgets then. en: 3 drinks with a swap"]},
+      {"source": "另有 {0} 杯换一样材料也能调", "contexts": ["Quiet line under that title and under the bar's header: drinks that need a swap, besides the ready ones counted above. en: Plus 10 more with a swap"]},
+      {"source": "只差一样的 {0} 杯", "contexts": ["Title of the Ready tonight page when nothing is ready: drinks missing exactly one ingredient, the number large. en: 8 drinks one ingredient away"]},
+      {"source": "{0} 样材料", "contexts": ["The bar's header, first half: how many ingredients are in it. Followed by ' · ' and how many drinks they make. en: 17 ingredients"]},
+      {"source": "放进酒柜（+{0} 杯）", "contexts": ["Raid the fridge page's button: puts the circled kitchen things in the bar, and says how many more drinks that makes. en: Add to bar (+6 drinks)"]},
+      {"source": "{0} 多款酒", "contexts": ["Welcome page, first of four plain facts joined by \" · \": how many drinks the app holds, rounded down to hundreds ({0}: 400, 500…), so 'more than {0}'. A fact, not a slogan. en: {0}+ drinks"]}
+    ]
+  }
+}

@@ -1,0 +1,853 @@
+import Catalog
+import CoreData
+import Engine
+import Foundation
+import Observation
+import os
+import Screens
+import SwiftData
+import SwiftUI
+import UIKit
+import WidgetKit
+
+/// Instruments' Points of Interest shows each commit, reload and next-bottle ranking.
+private let signposter = OSSignposter(subsystem: "com.ziweiliu.xiaojiudan", category: .pointsOfInterest)
+
+/// Single source of truth for the UI: reads stored data, derives the personal menu, applies user actions.
+/// A write re-reads only the tables it touched, and the menu and suggestions rebuild only when what they are made from changed.
+@MainActor
+@Observable
+final class AppModel {
+    let baseCatalog: Catalog
+    /// Retained so the context stays valid for the model's whole lifetime.
+    let container: ModelContainer
+    private let context: ModelContext
+    private let publishesWidgetSnapshot: Bool
+
+    /// Bundled catalog plus the user's custom ingredients.
+    private(set) var catalog: Catalog
+    private(set) var pantry = Pantry()
+    private(set) var cabinet: [CabinetEntry] = []
+    /// Cabinet ids that are stored but not in this device's catalog yet (a custom ingredient still syncing,
+    /// or a newer app version's catalog). Never shown, never deleted by editing the cabinet.
+    private(set) var unknownCabinetIDs: Set<String> = []
+    private(set) var shopping: [ShoppingEntry] = []
+    private(set) var preferredVersions: [String: String] = [:]
+    private(set) var favorites: Set<String> = []
+    /// Journal entries, newest first. `photo` holds the small list thumbnail; see `fullPhoto(for:)`.
+    private(set) var logs: [LogEntry] = []
+    private(set) var drinkMenus: [DrinkMenu] = []
+    private(set) var menu: MenuBuilder.Menu
+    /// The whole catalog sorted and grouped for 配方, plus off-menu drinks for search, rebuilt with `menu`.
+    private(set) var menuPage: MenuScreen.Model
+    /// Ranked off the main actor after the first time; see `rankInBackground`.
+    private(set) var suggestions: [BottleSuggestion] = []
+    /// 设置 › 酒单里显示无酒精: alcohol-free drinks join the main menu, 今晚能调 and the next-bottle ranking. Kept on this
+    /// device, like the volume unit.
+    var includesNonAlcoholic: Bool {
+        didSet {
+            guard includesNonAlcoholic != oldValue else { return }
+            L10n.defaults.set(includesNonAlcoholic, forKey: Self.includesNonAlcoholicKey)
+            derive()
+        }
+    }
+    static let includesNonAlcoholicKey = "menuIncludesNonAlcoholic"
+    /// True when there is anything the user made, here or synced from another device.
+    var hasUserData: Bool { drinkMenus.contains { !DefaultDrinkMenus.isUnedited($0) } || !cabinet.isEmpty || !unknownCabinetIDs.isEmpty || !logs.isEmpty || !shopping.isEmpty || catalog.recipes.contains(where: \.isPersonal) }
+
+    /// The latest next-bottle ranking, running or done.
+    @ObservationIgnored private(set) var ranking: Task<Void, Never>?
+    @ObservationIgnored private var remoteChanges: Task<Void, Never>?
+    @ObservationIgnored private var pendingReload: Task<Void, Never>?
+    /// Counts this app's own writes, so a reload that read the store before one of them is not applied over it.
+    @ObservationIgnored private var writes = 0
+    /// The user's own ingredients and recipes as last read; `catalog` is rebuilt only when they change.
+    @ObservationIgnored private var additions = Additions()
+    /// What `menu` and `suggestions` were last derived from; see `derive()`.
+    @ObservationIgnored private var menuInputs: MenuInputs?
+    @ObservationIgnored private var suggestionInputs: SuggestionInputs?
+    /// Decoded journal snapshots by entry; see `snapshot(of:from:)`.
+    @ObservationIgnored private var snapshots: [UUID: (data: Data, snapshot: RecipeSnapshot?)] = [:]
+
+    init(container: ModelContainer, catalog: Catalog = .shared, publishesWidgetSnapshot: Bool = true) {
+        baseCatalog = catalog
+        self.catalog = catalog
+        self.container = container
+        self.publishesWidgetSnapshot = publishesWidgetSnapshot
+        context = container.mainContext
+        menu = MenuBuilder.Menu(ready: [], almost: [], all: [])
+        menuPage = MenuScreen.Model(drinks: [], catalog: catalog)
+        includesNonAlcoholic = L10n.defaults.bool(forKey: Self.includesNonAlcoholicKey)
+        reload()
+        observeRemoteChanges()
+    }
+
+    // MARK: Reading
+
+    /// A stored table. Each write names the ones it touched, so it re-reads only those.
+    enum Table: CaseIterable {
+        /// Custom ingredients and personal recipes, which extend the bundled catalog.
+        case catalog
+        case preferences, cabinet, shopping, favorites, journal, drinkMenus
+    }
+
+    /// Re-reads everything from the store, then rebuilds whatever depends on something that changed.
+    func reload() { apply(StoreRead(writes: writes, journal: Self.journal(in: context))) }
+
+    private func read(_ tables: Set<Table>) {
+        if tables.contains(.catalog) { readCatalog() }
+        if tables.contains(.drinkMenus) { readDrinkMenus() }
+        if tables.contains(.preferences) { readPreferences() }
+        // Cabinet and shopping entries carry their ingredient from the catalog.
+        if tables.contains(.cabinet) || tables.contains(.catalog) { readCabinet() }
+        if tables.contains(.shopping) || tables.contains(.catalog) { readShopping() }
+        if tables.contains(.favorites) { update(\.favorites, to: Set(fetch(StoredFavorite.self).map(\.recipeID))) }
+        if tables.contains(.journal) { readJournal(Self.journal(in: context)) }
+    }
+
+    private struct Additions: Equatable {
+        var ingredients: [Ingredient] = []
+        var recipes: [Recipe] = []
+    }
+
+    private func readCatalog() {
+        let ingredients = fetch(StoredCustomIngredient.self).uniqued(by: \.identifier).map { stored -> Ingredient in
+            let draft = CustomIngredientDraft(name: stored.name, kind: IngredientKind(rawValue: stored.kind) ?? .pantry,
+                                              parent: stored.parentID.map { IngredientID($0) }, abv: stored.abv)
+            return draft.makeIngredient(id: IngredientID(stored.identifier), catalog: baseCatalog)
+        }
+        let recipes = fetch(StoredRecipe.self, sort: [SortDescriptor(\.modifiedAt, order: .reverse)]).uniqued(by: \.identifier).compactMap {
+            try? JSONDecoder().decode(Recipe.self, from: $0.payload)
+        }
+        let read = Additions(ingredients: ingredients, recipes: recipes)
+        guard read != additions else { return }
+        additions = read
+        catalog = Catalog(ingredients: Array(baseCatalog.ingredients.values) + ingredients, products: baseCatalog.products,
+                          recipes: baseCatalog.recipes + recipes)
+    }
+
+    private func readPreferences() {
+        update(\.preferredVersions, to: Dictionary(uniqueKeysWithValues: fetch(StoredRecipePreference.self, sort: [SortDescriptor(\.modifiedAt, order: .reverse)])
+            .uniqued(by: \.cocktailID).map { ($0.cocktailID, $0.recipeID) }))
+    }
+
+    private func readCabinet() {
+        var unknown = Set<String>()
+        let grouped = Dictionary(grouping: fetch(StoredItem.self, sort: [SortDescriptor(\.addedAt)]), by: \.ingredientID)
+        let entries = grouped.keys.sorted().compactMap { id -> CabinetEntry? in
+            guard let ingredient = catalog[IngredientID(id)], let items = grouped[id], let first = items.first else {
+                unknown.insert(id); return nil
+            }
+            let brands = Array(Set(items.compactMap(\.brand).filter { !$0.isEmpty })).sorted()
+            let bottles = Dictionary(grouping: items, by: { ($0.brand ?? "").lowercased() })
+                .sorted { $0.key < $1.key }.map { _, copies -> CabinetBottle in
+                    let item = copies[0]
+                    let product = catalog.product(brand: item.brand, ingredient: ingredient.id,
+                                                  productID: copies.compactMap(\.productID).first)
+                    return CabinetBottle(brand: item.brand, product: product, isRunningLow: copies.allSatisfy(\.isRunningLow))
+                }
+            return CabinetEntry(ingredient: ingredient, brand: brands.isEmpty ? nil : brands.joined(separator: " / "),
+                                isRunningLow: items.allSatisfy(\.isRunningLow), addedAt: first.addedAt,
+                                product: bottles.count == 1 ? bottles[0].product : nil, bottles: bottles)
+        }
+        update(\.cabinet, to: entries)
+        update(\.unknownCabinetIDs, to: unknown)
+        update(\.pantry, to: Pantry(owned: Set(entries.map(\.ingredient.id))))
+    }
+
+    private func readShopping() {
+        update(\.shopping, to: fetch(StoredShoppingItem.self, sort: [SortDescriptor(\.addedAt)]).uniqued(by: \.ingredientID).compactMap { item in
+            guard let ingredient = catalog[IngredientID(item.ingredientID)] else { return nil }
+            return ShoppingEntry(ingredient: ingredient, reason: item.reason, addedAt: item.addedAt)
+        })
+    }
+
+    /// A journal entry copied out of the store, so the journal can be read on any context. The snapshot is decoded later.
+    fileprivate struct JournalRow: Sendable {
+        var entry: LogEntry
+        var snapshot: Data?
+
+        init(_ log: StoredLog) {
+            entry = LogEntry(id: log.identifier, recipeID: log.recipeID, title: log.title, date: log.date, rating: log.rating,
+                             note: log.note, tags: log.tags, photo: log.thumbnail)
+            snapshot = log.recipeSnapshot
+        }
+    }
+
+    /// Newest first.
+    nonisolated private static func journal(in context: ModelContext) -> [JournalRow] {
+        ((try? context.fetch(FetchDescriptor<StoredLog>(sortBy: [SortDescriptor(\.date, order: .reverse)]))) ?? []).map(JournalRow.init)
+    }
+
+    @concurrent nonisolated private static func journal(in container: ModelContainer) async -> [JournalRow] {
+        journal(in: ModelContext(container))
+    }
+
+    /// One entry per id.
+    private func readJournal(_ rows: [JournalRow]) {
+        var seen = Set<UUID>()
+        let entries = rows.filter { seen.insert($0.entry.id).inserted }.map(entry)
+        snapshots = snapshots.filter { seen.contains($0.key) }
+        update(\.logs, to: entries)
+    }
+
+    /// After the app itself wrote one entry: reads just that entry back into its place, rather than the whole journal.
+    private func readJournalEntry(_ id: UUID) {
+        var entries = logs.filter { $0.id != id }
+        if let row = storedLogs(id).first.map(JournalRow.init) {
+            let entry = entry(row)
+            entries.insert(entry, at: entries.firstIndex { $0.date < entry.date } ?? entries.endIndex)
+        } else {
+            snapshots[id] = nil
+        }
+        update(\.logs, to: entries)
+    }
+
+    private func entry(_ row: JournalRow) -> LogEntry {
+        var entry = row.entry
+        entry.snapshot = snapshot(of: entry.id, from: row.snapshot)
+        return entry
+    }
+
+    /// A journal entry's recipe snapshot, decoded once for as long as its stored bytes stay the same.
+    private func snapshot(of id: UUID, from data: Data?) -> RecipeSnapshot? {
+        guard let data else { return nil }
+        if let cached = snapshots[id], cached.data == data { return cached.snapshot }
+        let snapshot = try? JSONDecoder().decode(RecipeSnapshot.self, from: data)
+        snapshots[id] = (data, snapshot)
+        return snapshot
+    }
+
+    /// Assigns only real changes, so views reading an unchanged value are left alone.
+    private func update<Value: Equatable>(_ property: ReferenceWritableKeyPath<AppModel, Value>, to value: Value) {
+        if self[keyPath: property] != value { self[keyPath: property] = value }
+    }
+
+    // MARK: Deriving
+
+    private struct MenuInputs: Equatable {
+        var additions: Additions
+        var pantry: Pantry
+        var preferred: [String: String]
+        var day: Int
+        var includesNonAlcoholic: Bool
+    }
+
+    private struct SuggestionInputs: Equatable {
+        var additions: Additions
+        var pantry: Pantry
+        var taste: [Flavor: Double]
+        var includesNonAlcoholic: Bool
+    }
+
+    /// Rebuilds the menu and the next-bottle suggestions, each only when what it is made from changed.
+    /// The menu also rebuilds on a new day, since tonight's pick rotates daily.
+    private func derive() {
+        let now = Date.now
+        let menuInputs = MenuInputs(additions: additions, pantry: pantry, preferred: preferredVersions, day: MenuBuilder.dayNumber(of: now),
+                                    includesNonAlcoholic: includesNonAlcoholic)
+        if menuInputs != self.menuInputs {
+            self.menuInputs = menuInputs
+            menu = MenuBuilder(catalog: catalog).menu(for: pantry, on: now, preferred: preferredVersions, includesNonAlcoholic: includesNonAlcoholic)
+            menuPage = MenuScreen.Model(drinks: menu.all, offMenu: menu.nonAlcoholic, catalog: catalog, cabinetMatches: menu.ready + menu.almost)
+            publishWidgetSnapshot()
+        }
+        let suggestionInputs = SuggestionInputs(additions: additions, pantry: pantry, taste: taste, includesNonAlcoholic: includesNonAlcoholic)
+        if suggestionInputs != self.suggestionInputs {
+            let isFirst = self.suggestionInputs == nil
+            self.suggestionInputs = suggestionInputs
+            let advisor = NextBottleAdvisor(catalog: catalog)
+            // At launch the first screen comes up complete; later rankings must not hold up the tap that caused them.
+            if isFirst {
+                suggestions = Self.rank(advisor, for: pantry, taste: suggestionInputs.taste, includesNonAlcoholic: includesNonAlcoholic)
+            } else {
+                rankInBackground(advisor, for: pantry, taste: suggestionInputs.taste, includesNonAlcoholic: includesNonAlcoholic)
+            }
+        }
+    }
+
+    /// Until the new ranking arrives, the current one stays up minus what is now in the cabinet itself, so the list never
+    /// blanks. What a purchase only covers (whiskey, once bourbon is in) leaves with the new ranking: dropping it now
+    /// would show the old runner-up for a moment before the new first choice.
+    private func rankInBackground(_ advisor: NextBottleAdvisor, for pantry: Pantry, taste: [Flavor: Double], includesNonAlcoholic: Bool) {
+        update(\.suggestions, to: suggestions.filter { !pantry.owned.contains($0.ingredient) })
+        ranking?.cancel()
+        ranking = Task { [weak self, previous = ranking] in
+            // One ranking at a time: a superseded one finishes unseen, and one superseded while waiting never starts.
+            await previous?.value
+            guard !Task.isCancelled else { return }
+            let ranked = await Self.rankOffMain(advisor, for: pantry, taste: taste, includesNonAlcoholic: includesNonAlcoholic)
+            guard !Task.isCancelled else { return }
+            // Lands after the tap that asked for it, outside that tap's animation, so it brings its own: the cabinet's hand-over curve.
+            withAnimation(.easeOut(duration: 0.35)) { self?.update(\.suggestions, to: ranked) }
+        }
+    }
+
+    @concurrent nonisolated private static func rankOffMain(_ advisor: NextBottleAdvisor, for pantry: Pantry, taste: [Flavor: Double],
+                                                            includesNonAlcoholic: Bool) async -> [BottleSuggestion] {
+        rank(advisor, for: pantry, taste: taste, includesNonAlcoholic: includesNonAlcoholic)
+    }
+
+    nonisolated private static func rank(_ advisor: NextBottleAdvisor, for pantry: Pantry, taste: [Flavor: Double],
+                                         includesNonAlcoholic: Bool) -> [BottleSuggestion] {
+        signposter.withIntervalSignpost("Next bottle", id: signposter.makeSignpostID()) {
+            advisor.suggestions(for: pantry, limit: 6, includesNonAlcoholic: includesNonAlcoholic, weight: weight(taste))
+        }
+    }
+
+    /// Tonight's pick rotates daily; call when the app comes back to the foreground.
+    func refreshIfNewDay() { derive() }
+
+    /// Keeps the home-screen widget in step with the cabinet.
+    private func publishWidgetSnapshot() {
+        guard publishesWidgetSnapshot else { return }
+        let snapshot = TonightSnapshot(readyIDs: MenuBuilder.naturalOrder(menu.ready).map(\.recipe.id),
+                                       swapCount: menu.ready.count(where: \.usesSubstitute), cabinetCount: cabinet.count, updatedAt: .now)
+        let previous = TonightSnapshot.load()
+        guard previous.readyIDs != snapshot.readyIDs || previous.swapCount != snapshot.swapCount
+                || previous.cabinetCount != snapshot.cabinetCount else { return }
+        snapshot.save()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Flavours of what the user logged highly or saved, counted.
+    private var taste: [Flavor: Double] {
+        var taste: [Flavor: Double] = [:]
+        for log in logs.prefix(60) where log.rating >= 4 {
+            for flavor in log.recipeID.flatMap(catalog.recipe)?.flavors ?? [] { taste[flavor, default: 0] += 1 }
+        }
+        for id in favorites {
+            for flavor in catalog.recipe(id)?.flavors ?? [] { taste[flavor, default: 0] += 1 }
+        }
+        return taste
+    }
+
+    /// Favours drinks that share flavours with the user's taste.
+    nonisolated private static func weight(_ taste: [Flavor: Double]) -> (Recipe) -> Double {
+        let total = max(taste.values.reduce(0, +), 1)
+        return { recipe in 1 + recipe.flavors.reduce(0) { $0 + (taste[$1] ?? 0) } / total }
+    }
+
+    /// How many drinks a hypothetical cabinet could make; used for the picker's live count.
+    func readyCount(owning ids: Set<IngredientID>) -> Int {
+        let matcher = Matcher(catalog: catalog)
+        let index = matcher.index(for: Pantry(owned: ids))
+        return Set(catalog.recipes.filter { matcher.match($0, index: index).canMake }.map(\.cocktailID)).count
+    }
+
+    /// Something at home that already does this ingredient's job ("你有伦敦干金酒，可以直接用"), when it is not owned itself.
+    func coveringIngredient(for id: IngredientID) -> Ingredient? {
+        guard !pantry.owned.contains(id),
+              let owned = Matcher(catalog: catalog).index(for: pantry).covering(id), owned != id else { return nil }
+        return catalog[owned]
+    }
+
+    func lines(for recipe: Recipe) -> [LineMatch] { Matcher(catalog: catalog).match(recipe, pantry: pantry).lines }
+
+    func strength(of recipe: Recipe) -> Strength { StrengthEstimator(catalog: catalog).estimate(recipe) }
+
+    var onShoppingList: Set<IngredientID> { Set(shopping.map(\.ingredient.id)) }
+
+    // MARK: Cabinet
+
+    /// Adds ingredients. Never removes anything, so it is safe to call over data still arriving from iCloud.
+    func add(_ ids: some Sequence<IngredientID>, brands: [IngredientID: String] = [:]) {
+        let ids = Set(ids)
+        let owned = pantry.owned
+        for id in ids where !owned.contains(id) && catalog[id] != nil {
+            context.insert(StoredItem(ingredientID: id.rawValue, brand: brands[id],
+                                      productID: catalog.product(brand: brands[id], ingredient: id)?.id))
+        }
+        // Buying something removes it from the shopping list, and a restocked bottle is no longer running low.
+        let added = Set(ids.map(\.rawValue))
+        for item in fetch(StoredShoppingItem.self) where added.contains(item.ingredientID) { context.delete(item) }
+        for item in fetch(StoredItem.self) where added.contains(item.ingredientID) && item.isRunningLow { item.isRunningLow = false }
+        commit([.cabinet, .shopping])
+    }
+
+    struct Bottle: Identifiable {
+        var ingredient: IngredientID
+        var brand: String
+        var isRunningLow: Bool
+        var id: String { ingredient.rawValue + "|" + brand.lowercased() }
+    }
+
+    func bottles(for ingredient: IngredientID) -> [Bottle] {
+        var seen = Set<String>()
+        return fetch(StoredItem.self, sort: [SortDescriptor(\.addedAt)]).compactMap { item in
+            guard item.ingredientID == ingredient.rawValue else { return nil }
+            let bottle = Bottle(ingredient: ingredient, brand: item.brand ?? "", isRunningLow: item.isRunningLow)
+            return seen.insert(bottle.id).inserted ? bottle : nil
+        }
+    }
+
+    /// Confirmation is explicit in the scan review. Several brands of one material can coexist.
+    func addBottle(_ id: IngredientID, brand: String) {
+        guard catalog[id] != nil else { return }
+        let name = brand.trimmingCharacters(in: .whitespacesAndNewlines)
+        let items = fetch(StoredItem.self).filter { $0.ingredientID == id.rawValue }
+        if let existing = items.first(where: { ($0.brand ?? "").localizedCaseInsensitiveCompare(name) == .orderedSame }) {
+            existing.isRunningLow = false
+            existing.productID = existing.productID ?? catalog.product(brand: name, ingredient: id)?.id
+        } else if let unnamed = items.first(where: { ($0.brand ?? "").isEmpty }) {
+            unnamed.brand = name.isEmpty ? nil : name; unnamed.isRunningLow = false
+            unnamed.productID = catalog.product(brand: name, ingredient: id)?.id
+        } else {
+            context.insert(StoredItem(ingredientID: id.rawValue, brand: name.isEmpty ? nil : name,
+                                      productID: catalog.product(brand: name, ingredient: id)?.id))
+        }
+        for item in fetch(StoredShoppingItem.self) where item.ingredientID == id.rawValue { context.delete(item) }
+        commit([.cabinet, .shopping])
+    }
+
+    func setBottle(_ bottle: Bottle, state: Int) {
+        for item in fetch(StoredItem.self) where item.ingredientID == bottle.ingredient.rawValue &&
+            (item.brand ?? "").localizedCaseInsensitiveCompare(bottle.brand) == .orderedSame {
+            if state == 2 { context.delete(item) } else { item.isRunningLow = state == 1 }
+        }
+        commit([.cabinet])
+    }
+
+    /// Applies an edit made in the picker: removes only what the user un-circled, adds what they circled.
+    /// Anything the picker never showed (synced meanwhile, or unknown to this catalog) is left alone.
+    func applyCabinetEdit(from initial: Set<IngredientID>, to selection: Set<IngredientID>, brands: [IngredientID: String] = [:]) {
+        let removed = Set(initial.subtracting(selection).map(\.rawValue))
+        for item in fetch(StoredItem.self) where removed.contains(item.ingredientID) { context.delete(item) }
+        add(selection.subtracting(initial), brands: brands)
+    }
+
+    /// Takes every brand of these out of the cabinet.
+    func remove(_ ids: some Sequence<IngredientID>) {
+        let removed = Set(ids.map(\.rawValue))
+        for item in fetch(StoredItem.self) where removed.contains(item.ingredientID) { context.delete(item) }
+        commit([.cabinet])
+    }
+
+    /// Marks every brand of these as running low, or not.
+    func setRunningLow(_ ids: some Sequence<IngredientID>, _ isRunningLow: Bool) {
+        let marked = Set(ids.map(\.rawValue))
+        for item in fetch(StoredItem.self) where marked.contains(item.ingredientID) { item.isRunningLow = isRunningLow }
+        commit([.cabinet])
+    }
+
+    /// Flips the mark as the cabinet shows it: running low only when every brand is.
+    func toggleRunningLow(_ id: IngredientID) {
+        setRunningLow([id], !(cabinet.first { $0.id == id }?.isRunningLow ?? false))
+    }
+
+    /// Drinks makeable now that would not be without these.
+    func drinksLost(removing ids: Set<IngredientID>) -> Int {
+        readyCount(owning: pantry.owned) - readyCount(owning: pantry.owned.subtracting(ids))
+    }
+
+    // MARK: Shopping list
+
+    /// `allowOwned` lets a bottle that is running low go on the list for restocking.
+    func addToShoppingList(_ id: IngredientID, reason: String? = nil, allowOwned: Bool = false, updatingReason: Bool = false) {
+        let saved = reason.map(ShoppingReason.storing)
+        if onShoppingList.contains(id) {
+            guard updatingReason else { return }
+            for item in fetch(StoredShoppingItem.self) where item.ingredientID == id.rawValue { item.reason = saved }
+        } else {
+            guard allowOwned || !pantry.owned.contains(id) else { return }
+            context.insert(StoredShoppingItem(ingredientID: id.rawValue, reason: saved))
+        }
+        commit([.shopping])
+    }
+
+    func removeFromShoppingList(_ id: IngredientID) {
+        for item in fetch(StoredShoppingItem.self) where item.ingredientID == id.rawValue { context.delete(item) }
+        commit([.shopping])
+    }
+
+    /// "Bought it": moves these from the list into the cabinet, in one write.
+    func markBought(_ ids: Set<IngredientID>) { add(ids) }
+
+    // MARK: Favourites
+
+    func isFavorite(_ recipeID: String) -> Bool { favorites.contains(recipeID) }
+
+    func toggleFavorite(_ recipeID: String) {
+        let existing = fetch(StoredFavorite.self).filter { $0.recipeID == recipeID }
+        if existing.isEmpty { context.insert(StoredFavorite(recipeID: recipeID)) } else { existing.forEach(context.delete) }
+        commit([.favorites])
+    }
+
+    // MARK: Journal
+
+    @discardableResult
+    func log(_ recipe: Recipe?, title: String, draft: LogDraft, editing id: UUID? = nil) -> UUID {
+        saveLog(recipe, title: title, draft: draft, editing: id).id
+    }
+
+    struct LogSaveResult { let id: UUID; let saved: Bool; var requiresPlus = false }
+
+    /// Reports the actual local save result. A failed write restores only this entry, never the whole shared context.
+    /// The optional writer lets the failure path be exercised without filling the device's disk.
+    func saveLog(_ recipe: Recipe?, title: String, draft: LogDraft, editing id: UUID? = nil, keeping version: Recipe? = nil,
+                 hasPlus: Bool = false, persist: (() throws -> Void)? = nil) -> LogSaveResult {
+        let stored: StoredLog
+        let previous: LogWrite?
+        if let id, let existing = storedLogs(id).first {
+            stored = existing
+            previous = LogWrite(existing)
+        } else {
+            previous = nil
+            stored = StoredLog(recipeID: recipe?.id, title: title, date: draft.date)
+            context.insert(stored)
+        }
+        // Old entries without snapshots remain explicitly historical; editing notes never invents a recipe.
+        if id == nil {
+            stored.recipeSnapshot = draft.snapshot.flatMap { try? JSONEncoder().encode($0) }
+        }
+        stored.recipeID = recipe?.id
+        stored.title = title
+        stored.date = draft.date
+        stored.rating = draft.rating
+        stored.note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
+        stored.tags = draft.tags.map { JournalTag(stored: $0).stored }
+        // Only touch the photo when it changed, so a text edit does not re-upload it to iCloud.
+        if stored.photo != draft.photo {
+            stored.photo = draft.photo
+            stored.thumbnail = draft.photo.flatMap { UIImage(data: $0)?.journalJPEG(maxDimension: 360) }
+        }
+        let identifier = stored.identifier
+        var versionWrite: PersonalRecipeWrite?
+        do {
+            // Logging and “make it this way next time” are one save: a failure must leave neither a ghost entry
+            // nor a silently missing favourite ratio. This also makes a retry create exactly one of each.
+            if let version { versionWrite = try stagePersonalRecipe(version, prefer: true, hasPlus: hasPlus) }
+            if let persist { try persist() } else { try context.save() }
+            refresh {
+                if versionWrite != nil { read([.catalog, .preferences]) }
+                readJournalEntry(identifier)
+            }
+            if previous == nil { ProductAnalytics.capture(.journal) }
+            return LogSaveResult(id: identifier, saved: true)
+        } catch {
+            versionWrite?.restore(in: context)
+            if let previous { previous.restore(stored) } else { context.delete(stored) }
+            return LogSaveResult(id: identifier, saved: false, requiresPlus: error is PersonalRecipeLimit)
+        }
+    }
+
+    private struct LogWrite {
+        let recipeID: String?, title: String, date: Date, rating: Int, note: String
+        let tags: [String], photo: Data?, thumbnail: Data?, recipeSnapshot: Data?
+        init(_ log: StoredLog) {
+            recipeID = log.recipeID; title = log.title; date = log.date; rating = log.rating; note = log.note
+            tags = log.tags; photo = log.photo; thumbnail = log.thumbnail; recipeSnapshot = log.recipeSnapshot
+        }
+        func restore(_ log: StoredLog) {
+            log.recipeID = recipeID; log.title = title; log.date = date; log.rating = rating; log.note = note
+            log.tags = tags; log.photo = photo; log.thumbnail = thumbnail; log.recipeSnapshot = recipeSnapshot
+        }
+    }
+
+    /// The original journal photo, read from the store only when a page needs it.
+    func fullPhoto(for id: UUID) -> Data? { storedLogs(id).first?.photo }
+
+    /// The entry with its full-size photo, for sharing.
+    func fullEntry(_ entry: LogEntry) -> LogEntry {
+        var full = entry
+        full.photo = fullPhoto(for: entry.id) ?? entry.photo
+        return full
+    }
+
+    func deleteLog(_ id: UUID) {
+        for log in storedLogs(id) { context.delete(log) }
+        commit { readJournalEntry(id) }
+    }
+
+    /// Every stored copy of an entry (sync can duplicate one), newest first as the journal reads them.
+    private func storedLogs(_ id: UUID) -> [StoredLog] {
+        let descriptor = FetchDescriptor<StoredLog>(predicate: #Predicate { $0.identifier == id }, sortBy: [SortDescriptor(\.date, order: .reverse)])
+        return (try? context.fetch(descriptor)) ?? []
+    }
+
+    // MARK: Custom ingredients
+
+    func addCustomIngredient(name: String, kind: IngredientKind, parent: IngredientID?, abv: Double? = nil) -> IngredientID {
+        let id = IngredientID.customPrefix + UUID().uuidString.prefix(8).lowercased()
+        context.insert(StoredCustomIngredient(identifier: id, name: name, kind: kind.rawValue, parentID: parent?.rawValue, abv: abv))
+        commit([.catalog])
+        return IngredientID(id)
+    }
+
+    // MARK: Recipe versions
+
+    func preferredRecipe(for id: String) -> Recipe? {
+        guard let original = catalog.recipe(id) else { return nil }
+        if let selected = preferredVersions[original.cocktailID].flatMap(catalog.recipe), selected.cocktailID == original.cocktailID { return selected }
+        return catalog.recipe(original.cocktailID) ?? original
+    }
+
+    func selectVersion(_ recipe: Recipe) {
+        storePreference(recipe)
+        commit([.preferences])
+    }
+
+    private func storePreference(_ recipe: Recipe) {
+        let stored = fetch(StoredRecipePreference.self).first { $0.cocktailID == recipe.cocktailID }
+        if let stored { stored.recipeID = recipe.id; stored.modifiedAt = .now }
+        else { context.insert(StoredRecipePreference(cocktailID: recipe.cocktailID, recipeID: recipe.id)) }
+    }
+
+    struct PersonalRecipeLimit: Error {}
+
+    func canSavePersonalRecipe(_ id: String, hasPlus: Bool) -> Bool {
+        PlusAccess.canSaveRecipe(id: id, existingIDs: Set(fetch(StoredRecipe.self).map(\.identifier)), purchased: hasPlus)
+    }
+
+    func savePersonalRecipe(_ recipe: Recipe, prefer: Bool = true, hasPlus: Bool = false, persist: (() throws -> Void)? = nil) throws {
+        let write = try stagePersonalRecipe(recipe, prefer: prefer, hasPlus: hasPlus)
+        do {
+            try signposter.withIntervalSignpost("Commit") {
+                if let persist { try persist() } else { try context.save() }
+                refresh { read([.catalog, .preferences]) }
+            }
+        } catch {
+            write.restore(in: context)
+            throw error
+        }
+    }
+
+    /// Stages only these two rows, retaining their pre-write values. Never roll back the shared context, which
+    /// can contain another screen's pending work.
+    private func stagePersonalRecipe(_ recipe: Recipe, prefer: Bool, hasPlus: Bool) throws -> PersonalRecipeWrite {
+        guard recipe.isPersonal, !recipe.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !recipe.items.isEmpty, !recipe.steps.isEmpty,
+              recipe.items.allSatisfy({ catalog[$0.ingredient] != nil && $0.amount.value.isFinite && $0.amount.value > 0 }) else {
+            throw CocoaError(.validationMissingMandatoryProperty)
+        }
+        guard canSavePersonalRecipe(recipe.id, hasPlus: hasPlus) else { throw PersonalRecipeLimit() }
+        let data = try JSONEncoder().encode(recipe)
+        let existing = fetch(StoredRecipe.self).first { $0.identifier == recipe.id }
+        let stored = existing ?? StoredRecipe(identifier: recipe.id, payload: data)
+        let priorPreference = prefer ? fetch(StoredRecipePreference.self).first { $0.cocktailID == recipe.cocktailID } : nil
+        let preference = prefer ? (priorPreference ?? StoredRecipePreference(cocktailID: recipe.cocktailID, recipeID: recipe.id)) : nil
+        let write = PersonalRecipeWrite(recipe: stored, previousRecipe: existing.map { ($0.payload, $0.modifiedAt) },
+                                        preference: preference, previousPreference: priorPreference.map { ($0.recipeID, $0.modifiedAt) })
+        if existing == nil { context.insert(stored) }
+        stored.payload = data
+        stored.modifiedAt = .now
+        if let preference {
+            if priorPreference == nil { context.insert(preference) }
+            preference.recipeID = recipe.id
+            preference.modifiedAt = .now
+        }
+        return write
+    }
+
+    private struct PersonalRecipeWrite {
+        let recipe: StoredRecipe
+        let previousRecipe: (payload: Data, modifiedAt: Date)?
+        let preference: StoredRecipePreference?
+        let previousPreference: (recipeID: String, modifiedAt: Date)?
+
+        func restore(in context: ModelContext) {
+            if let previousRecipe {
+                recipe.payload = previousRecipe.payload
+                recipe.modifiedAt = previousRecipe.modifiedAt
+            } else { context.delete(recipe) }
+            if let preference {
+                if let previousPreference {
+                    preference.recipeID = previousPreference.recipeID
+                    preference.modifiedAt = previousPreference.modifiedAt
+                } else { context.delete(preference) }
+            }
+        }
+    }
+
+    func deletePersonalRecipe(_ recipe: Recipe) {
+        guard recipe.isPersonal else { return }
+        for stored in fetch(StoredRecipe.self) where stored.identifier == recipe.id { context.delete(stored) }
+        for pref in fetch(StoredRecipePreference.self) where pref.recipeID == recipe.id { context.delete(pref) }
+        for favorite in fetch(StoredFavorite.self) where favorite.recipeID == recipe.id { context.delete(favorite) }
+        commit([.catalog, .preferences, .favorites])
+    }
+
+    func snapshot(of recipe: Recipe, servings: Int = 1) -> RecipeSnapshot {
+        let brands = Dictionary(cabinet.compactMap { entry -> (String, String)? in
+            bottles(for: entry.ingredient.id).count == 1 ? entry.brand.map { (entry.ingredient.id.rawValue, $0) } : nil
+        }, uniquingKeysWith: { first, _ in first })
+        let baseline = SpecDiff.reference(for: recipe, in: catalog).map { reference in
+            RecipeBaseline(recipe: reference, brands: brands, ingredients: reference.items.compactMap { catalog[$0.ingredient] })
+        }
+        return RecipeSnapshot(recipe: recipe, servings: servings, brands: brands,
+                              ingredients: recipe.items.compactMap { catalog[$0.ingredient] }, baseline: baseline)
+    }
+
+    // MARK: Saved menus
+
+    /// Launch-only, additive setup for new and upgrading users. Missing rows get one complete default; existing
+    /// rows (including deletion receipts) are never rewritten. Failure removes only this operation's inserts.
+    func addDefaultDrinkMenus(persist: (() throws -> Void)? = nil) throws {
+        let known = Set(try context.fetch(FetchDescriptor<StoredDrinkMenu>()).map(\.identifier))
+        let rows = try DefaultDrinkMenus.allCases.filter { !known.contains($0.id) }.map { preset in
+            guard let menu = preset.make(catalog: baseCatalog) else { throw CocoaError(.validationMissingMandatoryProperty) }
+            return StoredDrinkMenu(identifier: menu.id, payload: try JSONEncoder().encode(menu), modifiedAt: menu.modifiedAt)
+        }
+        guard !rows.isEmpty else { return }
+        rows.forEach(context.insert)
+        do {
+            if let persist { try persist() } else { try context.save() }
+            refresh { readDrinkMenus() }
+        } catch {
+            rows.forEach(context.delete)
+            throw error
+        }
+    }
+
+    private func readDrinkMenus() {
+        update(\.drinkMenus, to: StoredDrinkMenu.visible(in: fetch(StoredDrinkMenu.self)).compactMap { row in
+            guard var menu = try? JSONDecoder().decode(DrinkMenu.self, from: row.payload), menu.isValid,
+                  menu.id == row.identifier else { return nil }
+            menu.modifiedAt = row.modifiedAt
+            return menu
+        })
+    }
+
+    /// A failed write restores only this menu, leaving other pending user work untouched.
+    func saveDrinkMenu(_ menu: DrinkMenu, persist: (() throws -> Void)? = nil) throws {
+        guard menu.isValid else { throw CocoaError(.validationMissingMandatoryProperty) }
+        var menu = menu
+        menu.modifiedAt = .now
+        let payload = try JSONEncoder().encode(menu)
+        let rows = try context.fetch(FetchDescriptor<StoredDrinkMenu>())
+        guard !StoredDrinkMenu.deletedDefaultIDs(in: rows).contains(menu.id) else { throw CocoaError(.validationMissingMandatoryProperty) }
+        let stored = StoredDrinkMenu.visible(in: rows).first { $0.identifier == menu.id }
+        let row = stored ?? StoredDrinkMenu(identifier: menu.id, payload: payload, modifiedAt: menu.modifiedAt)
+        let previous = stored.map { ($0.payload, $0.modifiedAt) }
+        if stored == nil { context.insert(row) }
+        row.payload = payload; row.modifiedAt = menu.modifiedAt
+        do {
+            if let persist { try persist() } else { try context.save() }
+            refresh { readDrinkMenus() }
+        } catch {
+            if let previous { row.payload = previous.0; row.modifiedAt = previous.1 }
+            else { context.delete(row) }
+            throw error
+        }
+    }
+
+    func deleteDrinkMenu(_ id: UUID, persist: (() throws -> Void)? = nil) throws {
+        let rows = try context.fetch(FetchDescriptor<StoredDrinkMenu>()).filter { $0.identifier == id }
+        if DefaultDrinkMenus.ids.contains(id) {
+            guard !rows.contains(where: \.isDefaultDeletion) else { return }
+            let receipt = StoredDrinkMenu.deletion(ofDefault: id)
+            context.insert(receipt)
+            rows.forEach(context.delete)
+            do {
+                if let persist { try persist() } else { try context.save() }
+                refresh { readDrinkMenus() }
+            } catch { context.delete(receipt); rows.forEach(context.insert); throw error }
+            return
+        }
+        for row in rows { context.delete(row) }
+        do {
+            if let persist { try persist() } else { try context.save() }
+            refresh { readDrinkMenus() }
+        }
+        catch { for row in rows { context.insert(row) }; throw error }
+    }
+
+    // MARK: Data management
+
+    /// "导出我的数据": a zip of everything the user made, built off the main thread (`DataExport`).
+    func exportArchive(progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+        let names = Dictionary(uniqueKeysWithValues: catalog.ingredients.map { ($0.key.rawValue, $0.value.name) })
+        return try await DataExport.archive(from: container, names: names, app: AppInfo.title, progress: progress)
+    }
+
+    /// Deletes object by object (not a batch delete) so CloudKit mirrors the deletions to other devices.
+    func deleteEverything() {
+        LocalUserData.clear()
+        fetch(StoredItem.self).forEach(context.delete)
+        fetch(StoredShoppingItem.self).forEach(context.delete)
+        fetch(StoredFavorite.self).forEach(context.delete)
+        fetch(StoredLog.self).forEach(context.delete)
+        fetch(StoredCustomIngredient.self).forEach(context.delete)
+        fetch(StoredRecipe.self).forEach(context.delete)
+        fetch(StoredRecipePreference.self).forEach(context.delete)
+        let menus = fetch(StoredDrinkMenu.self)
+        let deleted = StoredDrinkMenu.deletedDefaultIDs(in: menus)
+        menus.filter { !$0.isDefaultDeletion }.forEach(context.delete)
+        for id in DefaultDrinkMenus.ids.subtracting(deleted) { context.insert(StoredDrinkMenu.deletion(ofDefault: id)) }
+        commit(Set(Table.allCases))
+    }
+
+    // MARK: Plumbing
+
+    private func fetch<T: PersistentModel>(_ type: T.Type, sort: [SortDescriptor<T>] = []) -> [T] {
+        (try? context.fetch(FetchDescriptor<T>(sortBy: sort))) ?? []
+    }
+
+    /// Saves, re-reads the tables the write touched, and rebuilds whatever depends on them.
+    private func commit(_ tables: Set<Table>) { commit { read(tables) } }
+
+    private func commit(reading read: () -> Void) {
+        signposter.withIntervalSignpost("Commit") {
+            do { try context.save() } catch { print("Save failed: \(error)") }
+            refresh(read)
+        }
+    }
+
+    /// After a save: brings back in what it touched and rebuilds whatever depends on that.
+    func refresh(_ read: () -> Void) {
+        writes += 1
+        read()
+        derive()
+    }
+
+    /// CloudKit imports arrive as bursts of remote-change notifications, and every save of this app's own echoes back
+    /// as one too; reload once each burst settles.
+    private func observeRemoteChanges() {
+        remoteChanges = Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: .NSPersistentStoreRemoteChange) {
+                self?.scheduleReload()
+            }
+        }
+    }
+
+    private func scheduleReload() {
+        pendingReload?.cancel()
+        pendingReload = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            await self?.reloadFromStore()
+        }
+    }
+
+    /// `reload`, with the journal, the one big table, read off the main actor. Usually nothing changed (the
+    /// notification was this app's own save), and then nothing is reassigned or rebuilt.
+    func reloadFromStore() async {
+        let stored = await readStore()
+        // Superseded by a newer reload.
+        guard !Task.isCancelled else { return }
+        apply(stored)
+    }
+
+    /// The journal as stored, and how many of this app's own writes had happened when it was read.
+    struct StoreRead: Sendable {
+        fileprivate let writes: Int
+        fileprivate let journal: [JournalRow]
+    }
+
+    /// Reads the journal off the main actor.
+    func readStore() async -> StoreRead {
+        let writes = self.writes
+        return StoreRead(writes: writes, journal: await Self.journal(in: container))
+    }
+
+    /// Reads the other, small tables and rebuilds from what changed; unless the app wrote since `stored` was read,
+    /// when applying it would undo that write, so it reads again instead.
+    func apply(_ stored: StoreRead) {
+        guard stored.writes == writes else { return scheduleReload() }
+        signposter.withIntervalSignpost("Reload") {
+            read(Set(Table.allCases).subtracting([.journal]))
+            readJournal(stored.journal)
+            derive()
+        }
+    }
+}

@@ -1,0 +1,65 @@
+import XCTest
+
+final class DefaultDrinkMenuFlowTests: XCTestCase {
+    override func setUp() { continueAfterFailure = false }
+
+    @MainActor private func launch(language: String = "zh-Hans") -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-default-menus", "-app-language", language,
+                               "-route", "xiaojiudan://tab/drinkMenus"]
+        app.launch()
+        XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 15))
+        return app
+    }
+
+    @MainActor private func capture(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = name; shot.lifetime = .keepAlways; add(shot)
+    }
+
+    @MainActor func testThreeDefaultsExportThenRenameAndDeleteAsOrdinaryMenus() {
+        let app = launch()
+        let ids = ["DC27A301-6373-4E04-983D-38A8A0B2D101", "DC27A301-6373-4E04-983D-38A8A0B2D102", "DC27A301-6373-4E04-983D-38A8A0B2D103"]
+        let titles = ["不用摇壶，也能开吧", "可乐开派对", "酒吧经典五杯"]
+        let menus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.open.'"))
+        XCTAssertEqual(menus.count, 3)
+        XCTAssertTrue(app.buttons["menus.list-create"].isHittable)
+        capture(app, "默认酒单_三份列表与新建入口")
+        for (id, title) in zip(ids, titles) {
+            app.buttons["menus.open.\(id)"].tap()
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5))
+            app.buttons["menu.drinks"].tap()
+            XCTAssertTrue(app.staticTexts["酒款：5"].exists)
+            app.buttons["menu.design"].tap()
+            XCTAssertTrue(app.buttons["menu.panel.layout"].waitForExistence(timeout: 15))
+            XCTAssertTrue(app.buttons["menu.design-done"].isEnabled)
+            capture(app, "默认酒单_\(title)_图片预览")
+            app.buttons["menu.design-done"].tap()
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+        app.buttons["menus.open.\(ids[0])"].tap()
+        app.buttons["menu.manage"].tap(); app.buttons["编辑酒单"].tap()
+        let title = app.textFields["menu.title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5)); title.tap()
+        title.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: (title.value as? String ?? "").count))
+        title.typeText("Friday Home Bar")
+        app.buttons["menu.metadata-done"].tap()
+        XCTAssertTrue(app.staticTexts["Friday Home Bar"].waitForExistence(timeout: 5))
+        app.buttons["menu.manage"].tap(); app.buttons["删除"].tap(); app.buttons["删除"].tap()
+        XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 5))
+        XCTAssertEqual(menus.count, 2)
+        app.tabBars.buttons["配方"].tap(); app.tabBars.buttons["酒单"].tap()
+        XCTAssertEqual(menus.count, 2)
+        XCTAssertFalse(app.buttons["menus.open.\(ids[0])"].exists)
+        capture(app, "默认酒单_删除后保留另外两份")
+    }
+
+    @MainActor func testEnglishDefaultsUseLocalizedNamesAndExport() {
+        let app = launch(language: "en")
+        for title in ["No Shaker, No Problem", "Cola Party", "Five Bar Classics"] { XCTAssertTrue(app.staticTexts[title].exists) }
+        capture(app, "默认酒单_英文列表")
+        app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D102"].tap()
+        app.buttons["menu.design"].tap()
+        XCTAssertTrue(app.buttons["menu.panel.layout"].waitForExistence(timeout: 15))
+        capture(app, "默认酒单_英文可乐图片")
+    }
+}

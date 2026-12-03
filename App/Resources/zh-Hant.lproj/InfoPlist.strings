@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "小酒單";
+"NSCameraUsageDescription" = "拍攝調好的酒記進手帳，或拍攝酒瓶進行雲端辨識。";
+"NSPhotoLibraryUsageDescription" = "選一張照片記進調酒手帳，或者從相簿裡辨識酒瓶。";
+"NSPhotoLibraryAddUsageDescription" = "把分享卡片保存到你的相簿。";

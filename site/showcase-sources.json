@@ -1,0 +1,821 @@
+{
+  "description": "Menulet showcase artwork and localized simulator screenshots.",
+  "assets": [
+    {
+      "file": "bar.webp",
+      "bytes": 197586,
+      "width": 1920,
+      "height": 823
+    },
+    {
+      "file": "garden.webp",
+      "bytes": 109542,
+      "width": 900,
+      "height": 1955
+    },
+    {
+      "file": "mixing-art.webp",
+      "bytes": 155552,
+      "width": 900,
+      "height": 1956
+    },
+    {
+      "file": "home-zh.webp",
+      "bytes": 84650,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-zh.webp",
+      "bytes": 65434,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-zh.webp",
+      "bytes": 75818,
+      "width": 760,
+      "height": 1658
+    },
+    {
+      "file": "mixing-zh.webp",
+      "bytes": 63652,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-zh.webp",
+      "bytes": 62618,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-zh.webp",
+      "bytes": 58340,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-zh.webp",
+      "bytes": 218294,
+      "width": 1600,
+      "height": 2291
+    },
+    {
+      "file": "home-en.webp",
+      "bytes": 84344,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-en.webp",
+      "bytes": 63956,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-en.webp",
+      "bytes": 78082,
+      "width": 760,
+      "height": 1658
+    },
+    {
+      "file": "mixing-en.webp",
+      "bytes": 62672,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-en.webp",
+      "bytes": 61610,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-en.webp",
+      "bytes": 56990,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-en.webp",
+      "bytes": 219836,
+      "width": 1600,
+      "height": 2291
+    },
+    {
+      "file": "home-zh-Hant.webp",
+      "bytes": 83084,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-zh-Hant.webp",
+      "bytes": 65358,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-zh-Hant.webp",
+      "bytes": 79446,
+      "width": 760,
+      "height": 1724
+    },
+    {
+      "file": "mixing-zh-Hant.webp",
+      "bytes": 65070,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-zh-Hant.webp",
+      "bytes": 57688,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-zh-Hant.webp",
+      "bytes": 57142,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-zh-Hant.webp",
+      "bytes": 219502,
+      "width": 1600,
+      "height": 2291
+    },
+    {
+      "file": "home-ja.webp",
+      "bytes": 85794,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-ja.webp",
+      "bytes": 72614,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-ja.webp",
+      "bytes": 79456,
+      "width": 760,
+      "height": 1658
+    },
+    {
+      "file": "mixing-ja.webp",
+      "bytes": 63882,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-ja.webp",
+      "bytes": 62044,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-ja.webp",
+      "bytes": 59014,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-ja.webp",
+      "bytes": 219832,
+      "width": 1600,
+      "height": 2291
+    },
+    {
+      "file": "home-ko.webp",
+      "bytes": 81632,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-ko.webp",
+      "bytes": 64080,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-ko.webp",
+      "bytes": 76198,
+      "width": 760,
+      "height": 1700
+    },
+    {
+      "file": "mixing-ko.webp",
+      "bytes": 61380,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-ko.webp",
+      "bytes": 56460,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-ko.webp",
+      "bytes": 56230,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-ko.webp",
+      "bytes": 213244,
+      "width": 1600,
+      "height": 2291
+    },
+    {
+      "file": "home-de.webp",
+      "bytes": 85078,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-de.webp",
+      "bytes": 67932,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-de.webp",
+      "bytes": 82642,
+      "width": 760,
+      "height": 1689
+    },
+    {
+      "file": "mixing-de.webp",
+      "bytes": 64732,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-de.webp",
+      "bytes": 65188,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-de.webp",
+      "bytes": 58328,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-de.webp",
+      "bytes": 221336,
+      "width": 1600,
+      "height": 2291
+    },
+    {
+      "file": "home-es.webp",
+      "bytes": 84988,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-es.webp",
+      "bytes": 70112,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-es.webp",
+      "bytes": 82610,
+      "width": 760,
+      "height": 1658
+    },
+    {
+      "file": "mixing-es.webp",
+      "bytes": 67068,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-es.webp",
+      "bytes": 63186,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-es.webp",
+      "bytes": 58438,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-es.webp",
+      "bytes": 222068,
+      "width": 1600,
+      "height": 2291
+    },
+    {
+      "file": "home-tr.webp",
+      "bytes": 83468,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-tr.webp",
+      "bytes": 71238,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-tr.webp",
+      "bytes": 78344,
+      "width": 760,
+      "height": 1689
+    },
+    {
+      "file": "mixing-tr.webp",
+      "bytes": 65366,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-tr.webp",
+      "bytes": 62104,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-tr.webp",
+      "bytes": 59050,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-tr.webp",
+      "bytes": 219940,
+      "width": 1600,
+      "height": 2291
+    },
+    {
+      "file": "home-fr.webp",
+      "bytes": 86082,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-fr.webp",
+      "bytes": 67294,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-fr.webp",
+      "bytes": 84340,
+      "width": 760,
+      "height": 1720
+    },
+    {
+      "file": "mixing-fr.webp",
+      "bytes": 65526,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-fr.webp",
+      "bytes": 63498,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-fr.webp",
+      "bytes": 58628,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-fr.webp",
+      "bytes": 225350,
+      "width": 1600,
+      "height": 2291
+    },
+    {
+      "file": "home-pt-BR.webp",
+      "bytes": 85392,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-pt-BR.webp",
+      "bytes": 69416,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-pt-BR.webp",
+      "bytes": 83148,
+      "width": 760,
+      "height": 1689
+    },
+    {
+      "file": "mixing-pt-BR.webp",
+      "bytes": 66820,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-pt-BR.webp",
+      "bytes": 64418,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-pt-BR.webp",
+      "bytes": 58808,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-pt-BR.webp",
+      "bytes": 232518,
+      "width": 1600,
+      "height": 2291
+    },
+    {
+      "file": "home-ru.webp",
+      "bytes": 85024,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-ru.webp",
+      "bytes": 69266,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-ru.webp",
+      "bytes": 89728,
+      "width": 760,
+      "height": 1779
+    },
+    {
+      "file": "mixing-ru.webp",
+      "bytes": 64254,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-ru.webp",
+      "bytes": 66114,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-ru.webp",
+      "bytes": 61492,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-ru.webp",
+      "bytes": 228278,
+      "width": 1600,
+      "height": 2291
+    },
+    {
+      "file": "home-uk.webp",
+      "bytes": 85122,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-uk.webp",
+      "bytes": 72858,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-uk.webp",
+      "bytes": 91332,
+      "width": 760,
+      "height": 1750
+    },
+    {
+      "file": "mixing-uk.webp",
+      "bytes": 70456,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-uk.webp",
+      "bytes": 64530,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-uk.webp",
+      "bytes": 61356,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-uk.webp",
+      "bytes": 227792,
+      "width": 1600,
+      "height": 2291
+    },
+    {
+      "file": "home-vi.webp",
+      "bytes": 84666,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-vi.webp",
+      "bytes": 70956,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-vi.webp",
+      "bytes": 78360,
+      "width": 760,
+      "height": 1611
+    },
+    {
+      "file": "mixing-vi.webp",
+      "bytes": 63852,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-vi.webp",
+      "bytes": 66324,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-vi.webp",
+      "bytes": 58698,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-vi.webp",
+      "bytes": 225616,
+      "width": 1600,
+      "height": 2291
+    },
+    {
+      "file": "home-th.webp",
+      "bytes": 84874,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-th.webp",
+      "bytes": 74452,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-th.webp",
+      "bytes": 80858,
+      "width": 760,
+      "height": 1762
+    },
+    {
+      "file": "mixing-th.webp",
+      "bytes": 64488,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-th.webp",
+      "bytes": 58148,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-th.webp",
+      "bytes": 58396,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-th.webp",
+      "bytes": 227866,
+      "width": 1600,
+      "height": 2291
+    },
+    {
+      "file": "home-hi.webp",
+      "bytes": 84836,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-hi.webp",
+      "bytes": 71590,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-hi.webp",
+      "bytes": 80680,
+      "width": 760,
+      "height": 1770
+    },
+    {
+      "file": "mixing-hi.webp",
+      "bytes": 62796,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-hi.webp",
+      "bytes": 59638,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-hi.webp",
+      "bytes": 57558,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-hi.webp",
+      "bytes": 220564,
+      "width": 1600,
+      "height": 2291
+    },
+    {
+      "file": "home-es-MX.webp",
+      "bytes": 84940,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-es-MX.webp",
+      "bytes": 70082,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-es-MX.webp",
+      "bytes": 82774,
+      "width": 760,
+      "height": 1658
+    },
+    {
+      "file": "mixing-es-MX.webp",
+      "bytes": 65768,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-es-MX.webp",
+      "bytes": 63762,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-es-MX.webp",
+      "bytes": 57990,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-es-MX.webp",
+      "bytes": 222040,
+      "width": 1600,
+      "height": 2291
+    },
+    {
+      "file": "home-it.webp",
+      "bytes": 84138,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-it.webp",
+      "bytes": 71840,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-it.webp",
+      "bytes": 82332,
+      "width": 760,
+      "height": 1689
+    },
+    {
+      "file": "mixing-it.webp",
+      "bytes": 67616,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-it.webp",
+      "bytes": 62246,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-it.webp",
+      "bytes": 59554,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-it.webp",
+      "bytes": 226192,
+      "width": 1600,
+      "height": 2291
+    },
+    {
+      "file": "home-pt-PT.webp",
+      "bytes": 85284,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-pt-PT.webp",
+      "bytes": 68812,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-pt-PT.webp",
+      "bytes": 82824,
+      "width": 760,
+      "height": 1689
+    },
+    {
+      "file": "mixing-pt-PT.webp",
+      "bytes": 67070,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-pt-PT.webp",
+      "bytes": 64140,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-pt-PT.webp",
+      "bytes": 58668,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-pt-PT.webp",
+      "bytes": 232856,
+      "width": 1600,
+      "height": 2291
+    },
+    {
+      "file": "home-ar.webp",
+      "bytes": 82790,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "cabinet-ar.webp",
+      "bytes": 66458,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "menu-ar.webp",
+      "bytes": 73034,
+      "width": 760,
+      "height": 1675
+    },
+    {
+      "file": "mixing-ar.webp",
+      "bytes": 61882,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "journal-ar.webp",
+      "bytes": 56576,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "create-ar.webp",
+      "bytes": 56456,
+      "width": 640,
+      "height": 1392
+    },
+    {
+      "file": "ipad-ar.webp",
+      "bytes": 209370,
+      "width": 1600,
+      "height": 2291
+    }
+  ]
+}

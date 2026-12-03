@@ -1,0 +1,1429 @@
+[
+  {
+    "id": "old_fashioned",
+    "name": "古典",
+    "nameEn": "Old Fashioned",
+    "tagline": "一块方糖、几滴苦精，让威士忌慢慢打开。",
+    "story": "1806 年美国报纸给 cocktail 下的定义，就是烈酒、糖、水和苦精。后来花样多了，想喝原味的客人就点“老式的”，它便得了这个名字。",
+    "base": "bourbon",
+    "items": [
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 1,
+          "unit": "cube"
+        },
+        "note": "或 5 ml 糖浆"
+      },
+      {
+        "ingredient": "angostura_bitters",
+        "amount": {
+          "value": 2,
+          "unit": "dash"
+        }
+      },
+      {
+        "ingredient": "bourbon",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "也可用黑麦威士忌"
+      }
+    ],
+    "method": "stir",
+    "glass": "rocks",
+    "ice": "bigCube",
+    "garnish": [
+      "orangeTwist",
+      "cherry"
+    ],
+    "steps": [
+      "方糖放进杯底，滴上苦精和几滴清水，压碎搅到化开。",
+      "放入大冰块，倒入威士忌。",
+      "用吧勺轻轻搅拌约 30 秒。",
+      "在杯口拧橙皮挤出油脂，和樱桃一起放进杯中。"
+    ],
+    "tips": [
+      "方糖不好化，可以直接用 5 ml 糖浆，和苦精一起倒进杯里。",
+      "波本更甜更圆，黑麦威士忌更干更辛香，两种都是正宗做法。"
+    ],
+    "flavors": [
+      "strong",
+      "sweet",
+      "spicy",
+      "citrus"
+    ],
+    "occasions": [
+      "solo",
+      "afterDinner",
+      "winter"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#9C5216",
+        "#C27A2E"
+      ],
+      "opacity": 0.8,
+      "fill": 0.62
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/old-fashioned/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "whiskey_sour",
+    "name": "威士忌酸",
+    "nameEn": "Whiskey Sour",
+    "tagline": "波本的焦糖香碰上鲜柠檬的酸，杯口一层细白泡沫。",
+    "story": "1862 年，杰瑞·托马斯的调酒手册已收录烈酒、柠檬汁加糖的酸酒；1870 年的美国报纸上已能见到“威士忌酸”这个名字。",
+    "base": "bourbon",
+    "items": [
+      {
+        "ingredient": "bourbon",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 25,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "egg_white",
+        "amount": {
+          "value": 5,
+          "unit": "ml"
+        },
+        "optional": true,
+        "note": "IBA 写“几滴”，用来起一层泡沫"
+      }
+    ],
+    "method": "shake",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [
+      "orangeSlice",
+      "cherry"
+    ],
+    "steps": [
+      "波本、柠檬汁、糖浆和蛋清倒进摇酒壶。",
+      "加满冰，用力摇约 15 秒；加了蛋清要摇得更用力，泡沫才细。",
+      "古典杯装满冰块，滤掉壶里的冰，把酒倒进杯中。",
+      "放半片橙子和一颗樱桃。"
+    ],
+    "tips": [
+      "想要厚泡沫，用 15 ml 蛋清，先不加冰干摇 10 秒，再加冰摇。",
+      "不加蛋清也是正宗做法，口感更清爽。"
+    ],
+    "flavors": [
+      "sour",
+      "sweet",
+      "citrus"
+    ],
+    "occasions": [
+      "solo",
+      "date",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E3B85C",
+        "#EBC97A"
+      ],
+      "opacity": 0.75,
+      "foam": true,
+      "fill": 0.72
+    },
+    "source": "iba",
+    "aliases": [
+      "威士忌酸酒",
+      "Whisky Sour"
+    ],
+    "sourceURL": "https://iba-world.com/iba-cocktail/whiskey-sour/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "manhattan",
+    "name": "曼哈顿",
+    "nameEn": "Manhattan",
+    "tagline": "黑麦的辛香裹上甜味美思，深琥珀色里沉着一颗樱桃。",
+    "story": "19 世纪后期出自纽约，因城市得名；具体是谁发明的，至今没有定论。",
+    "base": "rye_whiskey",
+    "items": [
+      {
+        "ingredient": "rye_whiskey",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sweet_vermouth",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "angostura_bitters",
+        "amount": {
+          "value": 1,
+          "unit": "dash"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "cherry"
+    ],
+    "steps": [
+      "碟形杯先放进冰箱，或装满冰水冰镇。",
+      "调酒杯加满冰，倒入威士忌、甜味美思和苦精。",
+      "用吧勺搅拌约 30 秒，直到杯壁冰凉。",
+      "倒掉碟形杯里的冰水，滤冰倒入酒液，放一颗樱桃。"
+    ],
+    "tips": [
+      "没有黑麦威士忌，用波本做出来更甜更圆。",
+      "甜味美思开瓶后放冰箱，一个月内用完，氧化了会发酸。"
+    ],
+    "flavors": [
+      "strong",
+      "sweet",
+      "herbal"
+    ],
+    "occasions": [
+      "date",
+      "afterDinner",
+      "solo"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#7A2E12",
+        "#9A4518"
+      ],
+      "opacity": 0.8,
+      "fill": 0.75
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/manhattan/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "boulevardier",
+    "name": "林荫大道",
+    "nameEn": "Boulevardier",
+    "tagline": "把尼格罗尼的金酒换成威士忌，苦甜之外多了一层暖意。",
+    "story": "1927 年收进巴黎哈里纽约酒吧老板的酒谱，由美国作家厄斯金·格温带来，名字就是他在巴黎办的杂志。",
+    "base": "bourbon",
+    "items": [
+      {
+        "ingredient": "bourbon",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "也可用黑麦威士忌"
+      },
+      {
+        "ingredient": "campari",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sweet_vermouth",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "orangeTwist"
+    ],
+    "steps": [
+      "碟形杯先放进冰箱，或装满冰水冰镇。",
+      "调酒杯加满冰，倒入威士忌、金巴利和甜味美思。",
+      "用吧勺搅拌约 30 秒。",
+      "滤冰倒进冰过的碟形杯，在杯口拧一下橙皮。"
+    ],
+    "tips": [
+      "也可以像尼格罗尼那样，在古典杯里加大冰块直接搅拌。"
+    ],
+    "flavors": [
+      "bitter",
+      "sweet",
+      "strong",
+      "herbal"
+    ],
+    "occasions": [
+      "aperitif",
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#7E1A17",
+        "#9B2A1E"
+      ],
+      "opacity": 0.82,
+      "fill": 0.75
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/boulevardier/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "penicillin",
+    "name": "盘尼西林",
+    "nameEn": "Penicillin",
+    "tagline": "姜的辣、蜂蜜的甜、柠檬的酸，最后飘来一缕艾雷岛的烟。",
+    "story": "2005 年由萨姆·罗斯在纽约 Milk & Honey 酒吧创作，很快成了公认的现代经典。",
+    "base": "scotch",
+    "items": [
+      {
+        "ingredient": "ginger",
+        "amount": {
+          "value": 3,
+          "unit": "slice"
+        },
+        "note": "2 到 3 片硬币大小的鲜姜"
+      },
+      {
+        "ingredient": "scotch",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        },
+        "note": "IBA 用调和型"
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "honey_syrup",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "islay_scotch",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        },
+        "note": "最后浮在表面"
+      }
+    ],
+    "method": "shake",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [
+      "candiedGinger"
+    ],
+    "steps": [
+      "鲜姜片放进摇酒壶，用捣棒压出姜汁。",
+      "倒入苏格兰威士忌、柠檬汁和蜂蜜糖浆，加冰用力摇约 12 秒。",
+      "古典杯装满冰块，用细滤网双重过滤，滤掉姜渣。",
+      "艾雷岛威士忌沿吧勺背轻轻倒在表面，不要搅。"
+    ],
+    "tips": [
+      "嫌捣姜麻烦，可把鲜姜和蜂蜜糖浆换成 22.5 ml 蜂蜜姜汁糖浆，原版的姜味就来自糖浆。",
+      "表面那层艾雷岛威士忌决定了烟熏香，别和下面的酒搅在一起。"
+    ],
+    "flavors": [
+      "smoky",
+      "spicy",
+      "sour",
+      "sweet"
+    ],
+    "occasions": [
+      "winter",
+      "solo"
+    ],
+    "difficulty": 3,
+    "look": {
+      "colors": [
+        "#D9A548",
+        "#E6B95E"
+      ],
+      "opacity": 0.7,
+      "fill": 0.7
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/penicillin/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "paper_plane",
+    "name": "纸飞机",
+    "nameEn": "Paper Plane",
+    "tagline": "四样各 30 ml，阿佩罗的苦橙和阿玛罗的草本被柠檬拉得很亮。",
+    "story": "2008 年前后由萨姆·罗斯为芝加哥 The Violet Hour 酒吧创作，名字来自他当时反复听的歌《Paper Planes》。最初用金巴利，后来换成了阿佩罗。",
+    "base": "bourbon",
+    "items": [
+      {
+        "ingredient": "bourbon",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "amaro_nonino",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "原版用 Amaro Nonino"
+      },
+      {
+        "ingredient": "aperol",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "碟形杯先放进冰箱，或装满冰水冰镇。",
+      "四种材料倒进摇酒壶，加满冰。",
+      "用力摇约 12 秒。",
+      "滤冰倒进冰过的碟形杯。"
+    ],
+    "tips": [
+      "阿玛罗风格差别很大，选偏柔和、带橙皮香的，最接近原版。"
+    ],
+    "flavors": [
+      "bitter",
+      "citrus",
+      "sour",
+      "herbal"
+    ],
+    "occasions": [
+      "aperitif",
+      "date",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#D9752F",
+        "#E58A3C"
+      ],
+      "opacity": 0.65,
+      "fill": 0.78
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/paper-plane/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "sazerac",
+    "name": "萨泽拉克",
+    "nameEn": "Sazerac",
+    "tagline": "黑麦的辛香配佩肖苦精，杯壁留一层茴香气。",
+    "story": "酒名取自干邑品牌 Sazerac de Forge et Fils，佩肖苦精出自新奥尔良药剂师安托万·佩肖。2008 年，它被定为新奥尔良的官方鸡尾酒。",
+    "base": "rye_whiskey",
+    "items": [
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 1,
+          "unit": "cube"
+        }
+      },
+      {
+        "ingredient": "peychauds_bitters",
+        "amount": {
+          "value": 3,
+          "unit": "dash"
+        }
+      },
+      {
+        "ingredient": "rye_whiskey",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "pastis",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        },
+        "note": "只用来涮杯"
+      }
+    ],
+    "method": "stir",
+    "glass": "rocks",
+    "ice": "none",
+    "garnish": [
+      "lemonTwist"
+    ],
+    "steps": [
+      "一只古典杯装满冰块，放一边冰着。",
+      "另一只古典杯里放方糖，滴入佩肖苦精，把方糖压碎。",
+      "倒入黑麦威士忌，加冰搅拌至冰凉。",
+      "倒掉第一只杯里的冰，用茴香酒涮一圈杯壁，倒掉多余的酒。",
+      "把酒滤进涮好的杯里，在杯口拧一下柠檬皮。"
+    ],
+    "tips": [
+      "没有茴香酒，用苦艾酒涮杯也行。"
+    ],
+    "flavors": [
+      "strong",
+      "herbal",
+      "spicy"
+    ],
+    "occasions": [
+      "afterDinner",
+      "solo"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#A65A24",
+        "#B8692E"
+      ],
+      "opacity": 0.75,
+      "fill": 0.45
+    },
+    "source": "classic",
+    "aliases": [],
+    "sourceURL": "https://www.sazerachouse.com/inspiration/stories/how-to-prepare-the-perfect-sazerac-cocktail-the-official-cocktail-of-new-orleans/",
+    "sourceNote": "按 Sazerac House 官方配方；原方用新奥尔良产的 Herbsaint 茴香酒涮杯。",
+    "versionName": "黑麦版"
+  },
+  {
+    "id": "rusty_nail",
+    "name": "锈钉",
+    "nameEn": "Rusty Nail",
+    "tagline": "苏格兰威士忌兑上杜林标，蜂蜜和草本把烈性磨圆。",
+    "base": "scotch",
+    "items": [
+      {
+        "ingredient": "scotch",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "drambuie",
+        "amount": {
+          "value": 25,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "rocks",
+    "ice": "sphere",
+    "garnish": [
+      "lemonTwist"
+    ],
+    "steps": [
+      "古典杯放一颗大球冰。",
+      "倒入苏格兰威士忌和杜林标。",
+      "轻轻搅拌十几下，拧一下柠檬皮放进杯中。"
+    ],
+    "tips": [
+      "嫌甜就把杜林标减到 15 ml。"
+    ],
+    "flavors": [
+      "strong",
+      "sweet",
+      "herbal"
+    ],
+    "occasions": [
+      "afterDinner",
+      "winter",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#B06A20",
+        "#C27E2E"
+      ],
+      "opacity": 0.8,
+      "fill": 0.6
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/rusty-nail/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "godfather",
+    "name": "教父",
+    "nameEn": "Godfather",
+    "tagline": "苏格兰威士忌里化进杏仁甜香，入口柔和，余味很长。",
+    "story": "1970 年代出现在酒单上，一般认为名字来自 1972 年的电影《教父》，发明者无从考证。",
+    "base": "scotch",
+    "items": [
+      {
+        "ingredient": "scotch",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "调和型就好"
+      },
+      {
+        "ingredient": "amaretto",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "rocks",
+    "ice": "sphere",
+    "garnish": [
+      "orangeTwist"
+    ],
+    "steps": [
+      "古典杯放一颗大球冰。",
+      "倒入威士忌和杏仁利口酒。",
+      "搅拌约 20 秒，在杯口拧一下橙皮。"
+    ],
+    "tips": [
+      "嫌甜就把杏仁利口酒减到 15 ml；老派做法是两者等量。",
+      "威士忌换成伏特加是教母，换成干邑是法式联系。"
+    ],
+    "flavors": [
+      "strong",
+      "sweet",
+      "nutty"
+    ],
+    "occasions": [
+      "afterDinner",
+      "solo",
+      "winter"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#9A5A1E",
+        "#B0702A"
+      ],
+      "opacity": 0.82,
+      "fill": 0.6
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "irish_coffee",
+    "name": "爱尔兰咖啡",
+    "nameEn": "Irish Coffee",
+    "tagline": "热咖啡加爱尔兰威士忌，隔着一层冰凉的奶油喝下去。",
+    "story": "1940 年代，爱尔兰福因斯水上机场的厨师乔·谢里丹，为冬夜下机的旅客调了这一杯。",
+    "base": "irish_whiskey",
+    "items": [
+      {
+        "ingredient": "coffee",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        },
+        "note": "热的"
+      },
+      {
+        "ingredient": "irish_whiskey",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 1,
+          "unit": "tsp"
+        },
+        "note": "至少 1 茶匙，也可换成糖浆"
+      },
+      {
+        "ingredient": "cream",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        },
+        "note": "冷藏的"
+      }
+    ],
+    "method": "layer",
+    "glass": "irishCoffee",
+    "ice": "hot",
+    "garnish": [],
+    "steps": [
+      "杯子先用热水烫一下，倒掉。",
+      "倒入热咖啡，加威士忌和糖，搅到糖完全化开。",
+      "淡奶油轻轻打到微微浓稠、还能流动。",
+      "勺背贴着咖啡表面，让奶油慢慢流下去浮成一层，不要搅。"
+    ],
+    "tips": [
+      "奶油别打太硬，能缓慢流动最好；太稀会直接沉下去。",
+      "隔着奶油喝热咖啡，不要搅开。"
+    ],
+    "flavors": [
+      "coffee",
+      "creamy",
+      "sweet"
+    ],
+    "occasions": [
+      "winter",
+      "afterDinner"
+    ],
+    "difficulty": 3,
+    "look": {
+      "colors": [
+        "#2B160C",
+        "#F2E8D5"
+      ],
+      "layered": true,
+      "opacity": 0.95,
+      "fill": 0.85
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/irish-coffee/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "mint_julep",
+    "name": "薄荷朱利普",
+    "nameEn": "Mint Julep",
+    "tagline": "满杯碎冰冻出一层白霜，薄荷的清凉压着波本的甜。",
+    "story": "从 1938 年起就是肯塔基德比赛马会的招牌饮品，赛马周末要卖出十几万杯。",
+    "base": "bourbon",
+    "items": [
+      {
+        "ingredient": "mint",
+        "amount": {
+          "value": 4,
+          "unit": "sprig"
+        }
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 1,
+          "unit": "tsp"
+        },
+        "note": "IBA 用糖粉，细砂糖要多压一会儿"
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 2,
+          "unit": "tsp"
+        }
+      },
+      {
+        "ingredient": "bourbon",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "muddle",
+    "glass": "julep",
+    "ice": "crushed",
+    "garnish": [
+      "mint"
+    ],
+    "steps": [
+      "杯里放入薄荷、糖和清水，轻轻压几下，让糖化开、薄荷出香。",
+      "装满碎冰，倒入波本。",
+      "用吧勺上下搅拌，直到杯壁结出白霜。",
+      "再补一些碎冰堆成小山，插一枝薄荷。"
+    ],
+    "tips": [
+      "金属杯最容易结霜；没有就用古典杯。",
+      "没有碎冰，把冰块包进干净毛巾里敲碎。"
+    ],
+    "flavors": [
+      "refreshing",
+      "herbal",
+      "strong",
+      "sweet"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#C98A3A",
+        "#D9A55A"
+      ],
+      "opacity": 0.55,
+      "fill": 0.9
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/mint-julep/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "whisky_highball",
+    "name": "威士忌嗨棒",
+    "nameEn": "Whisky Highball",
+    "tagline": "1 份威士忌兑 4 份冰苏打水，只搅一下，气泡细密清脆。",
+    "story": "2008 年三得利在日本居酒屋推广角瓶嗨棒，配着下酒菜喝，让威士忌加苏打重新流行起来。",
+    "base": "whiskey",
+    "items": [
+      {
+        "ingredient": "whiskey",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "日式做法用三得利角瓶，调和威士忌都合适"
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 120,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "lemonTwist"
+    ],
+    "steps": [
+      "海波杯装满冰块，用吧勺转几圈冰镇杯子，倒掉化出的水。",
+      "补满冰块，倒入威士忌，搅拌十几下让酒也冷下来。",
+      "沿杯壁慢慢倒入冰苏打水，别直接冲在冰上。",
+      "吧勺伸到杯底，上下提拉一次就好；喜欢的话拧一片柠檬皮。"
+    ],
+    "tips": [
+      "威士忌和苏打水都提前冰好，气泡更持久。",
+      "想浓一点，就按 1:3 来兑。"
+    ],
+    "flavors": [
+      "refreshing",
+      "fizzy",
+      "light"
+    ],
+    "occasions": [
+      "summer",
+      "solo",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#E8C77A",
+        "#F0D99B"
+      ],
+      "opacity": 0.4,
+      "bubbles": true,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "hot_toddy",
+    "name": "热托蒂",
+    "nameEn": "Hot Toddy",
+    "tagline": "热水化开蜂蜜，挤一点柠檬，冬夜里慢慢喝的一杯威士忌。",
+    "story": "18 世纪起，toddy 在英语里指烈酒兑热水、加糖和香料的饮品；狄更斯在《匹克威克外传》里也写到过威士忌托蒂。",
+    "base": "whiskey",
+    "items": [
+      {
+        "ingredient": "honey",
+        "amount": {
+          "value": 2,
+          "unit": "tsp"
+        }
+      },
+      {
+        "ingredient": "whiskey",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 90,
+          "unit": "topUp"
+        },
+        "note": "热水"
+      },
+      {
+        "ingredient": "clove",
+        "amount": {
+          "value": 3,
+          "unit": "piece"
+        },
+        "optional": true
+      }
+    ],
+    "method": "build",
+    "glass": "irishCoffee",
+    "ice": "hot",
+    "garnish": [
+      "lemonWheel",
+      "cinnamon"
+    ],
+    "steps": [
+      "杯子先用热水烫一下，倒掉。",
+      "放入蜂蜜，倒一点热水搅到化开。",
+      "加入威士忌和柠檬汁，再冲入约 90 ml 热水。",
+      "放一片柠檬和一根肉桂，丁香可以插在柠檬片上。"
+    ],
+    "tips": [
+      "别用刚滚开的水，稍放一会儿再冲，酒香不容易散。",
+      "威士忌换成朗姆或白兰地也很好喝。"
+    ],
+    "flavors": [
+      "sweet",
+      "citrus",
+      "spicy"
+    ],
+    "occasions": [
+      "winter",
+      "solo",
+      "afterDinner"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#C98A35",
+        "#D9A04A"
+      ],
+      "opacity": 0.55,
+      "fill": 0.75
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "new_york_sour",
+    "name": "纽约酸酒",
+    "nameEn": "New York Sour",
+    "tagline": "威士忌酸上浮一层红酒，金黄酒液顶着一道酒红。",
+    "base": "rye_whiskey",
+    "items": [
+      {
+        "ingredient": "rye_whiskey",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        },
+        "note": "也可用波本"
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "egg_white",
+        "amount": {
+          "value": 5,
+          "unit": "ml"
+        },
+        "note": "IBA 写“几滴”"
+      },
+      {
+        "ingredient": "red_wine",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        },
+        "note": "选设拉子、马尔贝克这类果味浓的干红"
+      }
+    ],
+    "method": "shake",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [
+      "lemonTwist",
+      "cherry"
+    ],
+    "steps": [
+      "威士忌、糖浆、柠檬汁和蛋清倒进摇酒壶，加冰用力摇约 15 秒。",
+      "古典杯装满冰块，滤冰倒入酒液。",
+      "勺背贴着酒面，把红酒慢慢倒在上面，让它浮成一层。",
+      "拧一下柠檬皮，放一颗樱桃。"
+    ],
+    "tips": [
+      "红酒倒得越慢越好，倒快了会直接沉下去。",
+      "太涩的红酒会盖住威士忌，选果味浓、单宁柔和的。"
+    ],
+    "flavors": [
+      "sour",
+      "fruity",
+      "citrus"
+    ],
+    "occasions": [
+      "date",
+      "party"
+    ],
+    "difficulty": 3,
+    "look": {
+      "colors": [
+        "#D9A44A",
+        "#7B1626"
+      ],
+      "layered": true,
+      "opacity": 0.8,
+      "fill": 0.78
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/new-york-sour/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "rob_roy",
+    "name": "罗伯罗伊",
+    "nameEn": "Rob Roy",
+    "tagline": "苏格兰威士忌版的曼哈顿，麦芽香柔和，余味带一点果干味。",
+    "story": "一般认为名字取自 1894 年在纽约首演的同名轻歌剧，主角是苏格兰民间英雄罗伯·罗伊。",
+    "base": "scotch",
+    "items": [
+      {
+        "ingredient": "scotch",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        },
+        "note": "调和型就好"
+      },
+      {
+        "ingredient": "sweet_vermouth",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "angostura_bitters",
+        "amount": {
+          "value": 2,
+          "unit": "dash"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "cherry"
+    ],
+    "steps": [
+      "碟形杯先放进冰箱，或装满冰水冰镇。",
+      "调酒杯加满冰，倒入威士忌、甜味美思和苦精。",
+      "用吧勺搅拌约 30 秒。",
+      "滤冰倒进冰过的碟形杯，放一颗樱桃。"
+    ],
+    "tips": [
+      "甜味美思换一半干味美思，就是更干爽的“完美”版本。"
+    ],
+    "flavors": [
+      "strong",
+      "sweet",
+      "herbal"
+    ],
+    "occasions": [
+      "afterDinner",
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#8A3A14",
+        "#A24E1E"
+      ],
+      "opacity": 0.8,
+      "fill": 0.75
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "vieux_carre",
+    "name": "老广场",
+    "nameEn": "Vieux Carré",
+    "tagline": "黑麦、干邑、甜味美思各一份，再添一勺廊酒，浓郁深沉。",
+    "story": "1930 年代由新奥尔良蒙特利昂酒店的首席酒保沃尔特·贝热龙创作，名字是法语的“老广场”，指当地的法国区。",
+    "base": "rye_whiskey",
+    "items": [
+      {
+        "ingredient": "rye_whiskey",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cognac",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sweet_vermouth",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "benedictine",
+        "amount": {
+          "value": 1,
+          "unit": "barspoon"
+        }
+      },
+      {
+        "ingredient": "peychauds_bitters",
+        "amount": {
+          "value": 2,
+          "unit": "dash"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "orangeTwist",
+      "cherry"
+    ],
+    "steps": [
+      "碟形杯先放进冰箱，或装满冰水冰镇。",
+      "调酒杯加满冰，倒入全部材料。",
+      "用吧勺搅拌约 30 秒。",
+      "滤冰倒进冰过的碟形杯，拧一下橙皮，放一颗樱桃。"
+    ],
+    "tips": [
+      "早年的配方里还有 1 抖安格斯特拉苦精，想要更多香料感可以加上。"
+    ],
+    "flavors": [
+      "strong",
+      "herbal",
+      "sweet",
+      "spicy"
+    ],
+    "occasions": [
+      "afterDinner",
+      "winter"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#7A3315",
+        "#95461E"
+      ],
+      "opacity": 0.82,
+      "fill": 0.75
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/vieux-carre/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "gold_rush",
+    "name": "淘金热",
+    "nameEn": "Gold Rush",
+    "tagline": "把威士忌酸里的糖浆换成蜂蜜，更圆润，也更香。",
+    "story": "2000 年前后诞生于纽约 Milk & Honey 酒吧：老板的儿时好友 T.J. 西格尔请他用新做的蜂蜜糖浆调一杯波本酸酒。后来的盘尼西林就由它变化而来。",
+    "base": "bourbon",
+    "items": [
+      {
+        "ingredient": "bourbon",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "honey_syrup",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        },
+        "note": "原版是蜂蜜和温水 3:1 调的浓糖浆"
+      }
+    ],
+    "method": "shake",
+    "glass": "rocks",
+    "ice": "bigCube",
+    "garnish": [
+      "lemonWedge"
+    ],
+    "steps": [
+      "波本、柠檬汁和蜂蜜糖浆倒进摇酒壶。",
+      "加满冰，用力摇约 12 秒。",
+      "古典杯放一块大冰，滤冰倒入酒液。"
+    ],
+    "tips": [
+      "用 1:1 的稀蜂蜜糖浆时，加到 30 ml 左右甜度才够。"
+    ],
+    "flavors": [
+      "sweet",
+      "sour",
+      "citrus"
+    ],
+    "occasions": [
+      "solo",
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#D9A23E",
+        "#E3B456"
+      ],
+      "opacity": 0.7,
+      "fill": 0.65
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "brown_derby",
+    "name": "棕色德比",
+    "nameEn": "Brown Derby",
+    "tagline": "波本配西柚和蜂蜜，微苦的果香让威士忌变得轻快。",
+    "story": "一般认为 1930 年代出自好莱坞，以当地名店 Brown Derby 餐厅命名，这家连锁的第一家店盖成了圆顶礼帽的样子。",
+    "base": "bourbon",
+    "items": [
+      {
+        "ingredient": "bourbon",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grapefruit_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "现榨的粉红西柚最好"
+      },
+      {
+        "ingredient": "honey_syrup",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "碟形杯先放进冰箱，或装满冰水冰镇。",
+      "所有材料倒进摇酒壶，加满冰，用力摇约 12 秒。",
+      "滤冰倒进冰过的碟形杯，可以拧一片西柚皮。"
+    ],
+    "tips": [
+      "瓶装西柚汁偏甜，蜂蜜糖浆要减量。"
+    ],
+    "flavors": [
+      "citrus",
+      "fruity",
+      "sweet"
+    ],
+    "occasions": [
+      "brunch",
+      "date",
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E3A55C",
+        "#ECB872"
+      ],
+      "opacity": 0.7,
+      "fill": 0.78
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "whiskey_smash",
+    "name": "威士忌碎冰",
+    "nameEn": "Whiskey Smash",
+    "tagline": "柠檬块和薄荷捣出香气，摇进波本，倒在满杯碎冰上。",
+    "story": "杰瑞·托马斯 1862 年的手册称它是“小号的朱利普”；如今流行的捣柠檬做法来自调酒师戴尔·德格罗夫。",
+    "base": "bourbon",
+    "items": [
+      {
+        "ingredient": "lemon",
+        "amount": {
+          "value": 3,
+          "unit": "wedge"
+        },
+        "note": "约半个柠檬"
+      },
+      {
+        "ingredient": "mint",
+        "amount": {
+          "value": 6,
+          "unit": "leaf"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "bourbon",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "muddle",
+    "glass": "rocks",
+    "ice": "crushed",
+    "garnish": [
+      "mint"
+    ],
+    "steps": [
+      "柠檬块、薄荷叶和糖浆放进摇酒壶，压出柠檬汁和薄荷香。",
+      "倒入波本，加冰用力摇约 10 秒。",
+      "古典杯装满碎冰，用细滤网把酒滤进去。",
+      "插一枝薄荷。"
+    ],
+    "tips": [
+      "薄荷轻压出香就好，捣烂会发苦。",
+      "没有碎冰，用普通冰块也行。"
+    ],
+    "flavors": [
+      "refreshing",
+      "citrus",
+      "herbal",
+      "sweet"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E2C27A",
+        "#EDD496"
+      ],
+      "opacity": 0.55,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  }
+]

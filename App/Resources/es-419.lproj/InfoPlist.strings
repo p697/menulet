@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Menulet";
+"NSCameraUsageDescription" = "Fotografía un cóctel para tu diario o botellas para identificarlas en la nube.";
+"NSPhotoLibraryUsageDescription" = "Elige una foto para tu diario de cócteles o identifica botellas desde la biblioteca de fotos.";
+"NSPhotoLibraryAddUsageDescription" = "Guarda la tarjeta para compartir en tu biblioteca de fotos.";

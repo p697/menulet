@@ -1,0 +1,5 @@
+"${applicationName}今晚能调什么" = "${applicationName} से आज शाम क्या बना सकते हैं";
+"用${applicationName}看看今晚喝什么" = "${applicationName} से देखें, आज शाम क्या पिएँ";
+"${applicationName}今晚喝什么" = "${applicationName} आज शाम क्या पिएँ";
+"打开${applicationName}的酒单" = "${applicationName} का मेन्यू खोलें";
+"用${applicationName}查看${target}" = "${applicationName} में ${target} देखें";

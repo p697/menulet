@@ -1,0 +1,211 @@
+{
+  "zh-Hans": {
+    "不限材料": "不限材料",
+    "用替代材料": "用替代材料",
+    "更多筛选": "更多筛选",
+    "收起更多筛选": "收起更多筛选",
+    "调整筛选": "调整筛选",
+    "收起筛选": "收起筛选",
+    "更多专题": "更多专题",
+    "收起专题": "收起专题",
+    "圈上后，留下家里有的材料。": "圈上后，留下家里有的材料。"
+  },
+  "en": {
+    "不限材料": "Any ingredients",
+    "用替代材料": "With substitutes",
+    "更多筛选": "More filters",
+    "收起更多筛选": "Fewer filters",
+    "调整筛选": "Adjust filters",
+    "收起筛选": "Hide filters",
+    "更多专题": "More collections",
+    "收起专题": "Fewer collections",
+    "圈上后，留下家里有的材料。": "Pick a set, then keep only what you have."
+  },
+  "zh-Hant": {
+    "不限材料": "不限材料",
+    "用替代材料": "用替代材料",
+    "更多筛选": "更多篩選",
+    "收起更多筛选": "收起更多篩選",
+    "调整筛选": "調整篩選",
+    "收起筛选": "收起篩選",
+    "更多专题": "更多主題",
+    "收起专题": "收起主題",
+    "圈上后，留下家里有的材料。": "圈選後，留下家裡有的材料。"
+  },
+  "ja": {
+    "不限材料": "すべての材料",
+    "用替代材料": "代用して作れる",
+    "更多筛选": "その他の絞り込み",
+    "收起更多筛选": "その他を閉じる",
+    "调整筛选": "絞り込みを変更",
+    "收起筛选": "絞り込みを閉じる",
+    "更多专题": "ほかの特集",
+    "收起专题": "特集を閉じる",
+    "圈上后，留下家里有的材料。": "セットを選んだら、家にある材料だけを残しましょう。"
+  },
+  "ko": {
+    "不限材料": "재료 제한 없음",
+    "用替代材料": "대체 재료로 가능",
+    "更多筛选": "추가 필터",
+    "收起更多筛选": "추가 필터 접기",
+    "调整筛选": "필터 조정",
+    "收起筛选": "필터 접기",
+    "更多专题": "컬렉션 더 보기",
+    "收起专题": "컬렉션 접기",
+    "圈上后，留下家里有的材料。": "세트를 고른 뒤 집에 있는 재료만 남겨 주세요."
+  },
+  "de": {
+    "不限材料": "Alle Zutaten",
+    "用替代材料": "Mit Ersatz",
+    "更多筛选": "Weitere Filter",
+    "收起更多筛选": "Weniger Filter",
+    "调整筛选": "Filter anpassen",
+    "收起筛选": "Filter ausblenden",
+    "更多专题": "Weitere Sammlungen",
+    "收起专题": "Weniger Sammlungen",
+    "圈上后，留下家里有的材料。": "Wähle ein Set und behalte nur die Zutaten, die du zu Hause hast."
+  },
+  "es": {
+    "不限材料": "Cualquier ingrediente",
+    "用替代材料": "Con sustituciones",
+    "更多筛选": "Más filtros",
+    "收起更多筛选": "Menos filtros",
+    "调整筛选": "Ajustar filtros",
+    "收起筛选": "Ocultar filtros",
+    "更多专题": "Más colecciones",
+    "收起专题": "Menos colecciones",
+    "圈上后，留下家里有的材料。": "Elige un conjunto y deja solo los ingredientes que tengas en casa."
+  },
+  "es-419": {
+    "不限材料": "Cualquier ingrediente",
+    "用替代材料": "Con sustituciones",
+    "更多筛选": "Más filtros",
+    "收起更多筛选": "Menos filtros",
+    "调整筛选": "Ajustar filtros",
+    "收起筛选": "Ocultar filtros",
+    "更多专题": "Más colecciones",
+    "收起专题": "Menos colecciones",
+    "圈上后，留下家里有的材料。": "Elige un conjunto y deja solo los ingredientes que tengas en casa."
+  },
+  "fr-FR": {
+    "不限材料": "Tous les ingrédients",
+    "用替代材料": "Avec substitution",
+    "更多筛选": "Plus de filtres",
+    "收起更多筛选": "Moins de filtres",
+    "调整筛选": "Ajuster les filtres",
+    "收起筛选": "Masquer les filtres",
+    "更多专题": "Plus de collections",
+    "收起专题": "Moins de collections",
+    "圈上后，留下家里有的材料。": "Choisissez un ensemble, puis gardez seulement ce que vous avez chez vous."
+  },
+  "it-IT": {
+    "不限材料": "Tutti gli ingredienti",
+    "用替代材料": "Con sostituzioni",
+    "更多筛选": "Altri filtri",
+    "收起更多筛选": "Meno filtri",
+    "调整筛选": "Modifica filtri",
+    "收起筛选": "Nascondi filtri",
+    "更多专题": "Altre raccolte",
+    "收起专题": "Meno raccolte",
+    "圈上后，留下家里有的材料。": "Scegli un gruppo e lascia solo gli ingredienti che hai a casa."
+  },
+  "pt-BR": {
+    "不限材料": "Qualquer ingrediente",
+    "用替代材料": "Com substituições",
+    "更多筛选": "Mais filtros",
+    "收起更多筛选": "Menos filtros",
+    "调整筛选": "Ajustar filtros",
+    "收起筛选": "Ocultar filtros",
+    "更多专题": "Mais coleções",
+    "收起专题": "Menos coleções",
+    "圈上后，留下家里有的材料。": "Escolha um conjunto e mantenha só os ingredientes que você tem em casa."
+  },
+  "pt-PT": {
+    "不限材料": "Qualquer ingrediente",
+    "用替代材料": "Com substituições",
+    "更多筛选": "Mais filtros",
+    "收起更多筛选": "Menos filtros",
+    "调整筛选": "Ajustar filtros",
+    "收起筛选": "Ocultar filtros",
+    "更多专题": "Mais coleções",
+    "收起专题": "Menos coleções",
+    "圈上后，留下家里有的材料。": "Escolhe um conjunto e mantém apenas os ingredientes que tens em casa."
+  },
+  "tr": {
+    "不限材料": "Tüm malzemeler",
+    "用替代材料": "Alternatifle yapılabilir",
+    "更多筛选": "Daha fazla filtre",
+    "收起更多筛选": "Daha az filtre",
+    "调整筛选": "Filtreleri düzenle",
+    "收起筛选": "Filtreleri gizle",
+    "更多专题": "Daha fazla koleksiyon",
+    "收起专题": "Daha az koleksiyon",
+    "圈上后，留下家里有的材料。": "Bir set seçin, ardından yalnızca evde olan malzemeleri bırakın."
+  },
+  "ru-RU": {
+    "不限材料": "Любые ингредиенты",
+    "用替代材料": "С заменой",
+    "更多筛选": "Ещё фильтры",
+    "收起更多筛选": "Меньше фильтров",
+    "调整筛选": "Настроить фильтры",
+    "收起筛选": "Скрыть фильтры",
+    "更多专题": "Ещё подборки",
+    "收起专题": "Меньше подборок",
+    "圈上后，留下家里有的材料。": "Выберите набор и оставьте только те ингредиенты, которые есть дома."
+  },
+  "uk-UA": {
+    "不限材料": "Будь-які інгредієнти",
+    "用替代材料": "Із заміною",
+    "更多筛选": "Більше фільтрів",
+    "收起更多筛选": "Менше фільтрів",
+    "调整筛选": "Налаштувати фільтри",
+    "收起筛选": "Приховати фільтри",
+    "更多专题": "Більше добірок",
+    "收起专题": "Менше добірок",
+    "圈上后，留下家里有的材料。": "Виберіть набір і залиште лише ті інгредієнти, які є вдома."
+  },
+  "vi-VN": {
+    "不限材料": "Mọi nguyên liệu",
+    "用替代材料": "Dùng nguyên liệu thay thế",
+    "更多筛选": "Thêm bộ lọc",
+    "收起更多筛选": "Bớt bộ lọc",
+    "调整筛选": "Điều chỉnh bộ lọc",
+    "收起筛选": "Ẩn bộ lọc",
+    "更多专题": "Thêm bộ sưu tập",
+    "收起专题": "Bớt bộ sưu tập",
+    "圈上后，留下家里有的材料。": "Chọn một bộ rồi chỉ giữ lại nguyên liệu bạn có ở nhà."
+  },
+  "th-TH": {
+    "不限材料": "วัตถุดิบทั้งหมด",
+    "用替代材料": "ใช้วัตถุดิบทดแทนได้",
+    "更多筛选": "ตัวกรองเพิ่มเติม",
+    "收起更多筛选": "ลดตัวกรอง",
+    "调整筛选": "ปรับตัวกรอง",
+    "收起筛选": "ซ่อนตัวกรอง",
+    "更多专题": "คอลเลกชันเพิ่มเติม",
+    "收起专题": "แสดงคอลเลกชันน้อยลง",
+    "圈上后，留下家里有的材料。": "เลือกชุด แล้วเลือกไว้เฉพาะวัตถุดิบที่มีที่บ้าน"
+  },
+  "hi-IN": {
+    "不限材料": "सभी सामग्री",
+    "用替代材料": "विकल्प से बना सकते हैं",
+    "更多筛选": "और फ़िल्टर",
+    "收起更多筛选": "कम फ़िल्टर",
+    "调整筛选": "फ़िल्टर बदलें",
+    "收起筛选": "फ़िल्टर छिपाएँ",
+    "更多专题": "और संग्रह",
+    "收起专题": "कम संग्रह",
+    "圈上后，留下家里有的材料。": "एक सेट चुनें, फिर केवल घर में मौजूद सामग्री चुनी रहने दें।"
+  },
+  "ar": {
+    "不限材料": "كل المكونات",
+    "用替代材料": "باستخدام بديل",
+    "更多筛选": "المزيد من الفلاتر",
+    "收起更多筛选": "فلاتر أقل",
+    "调整筛选": "تعديل الفلاتر",
+    "收起筛选": "إخفاء الفلاتر",
+    "更多专题": "المزيد من المجموعات",
+    "收起专题": "مجموعات أقل",
+    "圈上后，留下家里有的材料。": "اختر مجموعة، ثم أبقِ فقط المكونات الموجودة لديك في المنزل."
+  }
+}

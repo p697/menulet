@@ -1,0 +1,2065 @@
+[
+  {
+    "id": "shirley_temple",
+    "name": "秀兰·邓波儿",
+    "nameEn": "Shirley Temple",
+    "tagline": "干姜水里一抹红石榴，再挤点柠檬，酸甜的无酒精经典。",
+    "story": "以 1930 年代的童星秀兰·邓波儿命名。她本人说这杯出自好莱坞的 Brown Derby 餐厅，也有说法是 Chasen's 餐厅。",
+    "items": [
+      {
+        "ingredient": "grenadine",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "ginger_ale",
+        "amount": {
+          "value": 165,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWheel",
+      "cherry"
+    ],
+    "steps": [
+      "柯林杯提前冰好。",
+      "倒入红石榴糖浆和柠檬汁，再倒入干姜水。",
+      "加满冰块，轻轻搅一下。",
+      "用柠檬片和樱桃装饰。"
+    ],
+    "tips": [
+      "现在不少做法把干姜水换成柠檬汽水，喝起来更甜更清爽。"
+    ],
+    "flavors": [
+      "sweet",
+      "fizzy",
+      "refreshing"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#D9605A",
+        "#EDB59A"
+      ],
+      "opacity": 0.55,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Shirley Temple",
+      "秀兰邓波儿"
+    ],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/1817/shirley-temple",
+    "sourceNote": "按 Difford's Guide 配方整理。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "virgin_mojito",
+    "name": "无酒精莫吉托",
+    "nameEn": "Virgin Mojito",
+    "tagline": "薄荷青柠捣出香气，苏打水补满，没有朗姆也一样清爽。",
+    "items": [
+      {
+        "ingredient": "mint",
+        "amount": {
+          "value": 6,
+          "unit": "sprig"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        },
+        "note": "IBA 莫吉托用 2 茶匙白砂糖"
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 120,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "muddle",
+    "glass": "highball",
+    "ice": "crushed",
+    "garnish": [
+      "mint",
+      "limeWheel"
+    ],
+    "steps": [
+      "薄荷、青柠汁和糖浆放进杯底，用捣棒轻压几下，压出香气就好。",
+      "装满碎冰。",
+      "补满苏打水，从杯底往上轻轻提拉搅拌。"
+    ],
+    "tips": [
+      "薄荷捣太狠会发苦，别把叶子捣烂。",
+      "想甜一点，把苏打水换成柠檬汽水。"
+    ],
+    "flavors": [
+      "refreshing",
+      "sour",
+      "herbal",
+      "fizzy"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E4EFC9",
+        "#F2F5E4"
+      ],
+      "opacity": 0.4,
+      "bubbles": true,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Nojito",
+      "Virgin Mojito",
+      "无醇莫吉托"
+    ],
+    "sourceURL": "https://iba-world.com/iba-cocktail/mojito/",
+    "sourceNote": "按 IBA 莫吉托配方去掉朗姆整理，苏打水相应多补一些；砂糖换成糖浆。",
+    "versionName": "苏打水版"
+  },
+  {
+    "id": "virgin_mojito_ginger",
+    "name": "无酒精莫吉托",
+    "nameEn": "Virgin Mojito",
+    "tagline": "青柠薄荷在碎冰里翻搅，姜汁啤酒补满，带一点辛辣。",
+    "items": [
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        },
+        "note": "原方用 15 ml 浓糖浆（2:1）"
+      },
+      {
+        "ingredient": "mint",
+        "amount": {
+          "value": 12,
+          "unit": "leaf"
+        }
+      },
+      {
+        "ingredient": "ginger_beer",
+        "amount": {
+          "value": 105,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "crushed",
+    "garnish": [
+      "mint"
+    ],
+    "steps": [
+      "青柠汁和糖浆倒进柯林杯，加碎冰到半杯。",
+      "放入薄荷叶，用吧勺上下翻搅。",
+      "再装满碎冰，补满姜汁啤酒，稍微翻搅一下。",
+      "插一束薄荷装饰。"
+    ],
+    "tips": [
+      "嫌辣可以换成干姜水，姜味更温和。"
+    ],
+    "flavors": [
+      "refreshing",
+      "spicy",
+      "herbal",
+      "fizzy"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E3E2B8",
+        "#EEEBCB"
+      ],
+      "opacity": 0.45,
+      "bubbles": true,
+      "fill": 0.9
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Ginger No-jito",
+      "Temperance Ginger Mojito"
+    ],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/3361/ginger-no-jito-temperance-ginger-mojito",
+    "sourceNote": "按 Difford's Guide 的 Ginger No-jito 整理；浓糖浆换成甜度相当的普通糖浆。",
+    "versionName": "姜汁啤酒版",
+    "cocktailID": "virgin_mojito"
+  },
+  {
+    "id": "half_and_half",
+    "name": "半半冰茶",
+    "nameEn": "Half & Half",
+    "tagline": "冰红茶兑美式柠檬水，一半一半，茶的涩配柠檬的酸甜。",
+    "story": "美国人常用一位爱喝它的高尔夫球手的名字称呼它；他本人偏爱 3 份无糖茶兑 1 份柠檬水。",
+    "items": [
+      {
+        "ingredient": "black_tea",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        },
+        "note": "泡好放凉"
+      },
+      {
+        "ingredient": "lemonade",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWheel"
+    ],
+    "steps": [
+      "柯林杯装满冰块。",
+      "倒入无糖红茶和美式柠檬水，轻轻搅匀。",
+      "放一片柠檬装饰。"
+    ],
+    "tips": [
+      "红茶泡浓一点再放凉，冰块化开也不会寡淡。",
+      "喜欢茶味重，改成 3 份茶兑 1 份柠檬水。"
+    ],
+    "flavors": [
+      "tea",
+      "citrus",
+      "refreshing",
+      "sweet"
+    ],
+    "occasions": [
+      "summer",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#B8752E",
+        "#D49A4A"
+      ],
+      "opacity": 0.6,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Arnold Palmer",
+      "阿诺德·帕尔默",
+      "Half and Half",
+      "冰茶柠檬水"
+    ],
+    "sourceURL": "https://en.wikipedia.org/wiki/Arnold_Palmer_(drink)",
+    "sourceNote": "比例按 Wikipedia 所述的一半冰茶、一半柠檬水；每杯用量为小酒单换算。",
+    "versionName": "兑柠檬水版"
+  },
+  {
+    "id": "half_and_half_shaken",
+    "name": "半半冰茶",
+    "nameEn": "Half & Half",
+    "tagline": "冷红茶、鲜柠檬汁和糖浆摇匀，再补一点苏打水。",
+    "items": [
+      {
+        "ingredient": "black_tea",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        },
+        "note": "泡好放凉"
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 37.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "原方用 30 ml 浓糖浆（2:1）"
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWheel"
+    ],
+    "steps": [
+      "无糖红茶、柠檬汁和糖浆倒进摇酒壶，加冰摇匀。",
+      "柯林杯装满冰块，滤入杯中，同时倒入苏打水。",
+      "放一片柠檬装饰。"
+    ],
+    "tips": [],
+    "flavors": [
+      "tea",
+      "sour",
+      "citrus",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#C9883A",
+        "#DDA650"
+      ],
+      "opacity": 0.65,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/2142/arnold-palmer",
+    "sourceNote": "按 Difford's 配方；浓糖浆换成甜度相当的普通糖浆。",
+    "versionName": "鲜柠檬摇和版",
+    "cocktailID": "half_and_half"
+  },
+  {
+    "id": "espresso_tonic",
+    "name": "浓缩咖啡汤力",
+    "nameEn": "Espresso Tonic",
+    "tagline": "汤力水打底，浓缩咖啡缓缓浮在上面，苦甜分成两层。",
+    "story": "最早的记录是 2007 年的奥斯陆，同年被瑞典赫尔辛堡的 Koppi 写进菜单，后来随咖啡师比赛传到北美。",
+    "items": [
+      {
+        "ingredient": "tonic_water",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        },
+        "note": "原方用 5 ml 浓糖浆（2:1）"
+      },
+      {
+        "ingredient": "espresso",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "萃好放凉 5 分钟"
+      }
+    ],
+    "method": "layer",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "lemonTwist"
+    ],
+    "steps": [
+      "先萃好咖啡，放凉 5 分钟。",
+      "冰好的柯林杯里倒入汤力水和糖浆，加满冰块。",
+      "把浓缩咖啡沿吧勺缓缓倒在表面，浮成一层。",
+      "在杯口拧一下柠檬皮，挤出油脂后放进杯中。"
+    ],
+    "tips": [
+      "咖啡一定要放凉，太烫会让汤力猛冒泡，冰也化得快。",
+      "含咖啡因，晚上可以换成低因咖啡。"
+    ],
+    "flavors": [
+      "coffee",
+      "bitter",
+      "fizzy",
+      "refreshing"
+    ],
+    "occasions": [
+      "brunch",
+      "summer"
+    ],
+    "difficulty": 3,
+    "look": {
+      "colors": [
+        "#E9EEE2",
+        "#5E3A22"
+      ],
+      "layered": true,
+      "opacity": 0.75,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Espresso & Tonic",
+      "Kaffe & Tonic",
+      "Coffee Tonic",
+      "咖啡汤力"
+    ],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/33494/espresso-tonic-surfer",
+    "sourceNote": "按 Difford's 配方；浓糖浆换成甜度相当的普通糖浆。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "lemon_mint",
+    "name": "柠檬薄荷冰沙",
+    "nameEn": "Lemon Mint Frappé",
+    "tagline": "去皮柠檬和薄荷打碎滤清，再加冰打成冰沙，酸甜里透着凉意。",
+    "story": "中东最受欢迎的夏季饮品之一。",
+    "items": [
+      {
+        "ingredient": "lemon",
+        "amount": {
+          "value": 1,
+          "unit": "piece"
+        },
+        "note": "去皮，切成四块"
+      },
+      {
+        "ingredient": "mint",
+        "amount": {
+          "value": 6,
+          "unit": "leaf"
+        },
+        "note": "原方 4 人份 2 大勺，每杯约半大勺"
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 6,
+          "unit": "tsp"
+        },
+        "note": "原配方按口味加，先放这些再尝"
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 250,
+          "unit": "ml"
+        },
+        "note": "冷水"
+      }
+    ],
+    "method": "blend",
+    "glass": "collins",
+    "ice": "crushed",
+    "garnish": [
+      "mint"
+    ],
+    "steps": [
+      "柠檬去皮切块，和薄荷、一半的白砂糖、一半的水放进搅拌机打匀。",
+      "滤进大碗，把滤下的果渣倒回搅拌机。",
+      "加入剩下的水和白砂糖，再打一次，滤进同一个碗。",
+      "搅拌机冲净，倒入滤好的柠檬薄荷汁和约 250 ml 冰块，打成冰沙，倒进杯里。"
+    ],
+    "tips": [
+      "想喝清爽的果汁版，就不打冰，直接倒在冰块上。",
+      "柠檬皮要削干净，留着太多白瓤会发苦。"
+    ],
+    "flavors": [
+      "sour",
+      "refreshing",
+      "herbal",
+      "citrus"
+    ],
+    "occasions": [
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#DCE5A8",
+        "#E8EDC2"
+      ],
+      "opacity": 0.9,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Limonana",
+      "Lemon Mint",
+      "ليمون بالنعناع",
+      "薄荷柠檬汁",
+      "柠檬薄荷汁"
+    ],
+    "sourceURL": "https://kitchen.sayidaty.net/node/7438/",
+    "sourceNote": "据 Sayidaty Kitchen 的 4 人份配方折成单杯；原配方糖按口味，这里的量供参考。最后加冰打成冰沙，按阿拉伯语 Wikipedia 所记的喝法。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "mango_lassi",
+    "name": "芒果拉西",
+    "nameEn": "Mango Lassi",
+    "tagline": "熟芒果、酸奶和牛奶打得浓稠顺滑，一点小豆蔻收尾。",
+    "items": [
+      {
+        "ingredient": "mango",
+        "amount": {
+          "value": 0.5,
+          "unit": "piece"
+        },
+        "note": "切丁约 140 g，熟透的最好"
+      },
+      {
+        "ingredient": "yogurt",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        },
+        "note": "约 90 g，冷藏的"
+      },
+      {
+        "ingredient": "milk",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        },
+        "note": "冷的；也可换成清水或冰块"
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 3,
+          "unit": "tsp"
+        },
+        "note": "按芒果甜度用 2 到 4 茶匙"
+      },
+      {
+        "ingredient": "cardamom",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        },
+        "optional": true,
+        "note": "磨成粉"
+      }
+    ],
+    "method": "blend",
+    "glass": "collins",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "芒果去皮切丁。",
+      "芒果、酸奶、牛奶、白砂糖和小豆蔻放进搅拌机，打到浓稠顺滑、还能倒出来。",
+      "尝一下，不够甜就加点糖，太稠就加点牛奶，倒进杯里。"
+    ],
+    "tips": [
+      "没有鲜芒果，可以用约 120 ml 罐装芒果泥，它本身是甜的，糖要少放。",
+      "想更冰，可以把一部分牛奶换成几块冰块一起打。"
+    ],
+    "flavors": [
+      "creamy",
+      "fruity",
+      "sweet",
+      "tropical"
+    ],
+    "occasions": [
+      "summer",
+      "brunch"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F2B33D",
+        "#F6C766"
+      ],
+      "opacity": 1.0,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Aam Lassi",
+      "Aam Ki Lassi",
+      "आम लस्सी",
+      "芒果酸奶昔"
+    ],
+    "sourceURL": "https://www.indianhealthyrecipes.com/mango-lassi-recipe/",
+    "sourceNote": "据 Indian Healthy Recipes 的 2 人份配方减半整理。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "virgin_pina_colada",
+    "name": "无酒精椰林飘香",
+    "nameEn": "Virgin Piña Colada",
+    "tagline": "菠萝汁、甜椰奶油加一点奶，打成绵密的热带冰饮。",
+    "items": [
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cream_of_coconut",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "加糖甜椰奶油，不是无糖椰浆"
+      },
+      {
+        "ingredient": "cream",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "milk",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        },
+        "note": "全脂"
+      }
+    ],
+    "method": "blend",
+    "glass": "hurricane",
+    "ice": "crushed",
+    "garnish": [
+      "pineapple",
+      "cherry"
+    ],
+    "steps": [
+      "飓风杯提前冰好。",
+      "所有材料和约 300 ml 碎冰放进搅拌机，打到顺滑。",
+      "倒进杯里，用菠萝角和樱桃装饰，插上吸管。"
+    ],
+    "tips": [
+      "甜椰奶油容易分层，用前摇匀。"
+    ],
+    "flavors": [
+      "tropical",
+      "creamy",
+      "sweet",
+      "fruity"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F3E6C0",
+        "#F8EED6"
+      ],
+      "opacity": 1.0,
+      "fill": 0.9
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Virgin Colada",
+      "Temperance Piña Colada",
+      "Piña Colada sin alcohol",
+      "无醇椰林飘香"
+    ],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/1527/temperance-pina-colada",
+    "sourceNote": "按 Difford's Guide 配方整理。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "virgin_mary",
+    "name": "无酒精血腥玛丽",
+    "nameEn": "Virgin Mary",
+    "tagline": "番茄汁配柠檬、辣根和胡椒，咸鲜带辣，正适合早午餐。",
+    "items": [
+      {
+        "ingredient": "tomato_juice",
+        "amount": {
+          "value": 150,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "hot_sauce",
+        "amount": {
+          "value": 8,
+          "unit": "drop"
+        }
+      },
+      {
+        "ingredient": "worcestershire_sauce",
+        "amount": {
+          "value": 4,
+          "unit": "dash"
+        }
+      },
+      {
+        "ingredient": "horseradish",
+        "amount": {
+          "value": 0.5,
+          "unit": "barspoon"
+        }
+      },
+      {
+        "ingredient": "celery_salt",
+        "amount": {
+          "value": 2,
+          "unit": "pinch"
+        }
+      },
+      {
+        "ingredient": "black_pepper",
+        "amount": {
+          "value": 2,
+          "unit": "pinch"
+        },
+        "note": "现磨 2 下"
+      }
+    ],
+    "method": "stir",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "celery"
+    ],
+    "steps": [
+      "所有材料倒进调酒杯，加满冰块。",
+      "倒进另一个杯子再倒回来，这样来回四五次，不要摇。",
+      "柯林杯装满冰块，把调好的番茄汁细滤进去。",
+      "插一根芹菜装饰。"
+    ],
+    "tips": [
+      "辣椒汁和胡椒先少放，尝过再加。",
+      "伍斯特酱里有凤尾鱼，吃素的话换成素食款。"
+    ],
+    "flavors": [
+      "spicy",
+      "sour"
+    ],
+    "occasions": [
+      "brunch"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#B5301E"
+      ],
+      "opacity": 0.95,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Bloody Shame",
+      "无醇血腥玛丽"
+    ],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/252/virgin-mary-or-bloody-shame",
+    "sourceNote": "按 Difford's Guide 配方整理；原方是来回倒的手法，这里归入搅拌。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "roy_rogers",
+    "name": "罗伊·罗杰斯",
+    "nameEn": "Roy Rogers",
+    "tagline": "可乐里加一点红石榴糖浆，甜里多一层果香。",
+    "story": "起源于 1940 年代，以美国演员、歌手罗伊·罗杰斯命名；五六十年代据说被当作男孩版的秀兰·邓波儿。",
+    "items": [
+      {
+        "ingredient": "grenadine",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cola",
+        "amount": {
+          "value": 150,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "柯林杯装满冰块。",
+      "倒入红石榴糖浆，补满可乐，搅匀。",
+      "放一角青柠，插上吸管。"
+    ],
+    "tips": [
+      "传统做法还会放一颗鸡尾酒樱桃。",
+      "可乐含咖啡因，晚上可以用无咖啡因可乐。"
+    ],
+    "flavors": [
+      "sweet",
+      "fizzy",
+      "fruity"
+    ],
+    "occasions": [
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#3A1810",
+        "#5A2418"
+      ],
+      "opacity": 0.9,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Roy Rogers",
+      "罗伊罗杰斯"
+    ],
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/1700/roy-rogers",
+    "sourceNote": "按 Difford's Guide 配方整理。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "virgin_mule",
+    "name": "无酒精骡子",
+    "nameEn": "Virgin Mule",
+    "tagline": "姜汁啤酒配青柠，铜杯碎冰，辛辣清爽一点不少。",
+    "items": [
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "ginger_beer",
+        "amount": {
+          "value": 120,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "copperMug",
+    "ice": "crushed",
+    "garnish": [
+      "limeWheel"
+    ],
+    "steps": [
+      "青柠汁倒进铜杯。",
+      "装满碎冰，补满姜汁啤酒，轻轻搅匀。",
+      "放一片青柠装饰。"
+    ],
+    "tips": [
+      "没有铜杯就用古典杯或海波杯，味道不受影响。",
+      "姜汁啤酒提前冰透，气泡和辣感都更足。"
+    ],
+    "flavors": [
+      "refreshing",
+      "spicy",
+      "citrus",
+      "fizzy"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#E2CF96"
+      ],
+      "opacity": 0.5,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Virgin Moscow Mule",
+      "无酒精莫斯科骡子"
+    ],
+    "sourceURL": "https://punchdrink.com/recipes/moscow-mule-2/",
+    "sourceNote": "按 PUNCH 的莫斯科骡子配方去掉伏特加整理。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "dalgona_coffee",
+    "name": "400次咖啡",
+    "nameEn": "Dalgona Coffee",
+    "tagline": "速溶咖啡、糖和热水打成焦糖色的绵密泡沫，堆在冰牛奶上。",
+    "story": "这种手打咖啡出自澳门的一家咖啡店。2020 年韩国演员郑一宇说它像蜂窝糖 dalgona，名字由此而来，随后在韩国走红。",
+    "items": [
+      {
+        "ingredient": "instant_coffee",
+        "amount": {
+          "value": 6,
+          "unit": "tsp"
+        },
+        "note": "即 2 汤匙"
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 6,
+          "unit": "tsp"
+        },
+        "note": "即 2 汤匙"
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "热水"
+      },
+      {
+        "ingredient": "milk",
+        "amount": {
+          "value": 240,
+          "unit": "ml"
+        },
+        "note": "冰牛奶"
+      }
+    ],
+    "method": "blend",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "速溶咖啡、白砂糖和热水放进大碗。",
+      "用电动打蛋器打 3 到 4 分钟，打到颜色变浅、蓬松起泡；手打要久得多。",
+      "杯里放冰块，倒入牛奶到七八分满。",
+      "把打好的咖啡泡沫舀在上面，喝之前拌开。"
+    ],
+    "tips": [
+      "一定要用速溶咖啡，现煮的咖啡打不出泡。",
+      "也可以用温牛奶，那就不加冰。"
+    ],
+    "flavors": [
+      "coffee",
+      "creamy",
+      "sweet"
+    ],
+    "occasions": [
+      "brunch",
+      "solo"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F3EBDD",
+        "#C98C4E"
+      ],
+      "layered": true,
+      "opacity": 1.0,
+      "foam": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Whipped Coffee",
+      "달고나 커피",
+      "达尔戈纳咖啡"
+    ],
+    "sourceURL": "https://www.koreanbapsang.com/dalgona-coffee-whipped-coffee/",
+    "sourceNote": "按 Korean Bapsang 配方整理，汤匙换算成茶匙。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "agua_de_jamaica",
+    "name": "洛神花冰饮",
+    "nameEn": "Agua de Jamaica",
+    "tagline": "干洛神花煮成深红的浓缩液，兑水加冰，酸甜像蔓越莓。",
+    "items": [
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 95,
+          "unit": "ml"
+        },
+        "note": "煮浓缩液用"
+      },
+      {
+        "ingredient": "dried_hibiscus",
+        "amount": {
+          "value": 5,
+          "unit": "tsp"
+        }
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 3.5,
+          "unit": "tsp"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 1.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 180,
+          "unit": "ml"
+        },
+        "note": "兑浓缩液的冷水"
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "水煮开后放入干洛神花，转中火煮 10 到 12 分钟。",
+      "关火放凉，滤进耐热的瓶子，滤掉花萼。",
+      "拌入白砂糖和青柠汁，盖好冷藏，这就是浓缩液。",
+      "杯里放冰块，倒入浓缩液，按 1:3 兑冷水搅匀。"
+    ],
+    "tips": [
+      "一杯的量不好煮，不如一次做一壶：8 杯水、2 杯干洛神花、1.5 杯糖、2 汤匙青柠汁，约得 5 杯浓缩液。",
+      "浓缩液兑水 1:3 到 1:4，按口味调。"
+    ],
+    "flavors": [
+      "sour",
+      "fruity",
+      "floral",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#8E1830",
+        "#A8243C"
+      ],
+      "opacity": 0.6,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Jamaica Water",
+      "Hibiscus Agua Fresca",
+      "Karkadeh",
+      "كركديه",
+      "玫瑰茄冰饮"
+    ],
+    "sourceURL": "https://patijinich.com/jamaica-water/",
+    "sourceNote": "据 Pati Jinich 配方按浓缩液 1 份兑 3 份水折成单杯。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "shikanji",
+    "name": "印度香料柠檬水",
+    "nameEn": "Shikanji",
+    "tagline": "柠檬汁加孜然、黑盐和黑胡椒，再冲苏打水，酸咸带香料味。",
+    "story": "印度次大陆常见的夏日饮品；名字来自中东的酸甜糖浆 sekanjabin。",
+    "items": [
+      {
+        "ingredient": "roasted_cumin",
+        "amount": {
+          "value": 0.5,
+          "unit": "tsp"
+        }
+      },
+      {
+        "ingredient": "black_salt",
+        "amount": {
+          "value": 3,
+          "unit": "pinch"
+        }
+      },
+      {
+        "ingredient": "black_pepper",
+        "amount": {
+          "value": 2,
+          "unit": "pinch"
+        }
+      },
+      {
+        "ingredient": "salt",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        }
+      },
+      {
+        "ingredient": "cardamom",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        },
+        "optional": true,
+        "note": "磨成粉"
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 1,
+          "unit": "tsp"
+        },
+        "note": "最好用糖粉"
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "1 个柠檬的汁"
+      },
+      {
+        "ingredient": "mint",
+        "amount": {
+          "value": 4,
+          "unit": "leaf"
+        }
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 200,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "柯林杯里放几块冰。",
+      "加入烤孜然粉、黑盐、黑胡椒、盐、小豆蔻和白砂糖，倒入柠檬汁，放几片薄荷。",
+      "补满冰过的苏打水，轻轻搅匀。"
+    ],
+    "tips": [
+      "香料可以一次多磨一点：烤孜然 3 汤匙、黑胡椒 2 茶匙、小豆蔻 5 颗、干姜 1 段、黑盐 1 汤匙、盐 1 茶匙，每杯用 1 茶匙。"
+    ],
+    "flavors": [
+      "sour",
+      "spicy",
+      "refreshing",
+      "fizzy"
+    ],
+    "occasions": [
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#D9D2A0",
+        "#E6E0B8"
+      ],
+      "opacity": 0.55,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Nimbu Pani",
+      "Shikanjvi",
+      "शिकंजी",
+      "नींबू पानी",
+      "Masala Lemonade",
+      "印度柠檬水"
+    ],
+    "sourceURL": "https://hebbarskitchen.com/shikanji-recipe-masala-powder-4-ways/",
+    "sourceNote": "按 Hebbar's Kitchen 配方整理。原方用 1 茶匙自配香料粉，这里大致按它的配比拆成孜然、黑盐、黑胡椒、盐和小豆蔻，省去干姜；原方的罗勒籽也没收。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "tamar_hindi",
+    "name": "酸角汁",
+    "nameEn": "Tamar Hindi",
+    "tagline": "酸角小火煮开再滤清，冰过以后酸甜里带着果干香。",
+    "items": [
+      {
+        "ingredient": "tamarind",
+        "amount": {
+          "value": 1,
+          "unit": "cube"
+        },
+        "note": "约 50 g"
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 250,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 8,
+          "unit": "tsp"
+        },
+        "note": "按口味增减"
+      },
+      {
+        "ingredient": "rose_water",
+        "amount": {
+          "value": 3,
+          "unit": "drop"
+        },
+        "optional": true,
+        "note": "上桌前加，按口味"
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "酸角掰成小块，和水、白砂糖一起放进小锅。",
+      "中火煮开后转小火，煮 5 分钟。",
+      "关火放凉 15 分钟，用纱布或咖啡滤纸滤清，冷藏。",
+      "杯里放冰块，倒入酸角汁，喜欢的话滴几滴玫瑰花水。"
+    ],
+    "tips": [
+      "一次煮一锅更省事，冷藏随喝随倒。",
+      "滤得越细越清透，用咖啡滤纸最干净。"
+    ],
+    "flavors": [
+      "sour",
+      "sweet",
+      "fruity"
+    ],
+    "occasions": [
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#7A4A22",
+        "#8E5A2C"
+      ],
+      "opacity": 0.7,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Tamar Hindi",
+      "تمر هندي",
+      "Tamarind Drink",
+      "罗望子汁"
+    ],
+    "sourceURL": "https://chefindisguise.com/2012/08/04/ramadan-drinks-sweet-tamarind-and-qamar-el-deen/",
+    "sourceNote": "据 Chef in Disguise 配方（200 g 酸角、1 L 水、2/3 杯糖）折成单杯；来源没写份数，按约 4 杯估算。原文只写冷藏，这里另加了冰。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "thai_iced_tea",
+    "name": "泰式冰奶茶",
+    "nameEn": "Thai Iced Tea",
+    "tagline": "橙红的泰式茶趁热拌进炼乳，冰上再浇一层淡奶。",
+    "items": [
+      {
+        "ingredient": "thai_tea_mix",
+        "amount": {
+          "value": 6,
+          "unit": "tsp"
+        },
+        "note": "即 2 汤匙"
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 240,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 3,
+          "unit": "tsp"
+        },
+        "note": "即 1 汤匙"
+      },
+      {
+        "ingredient": "condensed_milk",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "evaporated_milk",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "最后浇在表面"
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "泰式茶粉、水和白砂糖放进小锅，加热 3 到 5 分钟，到糖化开。",
+      "关火浸泡，等茶色变成深橙红，再用茶袋或细滤网滤掉茶渣。",
+      "趁热拌入炼乳，放凉后冷藏几小时。",
+      "高杯装满冰块，倒入冰好的茶，浇上罐装淡奶，搅匀后插上吸管。"
+    ],
+    "tips": [
+      "赶时间可以不冷藏，直接把热茶倒在满杯冰上，只是会淡一点。",
+      "一次做 4 杯：4 杯水、半杯茶粉、1/4 杯糖、半杯炼乳。"
+    ],
+    "flavors": [
+      "tea",
+      "creamy",
+      "sweet"
+    ],
+    "occasions": [
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#D9772E",
+        "#E9B98A"
+      ],
+      "opacity": 0.95,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Cha Yen",
+      "ชาเย็น",
+      "Thai Tea",
+      "泰奶",
+      "泰式奶茶"
+    ],
+    "sourceURL": "https://rachelcooksthai.com/thai-iced-tea/",
+    "sourceNote": "按 Rachel Cooks Thai 的街头做法，把 4 杯份折成单杯。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "ca_phe_sua_da",
+    "name": "越南冰咖啡",
+    "nameEn": "Vietnamese Iced Coffee",
+    "tagline": "罗布斯塔咖啡一滴滴落在炼乳上，搅匀后倒在满杯冰上。",
+    "items": [
+      {
+        "ingredient": "condensed_milk",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "约 2 汤匙"
+      },
+      {
+        "ingredient": "coffee",
+        "amount": {
+          "value": 80,
+          "unit": "ml"
+        },
+        "note": "滴漏壶：20 g 中粗研磨的罗布斯塔咖啡粉配 80 ml 热水"
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "耐热杯底倒入炼乳。",
+      "滴漏壶里放 20 g 咖啡粉，抹平后用压板轻轻压实，架在杯上。",
+      "先注 20 ml 热水闷 45 秒，再注 60 ml，盖上盖子滴 4 到 5 分钟。",
+      "取下滴漏壶，把咖啡和炼乳搅匀，倒进装满冰块的杯子。"
+    ],
+    "tips": [
+      "水温约 93 ℃，烧开后稍等一会儿就行。",
+      "没有滴漏壶，可以用很浓的现煮咖啡代替。"
+    ],
+    "flavors": [
+      "coffee",
+      "sweet",
+      "creamy"
+    ],
+    "occasions": [
+      "summer",
+      "brunch"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#4A2A18",
+        "#6B3E22"
+      ],
+      "opacity": 0.95,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Cà Phê Sữa Đá",
+      "Ca Phe Sua Da",
+      "越南滴漏咖啡"
+    ],
+    "sourceURL": "https://localbeansroastery.com/ca-phe-sua-da.htm",
+    "sourceNote": "按 Local Beans Roastery 配方整理。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "diabolo_menthe",
+    "name": "法式薄荷汽水",
+    "nameEn": "Diabolo Menthe",
+    "tagline": "薄荷糖浆兑进柠檬汽水，翠绿清甜，法国咖啡馆的老味道。",
+    "story": "1920 年代在法国流行开来；1977 年有部法国电影就叫这个名字。",
+    "items": [
+      {
+        "ingredient": "mint_syrup",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_lime_soda",
+        "amount": {
+          "value": 230,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "mint"
+    ],
+    "steps": [
+      "杯底倒入薄荷糖浆，再倒入柠檬汽水。",
+      "搅匀，让糖浆完全化开。",
+      "放一片薄荷叶装饰，再加 4 块冰块。"
+    ],
+    "tips": [
+      "法国的 limonade 是柠檬味汽水，用雪碧、七喜就对了。",
+      "换成红石榴糖浆，就是 diabolo grenadine。"
+    ],
+    "flavors": [
+      "sweet",
+      "herbal",
+      "fizzy",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#3FB06A",
+        "#7FCB8E"
+      ],
+      "opacity": 0.5,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Diabolo",
+      "Mint Diabolo",
+      "薄荷汽水"
+    ],
+    "sourceURL": "https://www.teisseire.fr/nos-inspirations-recettes-boissons/fiche-produit/diabolo-fizz-mint",
+    "sourceNote": "按 Teisseire 官方配方整理。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "apfelschorle",
+    "name": "苹果气泡水",
+    "nameEn": "Apfelschorle",
+    "tagline": "苹果汁和气泡水各一半，清清爽爽，德国人从餐桌喝到球场。",
+    "story": "Schorle 源自 18 世纪就有记载的 Schorlemorle，原指葡萄酒兑矿泉水。",
+    "items": [
+      {
+        "ingredient": "apple_juice",
+        "amount": {
+          "value": 150,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 150,
+          "unit": "ml"
+        },
+        "note": "含气矿泉水最地道"
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "苹果汁倒进杯里。",
+      "倒入等量冰过的苏打水，轻轻搅一下。"
+    ],
+    "tips": [
+      "比例随口味调，气泡水占四到六成都很常见。",
+      "天热可以加几块冰。"
+    ],
+    "flavors": [
+      "fruity",
+      "fizzy",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "brunch"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#E8C36A",
+        "#F0D58E"
+      ],
+      "opacity": 0.5,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Apfelsaftschorle",
+      "Apple Spritzer",
+      "Apfelsaft g'spritzt",
+      "苹果汁苏打"
+    ],
+    "sourceURL": "https://de.wikipedia.org/wiki/Apfelschorle",
+    "sourceNote": "比例按德语 Wikipedia 所述的约 1:1；每杯用量为小酒单换算。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "horchata",
+    "name": "墨西哥米浆",
+    "nameEn": "Horchata",
+    "tagline": "泡软的大米和肉桂打进牛奶里滤清，冰凉香甜，带着肉桂香。",
+    "items": [
+      {
+        "ingredient": "rice",
+        "amount": {
+          "value": 80,
+          "unit": "ml"
+        },
+        "note": "长粒米，约 1/3 杯"
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        },
+        "note": "热水，用来泡米"
+      },
+      {
+        "ingredient": "cinnamon",
+        "amount": {
+          "value": 0.25,
+          "unit": "piece"
+        },
+        "note": "锡兰或墨西哥肉桂掰成小段；用桂皮的话整段放，打浆前捞出"
+      },
+      {
+        "ingredient": "milk",
+        "amount": {
+          "value": 160,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 10,
+          "unit": "tsp"
+        },
+        "note": "约 3 汤匙，可按口味减"
+      }
+    ],
+    "method": "blend",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "大米倒进容器，冲入热水，放入肉桂，冷藏浸泡 2 到 8 小时。",
+      "米连同泡米的水和肉桂倒进搅拌机，加入牛奶和白砂糖，打到细滑。",
+      "杯里放冰块，用细滤网把米浆滤进去，喜欢的话撒一点肉桂粉。"
+    ],
+    "tips": [
+      "一次做 6 杯：2 杯米、3 杯热水和 1 根肉桂泡好，分两批打，每批配 2 杯牛奶，1.25 杯糖随第二批放。",
+      "用纱布或细滤网多滤一遍，口感更顺。"
+    ],
+    "flavors": [
+      "creamy",
+      "sweet",
+      "spicy"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F1EADA",
+        "#F6F0E4"
+      ],
+      "opacity": 1.0,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Agua de Horchata",
+      "Horchata de Arroz",
+      "米浆饮"
+    ],
+    "sourceURL": "https://patijinich.com/es/horchata-agua-de-arroz-y-canela/",
+    "sourceNote": "据 Pati Jinich 的 6 杯份配方折成单杯，按严格无酒精口径省去香草精。糖随牛奶一起打、桂皮先捞出，参考她的英文版；肉桂原方每杯约 1/6 根，这里取 1/4 根。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "mors",
+    "name": "俄式蔓越莓果饮",
+    "nameEn": "Cranberry Mors",
+    "tagline": "蔓越莓煮到裂开再压碎，加蜂蜜和柠檬，酸甜又顺滑。",
+    "story": "16 世纪的俄罗斯家训《治家格言》里已经写到它的做法。",
+    "items": [
+      {
+        "ingredient": "cranberries",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        },
+        "note": "约半杯，新鲜或冷冻"
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 300,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "honey",
+        "amount": {
+          "value": 4,
+          "unit": "tsp"
+        },
+        "note": "按口味增减"
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 0.75,
+          "unit": "tsp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "鲜蔓越莓挑掉梗叶洗净，和水一起放进锅里，煮到果子裂开。",
+      "离火，用压泥器或木勺把果子压碎，再煮开 5 分钟。",
+      "关火拌入蜂蜜和柠檬汁，盖上放凉。",
+      "用细滤网滤掉果渣，冷藏后倒在冰块上喝。"
+    ],
+    "tips": [
+      "一次做一锅：2 杯蔓越莓、5 杯水、1/3 杯蜂蜜、1 汤匙柠檬汁，冷藏一周内喝完。",
+      "冬天也可以加热，放一点煮热红酒用的香料。"
+    ],
+    "flavors": [
+      "sour",
+      "fruity",
+      "sweet"
+    ],
+    "occasions": [
+      "party",
+      "winter"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#B3122C",
+        "#C42A3E"
+      ],
+      "opacity": 0.7,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Mors",
+      "Морс",
+      "Клюквенный морс",
+      "莫尔斯"
+    ],
+    "sourceURL": "https://imbibemagazine.com/recipe/cranberry-mors-recipe/",
+    "sourceNote": "据 Imbibe 刊载的 Emily Han 配方折成单杯；来源没写份数，按约 4 杯估算。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "uzvar",
+    "name": "乌兹瓦尔果干饮",
+    "nameEn": "Uzvar",
+    "tagline": "干苹果和干梨泡软后小火慢煮，汤色琥珀，满是果干的香甜。",
+    "story": "乌克兰平安夜晚餐的传统饮品，和库提亚甜麦粥一起上桌。",
+    "items": [
+      {
+        "ingredient": "dried_fruit",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        },
+        "note": "干苹果约 25 g、干梨约 12 g"
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 250,
+          "unit": "ml"
+        },
+        "note": "冷水"
+      },
+      {
+        "ingredient": "honey",
+        "amount": {
+          "value": 1,
+          "unit": "tsp"
+        },
+        "optional": true,
+        "note": "按口味加，也可以用白砂糖"
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "果干冲洗干净，放进锅里，倒入冷水泡 1 小时。",
+      "煮开后转最小火，再煮约 1 小时，保持微微冒泡，不要大滚。",
+      "关火，按口味加糖或蜂蜜；用蜂蜜的话，等它凉到温热再拌入。",
+      "倒进杯里。"
+    ],
+    "tips": [
+      "一次煮一锅更方便：干苹果 300 g、干梨 150 g、水 3 L，约 12 杯。",
+      "味道全看果干，挑香气足、没加糖的干苹果和干梨。"
+    ],
+    "flavors": [
+      "fruity",
+      "sweet"
+    ],
+    "occasions": [
+      "winter"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#A8682C",
+        "#C2873F"
+      ],
+      "opacity": 0.5,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Узвар",
+      "Взвар",
+      "Vzvar",
+      "Dried Fruit Compote"
+    ],
+    "sourceURL": "https://smakplus.com/recipes/uzvar-iz-suhofruktiv/",
+    "sourceNote": "据 Smakplus 的 12 杯份配方（干苹果 300 g、干梨 150 g、水 3 L）折成单杯，果干的毫升数按重量估算；原配方的糖或蜂蜜按口味加。",
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "na_italian_spritz",
+    "name": "无酒精意式开胃气泡",
+    "nameEn": "Non-Alcoholic Italian Spritz",
+    "tagline": "意式无酒精苦味汽水倒在满杯冰上，放一片橙子。",
+    "story": "意大利的 Crodino 1965 年问世，官方称它是原创的意式无酒精 spritz。",
+    "items": [
+      {
+        "ingredient": "na_bitter_aperitivo",
+        "amount": {
+          "value": 100,
+          "unit": "ml"
+        },
+        "note": "意大利小瓶正好 10 cl；美国卖的一瓶 175 ml，倒一半多"
+      }
+    ],
+    "method": "build",
+    "glass": "wine",
+    "ice": "cubes",
+    "garnish": [
+      "orangeSlice"
+    ],
+    "steps": [
+      "葡萄酒杯装满冰块。",
+      "倒入无酒精苦味开胃饮。",
+      "放一片新鲜橙子。"
+    ],
+    "tips": [
+      "瓶子先冰透，倒出来气泡更足。"
+    ],
+    "flavors": [
+      "bitter",
+      "herbal",
+      "fizzy",
+      "citrus"
+    ],
+    "occasions": [
+      "aperitif"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#E07A2A",
+        "#EA9A44"
+      ],
+      "opacity": 0.6,
+      "bubbles": true,
+      "fill": 0.6
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Crodino",
+      "Sanbittèr",
+      "Sanbitter",
+      "Analcolico",
+      "Virgin Spritz"
+    ],
+    "sourceURL": "https://www.crodino.com/en-us/how-to-drink/",
+    "sourceNote": "按 Crodino 官方喝法整理，用量按意大利的 10 cl 小瓶计。",
+    "versionName": "加冰橙片版"
+  },
+  {
+    "id": "na_italian_spritz_squeeze",
+    "name": "无酒精意式开胃气泡",
+    "nameEn": "Non-Alcoholic Italian Spritz",
+    "tagline": "红色苦味汽水加鲜橙汁和汤力，矮杯加冰，薄荷收尾。",
+    "items": [
+      {
+        "ingredient": "na_bitter_aperitivo",
+        "amount": {
+          "value": 100,
+          "unit": "ml"
+        },
+        "note": "1 小瓶红色款"
+      },
+      {
+        "ingredient": "orange_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "现榨"
+      },
+      {
+        "ingredient": "tonic_water",
+        "amount": {
+          "value": 30,
+          "unit": "topUp"
+        },
+        "note": "原配方写至少 30 ml"
+      }
+    ],
+    "method": "build",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [
+      "mint"
+    ],
+    "steps": [
+      "古典杯装满冰块，倒入无酒精苦味开胃饮。",
+      "挤一个新鲜橙子，倒入橙汁。",
+      "补满汤力水，放一枝薄荷装饰。"
+    ],
+    "tips": [],
+    "flavors": [
+      "bitter",
+      "citrus",
+      "fizzy",
+      "fruity"
+    ],
+    "occasions": [
+      "aperitif"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#C8322A",
+        "#D9583A"
+      ],
+      "opacity": 0.6,
+      "bubbles": true,
+      "fill": 0.8
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Italian Squeeze"
+    ],
+    "sourceURL": "https://www.sanbitter.it/cocktail/italian-squeeze",
+    "sourceNote": "按 Sanbittèr 官方的 Italian Squeeze 配方整理，按 10 cl 小瓶计。",
+    "versionName": "橙汁汤力版",
+    "cocktailID": "na_italian_spritz"
+  },
+  {
+    "id": "calpis_soda",
+    "name": "可尔必思苏打",
+    "nameEn": "Calpis Soda",
+    "tagline": "可尔必思兑上四倍苏打水，酸奶般的酸甜带着细细的气泡。",
+    "story": "可尔必思 1919 年在日本上市；1973 年推出罐装的可尔必思苏打，次年卖到全国。",
+    "items": [
+      {
+        "ingredient": "calpis",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        },
+        "note": "要稀释的浓缩原液"
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 200,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "none",
+    "garnish": [
+      "mint"
+    ],
+    "steps": [
+      "杯里倒入可尔必思和苏打水。",
+      "充分搅匀，放上薄荷叶。"
+    ],
+    "tips": [
+      "北美超市卖的叫 Calpico，同一种东西。",
+      "苏打水先冰透；想加冰也行，只是会淡一点。"
+    ],
+    "flavors": [
+      "sweet",
+      "sour",
+      "fizzy",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#F3F1EA"
+      ],
+      "opacity": 0.8,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "nonAlcoholic": true,
+    "aliases": [
+      "Calpico Soda",
+      "カルピスソーダ",
+      "カルピスの炭酸割り"
+    ],
+    "sourceURL": "https://www.calpis.info/cafe/softdrinks/10080.html",
+    "sourceNote": "按 Calpis 官方配方整理。",
+    "versionName": "经典收录版"
+  }
+]

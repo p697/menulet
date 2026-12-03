@@ -1,0 +1,34 @@
+import Ink
+import SwiftUI
+
+/// A narrow film stacks its captions below the scene; a wide film places them beside the bar.
+struct MixingFilmLayout: Layout {
+    var allowsColumns = true
+    private let spacing: CGFloat = 10
+
+    private func sizes(width: CGFloat, subviews: Subviews) -> (Bool, [CGSize]) {
+        guard !subviews.isEmpty else { return (false, []) }
+        let wide = allowsColumns && width >= 780
+        let sceneWidth = wide ? (width - 30) * 0.62 : width
+        let wordsWidth = wide ? width - sceneWidth - 30 : width
+        let footer = subviews.dropFirst().map { $0.sizeThatFits(ProposedViewSize(width: wordsWidth, height: nil)) }
+        return (wide, [CGSize(width: sceneWidth, height: sceneWidth / MixingScene.aspectRatio)] + footer)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 360
+        let (wide, sizes) = sizes(width: width, subviews: subviews)
+        let footer = sizes.dropFirst().reduce(0) { $0 + $1.height } + CGFloat(max(0, sizes.count - 2)) * spacing
+        return CGSize(width: width, height: wide ? max(sizes.first?.height ?? 0, footer) : sizes.reduce(0) { $0 + $1.height } + CGFloat(max(0, sizes.count - 1)) * spacing)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let (wide, sizes) = sizes(width: bounds.width, subviews: subviews)
+        var y = bounds.minY
+        for (index, subview) in subviews.enumerated() {
+            let x = wide && index > 0 ? bounds.minX + sizes[0].width + 30 : bounds.minX
+            subview.place(at: CGPoint(x: x, y: y), anchor: .topLeading, proposal: ProposedViewSize(sizes[index]))
+            if !wide || index > 0 { y += sizes[index].height + spacing }
+        }
+    }
+}

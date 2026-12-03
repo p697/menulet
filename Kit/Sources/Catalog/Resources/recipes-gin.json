@@ -1,0 +1,1845 @@
+[
+  {
+    "id": "negroni",
+    "name": "尼格罗尼",
+    "nameEn": "Negroni",
+    "tagline": "三样酒各一份，苦、甜、草本刚好打个平手。",
+    "story": "1919 年前后诞生于佛罗伦萨。据说尼格罗尼伯爵嫌美国佬鸡尾酒不够劲，让酒保把其中的苏打水换成了金酒。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "campari",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sweet_vermouth",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "rocks",
+    "ice": "bigCube",
+    "garnish": [
+      "orangeSlice"
+    ],
+    "steps": [
+      "古典杯装满冰，最好是一整块大冰。",
+      "金酒、金巴利和甜味美思直接倒进杯里。",
+      "用吧勺轻轻搅拌约 20 秒，让酒变冷变顺。",
+      "放半片橙子装饰。"
+    ],
+    "tips": [
+      "没有大冰块就用普通冰块，只是化得快，酒会更快变淡。",
+      "觉得太苦，可以把金巴利减到 20 ml。"
+    ],
+    "flavors": [
+      "bitter",
+      "sweet",
+      "herbal",
+      "strong"
+    ],
+    "occasions": [
+      "aperitif",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#9E1B22",
+        "#C2302B"
+      ],
+      "opacity": 0.82,
+      "fill": 0.72
+    },
+    "source": "iba",
+    "aliases": [
+      "内格罗尼",
+      "尼格罗尼酒"
+    ],
+    "sourceURL": "https://iba-world.com/iba-cocktail/negroni/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "gin_tonic",
+    "name": "金汤力",
+    "nameEn": "Gin & Tonic",
+    "tagline": "最好入门的一杯：清爽、微苦，带着草本香。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "tonic_water",
+        "amount": {
+          "value": 120,
+          "unit": "topUp"
+        }
+      },
+      {
+        "ingredient": "lime",
+        "amount": {
+          "value": 1,
+          "unit": "wedge"
+        },
+        "optional": true
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "杯子装满冰块。",
+      "倒入金酒。",
+      "沿着吧勺慢慢倒入汤力水，保住气泡。",
+      "挤一角青柠放进杯里，轻轻提拉搅拌一次。"
+    ],
+    "tips": [
+      "金酒和汤力水 1:3 是最常见的比例，想淡一点就 1:4。",
+      "汤力水提前冰好，气泡更足。"
+    ],
+    "flavors": [
+      "refreshing",
+      "bitter",
+      "herbal",
+      "fizzy"
+    ],
+    "occasions": [
+      "summer",
+      "solo",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#EEF2DF"
+      ],
+      "opacity": 0.35,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "金汤力",
+      "琴汤尼",
+      "G&T",
+      "Gin Tonic"
+    ],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "dry_martini",
+    "name": "干马天尼",
+    "nameEn": "Dry Martini",
+    "tagline": "冰透的金酒只用一点干味美思修饰，干净、冷冽。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "dry_vermouth",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "martini",
+    "ice": "none",
+    "garnish": [
+      "lemonTwist"
+    ],
+    "steps": [
+      "马天尼杯提前冰镇。",
+      "调酒杯装满冰，倒入所有材料。",
+      "用吧勺搅拌约 30 秒，杯壁摸着冰手就好。",
+      "把酒滤进杯中。",
+      "在酒面上方拧一下柠檬皮，让油脂落进酒里。"
+    ],
+    "tips": [
+      "没有调酒杯，可以用摇酒壶的大杯身代替，只搅不摇。",
+      "喜欢咸鲜口，可以放一两颗青橄榄代替柠檬皮。"
+    ],
+    "flavors": [
+      "strong",
+      "herbal",
+      "citrus"
+    ],
+    "occasions": [
+      "aperitif",
+      "solo"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#EEF0E4"
+      ],
+      "opacity": 0.3,
+      "fill": 0.82
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/dry-martini/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "gimlet",
+    "name": "吉姆雷特",
+    "nameEn": "Gimlet",
+    "tagline": "青柠的酸托起金酒的草本香，清冽又干脆。",
+    "story": "据说源自英国海军，军官把船上配给的青柠汁兑进金酒里喝。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "limeWheel"
+    ],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "所有材料倒进摇酒壶，加满冰用力摇 10 到 12 秒。",
+      "滤掉冰，把酒倒进杯中。",
+      "放一片青柠装饰。"
+    ],
+    "tips": [
+      "喜欢更干的口感，糖浆减到 15 ml。",
+      "把金酒换成伏特加，就是伏特加吉姆雷特。"
+    ],
+    "flavors": [
+      "sour",
+      "citrus",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "solo"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E4EBC4"
+      ],
+      "opacity": 0.55,
+      "fill": 0.78
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "gin_fizz",
+    "name": "金菲士",
+    "nameEn": "Gin Fizz",
+    "tagline": "柠檬的酸甜里冒着细小气泡，像一杯清爽的成人柠檬水。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 30,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWheel"
+    ],
+    "steps": [
+      "海波杯装满冰块。",
+      "金酒、柠檬汁和糖浆倒进摇酒壶，加满冰用力摇 10 到 12 秒。",
+      "滤入装有冰块的海波杯。",
+      "补一点苏打水，放一片柠檬装饰。"
+    ],
+    "tips": [
+      "加一个蛋清，先不加冰摇一遍再加冰摇，就是银菲士。"
+    ],
+    "flavors": [
+      "sour",
+      "refreshing",
+      "fizzy",
+      "citrus"
+    ],
+    "occasions": [
+      "summer",
+      "brunch"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F1EED4"
+      ],
+      "opacity": 0.5,
+      "bubbles": true,
+      "fill": 0.9
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/gin-fizz/",
+    "sourceNote": "参考IBA配方；此为加冰呈现，经典版不留冰。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "tom_collins",
+    "name": "汤姆柯林斯",
+    "nameEn": "Tom Collins",
+    "tagline": "满杯冰块和气泡，柠檬酸甜托着金酒，适合慢慢喝。",
+    "story": "早年的汤姆柯林斯用老汤姆金酒调制，这是一种比伦敦干更甜的老派金酒。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 60,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "lemonWheel",
+      "cherry"
+    ],
+    "steps": [
+      "柯林杯装满冰块。",
+      "金酒、柠檬汁和糖浆倒进摇酒壶，加冰摇 10 秒左右。",
+      "把酒滤进杯中。",
+      "补满苏打水，轻轻搅一下，放柠檬片和樱桃装饰。"
+    ],
+    "tips": [
+      "用老汤姆金酒更接近老派风味，糖浆减半。",
+      "没有摇酒壶，直接在杯里搅匀也行。"
+    ],
+    "flavors": [
+      "refreshing",
+      "sour",
+      "fizzy",
+      "citrus"
+    ],
+    "occasions": [
+      "summer",
+      "party",
+      "brunch"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F2EFD8"
+      ],
+      "opacity": 0.4,
+      "bubbles": true,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "aviation",
+    "name": "飞行",
+    "nameEn": "Aviation",
+    "tagline": "淡淡的紫色，黑樱桃和紫罗兰的花香藏在柠檬的酸里。",
+    "story": "最早见于纽约酒保 Hugo Ensslin 1916 年出版的《Recipes for Mixed Drinks》。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "maraschino_liqueur",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "creme_de_violette",
+        "amount": {
+          "value": 1,
+          "unit": "barspoon"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "cherry"
+    ],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "所有材料倒进摇酒壶，加满冰用力摇 10 到 12 秒。",
+      "滤掉冰，把酒倒进杯中。",
+      "喜欢的话放一颗樱桃沉在杯底。"
+    ],
+    "tips": [
+      "紫罗兰利口酒只要一点，多了会有香皂味。",
+      "没有紫罗兰利口酒也能做，只是颜色变成淡黄，少了花香。"
+    ],
+    "flavors": [
+      "floral",
+      "sour",
+      "citrus"
+    ],
+    "occasions": [
+      "date",
+      "aperitif"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#D8D2E6"
+      ],
+      "opacity": 0.55,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/aviation/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "last_word",
+    "name": "最后一语",
+    "nameEn": "Last Word",
+    "tagline": "四样材料等量，草本、樱桃和青柠互不相让，又刚好平衡。",
+    "story": "最早有记载出自底特律运动员俱乐部，2000 年代初在西雅图被酒保 Murray Stenson 重新带红。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "green_chartreuse",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "maraschino_liqueur",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "四种材料等量倒进摇酒壶，加满冰用力摇 10 到 12 秒。",
+      "滤掉冰，把酒倒进杯中。"
+    ],
+    "tips": [
+      "四样等量是关键，多做几杯直接按比例放大。"
+    ],
+    "flavors": [
+      "herbal",
+      "sour",
+      "sweet"
+    ],
+    "occasions": [
+      "solo",
+      "aperitif"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#D3DB9C"
+      ],
+      "opacity": 0.6,
+      "fill": 0.78
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/last-word/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "bees_knees",
+    "name": "蜂之膝",
+    "nameEn": "Bee's Knees",
+    "tagline": "蜂蜜的甜润裹着柠檬和橙子的酸，入口柔和。",
+    "story": "名字是 1920 年代的美国俚语，意思是“顶好的”。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 52.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "honey_syrup",
+        "amount": {
+          "value": 2,
+          "unit": "tsp"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_juice",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "lemonTwist"
+    ],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "蜂蜜糖浆、柠檬汁和橙汁倒进摇酒壶，搅到糖浆化开。",
+      "倒入金酒，加满冰用力摇 10 到 12 秒。",
+      "滤掉冰，把酒倒进杯中。",
+      "拧一下柠檬皮装饰。"
+    ],
+    "tips": [
+      "没有蜂蜜糖浆，用 1 茶匙蜂蜜加少许温水化开代替。"
+    ],
+    "flavors": [
+      "sweet",
+      "citrus",
+      "sour"
+    ],
+    "occasions": [
+      "date",
+      "brunch"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F1CF7E"
+      ],
+      "opacity": 0.65,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/bees-knees/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "bramble",
+    "name": "荆棘",
+    "nameEn": "Bramble",
+    "tagline": "碎冰上淋一圈黑莓利口酒，紫色慢慢渗进柠檬的酸里。",
+    "story": "1980 年代中期由伦敦酒保 Dick Bradsell 创作，灵感来自他童年摘黑莓的记忆。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 25,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 12.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "creme_de_mure",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "rocks",
+    "ice": "crushed",
+    "garnish": [
+      "lemonWheel",
+      "berries"
+    ],
+    "steps": [
+      "古典杯装满碎冰。",
+      "金酒、柠檬汁和糖浆倒进摇酒壶，加冰摇 10 秒左右。",
+      "把酒滤进杯中。",
+      "黑莓利口酒绕着圈慢慢淋在冰面上，放柠檬片和黑莓装饰。"
+    ],
+    "tips": [
+      "没有碎冰，可以把冰块包在毛巾里敲碎。"
+    ],
+    "flavors": [
+      "fruity",
+      "sour",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F0E8C6",
+        "#7A2A52"
+      ],
+      "opacity": 0.6,
+      "fill": 0.85
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/bramble/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "clover_club",
+    "name": "三叶草俱乐部",
+    "nameEn": "Clover Club",
+    "tagline": "覆盆子的粉红上浮着一层细腻泡沫，酸甜里带着莓果香。",
+    "story": "得名于 1880 年代起在费城聚会的同名绅士俱乐部。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "raspberry_syrup",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "egg_white",
+        "amount": {
+          "value": 5,
+          "unit": "ml"
+        },
+        "note": "原配方只写几滴，一小勺就够起泡"
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "berries"
+    ],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "所有材料倒进摇酒壶，加满冰用力摇 15 秒，摇出泡沫。",
+      "滤掉冰，把酒倒进杯中。",
+      "放两三颗新鲜树莓装饰。"
+    ],
+    "tips": [
+      "想要更厚的泡沫，蛋清加到 15 ml，先不加冰摇 10 秒，再加冰摇。",
+      "蛋清要用新鲜鸡蛋；不放也能做，只是没有泡沫。"
+    ],
+    "flavors": [
+      "fruity",
+      "sour",
+      "sweet"
+    ],
+    "occasions": [
+      "date",
+      "party"
+    ],
+    "difficulty": 3,
+    "look": {
+      "colors": [
+        "#E48A9C"
+      ],
+      "opacity": 0.8,
+      "foam": true,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/clover-club/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "white_lady",
+    "name": "白色佳人",
+    "nameEn": "White Lady",
+    "tagline": "金酒、橙酒和柠檬，干净的酸甜里透着橙皮香。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "所有材料倒进摇酒壶，加满冰用力摇 10 到 12 秒。",
+      "滤掉冰，把酒倒进杯中。"
+    ],
+    "tips": [
+      "不少酒吧会加半个蛋清，摇出一层白色泡沫。"
+    ],
+    "flavors": [
+      "citrus",
+      "sour",
+      "sweet"
+    ],
+    "occasions": [
+      "date",
+      "aperitif"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F1EEDC"
+      ],
+      "opacity": 0.6,
+      "fill": 0.78
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/white-lady/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "french_75",
+    "name": "法式75",
+    "nameEn": "French 75",
+    "tagline": "金酒和柠檬打底，再倒满起泡酒，细密气泡一路往上冒。",
+    "story": "名字来自一战时法国的 75 毫米野战炮。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sparkling_wine",
+        "amount": {
+          "value": 60,
+          "unit": "topUp"
+        },
+        "note": "原配方用香槟，干型起泡酒都可以"
+      }
+    ],
+    "method": "shake",
+    "glass": "flute",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "香槟杯提前冰镇。",
+      "金酒、柠檬汁和糖浆倒进摇酒壶，加冰摇 10 秒左右。",
+      "把酒滤进香槟杯。",
+      "慢慢倒满冰好的起泡酒，轻轻搅一下。"
+    ],
+    "tips": [
+      "起泡酒要提前冰透，倒的时候杯子稍微倾斜，泡沫不容易溢出。"
+    ],
+    "flavors": [
+      "fizzy",
+      "citrus",
+      "refreshing"
+    ],
+    "occasions": [
+      "party",
+      "brunch",
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F2E7B6"
+      ],
+      "opacity": 0.4,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/french-75/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "corpse_reviver_2",
+    "name": "亡者复苏2号",
+    "nameEn": "Corpse Reviver #2",
+    "tagline": "金酒、橙酒、利莱白和柠檬等量，明亮的柑橘里藏着一丝茴香。",
+    "story": "收录于 1930 年出版的《萨伏伊鸡尾酒书》。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lillet_blanc",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "absinthe",
+        "amount": {
+          "value": 1,
+          "unit": "dash"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "orangeTwist"
+    ],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "所有材料倒进摇酒壶，加满冰用力摇 10 到 12 秒。",
+      "滤掉冰，把酒倒进杯中。",
+      "拧一下橙皮，挤出油脂后装饰。"
+    ],
+    "tips": [
+      "苦艾酒只要一抖，多了会盖过其他味道；也可以只用它涮一下杯子。"
+    ],
+    "flavors": [
+      "citrus",
+      "sour",
+      "herbal"
+    ],
+    "occasions": [
+      "aperitif",
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#EFE5BF"
+      ],
+      "opacity": 0.6,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/corpse-reviver-2/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "south_side",
+    "name": "南方",
+    "nameEn": "South Side",
+    "tagline": "薄荷和柠檬一起摇，像一杯不加苏打的金酒版莫吉托。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "mint",
+        "amount": {
+          "value": 6,
+          "unit": "leaf"
+        },
+        "note": "5 到 6 片"
+      },
+      {
+        "ingredient": "egg_white",
+        "amount": {
+          "value": 5,
+          "unit": "ml"
+        },
+        "optional": true,
+        "note": "原配方写几滴，可省略"
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "mint"
+    ],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "所有材料连同薄荷叶放进摇酒壶，加满冰用力摇 10 到 12 秒。",
+      "用细滤网双重过滤，把酒倒进杯中，滤掉碎叶。",
+      "放一小枝薄荷装饰。"
+    ],
+    "tips": [
+      "加蛋清的话要摇得更久更用力，口感会更绵。"
+    ],
+    "flavors": [
+      "herbal",
+      "refreshing",
+      "sour",
+      "citrus"
+    ],
+    "occasions": [
+      "summer",
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#DDE8C6"
+      ],
+      "opacity": 0.55,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/south-side/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "gin_basil_smash",
+    "name": "罗勒金酒",
+    "nameEn": "Gin Basil Smash",
+    "tagline": "一把罗勒叶摇进金酒和柠檬里，绿得发亮，满口青草香。",
+    "story": "2008 年诞生于德国汉堡的 Le Lion 酒吧，后来被收入 IBA 官方配方。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "basil",
+        "amount": {
+          "value": 10,
+          "unit": "leaf"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "所有材料和罗勒叶一起放进摇酒壶，加满冰。",
+      "用力摇 15 秒左右，把罗勒叶摇碎出香。",
+      "用细滤网双重过滤，把酒倒进杯中。"
+    ],
+    "tips": [
+      "先在壶里把罗勒叶和柠檬汁轻轻捣几下，颜色会更绿。",
+      "也可以滤进装满冰的古典杯，喝得更慢。"
+    ],
+    "flavors": [
+      "herbal",
+      "refreshing",
+      "sour"
+    ],
+    "occasions": [
+      "summer",
+      "solo"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#A7C873"
+      ],
+      "opacity": 0.75,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/gin-basil-smash/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "martinez",
+    "name": "马丁内斯",
+    "nameEn": "Martinez",
+    "tagline": "金酒配甜味美思，带一缕黑樱桃香，比马天尼更圆润偏甜。",
+    "story": "常被看作马天尼的前身，19 世纪 80 年代的美国调酒书里已有记载。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sweet_vermouth",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "maraschino_liqueur",
+        "amount": {
+          "value": 1,
+          "unit": "barspoon"
+        }
+      },
+      {
+        "ingredient": "orange_bitters",
+        "amount": {
+          "value": 2,
+          "unit": "dash"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "lemonTwist"
+    ],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "调酒杯装满冰，倒入所有材料。",
+      "用吧勺搅拌约 30 秒，杯壁摸着冰手就好。",
+      "把酒滤进杯中，拧一下柠檬皮装饰。"
+    ],
+    "tips": [
+      "用老汤姆金酒更接近 19 世纪的风味。"
+    ],
+    "flavors": [
+      "sweet",
+      "herbal",
+      "strong"
+    ],
+    "occasions": [
+      "solo",
+      "afterDinner"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#8A3A20"
+      ],
+      "opacity": 0.75,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/martinez/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "hanky_panky",
+    "name": "汉基帕基",
+    "nameEn": "Hanky Panky",
+    "tagline": "甜味美思打底，一点菲奈特带来药草的苦和凉意。",
+    "story": "由伦敦萨伏伊酒店美国吧的女酒保 Ada Coleman 为演员 Charles Hawtrey 调制。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sweet_vermouth",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "fernet",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "orangeTwist"
+    ],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "调酒杯装满冰，倒入所有材料。",
+      "用吧勺搅拌约 30 秒，杯壁摸着冰手就好。",
+      "把酒滤进杯中，拧一下橙皮装饰。"
+    ],
+    "tips": [
+      "菲奈特很苦，第一次喝可以减到 5 ml。"
+    ],
+    "flavors": [
+      "bitter",
+      "herbal",
+      "sweet",
+      "strong"
+    ],
+    "occasions": [
+      "afterDinner",
+      "solo"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#5C2A1A"
+      ],
+      "opacity": 0.85,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/hanky-panky/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "singapore_sling",
+    "name": "新加坡司令",
+    "nameEn": "Singapore Sling",
+    "tagline": "菠萝、樱桃和青柠摇成粉红长饮，果香热闹，层次丰富。",
+    "story": "20 世纪初诞生于新加坡莱佛士酒店，通常归功于酒保严崇文。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cherry_liqueur",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "benedictine",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grenadine",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "angostura_bitters",
+        "amount": {
+          "value": 1,
+          "unit": "dash"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "hurricane",
+    "ice": "cubes",
+    "garnish": [
+      "pineapple",
+      "cherry"
+    ],
+    "steps": [
+      "飓风杯装满冰块。",
+      "所有材料倒进摇酒壶，加满冰用力摇 10 到 12 秒。",
+      "把酒滤进杯中，表面会浮起一层菠萝泡沫。",
+      "用菠萝角和樱桃装饰。"
+    ],
+    "tips": [
+      "菠萝汁用鲜榨的，摇出来的泡沫更好。"
+    ],
+    "flavors": [
+      "fruity",
+      "tropical",
+      "sweet",
+      "sour"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#D94A5E",
+        "#EE8E80"
+      ],
+      "opacity": 0.85,
+      "foam": true,
+      "fill": 0.88
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/singapore-sling/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "ramos_gin_fizz",
+    "name": "拉莫斯金菲士",
+    "nameEn": "Ramos Gin Fizz",
+    "tagline": "奶油、蛋清和橙花水摇成云朵般的泡沫，高高顶出杯口。",
+    "story": "1888 年由 Henry Ramos 在新奥尔良的酒吧创作，据说当年要一排酒保轮流接力摇酒。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cream",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "egg_white",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_flower_water",
+        "amount": {
+          "value": 3,
+          "unit": "dash"
+        }
+      },
+      {
+        "ingredient": "vanilla_extract",
+        "amount": {
+          "value": 2,
+          "unit": "drop"
+        },
+        "optional": true,
+        "note": "只要 2 滴"
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 30,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "highball",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "海波杯提前冰镇。",
+      "除苏打水外，所有材料倒进摇酒壶，加冰用力摇 2 分钟。",
+      "双重过滤到另一个杯子里，滤掉冰块。",
+      "把酒倒回摇酒壶，不加冰再用力摇 1 分钟。",
+      "倒进冰好的海波杯，静置片刻让泡沫升起。",
+      "沿杯壁慢慢补入苏打水，把泡沫顶出杯口。"
+    ],
+    "tips": [
+      "苏打水提前冰好，分几次少量补入，看着泡沫慢慢升高。",
+      "蛋清要用新鲜鸡蛋。"
+    ],
+    "flavors": [
+      "creamy",
+      "citrus",
+      "floral",
+      "fizzy"
+    ],
+    "occasions": [
+      "brunch",
+      "date"
+    ],
+    "difficulty": 3,
+    "look": {
+      "colors": [
+        "#F0E7D2",
+        "#F5EFE0"
+      ],
+      "opacity": 0.95,
+      "foam": true,
+      "fill": 1,
+      "foamRise": 16,
+      "straw": true
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/ramos-fizz/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "vesper",
+    "name": "维斯帕",
+    "nameEn": "Vesper",
+    "tagline": "金酒为主，伏特加为辅，利莱白添一丝柑橘和蜂蜜香。",
+    "story": "出自伊恩·弗莱明 1953 年的小说《皇家赌场》，邦德点酒时报出配方，并以女主角维斯帕命名。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lillet_blanc",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "martini",
+    "ice": "none",
+    "garnish": [
+      "lemonTwist"
+    ],
+    "steps": [
+      "马天尼杯提前冰镇。",
+      "所有材料倒进摇酒壶，加满冰摇 10 秒左右。",
+      "滤掉冰，把酒倒进杯中。",
+      "拧一片薄柠檬皮挤出油脂，放进杯中。"
+    ],
+    "tips": [
+      "想要酒体更透亮顺滑，也可以改成搅拌。"
+    ],
+    "flavors": [
+      "strong",
+      "citrus",
+      "herbal"
+    ],
+    "occasions": [
+      "date",
+      "aperitif"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F0ECD6"
+      ],
+      "opacity": 0.35,
+      "fill": 0.82
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/vesper/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "paradise",
+    "name": "天堂",
+    "nameEn": "Paradise",
+    "tagline": "杏子和鲜橙的果香包住金酒，颜色像一抹夕阳。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "apricot_liqueur",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "所有材料倒进摇酒壶，加满冰用力摇 10 到 12 秒。",
+      "滤掉冰，把酒倒进杯中。"
+    ],
+    "tips": [
+      "橙汁用现榨的，香气更足。"
+    ],
+    "flavors": [
+      "fruity",
+      "sweet",
+      "citrus"
+    ],
+    "occasions": [
+      "date",
+      "brunch"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F0A13E"
+      ],
+      "opacity": 0.8,
+      "fill": 0.72
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/paradise/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "tuxedo",
+    "name": "燕尾服",
+    "nameEn": "Tuxedo",
+    "tagline": "老汤姆金酒和干味美思对半，黑樱桃和茴香若隐若现。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "old_tom_gin",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "dry_vermouth",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "maraschino_liqueur",
+        "amount": {
+          "value": 0.5,
+          "unit": "barspoon"
+        }
+      },
+      {
+        "ingredient": "absinthe",
+        "amount": {
+          "value": 0.25,
+          "unit": "barspoon"
+        }
+      },
+      {
+        "ingredient": "orange_bitters",
+        "amount": {
+          "value": 3,
+          "unit": "dash"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "martini",
+    "ice": "none",
+    "garnish": [
+      "cherry",
+      "lemonTwist"
+    ],
+    "steps": [
+      "马天尼杯提前冰镇。",
+      "调酒杯装满冰，倒入所有材料。",
+      "用吧勺搅拌约 30 秒，杯壁摸着冰手就好。",
+      "把酒滤进杯中，放一颗樱桃，再拧一下柠檬皮。"
+    ],
+    "tips": [
+      "苦艾酒用量很少，不好量的话，在杯壁涮一圈再倒掉也可以。"
+    ],
+    "flavors": [
+      "herbal",
+      "floral",
+      "strong"
+    ],
+    "occasions": [
+      "aperitif",
+      "solo"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#ECEADB"
+      ],
+      "opacity": 0.3,
+      "fill": 0.82
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/tuxedo/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "gin_rickey",
+    "name": "金瑞奇",
+    "nameEn": "Gin Rickey",
+    "tagline": "不放糖，只有金酒、青柠和苏打水，干爽清冽。",
+    "story": "得名于 19 世纪末华盛顿的说客 Joe Rickey，最早用的是威士忌，后来金酒版更出名。",
+    "base": "gin",
+    "items": [
+      {
+        "ingredient": "gin",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 90,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "limeWheel"
+    ],
+    "steps": [
+      "海波杯装满冰块。",
+      "倒入金酒和青柠汁。",
+      "补满苏打水，轻轻搅一下，放一片青柠装饰。"
+    ],
+    "tips": [
+      "觉得太干，可以加 5 ml 糖浆。",
+      "把挤过汁的半个青柠直接丢进杯里，香气更足。"
+    ],
+    "flavors": [
+      "refreshing",
+      "sour",
+      "fizzy",
+      "citrus"
+    ],
+    "occasions": [
+      "summer",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#EEF2E0"
+      ],
+      "opacity": 0.3,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  }
+]

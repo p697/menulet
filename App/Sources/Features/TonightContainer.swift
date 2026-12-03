@@ -1,0 +1,82 @@
+import Catalog
+import Engine
+import Ink
+import Screens
+import SwiftUI
+
+/// 今晚能调, pushed from its cover on 配方.
+struct TonightContainer: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @Environment(\.openRecipe) private var openRecipe
+    @State private var mood: Mood?
+    @State private var spirit: DrinkFamily?
+    @State private var raid: KitchenRaid?
+    @State private var kitchenGain = KitchenGain()
+    @State private var draft: MenuDraft?
+    @State private var createdMenu: UUID?
+
+    /// Capture the current filter, recipe versions and materials once, before the picker opens.
+    private struct MenuDraft: Identifiable {
+        let id = UUID()
+        let choices: [DrinkSummary]
+        let catalog: Catalog
+        var menu: DrinkMenu
+
+        init(choices: [DrinkSummary], catalog: Catalog, pantry: Pantry) {
+            self.choices = choices; self.catalog = catalog
+            var menu = DrinkMenu(title: L10n.tr("今晚的酒单"))
+            menu.usesIngredients = true
+            let available = pantry.owned.union(pantry.includesStaples ? Pantry.staples : [])
+            menu.ingredients = available.sorted().compactMap { catalog[$0] }
+            self.menu = menu
+        }
+    }
+
+    var body: some View {
+        // Nothing ready: before buying the one thing missing, the kitchen.
+        let kitchenHelps = model.menu.ready.isEmpty && !model.cabinet.isEmpty && kitchenGain(model) > 0
+        TonightScreen(
+            model: .init(ready: model.menu.ready, almost: model.menu.almost, onShoppingList: model.onShoppingList, catalog: model.catalog),
+            mood: $mood,
+            spirit: $spirit,
+            actions: .init(
+                open: { recipe in openRecipe(recipe.id) },
+                addToShoppingList: { ingredient in
+                    model.addToShoppingList(ingredient.id)
+                    InkFeedback.added()
+                },
+                openKitchen: kitchenHelps ? { raid = KitchenRaid(model) } : nil
+            )
+        )
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            let choices = TonightScreen.shown(model.menu.ready, mood: mood, spirit: spirit, in: model.catalog)
+            if !choices.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(L10n.tr("制作酒单")) {
+                        draft = MenuDraft(choices: choices, catalog: model.catalog, pantry: model.pantry)
+                    }.accessibilityIdentifier("tonight.create-menu")
+                }
+            }
+        }
+        .sheet(item: $draft, onDismiss: {
+            guard let createdMenu else { return }
+            self.createdMenu = nil
+            router.show(.drinkMenus, at: .drinkMenu(createdMenu))
+        }) { draft in
+            MenuRecipePicker(menu: draft.menu, candidates: draft.choices) { recipes in
+                var menu = draft.menu
+                for recipe in recipes { menu.add(recipe, catalog: draft.catalog) }
+                do {
+                    try model.saveDrinkMenu(menu)
+                    createdMenu = menu.id
+                    return true
+                } catch { return false }
+            }
+        }
+        .partyPlanner()
+        .sheet(item: $raid) { KitchenContainer(raid: $0) }
+    }
+}

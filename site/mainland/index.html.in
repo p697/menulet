@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="小酒单 Menulet，一款管理家庭酒柜、查阅调酒配方、记录个人口味与制作酒单的 iPhone 工具。">
+  <title>小酒单 Menulet · 家庭调酒工具</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f6f1e6; color: #34342f; font: 17px/1.9 system-ui, sans-serif; }
+    main { max-width: 760px; margin: auto; padding: 56px 24px; }
+    .brand { color: #a33e2f; letter-spacing: .14em; font-size: 13px; }
+    h1 { margin: 12px 0; font-family: Georgia, "Songti SC", serif; font-size: clamp(36px, 8vw, 48px); line-height: 1.35; }
+    h2 { margin: 0; font-size: 21px; }
+    p { margin: 12px 0; }
+    .intro { margin-bottom: 32px; }
+    section { margin: 18px 0; padding: 22px; border: 1px solid #d9d0bf; background: #fcf9f1; border-radius: 8px; }
+    a { color: #944432; text-underline-offset: 4px; overflow-wrap: anywhere; }
+    a:focus-visible { outline: 2px solid #944432; outline-offset: 4px; }
+    footer { margin-top: 36px; padding-top: 20px; border-top: 1px solid #d9d0bf; font-size: 14px; }
+    .note { color: #625d53; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">MENULET</div>
+      <h1>小酒单</h1>
+      <p class="intro">从家里已有的材料，找到今晚的一杯。<br>管理酒柜、查阅配方，把喜欢的口味记下来。</p>
+    </header>
+    <section aria-labelledby="cabinet">
+      <h2 id="cabinet">家庭酒柜与配方</h2>
+      <p>整理已有的酒和材料，查找可以制作的饮品，了解下一瓶能解锁哪些选择。内置配方可以离线查阅。</p>
+    </section>
+    <section aria-labelledby="journal">
+      <h2 id="journal">调酒记录与个人酒单</h2>
+      <p>跟着步骤制作，保存自己的配方与比例，记下每次调酒的口味。也可以设计和导出属于家中小酒吧的酒单。</p>
+    </section>
+    <section aria-labelledby="about">
+      <h2 id="about">关于小酒单</h2>
+      <p>小酒单是独立开发的 iPhone 家庭调酒工具，不提供酒类销售或交易。本网站提供应用介绍与支持信息。</p>
+      <p class="note">仅面向达到当地法定饮酒年龄的成年人。请适量饮酒，不酒后驾驶。</p>
+    </section>
+    <section aria-labelledby="support">
+      <h2 id="support">帮助与反馈</h2>
+      <p>使用问题、意见或隐私请求，请联系 <a href="mailto:hello@menulet.app">hello@menulet.app</a>。反馈问题时，可说明设备型号、系统版本、应用版本及操作过程。</p>
+      <p><a href="https://menulet.app/privacy?lang=zh-Hans">应用隐私政策</a> · <a href="https://menulet.app/terms?lang=zh-Hans">应用使用条款</a></p>
+      <p class="note">本介绍页没有账户、表单、Cookie 或分析脚本。托管服务器会处理提供网页所需的 IP、访问时间、请求路径等技术信息。</p>
+    </section>
+    <footer>
+      <p>开发与运营：{{operator}}<br>联系邮箱：<a href="mailto:hello@menulet.app">hello@menulet.app</a></p>
+      <p>© 2026 小酒单 Menulet · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">{{icp}}</a></p>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Menulet";
+"NSCameraUsageDescription" = "Сфотографуйте коктейль для щоденника або пляшки для розпізнавання в хмарі.";
+"NSPhotoLibraryUsageDescription" = "Виберіть фото для коктейльного щоденника або розпізнайте пляшки з Фото.";
+"NSPhotoLibraryAddUsageDescription" = "Збережіть картку для поширення у ваші Фото.";

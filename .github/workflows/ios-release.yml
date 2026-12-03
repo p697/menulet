@@ -1,0 +1,56 @@
+name: iOS Release
+on:
+  pull_request:
+    paths: ['App/**', 'Kit/**', 'project.yml', 'scripts/ios/**', 'scripts/tests/test_release_audit.py', '.github/workflows/ios-release.yml']
+  push:
+    branches: [main]
+    paths: ['App/**', 'Kit/**', 'project.yml', 'scripts/ios/**', 'scripts/tests/test_release_audit.py', '.github/workflows/ios-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-release-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install project generator
+        run: command -v xcodegen || brew install xcodegen
+      - name: Verify release audit
+        run: python3 -m unittest discover -s scripts/tests -p test_release_audit.py
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build production code for simulator
+        run: >-
+          xcodebuild -project Xiaojiudan.xcodeproj -scheme Xiaojiudan -configuration Release
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/release
+          CODE_SIGNING_ALLOWED=NO build
+      - name: Inspect the built app
+        run: python3 scripts/ios/audit-release.py .build/release/Build/Products/Release-iphonesimulator/Xiaojiudan.app
+      - name: Verify Release paywall against the online catalog
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          device=$(xcrun simctl create Menulet-Release com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max com.apple.CoreSimulator.SimRuntime.iOS-27-2)
+          trap 'xcrun simctl delete "$device"' EXIT
+          xcrun simctl bootstatus "$device" -b
+          xcodebuild test -project Xiaojiudan.xcodeproj -scheme XiaojiudanReleaseAcceptance \
+            -destination "platform=iOS Simulator,id=$device" -derivedDataPath .build/release \
+            -parallel-testing-enabled NO
+      # The UI runner configures the local StoreKit service before launching the app on a fresh simulator.
+      - name: Exercise Plus purchases through the UI
+        run: >-
+          xcodebuild test -project Xiaojiudan.xcodeproj -scheme XiaojiudanStoreKit
+          -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest' -derivedDataPath .build/catalog-tests
+          -only-testing:XiaojiudanUITests/PlusFlowTests -only-testing:XiaojiudanUITests/PlusPurchaseFlowTests
+          -parallel-testing-enabled NO
+      - name: Verify Plus catalog and transaction handling on the configured simulator
+        run: >-
+          xcodebuild test-without-building -project Xiaojiudan.xcodeproj -scheme XiaojiudanStoreKit
+          -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest' -derivedDataPath .build/catalog-tests
+          -only-testing:XiaojiudanTests/PlusCatalogTests -only-testing:XiaojiudanTests/PlusStoreTests
+          -parallel-testing-enabled NO

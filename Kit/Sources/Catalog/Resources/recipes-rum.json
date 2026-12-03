@@ -1,0 +1,1468 @@
+[
+  {
+    "id": "mojito",
+    "name": "莫吉托",
+    "nameEn": "Mojito",
+    "tagline": "薄荷、青柠和白朗姆，碎冰和细密气泡里的古巴夏天。",
+    "story": "源自古巴哈瓦那，IBA 至今指定用古巴白朗姆来调。",
+    "base": "white_rum",
+    "items": [
+      {
+        "ingredient": "mint",
+        "amount": {
+          "value": 6,
+          "unit": "sprig"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        },
+        "note": "IBA 原配方为 2 茶匙白砂糖"
+      },
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "soda_water",
+        "amount": {
+          "value": 60,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "muddle",
+    "glass": "highball",
+    "ice": "crushed",
+    "garnish": [
+      "mint",
+      "limeWheel"
+    ],
+    "steps": [
+      "薄荷、青柠汁和糖浆放进杯底，用捣棒轻压几下，压出香气就好。",
+      "加一点苏打水，再装满碎冰。",
+      "倒入白朗姆，补满苏打水。",
+      "从杯底往上轻轻提拉搅拌，让材料混匀。"
+    ],
+    "tips": [
+      "薄荷捣太狠会发苦，别把叶子捣烂。",
+      "没有碎冰，可以把冰块包在毛巾里敲碎。"
+    ],
+    "flavors": [
+      "refreshing",
+      "sour",
+      "herbal",
+      "fizzy"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E4EFC9",
+        "#F2F5E4"
+      ],
+      "opacity": 0.4,
+      "bubbles": true,
+      "fill": 0.88
+    },
+    "source": "iba",
+    "aliases": [
+      "莫希托",
+      "莫吉多"
+    ],
+    "sourceURL": "https://iba-world.com/iba-cocktail/mojito/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "daiquiri",
+    "name": "代基里",
+    "nameEn": "Daiquiri",
+    "tagline": "朗姆、青柠、糖，三样东西摇出的干净酸甜。",
+    "story": "名字来自古巴东南部的代基里海滩。",
+    "base": "white_rum",
+    "items": [
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        },
+        "note": "IBA 原配方为 2 吧勺细砂糖"
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "所有材料倒进摇酒壶，加满冰。",
+      "用力摇 10 到 12 秒，壶身结霜就好。",
+      "滤掉冰，倒进提前冰过的碟形杯。"
+    ],
+    "tips": [
+      "用砂糖的话，先在壶里搅到化开再加冰。",
+      "酸甜不合口味时先调糖浆，每次 5 ml。"
+    ],
+    "flavors": [
+      "sour",
+      "refreshing",
+      "citrus"
+    ],
+    "occasions": [
+      "summer",
+      "solo"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F1EED2"
+      ],
+      "opacity": 0.6,
+      "fill": 0.78
+    },
+    "source": "iba",
+    "aliases": [
+      "得其利",
+      "黛绮丽",
+      "戴克瑞"
+    ],
+    "sourceURL": "https://iba-world.com/iba-cocktail/daiquiri/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "cuba_libre",
+    "name": "自由古巴",
+    "nameEn": "Cuba Libre",
+    "tagline": "朗姆加可乐，再挤一点青柠，简单到不会失手。",
+    "story": "名字取自古巴独立战争时期的口号“自由古巴”。",
+    "base": "white_rum",
+    "items": [
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cola",
+        "amount": {
+          "value": 120,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "海波杯装满冰块。",
+      "倒入白朗姆和青柠汁。",
+      "补满可乐，轻轻搅一下。"
+    ],
+    "tips": [
+      "可乐提前冰好，气泡更足。"
+    ],
+    "flavors": [
+      "sweet",
+      "fizzy",
+      "refreshing"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#2E160E",
+        "#4A2416"
+      ],
+      "opacity": 0.9,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "iba",
+    "aliases": ["Rum and Coke", "Rum & Coke", "朗姆可乐"],
+    "sourceURL": "https://iba-world.com/iba-cocktail/cuba-libre/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "pina_colada",
+    "name": "椰林飘香",
+    "nameEn": "Piña Colada",
+    "tagline": "椰子和菠萝打成绵密的一杯，假期的味道。",
+    "story": "1978 年被定为波多黎各的官方饮品。",
+    "base": "white_rum",
+    "items": [
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cream_of_coconut",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "加糖甜椰奶油，不是无糖椰浆"
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "blend",
+    "glass": "hurricane",
+    "ice": "crushed",
+    "garnish": [
+      "pineapple",
+      "cherry"
+    ],
+    "steps": [
+      "所有材料和一小碗碎冰放进搅拌机。",
+      "打到顺滑，倒进大杯，插上吸管。",
+      "用菠萝片和樱桃装饰。"
+    ],
+    "tips": [
+      "椰浆用前摇匀，开罐后冷藏，尽快用完。",
+      "也可以用 4 片鲜菠萝代替菠萝汁，一起打碎。"
+    ],
+    "flavors": [
+      "tropical",
+      "creamy",
+      "sweet",
+      "fruity"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F3E9CC",
+        "#F8F0DA"
+      ],
+      "opacity": 1.0,
+      "fill": 0.9
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/pina-colada/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "mai_tai",
+    "name": "迈泰",
+    "nameEn": "Mai Tai",
+    "tagline": "两种朗姆打底，杏仁糖浆和青柠带出圆润的酸甜。",
+    "story": "1944 年 Trader Vic 在加州奥克兰调出，名字来自塔希提语，意思是“好极了”。",
+    "base": "jamaican_rum",
+    "items": [
+      {
+        "ingredient": "jamaican_rum",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "aged_rum",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "IBA 写马提尼克的糖蜜朗姆"
+      },
+      {
+        "ingredient": "orange_curacao",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orgeat",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [
+      "pineapple",
+      "mint",
+      "limeTwist"
+    ],
+    "steps": [
+      "所有材料倒进摇酒壶，加满冰块。",
+      "用力摇 10 秒左右。",
+      "连冰一起倒进古典杯，不用滤冰。",
+      "插上菠萝条，再放一小束薄荷。"
+    ],
+    "tips": [
+      "只有一种朗姆也能做，用 60 ml 陈年朗姆。"
+    ],
+    "flavors": [
+      "sour",
+      "nutty",
+      "citrus",
+      "strong"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#C17F35",
+        "#D9A04F"
+      ],
+      "opacity": 0.75,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/mai-tai/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "planters_punch",
+    "name": "种植者潘趣",
+    "nameEn": "Planter's Punch",
+    "tagline": "牙买加朗姆配青柠和甘蔗汁，酸甜清爽的老派加勒比潘趣。",
+    "story": "老口诀说：一份酸、两份甜、三份烈、四份淡。IBA 配方里青柠、甘蔗汁和朗姆正好是 1:2:3，再按口味加水。",
+    "base": "jamaican_rum",
+    "items": [
+      {
+        "ingredient": "jamaican_rum",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sugarcane_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        },
+        "optional": true,
+        "note": "冰水或鲜榨果汁，按口味加"
+      }
+    ],
+    "method": "build",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [
+      "orangeTwist"
+    ],
+    "steps": [
+      "朗姆、青柠汁和甘蔗汁直接倒进古典杯。",
+      "加冰块，搅拌均匀。",
+      "按口味补一点冰水或鲜榨果汁。",
+      "在杯口拧一下橙皮，挤出油脂后放进杯中。"
+    ],
+    "tips": [
+      "没有甘蔗汁，可以用 15 ml 糖浆加 15 ml 水代替。"
+    ],
+    "flavors": [
+      "sour",
+      "sweet",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#D2A85E"
+      ],
+      "opacity": 0.6,
+      "fill": 0.75
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/planters-punch/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "zombie",
+    "name": "僵尸",
+    "nameEn": "Zombie",
+    "tagline": "三种朗姆配西柚和肉桂，层层叠叠的浓烈热带风味。",
+    "story": "1934 年前后由 Donn Beach 在好莱坞创作，据说当年店里每位客人限点两杯。",
+    "base": "jamaican_rum",
+    "items": [
+      {
+        "ingredient": "jamaican_rum",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "牙买加黑朗姆"
+      },
+      {
+        "ingredient": "gold_rum",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "波多黎各金朗姆"
+      },
+      {
+        "ingredient": "demerara_rum",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "falernum",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grapefruit_juice",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cinnamon_syrup",
+        "amount": {
+          "value": 5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grenadine",
+        "amount": {
+          "value": 5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "angostura_bitters",
+        "amount": {
+          "value": 1,
+          "unit": "dash"
+        }
+      },
+      {
+        "ingredient": "pastis",
+        "amount": {
+          "value": 6,
+          "unit": "drop"
+        },
+        "note": "Pernod茴香酒，不是6抖"
+      }
+    ],
+    "method": "blend",
+    "glass": "tiki",
+    "ice": "crushed",
+    "garnish": [
+      "mint",
+      "pineapple"
+    ],
+    "steps": [
+      "将材料倒入搅拌机，加入约170克碎冰。",
+      "短暂搅打几秒，连冰一起倒入提基杯。",
+      "放一枝薄荷和一片菠萝装饰。"
+    ],
+    "tips": [
+      "这里只需短暂搅打，不是打成细腻冰沙。",
+      "想用菠萝汁和橙汁摇和，可以切换果汁版。"
+    ],
+    "flavors": [
+      "strong",
+      "tropical",
+      "spicy",
+      "sour"
+    ],
+    "occasions": [
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#A84E28",
+        "#C26A36"
+      ],
+      "opacity": 0.8,
+      "fill": 0.88
+    },
+    "source": "iba",
+    "aliases": [
+      "丧尸",
+      "Zombie Cocktail"
+    ],
+    "sourceURL": "https://iba-world.com/iba-cocktail/zombie/",
+    "sourceNote": "按IBA配方核对；Donn’s Mix拆为西柚汁与肉桂糖浆，不等同于果汁版。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "dark_n_stormy",
+    "name": "月黑风高",
+    "nameEn": "Dark 'n' Stormy",
+    "tagline": "姜汁啤酒上漂一层黑朗姆，像暴风雨前压低的云。",
+    "story": "百慕大的招牌喝法，名字是当地朗姆酒厂 Gosling's 的注册商标。",
+    "base": "dark_rum",
+    "items": [
+      {
+        "ingredient": "ginger_beer",
+        "amount": {
+          "value": 100,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "dark_rum",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        },
+        "note": "IBA 指定百慕大的 Gosling's 黑朗姆"
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "海波杯装满冰块，倒入姜汁啤酒。",
+      "把黑朗姆沿着吧勺背慢慢倒在最上面，让它浮成一层。",
+      "放一角青柠，喝之前再搅开。"
+    ],
+    "tips": [
+      "姜汁啤酒越辣越好；只有干姜水的话，先在杯底压碎两片鲜姜。"
+    ],
+    "flavors": [
+      "spicy",
+      "fizzy",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#D6B56E",
+        "#3E1F10"
+      ],
+      "layered": true,
+      "opacity": 0.75,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/dark-n-stormy/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "hemingway_special",
+    "name": "海明威代基里",
+    "nameEn": "Hemingway Special",
+    "tagline": "双份朗姆配西柚和黑樱桃利口酒，干爽、微苦、不甜腻。",
+    "story": "源自哈瓦那的小佛罗里达酒吧（El Floridita），照海明威偏爱的少糖、多朗姆口味调成。",
+    "base": "white_rum",
+    "items": [
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grapefruit_juice",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "maraschino_liqueur",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "所有材料倒进摇酒壶，加满冰。",
+      "用力摇 10 到 12 秒，壶身结霜就好。",
+      "滤掉冰，倒进提前冰过的碟形杯。"
+    ],
+    "tips": [
+      "觉得太干，可以加 5 ml 糖浆。"
+    ],
+    "flavors": [
+      "sour",
+      "citrus",
+      "bitter",
+      "strong"
+    ],
+    "occasions": [
+      "solo",
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#EFE2C0"
+      ],
+      "opacity": 0.6,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [
+      "海明威代基里",
+      "Hemingway Daiquiri",
+      "Papa Doble"
+    ],
+    "sourceURL": "https://iba-world.com/iba-cocktail/hemingway-special/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "old_cuban",
+    "name": "老古巴人",
+    "nameEn": "Old Cuban",
+    "tagline": "莫吉托的薄荷和青柠，换成陈年朗姆和香槟气泡。",
+    "story": "纽约调酒师 Audrey Saunders 在 2001 年创作。",
+    "base": "aged_rum",
+    "items": [
+      {
+        "ingredient": "mint",
+        "amount": {
+          "value": 6,
+          "unit": "leaf"
+        },
+        "note": "IBA 写 6 到 8 片"
+      },
+      {
+        "ingredient": "aged_rum",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "angostura_bitters",
+        "amount": {
+          "value": 2,
+          "unit": "dash"
+        }
+      },
+      {
+        "ingredient": "sparkling_wine",
+        "amount": {
+          "value": 60,
+          "unit": "topUp"
+        },
+        "note": "干型香槟或普罗塞克"
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "mint"
+    ],
+    "steps": [
+      "除起泡酒外，所有材料倒进摇酒壶，加满冰。",
+      "用力摇 10 秒左右。",
+      "用细滤网双重过滤，倒进冰过的碟形杯。",
+      "慢慢补满起泡酒，放一小枝薄荷。"
+    ],
+    "tips": [
+      "双重过滤能挡住薄荷碎，口感更干净。",
+      "起泡酒偏甜的话，把糖浆减到 20 ml。"
+    ],
+    "flavors": [
+      "herbal",
+      "fizzy",
+      "sour"
+    ],
+    "occasions": [
+      "date",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E3D7A2"
+      ],
+      "opacity": 0.5,
+      "bubbles": true,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/old-cuban/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "canchanchara",
+    "name": "坎昌查拉",
+    "nameEn": "Canchánchara",
+    "tagline": "蜂蜜、青柠和甘蔗烈酒，古巴乡间最朴素的一杯。",
+    "story": "古巴特立尼达小城的老喝法，传统上盛在陶土杯里。",
+    "base": "white_rum",
+    "items": [
+      {
+        "ingredient": "honey",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "water",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        },
+        "note": "IBA 写古巴甘蔗烧酒，国内难买，用白朗姆"
+      }
+    ],
+    "method": "build",
+    "glass": "rocks",
+    "ice": "crushed",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "蜂蜜、清水和青柠汁倒进杯里，搅到蜂蜜化开。",
+      "转动杯子，让混合液沾满杯底和杯壁。",
+      "加满碎冰，倒入白朗姆。",
+      "从杯底往上用力搅拌几下，放一角青柠。"
+    ],
+    "tips": [
+      "蜂蜜太稠化不开，先用一点温水调开。"
+    ],
+    "flavors": [
+      "sour",
+      "sweet",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#E8D9A4"
+      ],
+      "opacity": 0.5,
+      "fill": 0.82
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/canchanchara/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "jungle_bird",
+    "name": "丛林鸟",
+    "nameEn": "Jungle Bird",
+    "tagline": "黑朗姆和金巴利遇上菠萝，酸甜里带一丝苦。",
+    "story": "1970 年代吉隆坡希尔顿酒店鸟园酒吧（Aviary Bar）的迎宾酒，酒名来自酒吧窗外的鸟园。",
+    "base": "dark_rum",
+    "items": [
+      {
+        "ingredient": "dark_rum",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        },
+        "note": "IBA 写黑糖蜜朗姆（Blackstrap）"
+      },
+      {
+        "ingredient": "campari",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "demerara_syrup",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        },
+        "note": "IBA 用德梅拉拉红糖糖浆"
+      }
+    ],
+    "method": "shake",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [
+      "pineapple"
+    ],
+    "steps": [
+      "所有材料倒进摇酒壶，加满冰。",
+      "用力摇 10 秒左右，菠萝汁会摇出细泡沫。",
+      "古典杯装满新冰块，滤掉壶里的冰后倒入。",
+      "插一块菠萝装饰。"
+    ],
+    "tips": [
+      "怕苦可以把金巴利减到 15 ml。",
+      "用红糖和水 1:1 煮成糖浆代替白糖浆，更接近原味。"
+    ],
+    "flavors": [
+      "bitter",
+      "tropical",
+      "sour",
+      "fruity"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#B8402C",
+        "#D0663E"
+      ],
+      "opacity": 0.8,
+      "foam": true,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/jungle-bird/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "hurricane",
+    "name": "飓风",
+    "nameEn": "Hurricane",
+    "tagline": "两种朗姆配百香果，酸甜浓郁的新奥尔良派对酒。",
+    "story": "常说是 1940 年代在新奥尔良的 Pat O'Brien's 酒吧走红，飓风杯得名于老式防风灯。",
+    "base": "white_rum",
+    "items": [
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "dark_rum",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "passion_fruit_syrup",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "hurricane",
+    "ice": "crushed",
+    "garnish": [
+      "orangeWheel",
+      "cherry"
+    ],
+    "steps": [
+      "所有材料倒进摇酒壶，加满冰。",
+      "用力摇 10 秒左右。",
+      "飓风杯装满碎冰，滤掉壶里的冰后倒入。",
+      "放橙片和樱桃装饰。"
+    ],
+    "tips": [
+      "另一种常见做法会加 30 ml 橙汁，口感更柔和。"
+    ],
+    "flavors": [
+      "tropical",
+      "fruity",
+      "sour",
+      "sweet"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#D7742B",
+        "#E99A3E"
+      ],
+      "opacity": 0.75,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版",
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/992/hurricane-original-recipe",
+    "sourceNote": "比例按 Difford's 收录的原始配方（朗姆、百香果糖浆、柠檬汁 2:1:1）减为单杯；原方只用一种牙买加朗姆，这里白、黑朗姆各半。"
+  },
+  {
+    "id": "blue_hawaii",
+    "name": "蓝色夏威夷",
+    "nameEn": "Blue Hawaii",
+    "tagline": "菠萝汁遇上蓝橙利口酒，碧绿得像夏威夷的浅海。",
+    "story": "1957 年由夏威夷威基基的调酒师 Harry Yee 创作，据说是为了推广蓝橙利口酒。",
+    "base": "white_rum",
+    "items": [
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "blue_curacao",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        },
+        "note": "原方用 10 ml 浓糖浆（2:1）"
+      }
+    ],
+    "method": "shake",
+    "glass": "hurricane",
+    "ice": "crushed",
+    "garnish": [
+      "pineapple",
+      "cherry",
+      "umbrella"
+    ],
+    "steps": [
+      "所有材料倒进摇酒壶，加满冰。",
+      "用力摇 10 秒左右。",
+      "杯里装满碎冰，滤掉壶里的冰后倒入。",
+      "用菠萝块、樱桃和小纸伞装饰。"
+    ],
+    "tips": [
+      "颜色偏绿是正常的，菠萝汁的黄加上蓝橙就是碧绿。",
+      "没有伏特加，可以全用白朗姆，共 45 ml。"
+    ],
+    "flavors": [
+      "tropical",
+      "fruity",
+      "sweet",
+      "sour"
+    ],
+    "occasions": [
+      "party",
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#2FA39A",
+        "#4DB8A8"
+      ],
+      "opacity": 0.75,
+      "fill": 0.88
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版",
+    "sourceURL": "https://www.diffordsguide.com/cocktails/recipe/2309/blue-hawaii",
+    "sourceNote": "按 Difford's 配方；浓糖浆换成甜度相当的普通糖浆。"
+  },
+  {
+    "id": "el_presidente",
+    "name": "总统",
+    "nameEn": "El Presidente",
+    "tagline": "朗姆、干味美思和橙库拉索，琥珀色里透一点石榴红。",
+    "story": "1910 年代诞生于哈瓦那，最早的文字记载见于 1915 年当地出版的一本调酒手册。",
+    "base": "gold_rum",
+    "items": [
+      {
+        "ingredient": "gold_rum",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "dry_vermouth",
+        "amount": {
+          "value": 22.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_curacao",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grenadine",
+        "amount": {
+          "value": 2.5,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "stir",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "orangeTwist"
+    ],
+    "steps": [
+      "所有材料倒进调酒杯，加满冰。",
+      "用吧勺搅拌约 20 秒。",
+      "滤掉冰，倒进冰过的碟形杯。",
+      "在杯口拧一下橙皮，挤出油脂后放进杯中。"
+    ],
+    "tips": [
+      "干味美思换一半成白味美思，口感更圆润，也稍甜一些。"
+    ],
+    "flavors": [
+      "strong",
+      "citrus",
+      "sweet"
+    ],
+    "occasions": [
+      "aperitif",
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#C8692F"
+      ],
+      "opacity": 0.5,
+      "fill": 0.75
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "yellow_bird",
+    "name": "黄鸟",
+    "nameEn": "Yellow Bird",
+    "tagline": "加利安奴的香草茴香配上橙酒和青柠，明亮的金黄色。",
+    "base": "white_rum",
+    "items": [
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "galliano",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "limeWheel"
+    ],
+    "steps": [
+      "所有材料倒进摇酒壶，加满冰。",
+      "用力摇 10 到 12 秒，壶身结霜就好。",
+      "滤掉冰，倒进提前冰过的碟形杯。"
+    ],
+    "tips": [
+      "觉得太酸，可以加 5 ml 糖浆。"
+    ],
+    "flavors": [
+      "citrus",
+      "herbal",
+      "sweet",
+      "sour"
+    ],
+    "occasions": [
+      "date",
+      "summer"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#EBCB55"
+      ],
+      "opacity": 0.6,
+      "fill": 0.78
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "mary_pickford",
+    "name": "玛丽·毕克馥",
+    "nameEn": "Mary Pickford",
+    "tagline": "白朗姆、菠萝和一点黑樱桃利口酒，摇出粉色细沫。",
+    "story": "禁酒令时期诞生于哈瓦那，以默片明星玛丽·毕克馥命名。",
+    "base": "white_rum",
+    "items": [
+      {
+        "ingredient": "white_rum",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "maraschino_liqueur",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grenadine",
+        "amount": {
+          "value": 5,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "所有材料倒进摇酒壶，加满冰。",
+      "用力摇 10 到 12 秒，壶身结霜就好。",
+      "滤掉冰，倒进提前冰过的碟形杯。"
+    ],
+    "tips": [
+      "用鲜榨菠萝汁，泡沫更细更多。"
+    ],
+    "flavors": [
+      "fruity",
+      "tropical",
+      "sweet"
+    ],
+    "occasions": [
+      "date",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F0A79B"
+      ],
+      "opacity": 0.75,
+      "foam": true,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/mary-pickford/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "caipirinha",
+    "name": "卡琵莉亚",
+    "nameEn": "Caipirinha",
+    "tagline": "整颗青柠和砂糖捣出汁，碎冰里是卡莎萨的甘蔗清香。",
+    "story": "巴西的国民鸡尾酒，巴西法规明确规定它由卡莎萨、青柠和糖调成。",
+    "base": "cachaca",
+    "items": [
+      {
+        "ingredient": "lime",
+        "amount": {
+          "value": 1,
+          "unit": "piece"
+        },
+        "note": "切成小块"
+      },
+      {
+        "ingredient": "sugar",
+        "amount": {
+          "value": 4,
+          "unit": "tsp"
+        }
+      },
+      {
+        "ingredient": "cachaca",
+        "amount": {
+          "value": 60,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "muddle",
+    "glass": "rocks",
+    "ice": "crushed",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "青柠切成小块，和白砂糖一起放进古典杯。",
+      "轻轻捣压，挤出汁水，让糖溶化。",
+      "装满碎冰，倒入卡莎萨。",
+      "轻轻搅匀，青柠块留在杯中。"
+    ],
+    "tips": [
+      "切掉青柠中间那条白色硬芯，捣出来不会发苦。",
+      "4 茶匙糖偏甜，可以先放 3 茶匙再按口味加。"
+    ],
+    "flavors": [
+      "sour",
+      "sweet",
+      "citrus",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E4EBC2"
+      ],
+      "opacity": 0.45,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/caipirinha/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  }
+]

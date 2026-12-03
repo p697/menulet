@@ -1,0 +1,5 @@
+"${applicationName}今晚能调什么" = "Qué puedes preparar esta noche con ${applicationName}";
+"用${applicationName}看看今晚喝什么" = "Descubre qué beber esta noche con ${applicationName}";
+"${applicationName}今晚喝什么" = "Qué beber esta noche con ${applicationName}";
+"打开${applicationName}的酒单" = "Abrir la carta de ${applicationName}";
+"用${applicationName}查看${target}" = "Ver ${target} en ${applicationName}";

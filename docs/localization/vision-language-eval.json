@@ -1,0 +1,130 @@
+[
+  {
+    "locale": "zh-Hans",
+    "model": "claude-haiku-5-5",
+    "result": {
+      "bottles": [
+        {
+          "displayName": "Cointreau 君度橙酒",
+          "brand": "Cointreau",
+          "product": "Cointreau",
+          "category": "orange liqueur",
+          "labelText": "COINTREAU L'UNIQUE Une Harmonie Subtile et Naturelle des écorces d'oranges Douces et Amères",
+          "needsReview": false
+        }
+      ],
+      "note": ""
+    },
+    "usage": {
+      "input_tokens": 1260,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 123,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "service_tier": "standard",
+      "inference_geo": "global"
+    }
+  },
+  {
+    "locale": "ja",
+    "model": "claude-haiku-5-5",
+    "result": {
+      "bottles": [
+        {
+          "displayName": "Cointreau コアントロー",
+          "brand": "Cointreau",
+          "product": "Cointreau",
+          "category": "orange liqueur",
+          "labelText": "LIQUEUR COINTREAU L'UNIQUE Une Harmonie Subtile et Naturelle des écorces d'oranges Douces et Amères Maison fondée en 1849 E. Cointreau Distillateur Liquoriste ANGERS FRANCE 40% vol. 0,70l",
+          "needsReview": false
+        }
+      ],
+      "note": ""
+    },
+    "usage": {
+      "input_tokens": 1256,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 178,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "service_tier": "standard",
+      "inference_geo": "global"
+    }
+  },
+  {
+    "locale": "en",
+    "model": "claude-haiku-5-5",
+    "result": {
+      "bottles": [
+        {
+          "displayName": "Cointreau L'Unique",
+          "brand": "Cointreau",
+          "product": "L'Unique",
+          "category": "orange liqueur",
+          "labelText": "LIQUEUR COINTREAU L'UNIQUE Une Harmonie Subtile et Naturelle des écorces d'oranges Douces et Amères MAISON FONDÉE EN 1849 E. Cointreau DISTILLATEUR LIQUORISTE ANGERS FRANCE 40% vol. 0.7L",
+          "needsReview": false
+        }
+      ],
+      "note": ""
+    },
+    "usage": {
+      "input_tokens": 1253,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 189,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "service_tier": "standard",
+      "inference_geo": "global"
+    }
+  },
+  {
+    "locale": "ar",
+    "model": "claude-haiku-5-5",
+    "result": {
+      "bottles": [
+        {
+          "displayName": "كوانترو Cointreau",
+          "brand": "Cointreau",
+          "product": "Cointreau",
+          "category": "orange liqueur",
+          "labelText": "LIQUEUR COINTREAU L'UNIQUE Une Harmonie Subtile et Naturelle des écorces d'oranges Douces et Amères Maison fondée en 1849 E. Cointreau Distillateur Liquoriste ANGERS FRANCE 40% vol. 0,70l",
+          "needsReview": false
+        }
+      ],
+      "note": ""
+    },
+    "usage": {
+      "input_tokens": 1262,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 178,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "service_tier": "standard",
+      "inference_geo": "global"
+    }
+  }
+]

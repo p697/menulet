@@ -1,0 +1,19 @@
+{
+  "App/Sources/Store/DataExport.swift": "5c7acf192df299de12553951cec4c77e24083e00d8f2b3122bd62cf3bb13b14a",
+  "App/Sources/Store/DataImport.swift": "a6add365f7ab9ac9d5b55f3d27ccb049ae26806d888d8f3a0c23fa2f64e6acc1",
+  "Kit/Sources/Engine/BackupZIP.swift": "613318c821b5fc2dc17f1a3127aee4ff941a4806fb4121d76df2529e9894f6a8",
+  "Kit/Sources/Catalog/ArtStyle.swift": "3086be134349167aa62e8cbf776ab6dc0b2ad5994fa31e7602d59bf13b15c658",
+  "Kit/Sources/Catalog/Catalog.swift": "3a6ea41adcaf051aac6848b2d858ab15d2208fdb9263826f63f1a3e1cf88aeeb",
+  "Kit/Sources/Catalog/DefaultDrinkMenus.swift": "9eb9785671b5b55c8d8ccd33803c9d27b6922bd7fa834dbcbc7f2a47ccb8fdc5",
+  "Kit/Sources/Catalog/DrinkMenu.swift": "1ee549aeafa4ebf18019246465a00626d5df08b6d3d2bce98a5e22491c06e54d",
+  "Kit/Sources/Catalog/Famous.swift": "3966efdc257d103b3471237ee81eb69ac7f1bb59a2c5f302be740dbe394f042e",
+  "Kit/Sources/Catalog/Ingredient.swift": "5b07f2c13378a03ce16743b0672ade0823f6159fbae9a5b38392f6c2d4152872",
+  "Kit/Sources/Catalog/Kitchen.swift": "6621ffb2b1d7272e88abe71fcf4a37fce1cf3ffcee57aa99c68a83aa16281c41",
+  "Kit/Sources/Catalog/Localization.swift": "948440d6e99b270b98601997358de9e362eb2f989b4d55146ab064dfe5b3554c",
+  "Kit/Sources/Catalog/Market.swift": "c9f55794d7f54537dfc49481674e774ad45970a728e19c748eb4ea7dde70e20a",
+  "Kit/Sources/Catalog/MenuDesign.swift": "a269b55b523509b02387a0c75d7c2a808e5fb1140fe3ad10cd586a0a29c0453e",
+  "Kit/Sources/Catalog/PreparationProgram.swift": "cc7f0d29b3235af80be37e42658ac6b6c998fc141aa33c1de3a55f5675911f36",
+  "Kit/Sources/Catalog/Recipe.swift": "553227773fddef751ab0c65955f1295fb3315e171914c19ed8b9db3ef37e7190",
+  "Kit/Sources/Catalog/SavedLabels.swift": "ac17390fae75f8dfb1a1674a835e80ff0c8c1353c05abf92c27f3e7357b191fe",
+  "Kit/Sources/Catalog/Serving.swift": "ce1fa8a62b767c5fd55cce56f7f32d5d6d64c6b139f071c99d8b8938febc8f56"
+}

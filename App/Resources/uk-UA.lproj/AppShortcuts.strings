@@ -1,0 +1,5 @@
+"${applicationName}今晚能调什么" = "${applicationName}: що приготувати ввечері?";
+"用${applicationName}看看今晚喝什么" = "Дізнатися з ${applicationName}, що випити ввечері";
+"${applicationName}今晚喝什么" = "${applicationName}: що випити ввечері?";
+"打开${applicationName}的酒单" = "Відкрити меню ${applicationName}";
+"用${applicationName}查看${target}" = "Покажи ${target} у ${applicationName}";

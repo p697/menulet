@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Menulet";
+"NSCameraUsageDescription" = "Fotografe um coquetel para o diário ou garrafas para identificação na nuvem.";
+"NSPhotoLibraryUsageDescription" = "Escolha uma foto para o diário de coquetéis ou identifique garrafas em uma foto da galeria.";
+"NSPhotoLibraryAddUsageDescription" = "Salve o cartão de compartilhamento na sua galeria.";

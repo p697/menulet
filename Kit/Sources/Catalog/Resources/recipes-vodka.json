@@ -1,0 +1,1222 @@
+[
+  {
+    "id": "white_russian",
+    "name": "白色俄罗斯",
+    "nameEn": "White Russian",
+    "tagline": "咖啡酒托着一层奶油，香甜顺滑，像一杯成年人的冰拿铁。",
+    "story": "1998 年的电影《谋杀绿脚趾》里，主角几乎一直端着它，这款酒因此重新流行起来。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "coffee_liqueur",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cream",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "古典杯装满冰块，倒入伏特加和咖啡利口酒，轻轻搅匀。",
+      "淡奶油先在盒里摇几下，变得稍稠。",
+      "沿吧勺背把淡奶油慢慢倒在酒面上。",
+      "喝之前轻轻搅一下，让奶油慢慢化进酒里。"
+    ],
+    "tips": [
+      "没有淡奶油可以用全脂牛奶，口感会清淡一些。",
+      "去掉奶油，就是一杯黑色俄罗斯。"
+    ],
+    "flavors": [
+      "creamy",
+      "coffee",
+      "sweet"
+    ],
+    "occasions": [
+      "afterDinner",
+      "winter",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#3A2216",
+        "#EFE4D2"
+      ],
+      "layered": true,
+      "opacity": 0.95,
+      "fill": 0.7
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "espresso_martini",
+    "name": "浓缩咖啡马天尼",
+    "nameEn": "Espresso Martini",
+    "tagline": "浓缩咖啡的焦香配咖啡酒的甜，顶上浮着一层细密泡沫。",
+    "story": "1980 年代由伦敦调酒师 Dick Bradsell 创作，最初的名字叫 Vodka Espresso。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "coffee_liqueur",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "espresso",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        },
+        "note": "一份浓缩，放凉再用"
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [
+      "coffeeBeans"
+    ],
+    "steps": [
+      "萃一份浓缩咖啡，稍微放凉。",
+      "碟形杯提前冰镇。",
+      "所有材料倒进摇酒壶，加满冰块，用力摇 15 秒，摇出泡沫。",
+      "滤冰倒进杯中，放三颗咖啡豆装饰。"
+    ],
+    "tips": [
+      "没有咖啡机，可以用 2 克冻干咖啡粉加 30 ml 热水代替。",
+      "咖啡太烫会让冰块化得快，酒会变稀。"
+    ],
+    "flavors": [
+      "coffee",
+      "sweet",
+      "strong"
+    ],
+    "occasions": [
+      "afterDinner",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#24140C",
+        "#3A2414"
+      ],
+      "opacity": 0.95,
+      "foam": true,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/espresso-martini/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "moscow_mule",
+    "name": "莫斯科骡子",
+    "nameEn": "Moscow Mule",
+    "tagline": "姜汁啤酒的辛辣顶着青柠，铜杯外壁结着一层冷霜。",
+    "story": "1940 年代初诞生于美国，发源地有洛杉矶和纽约两种说法。斯米诺伏特加靠它在全美打开销路，铜杯也从那时起成了它的标志。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "ginger_beer",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "copperMug",
+    "ice": "cubes",
+    "garnish": [
+      "limeWheel"
+    ],
+    "steps": [
+      "铜杯装满冰块。",
+      "倒入伏特加和姜汁啤酒。",
+      "加入青柠汁，用吧勺轻轻搅匀。",
+      "放一片青柠装饰。"
+    ],
+    "tips": [
+      "没有铜杯就用古典杯或海波杯，味道不受影响。",
+      "姜汁啤酒提前冰透，气泡和辣感都更足。"
+    ],
+    "flavors": [
+      "refreshing",
+      "spicy",
+      "citrus",
+      "fizzy"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#E2CF96"
+      ],
+      "opacity": 0.5,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "iba",
+    "aliases": [
+      "Київський мул"
+    ],
+    "sourceURL": "https://iba-world.com/iba-cocktail/moscow-mule/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "cosmopolitan",
+    "name": "大都会",
+    "nameEn": "Cosmopolitan",
+    "tagline": "柠檬味伏特加配蔓越莓和青柠，粉红色的酸甜，干净利落。",
+    "story": "1980 年代出现在美国，首创者说法不一。90 年代开始走红，美剧《欲望都市》里频频出镜，让它更加家喻户晓。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "citrus_vodka",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cranberry_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "martini",
+    "ice": "none",
+    "garnish": [
+      "lemonTwist"
+    ],
+    "steps": [
+      "马天尼杯提前冰镇。",
+      "所有材料倒进摇酒壶，加满冰块。",
+      "用力摇 10 到 15 秒，直到壶身冰手。",
+      "滤冰倒进杯中，拧一条柠檬皮挤出油脂作装饰。"
+    ],
+    "tips": [
+      "没有柠檬味伏特加，用普通伏特加也行，多挤一点柠檬皮油补香。",
+      "觉得太酸，把青柠汁减到 10 ml。"
+    ],
+    "flavors": [
+      "sour",
+      "fruity",
+      "citrus"
+    ],
+    "occasions": [
+      "date",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#E06A84"
+      ],
+      "opacity": 0.6,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/cosmopolitan/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "screwdriver",
+    "name": "螺丝起子",
+    "nameEn": "Screwdriver",
+    "tagline": "伏特加藏在橙汁里，酸甜明亮，两样材料就能做。",
+    "story": "二战期间就已出现，1950 年代随伏特加在美国走红而流行。名字的来历说法不一。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_juice",
+        "amount": {
+          "value": 100,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "orangeSlice"
+    ],
+    "steps": [
+      "海波杯装满冰块。",
+      "倒入伏特加，再倒入橙汁。",
+      "用吧勺搅几下，放一片橙子装饰。"
+    ],
+    "tips": [
+      "鲜榨橙汁比盒装的香得多，酸甜也更平衡。",
+      "酒味太明显，就把橙汁加到 120 ml。"
+    ],
+    "flavors": [
+      "citrus",
+      "fruity",
+      "sweet"
+    ],
+    "occasions": [
+      "brunch",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#F6A623"
+      ],
+      "opacity": 0.9,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "sea_breeze",
+    "name": "海风",
+    "nameEn": "Sea Breeze",
+    "tagline": "蔓越莓的酸甜里带一点西柚的微苦，清爽不腻。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cranberry_juice",
+        "amount": {
+          "value": 120,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grapefruit_juice",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "orangeTwist",
+      "cherry"
+    ],
+    "steps": [
+      "海波杯装满冰块。",
+      "依次倒入伏特加、蔓越莓汁和西柚汁。",
+      "轻轻搅匀，放一条橙皮和一颗樱桃装饰。"
+    ],
+    "tips": [
+      "把西柚汁换成菠萝汁，就是另一款经典 Bay Breeze。"
+    ],
+    "flavors": [
+      "fruity",
+      "sour",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#B82D45",
+        "#D65A6C"
+      ],
+      "opacity": 0.75,
+      "fill": 0.85
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/sea-breeze/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "salty_dog",
+    "name": "咸狗",
+    "nameEn": "Salty Dog",
+    "tagline": "杯口一圈盐，压住西柚的苦，也衬出它的甜。",
+    "story": "目前能查到的最早酒谱出自 1962 年，用的就是伏特加和西柚汁。去掉杯口的盐，就是灰狗（Greyhound）。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "salt",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        },
+        "note": "蘸杯口用"
+      },
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "grapefruit_juice",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "saltRim",
+      "grapefruitSlice"
+    ],
+    "steps": [
+      "用一点西柚汁抹湿杯口外沿，在盐碟里蘸一圈。",
+      "杯里装满冰块，倒入伏特加和西柚汁。",
+      "轻轻搅匀，放一片西柚装饰。"
+    ],
+    "tips": [
+      "只蘸杯口外沿，盐不会掉进酒里，咸淡自己掌握。",
+      "换成金酒来调也很常见，草本香更明显。"
+    ],
+    "flavors": [
+      "citrus",
+      "bitter",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#F2BFA0"
+      ],
+      "opacity": 0.75,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [
+      "Greyhound"
+    ],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "bloody_mary",
+    "name": "血腥玛丽",
+    "nameEn": "Bloody Mary",
+    "tagline": "番茄、柠檬、辣酱油和胡椒，咸鲜带辣的一杯。",
+    "story": "最常见的说法是 1921 年巴黎纽约酒吧（后来的哈利纽约酒吧）的酒保 Fernand Petiot 所创，他后来把它带到了纽约。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "tomato_juice",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "worcestershire_sauce",
+        "amount": {
+          "value": 2,
+          "unit": "dash"
+        }
+      },
+      {
+        "ingredient": "hot_sauce",
+        "amount": {
+          "value": 2,
+          "unit": "dash"
+        },
+        "note": "按口味增减"
+      },
+      {
+        "ingredient": "celery_salt",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        },
+        "optional": true,
+        "note": "按口味"
+      },
+      {
+        "ingredient": "black_pepper",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        },
+        "note": "按口味"
+      }
+    ],
+    "method": "stir",
+    "glass": "rocks",
+    "ice": "none",
+    "garnish": [
+      "celery",
+      "lemonWedge"
+    ],
+    "steps": [
+      "古典杯提前冰镇。",
+      "所有材料倒进调酒杯（或任意大玻璃杯），加满冰块。",
+      "用吧勺轻轻搅拌约 15 秒，让材料冷透。",
+      "滤冰倒进冰好的古典杯。",
+      "插一根芹菜，杯沿挂一角柠檬。"
+    ],
+    "tips": [
+      "想加冰喝，就倒进装满冰块的海波杯。",
+      "辣椒汁和胡椒先少放，尝过再加。"
+    ],
+    "flavors": [
+      "spicy",
+      "sour"
+    ],
+    "occasions": [
+      "brunch"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#B5301E"
+      ],
+      "opacity": 0.95,
+      "fill": 0.75
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/bloody-mary/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "black_russian",
+    "name": "黑色俄罗斯",
+    "nameEn": "Black Russian",
+    "tagline": "伏特加兑咖啡利口酒，深褐色，入口是咖啡的甜和苦。",
+    "story": "1949 年由布鲁塞尔大都会酒店的酒保 Gustave Tops 调制，据说是为了招待当时的美国驻卢森堡大使。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "coffee_liqueur",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [],
+    "steps": [
+      "古典杯装满冰块。",
+      "倒入伏特加和咖啡利口酒。",
+      "用吧勺轻轻搅匀。"
+    ],
+    "tips": [
+      "在酒面浮一层淡奶油，就是白色俄罗斯。"
+    ],
+    "flavors": [
+      "coffee",
+      "sweet",
+      "strong"
+    ],
+    "occasions": [
+      "afterDinner",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#2B170C"
+      ],
+      "opacity": 0.92,
+      "fill": 0.65
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/black-russian/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "lemon_drop_martini",
+    "name": "柠檬糖马天尼",
+    "nameEn": "Lemon Drop Martini",
+    "tagline": "像一颗柠檬硬糖，先酸后甜，收尾是淡淡的橙皮香。",
+    "story": "1970 年代诞生于旧金山的 Henry Africa's 酒吧，名字很可能来自同名的柠檬硬糖。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "triple_sec",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "martini",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "马天尼杯提前冰镇。",
+      "所有材料倒进摇酒壶，加满冰块，用力摇 10 秒。",
+      "滤冰倒进杯中。"
+    ],
+    "tips": [
+      "喜欢甜一点，可以先给杯口蘸一圈糖。",
+      "换成柠檬味伏特加，柠檬香会更足。"
+    ],
+    "flavors": [
+      "sour",
+      "citrus",
+      "sweet"
+    ],
+    "occasions": [
+      "date",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#F2E7A8"
+      ],
+      "opacity": 0.5,
+      "fill": 0.75
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/lemon-drop-martini/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "french_martini",
+    "name": "法式马天尼",
+    "nameEn": "French Martini",
+    "tagline": "覆盆子利口酒和菠萝汁摇出一层细泡，甜润的莓果香。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "raspberry_liqueur",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "pineapple_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "martini",
+    "ice": "none",
+    "garnish": [
+      "lemonTwist"
+    ],
+    "steps": [
+      "马天尼杯提前冰镇。",
+      "所有材料倒进摇酒壶，加满冰块，用力摇 15 秒，摇出泡沫。",
+      "滤冰倒进杯中。",
+      "在酒面上方拧一下柠檬皮，挤出油脂。"
+    ],
+    "tips": [
+      "菠萝汁用鲜榨的，泡沫更细更厚。"
+    ],
+    "flavors": [
+      "fruity",
+      "sweet"
+    ],
+    "occasions": [
+      "date",
+      "party"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#B5466E"
+      ],
+      "opacity": 0.75,
+      "foam": true,
+      "fill": 0.8
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/french-martini/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "blue_lagoon",
+    "name": "蓝色泻湖",
+    "nameEn": "Blue Lagoon",
+    "tagline": "一杯透亮的湖蓝，柑橘酸甜，冒着细细的气泡。",
+    "story": "巴黎的哈利纽约酒吧称这款酒由他们首创。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 40,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "blue_curacao",
+        "amount": {
+          "value": 30,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 20,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_lime_soda",
+        "amount": {
+          "value": 75,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "orangeWheel",
+      "cherry"
+    ],
+    "steps": [
+      "伏特加、蓝橙利口酒和青柠汁倒进柯林杯，搅一下。",
+      "杯里装满冰块。",
+      "倒入雪碧补满，再轻轻搅一下。",
+      "放一片橙子和一颗樱桃装饰。"
+    ],
+    "tips": [
+      "嫌甜可以用一半雪碧、一半苏打水。"
+    ],
+    "flavors": [
+      "citrus",
+      "sweet",
+      "fizzy",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#2A9AD4"
+      ],
+      "opacity": 0.55,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "godmother",
+    "name": "教母",
+    "nameEn": "Godmother",
+    "tagline": "伏特加带着杏仁的甜香，简单两样，入口圆润。",
+    "story": "1970 年代的酒款，是教父（苏格兰威士忌配杏仁利口酒）的伏特加版本。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "amaretto",
+        "amount": {
+          "value": 25,
+          "unit": "ml"
+        }
+      }
+    ],
+    "method": "build",
+    "glass": "rocks",
+    "ice": "cubes",
+    "garnish": [
+      "orangeTwist"
+    ],
+    "steps": [
+      "古典杯装满冰块。",
+      "倒入伏特加和杏仁利口酒，搅拌约 15 秒。",
+      "在杯口拧一条橙皮，挤出油脂后放进杯中。"
+    ],
+    "tips": [
+      "觉得太甜，把杏仁利口酒减到 15 ml。"
+    ],
+    "flavors": [
+      "nutty",
+      "sweet",
+      "strong"
+    ],
+    "occasions": [
+      "afterDinner",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#C98B45"
+      ],
+      "opacity": 0.5,
+      "fill": 0.6
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "harvey_wallbanger",
+    "name": "哈维撞墙",
+    "nameEn": "Harvey Wallbanger",
+    "tagline": "在螺丝起子上浮一层加利安奴，橙汁里多了香草和茴香。",
+    "story": "1970 年代在美国红极一时，很大程度要归功于加利安奴的广告，广告里那个卡通冲浪手就叫 Harvey。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 45,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "orange_juice",
+        "amount": {
+          "value": 90,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "galliano",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        },
+        "note": "最后浮在酒面"
+      }
+    ],
+    "method": "build",
+    "glass": "highball",
+    "ice": "cubes",
+    "garnish": [
+      "orangeSlice"
+    ],
+    "steps": [
+      "海波杯装满冰块。",
+      "倒入伏特加和橙汁，搅匀。",
+      "加利安奴沿吧勺背慢慢倒在酒面上。",
+      "放一片橙子装饰。"
+    ],
+    "tips": [
+      "不放加利安奴，就是一杯螺丝起子。"
+    ],
+    "flavors": [
+      "citrus",
+      "sweet",
+      "herbal"
+    ],
+    "occasions": [
+      "brunch",
+      "party"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#F4A11E",
+        "#F0C83A"
+      ],
+      "opacity": 0.9,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  },
+  {
+    "id": "russian_spring_punch",
+    "name": "俄罗斯之春潘趣",
+    "nameEn": "Russian Spring Punch",
+    "tagline": "黑加仑和柠檬打底，再倒满起泡酒，酸甜里冒着细泡。",
+    "story": "1980 年代由伦敦调酒师 Dick Bradsell 创作，他也是浓缩咖啡马天尼的作者。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 25,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lemon_juice",
+        "amount": {
+          "value": 25,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "creme_de_cassis",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "simple_syrup",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "sparkling_wine",
+        "amount": {
+          "value": 60,
+          "unit": "topUp"
+        }
+      }
+    ],
+    "method": "shake",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "berries",
+      "lemonWheel"
+    ],
+    "steps": [
+      "除起泡酒外的材料倒进摇酒壶，加满冰块，摇 10 秒。",
+      "柯林杯装满冰块，滤冰倒入。",
+      "慢慢倒入冰镇的起泡酒补满。",
+      "放几颗黑莓装饰，也可以加一片柠檬。"
+    ],
+    "tips": [
+      "起泡酒选干型（Brut），黑加仑利口酒和糖浆已经够甜，甜型起泡酒会让整杯发腻。"
+    ],
+    "flavors": [
+      "fruity",
+      "sour",
+      "fizzy"
+    ],
+    "occasions": [
+      "party",
+      "brunch"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#A8325A",
+        "#C9607F"
+      ],
+      "opacity": 0.7,
+      "bubbles": true,
+      "fill": 0.85
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/russian-spring-punch/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "spicy_fifty",
+    "name": "辛辣五十",
+    "nameEn": "Spicy Fifty",
+    "tagline": "香草伏特加配接骨木花和蜂蜜，最后一口微微发辣。",
+    "story": "2000 年代中期由调酒师 Salvatore Calabrese 创作，名字取自他工作过的伦敦酒吧 Fifty。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vanilla_vodka",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "elderflower_syrup",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 15,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "honey_syrup",
+        "amount": {
+          "value": 10,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "chili",
+        "amount": {
+          "value": 2,
+          "unit": "slice"
+        },
+        "note": "切薄片"
+      }
+    ],
+    "method": "shake",
+    "glass": "coupe",
+    "ice": "none",
+    "garnish": [],
+    "steps": [
+      "碟形杯提前冰镇。",
+      "所有材料连同辣椒片倒进摇酒壶，加满冰块，用力摇 10 秒。",
+      "用滤冰器加细网筛双重过滤，倒进杯中。",
+      "杯沿挂一只小红辣椒装饰。"
+    ],
+    "tips": [
+      "辣度看辣椒，第一次做先放一片。",
+      "没有香草味伏特加，可以用普通伏特加，再加 5 ml 香草糖浆。"
+    ],
+    "flavors": [
+      "spicy",
+      "floral",
+      "sweet",
+      "sour"
+    ],
+    "occasions": [
+      "date"
+    ],
+    "difficulty": 2,
+    "look": {
+      "colors": [
+        "#EDE0A8"
+      ],
+      "opacity": 0.5,
+      "fill": 0.75
+    },
+    "source": "iba",
+    "aliases": [],
+    "sourceURL": "https://iba-world.com/iba-cocktail/spicy-fifty/",
+    "sourceNote": "参考IBA配方整理，家用调整见材料备注。",
+    "versionName": "家用收录版"
+  },
+  {
+    "id": "cape_codder",
+    "name": "科德角",
+    "nameEn": "Cape Codder",
+    "tagline": "伏特加和蔓越莓，挤一角青柠，酸爽干净的红色长饮。",
+    "story": "1945 年由优鲜沛的种植者合作社推出，当时叫“红魔鬼”，1960 年代才有了科德角这个名字。",
+    "base": "vodka",
+    "items": [
+      {
+        "ingredient": "vodka",
+        "amount": {
+          "value": 50,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "cranberry_juice",
+        "amount": {
+          "value": 105,
+          "unit": "ml"
+        }
+      },
+      {
+        "ingredient": "lime_juice",
+        "amount": {
+          "value": 7.5,
+          "unit": "ml"
+        },
+        "note": "挤一角青柠即可"
+      }
+    ],
+    "method": "build",
+    "glass": "collins",
+    "ice": "cubes",
+    "garnish": [
+      "limeWedge"
+    ],
+    "steps": [
+      "柯林杯装满冰块。",
+      "倒入伏特加和蔓越莓汁，再挤入一角青柠。",
+      "轻轻搅匀，把青柠角放在杯沿装饰。"
+    ],
+    "tips": [
+      "不放青柠就是 Cape Cod；加一点苏打水会更清爽。"
+    ],
+    "flavors": [
+      "fruity",
+      "sour",
+      "refreshing"
+    ],
+    "occasions": [
+      "summer",
+      "solo"
+    ],
+    "difficulty": 1,
+    "look": {
+      "colors": [
+        "#B42A3E"
+      ],
+      "opacity": 0.7,
+      "fill": 0.85
+    },
+    "source": "classic",
+    "aliases": [],
+    "versionName": "经典收录版"
+  }
+]

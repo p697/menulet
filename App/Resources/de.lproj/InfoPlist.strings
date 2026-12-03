@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Menulet";
+"NSCameraUsageDescription" = "Fotografiere einen fertigen Drink für dein Tagebuch oder Flaschen zur Cloud-Erkennung.";
+"NSPhotoLibraryUsageDescription" = "Wähle ein Foto fürs Cocktailtagebuch oder erkenne Flaschen anhand eines Fotos aus deiner Mediathek.";
+"NSPhotoLibraryAddUsageDescription" = "Speichere die geteilte Karte in deiner Fotomediathek.";

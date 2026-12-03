@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <!-- Keep the app database and its recovery files together with all referenced photos. SDK installation IDs and caches are intentionally excluded. -->
+    <cloud-backup>
+        <include domain="database" path="menulet.db" />
+        <include domain="database" path="menulet.db-wal" />
+        <include domain="database" path="menulet.db-shm" />
+        <include domain="database" path="menulet.db-journal" />
+        <include domain="file" path="photos/" />
+        <include domain="sharedpref" path="recipe-search-history.xml" />
+        <include domain="sharedpref" path="party_planning.xml" />
+        <include domain="sharedpref" path="mixing_playback.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="menulet.db" />
+        <include domain="database" path="menulet.db-wal" />
+        <include domain="database" path="menulet.db-shm" />
+        <include domain="database" path="menulet.db-journal" />
+        <include domain="file" path="photos/" />
+        <include domain="sharedpref" path="recipe-search-history.xml" />
+        <include domain="sharedpref" path="party_planning.xml" />
+        <include domain="sharedpref" path="mixing_playback.xml" />
+    </device-transfer>
+</data-extraction-rules>

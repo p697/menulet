@@ -1,0 +1,13 @@
+[
+{"source":"风味会变化","contexts":["Fallback substitution note: flavor will change"]},
+{"source":"买一罐{0}","contexts":["Full shopping suggestion, ingredient name argument"]},
+{"source":"买一盒{0}","contexts":["Full shopping suggestion, ingredient name argument"]},
+{"source":"买几个{0}","contexts":["Full shopping suggestion, fruit/eggs name argument"]},
+{"source":"买一把{0}","contexts":["Full shopping suggestion, herbs name argument"]},
+{"source":"买一瓶{0}","contexts":["Full shopping suggestion, ingredient name argument"]},
+{"source":"买了它，{0}也只差一样了","contexts":["With this purchase, named drinks are just one ingredient away"]},
+{"source":"为了{0}等 {1} 杯","contexts":["Shopping reason for named drinks plus number of unlocked drinks"]},
+{"source":"这杯约含 {0} 克酒精。慢慢喝，喝完就别开车了。","contexts":["Single drink alcohol warning"]},
+{"source":"每杯约含 {0} 克酒精。慢慢喝，喝完就别开车了。","contexts":["Per glass alcohol warning for multiple servings"]},
+{"source":"还可以试试：{0}","contexts":["Siri dialog suggesting other drinks"]}
+]
