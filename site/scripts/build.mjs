@@ -67,7 +67,7 @@ const translations = Object.fromEntries([...needed].sort().map(key => [key, loca
 await writeFile(resolve(site, '.generated/catalog.mjs'), `// Generated from the app catalog; do not edit.\nexport const recipes = ${JSON.stringify(recipes)};\nexport const ingredients = ${JSON.stringify(ingredients.map(({ id, name, nameEn }) => ({ id, name, nameEn })))};\nexport const translations = ${JSON.stringify(translations)};\n`);
 await cp(resolve(site, 'public'), resolve(site, 'dist/assets'), { recursive: true });
 const assetHashes = {};
-for (const file of ['style.css', 'showcase.css']) {
+for (const file of ['style.css', 'showcase.css', 'lang.js']) {
   const bytes = await readFile(resolve(site, 'public', file));
   assetHashes[file] = createHash('sha256').update(bytes).digest('hex').slice(0, 8);
 }

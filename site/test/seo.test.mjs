@@ -30,7 +30,7 @@ test('canonical and reciprocal hreflang links describe the same content in all 1
       for (const {id} of locales) assert.ok(alternates.some(([,l,url]) => l === id && url === 'https://menulet.app' + localizedHref(page, id)), path + ' ↔ ' + id);
       assert.ok(alternates.some(([,l,url]) => l === 'x-default' && url === 'https://menulet.app' + page));
       assert.equal((html.match(/<h1(?:\s[^>]*)?>/g) ?? []).length, 1);
-      assert.ok((html.match(/<script[^>]*>/g) ?? []).join('') === '<script defer src="/assets/analytics.js">', 'All core content and language links are server rendered');
+      assert.match((html.match(/<script[^>]*>/g) ?? []).join(''), /^<script src="\/assets\/lang\.js\?v=[a-f0-9]{8}"><script defer src="\/assets\/analytics\.js">$/, 'All core content and language links are server rendered');
       assert.equal(html.includes('dir="rtl"><head>'), lang === 'ar');
       if (page === '/' && localized[lang]) {
         assert.ok(html.includes(localized[lang].intro));

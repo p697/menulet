@@ -21,7 +21,7 @@ test('every App recipe ID has a page in all 19 languages, including alternative 
     assert.ok(html.includes(`<html lang="${lang}"`));
     assert.ok(html.includes(`<h1>${escape(lang === 'en' ? recipe.nameEn : lang === 'zh-Hans' ? recipe.name : dictionaries[lang][recipe.name])}</h1>`), recipe.id);
     assert.ok(!html.includes('undefined'), recipe.id);
-    assert.ok((html.match(/<script[^>]*>/g) ?? []).join('') === '<script defer src="/assets/analytics.js">', recipe.id);
+    assert.match((html.match(/<script[^>]*>/g) ?? []).join(''), /^<script src="\/assets\/lang\.js\?v=[a-f0-9]{8}"><script defer src="\/assets\/analytics\.js">$/, recipe.id);
     assert.ok(!html.includes('apple-itunes-app'), 'Do not invent an App Store ID');
     assert.ok(!html.includes('apps.apple.com'), 'Recipe pages link to TestFlight and Google Play, not an invented App Store page');
     assert.ok(html.includes('https://testflight.apple.com/join/C57sk5zc'), recipe.id);
@@ -143,7 +143,7 @@ test('all localized homepage links, native screenshots and static assets stay co
     const query=language.id==='en'?'':'?lang='+language.id;
     const html = await (await fetchPage('/' + query)).text();
     assert.ok(!html.includes('undefined'));
-    assert.ok((html.match(/<script[^>]*>/g) ?? []).join('') === '<script defer src="/assets/analytics.js">');
+    assert.match((html.match(/<script[^>]*>/g) ?? []).join(''), /^<script src="\/assets\/lang\.js\?v=[a-f0-9]{8}"><script defer src="\/assets\/analytics\.js">$/);
     assert.ok(!html.includes('apple-itunes-app'), 'Do not invent an App Store ID');
     assert.ok(html.includes('https://testflight.apple.com/join/C57sk5zc'), 'Homepage links to TestFlight public beta');
     assert.ok(html.includes('https://apps.apple.com/app/testflight/id899247664'), 'Homepage 3-step guide links to TestFlight on App Store');
