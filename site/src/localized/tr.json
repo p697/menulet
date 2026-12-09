@@ -1,12 +1,124 @@
 {
- "title":["Küçük bir bar.","Tam senin tarzın."],"intro":"Birkaç şişe, sevdiğin insanlar ve hazırlayacağın güzel bir içecek. Menulet, evdeki kokteyl akşamların için hepsini bir araya getirir.","explore":"Uygulamayı keşfet","browse":"Tarif bul","available":"Yakında App Store’da","strip":["iPhone ve iPad için","Uygulamada 19 dil","Ücretsiz başla. Reklamsız."],
- "cabinet":["01 / EVDEKİ BARIN","Sıradaki kokteylin\nmalzemeleri elinin altında.","Şişelerini ve günlük malzemelerini tek yerde düzenle. Elindekilerle yapabileceğin kokteylleri bul. İstersen şişeleri fotoğrafla tanıyıp onayladıktan sonra ekle."],
- "menu":["02 / SENİN MENÜN","Ev sahibi sensin.\nMenü de senin.","Kokteyllerini seç, akşamına bir ad ver ve menünü tasarla. Suluboya çizimler ve sevdiğin bir tarzla hazırladığın menüyü dışa aktar, arkadaşlarınla paylaş."],
- "mixing":["03 / ADIM ADIM ÖĞREN","Biraz rehberlik.\nHarika bir kokteyl.","Hangi malzemenin ne zaman ve ne kadar ekleneceğini gör. İlk ölçüden son süslemeye kadar animasyonları kendi hızında takip et."],
- "create":["04 / KENDİN YARAT","Bugünkü ruh haline\nbir renk seç.","Bardağı, rengi ve süslemeyi seç. Kendi tarifini yaz ve ona bir ad ver. Hayal gücün, kendine ait bir kokteyli hak ediyor."],
- "journal":["05 / HER KADEHİ HATIRLA","Güzel kokteyller\nyeniden yapılmayı hak eder.","Kokteyllerini takvimde puanlar ve tadım notlarıyla sakla. Tarifi güzelleştiren küçük değişiklikleri bir sonraki sefere taşı."],
- "ipad":["FİKİRLERİNE YER AÇ","iPad’de de evinde hisset.","Tarif listesi ve ayrıntıları yan yana. Malzemeleri hazırlamak, kokteyl seçmek ve akşamın menüsünü planlamak için daha fazla alan."],
- "close":["Güzel bir akşam,\nküçük bir menüyle başlar.","Menulet yakında iPhone ve iPad’de. O zamana kadar tarifleri keşfet."],
- "ui":{"support":"Destek","privacy":"Gizlilik","terms":"Kullanım koşulları","home":"Ana sayfa","all":"Tüm kokteyller","recipes":"Bu klasiklerle başla","recipeIntro":"Malzemelere göz at ve sevdiğin bir klasiği hazırla.","ingredients":"Malzemeler","steps":"Hazırlanışı","tips":"Küçük ipuçları","story":"Kokteylin hikâyesi","source":"Tarif kaynağı","versions":"Diğer sürümler","optional":"isteğe bağlı","topUp":"üzerini tamamla","serving":"Bir bardak için","approx":"US fl oz miktarları yuvarlanmıştır. Kesin ölçüler için ml kullan.","notFound":"Bu sayfa bulunamadı.","notFoundText":"Bağlantıyı kontrol et veya kokteyl listesine dön.","age":"Yalnızca bulunduğu yerde yasal alkol tüketim yaşına ulaşmış yetişkinler içindir; ABD’de 21 yaş ve üzeri. Ölçülü tüketin.","promise":"Küçük bir söz.","promiseText":"Ücretsiz başla, reklamsız kullan. Menulet Plus tek seferlik satın almayla alkolsüz koleksiyonu ve sınırsız kişisel tarifi açar. ABD fiyatı US$9.99; yerel fiyatı uygulamada görebilirsin.","supportIntro":"Bir sorun, soru veya fikrin mi var? Bize yaz.","feedback":"Cihazını, sistem ve uygulama sürümlerini, soruna yol açan adımları belirt. Ekran görüntülerinde yalnızca paylaşmayı kabul ettiğin bilgiler olsun.","email":"E-posta gönder","policyNote":"Gizlilik ve kullanım koşullarının tam metinleri İngilizce ve Basitleştirilmiş Çince sunulur.","skip":"İçeriğe geç","languages":"Diller","count":"keşfedilecek kokteyl","release":"Uygulama yayımlandığında App Store bağlantısı burada olacak."},
- "units":["damla","kaşık","cm","dash","bar kaşığı","çay kaşığı","adet","dilim","dilim","yaprak","dal","tutam","küp"]
+  "title": [
+    "Küçük bir bar.",
+    "Tam senin tarzın."
+  ],
+  "intro": "Birkaç şişe, sevdiğin insanlar ve hazırlayacağın güzel bir içecek. Menulet, evdeki kokteyl akşamların için hepsini bir araya getirir.",
+  "explore": "Uygulamayı keşfet",
+  "browse": "Tarif bul",
+  "available": "iOS Beta · Google Play",
+  "strip": [
+    "iPhone, iPad ve Android için",
+    "Uygulamada 19 dil",
+    "Ücretsiz başla. Reklamsız."
+  ],
+  "cabinet": [
+    "01 / EVDEKİ BARIN",
+    "Sıradaki kokteylin\nmalzemeleri elinin altında.",
+    "Şişelerini ve günlük malzemelerini tek yerde düzenle. Elindekilerle yapabileceğin kokteylleri bul. İstersen şişeleri fotoğrafla tanıyıp onayladıktan sonra ekle."
+  ],
+  "menu": [
+    "02 / SENİN MENÜN",
+    "Ev sahibi sensin.\nMenü de senin.",
+    "Kokteyllerini seç, akşamına bir ad ver ve menünü tasarla. Suluboya çizimler ve sevdiğin bir tarzla hazırladığın menüyü dışa aktar, arkadaşlarınla paylaş."
+  ],
+  "mixing": [
+    "03 / ADIM ADIM ÖĞREN",
+    "Biraz rehberlik.\nHarika bir kokteyl.",
+    "Hangi malzemenin ne zaman ve ne kadar ekleneceğini gör. İlk ölçüden son süslemeye kadar animasyonları kendi hızında takip et."
+  ],
+  "create": [
+    "04 / KENDİN YARAT",
+    "Bugünkü ruh haline\nbir renk seç.",
+    "Bardağı, rengi ve süslemeyi seç. Kendi tarifini yaz ve ona bir ad ver. Hayal gücün, kendine ait bir kokteyli hak ediyor."
+  ],
+  "journal": [
+    "05 / HER KADEHİ HATIRLA",
+    "Güzel kokteyller\nyeniden yapılmayı hak eder.",
+    "Kokteyllerini takvimde puanlar ve tadım notlarıyla sakla. Tarifi güzelleştiren küçük değişiklikleri bir sonraki sefere taşı."
+  ],
+  "ipad": [
+    "FİKİRLERİNE YER AÇ",
+    "iPad’de de evinde hisset.",
+    "Tarif listesi ve ayrıntıları yan yana. Malzemeleri hazırlamak, kokteyl seçmek ve akşamın menüsünü planlamak için daha fazla alan."
+  ],
+  "close": [
+    "Güzel bir akşam,\nküçük bir menüyle başlar.",
+    "Google Play’den indir veya TestFlight üzerinden herkese açık iOS betasına katıl."
+  ],
+  "ui": {
+    "support": "Destek",
+    "privacy": "Gizlilik",
+    "terms": "Kullanım koşulları",
+    "home": "Ana sayfa",
+    "all": "Tüm kokteyller",
+    "recipes": "Bu klasiklerle başla",
+    "recipeIntro": "Malzemelere göz at ve sevdiğin bir klasiği hazırla.",
+    "ingredients": "Malzemeler",
+    "steps": "Hazırlanışı",
+    "tips": "Küçük ipuçları",
+    "story": "Kokteylin hikâyesi",
+    "source": "Tarif kaynağı",
+    "versions": "Diğer sürümler",
+    "optional": "isteğe bağlı",
+    "topUp": "üzerini tamamla",
+    "serving": "Bir bardak için",
+    "approx": "US fl oz miktarları yuvarlanmıştır. Kesin ölçüler için ml kullan.",
+    "notFound": "Bu sayfa bulunamadı.",
+    "notFoundText": "Bağlantıyı kontrol et veya kokteyl listesine dön.",
+    "age": "Yalnızca bulunduğu yerde yasal alkol tüketim yaşına ulaşmış yetişkinler içindir; ABD’de 21 yaş ve üzeri. Ölçülü tüketin.",
+    "promise": "Küçük bir söz.",
+    "promiseText": "Ücretsiz başla, reklamsız kullan. Menulet Plus tek seferlik satın almayla alkolsüz koleksiyonu ve sınırsız kişisel tarifi açar. ABD fiyatı US$9.99; yerel fiyatı uygulamada görebilirsin.",
+    "supportIntro": "Bir sorun, soru veya fikrin mi var? Bize yaz.",
+    "feedback": "Cihazını, sistem ve uygulama sürümlerini, soruna yol açan adımları belirt. Ekran görüntülerinde yalnızca paylaşmayı kabul ettiğin bilgiler olsun.",
+    "email": "E-posta gönder",
+    "policyNote": "Gizlilik ve kullanım koşullarının tam metinleri İngilizce ve Basitleştirilmiş Çince sunulur.",
+    "skip": "İçeriğe geç",
+    "languages": "Diller",
+    "count": "keşfedilecek kokteyl",
+    "release": "Google Play’de yayında ve iOS için TestFlight açık betasında."
+  },
+  "units": [
+    "damla",
+    "kaşık",
+    "cm",
+    "dash",
+    "bar kaşığı",
+    "çay kaşığı",
+    "adet",
+    "dilim",
+    "dilim",
+    "yaprak",
+    "dal",
+    "tutam",
+    "küp"
+  ],
+  "download": {
+    "iosBeta": "iOS açık beta",
+    "androidLive": "Şimdi indir",
+    "scan": "Katılmak için iPhone veya iPad kamerasıyla tara",
+    "how": "TestFlight’ta yeni misin? 3 adım"
+  },
+  "join": {
+    "title": "3 adımda iOS betasına katıl",
+    "get": [
+      "TestFlight’ı indir",
+      "Apple’ın ücretsiz beta uygulaması",
+      "App Store’u aç",
+      "Apple’ın ücretsiz beta uygulaması. İndirmek için tara."
+    ],
+    "open": [
+      "Daveti aç",
+      "Bu kodu iPhone veya iPad kamerasıyla tara",
+      "Doğrudan bu iPhone veya iPad’de aç",
+      "Daveti aç"
+    ],
+    "install": [
+      "Kabul et ve yükle",
+      "İki dokunuşla Menulet ana ekranında.",
+      "Kabul Et",
+      "Yükle"
+    ],
+    "note": "iOS / iPadOS 26 veya üzeri gerekir. Android için doğrudan Google Play’den yükleyebilirsin."
+  }
 }

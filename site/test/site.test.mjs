@@ -23,7 +23,9 @@ test('every App recipe ID has a page in all 19 languages, including alternative 
     assert.ok(!html.includes('undefined'), recipe.id);
     assert.ok((html.match(/<script[^>]*>/g) ?? []).join('') === '<script defer src="/assets/analytics.js">', recipe.id);
     assert.ok(!html.includes('apple-itunes-app'), 'Do not invent an App Store ID');
-    assert.ok(!html.includes('apps.apple.com'), 'Do not invent a download destination');
+    assert.ok(!html.includes('apps.apple.com'), 'Recipe pages link to TestFlight and Google Play, not an invented App Store page');
+    assert.ok(html.includes('https://testflight.apple.com/join/C57sk5zc'), recipe.id);
+    assert.ok(html.includes('https://play.google.com/store/apps/details?id=com.ziweiliu.xiaojiudan'), recipe.id);
   }
 });
 test('AASA has the exact app identity and recipe-only scope, with no redirect', async () => {
@@ -142,7 +144,10 @@ test('all localized homepage links, native screenshots and static assets stay co
     const html = await (await fetchPage('/' + query)).text();
     assert.ok(!html.includes('undefined'));
     assert.ok((html.match(/<script[^>]*>/g) ?? []).join('') === '<script defer src="/assets/analytics.js">');
-    assert.ok(!html.includes('apps.apple.com'), 'Keep coming-soon copy until public launch');
+    assert.ok(!html.includes('apple-itunes-app'), 'Do not invent an App Store ID');
+    assert.ok(html.includes('https://testflight.apple.com/join/C57sk5zc'), 'Homepage links to TestFlight public beta');
+    assert.ok(html.includes('https://apps.apple.com/app/testflight/id899247664'), 'Homepage 3-step guide links to TestFlight on App Store');
+    assert.ok(html.includes('https://play.google.com/store/apps/details?id=com.ziweiliu.xiaojiudan'), 'Homepage links to Google Play release');
     const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]));
     for (const [, target] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.has(target), target);
     for (const [, path] of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) {
@@ -158,10 +163,15 @@ test('all localized homepage links, native screenshots and static assets stay co
       assert.equal(requested, path);
     }
     const images = [...html.matchAll(/<img\b[^>]+>/g)].map(m => m[0]);
-    assert.equal(images.length, 10);
+    const showcaseImgs = images.filter(tag => tag.includes('/assets/showcase/'));
+    const qrImgs = images.filter(tag => !tag.includes('/assets/showcase/'));
+    assert.equal(showcaseImgs.length, 10);
+    assert.equal(qrImgs.length, 8);
     for (const tag of images) {
       assert.match(tag, /width="\d+"/);
       assert.match(tag, /height="\d+"/);
+    }
+    for (const tag of showcaseImgs) {
       if (!tag.includes('/bar.webp') && !tag.includes('/garden.webp') && !tag.includes('/mixing-art.webp')) assert.ok(tag.includes(`-${locale}.webp`), tag);
       if (!tag.includes('home-') && !tag.includes('/bar.webp')) assert.ok(tag.includes('loading="lazy"'));
     }

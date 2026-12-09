@@ -1,6 +1,7 @@
 // Web-sized copies of approved store artwork and real native app captures.
 import { locales, localeByID } from './locales.mjs';
-import { localizedStory } from './site-copy.mjs';
+import { coreDownloads, localizedStory } from './site-copy.mjs';
+import { storeBadges, heroScan, joinGuide } from './downloads.mjs';
 import sources from '../showcase-sources.json' with { type: 'json' };
 const imageSizes = new Map(sources.assets.map(image => [image.file, image]));
 export const showcaseFiles = [
@@ -11,11 +12,13 @@ export const showcaseFiles = [
 
 const editorial = {
   en: {
-    label: 'A HOME BAR COMPANION · IPHONE & IPAD',
+    label: 'A HOME BAR COMPANION · IPHONE, IPAD & ANDROID',
     title: ['A little bar.', 'A lot of you.'],
     intro: 'A few bottles. Your favorite people. Something good to make. Meet the little cocktail companion that brings it all together.',
-    explore: 'Step inside', browse: 'Find a recipe', available: 'Coming to the App Store',
-    strip: ['Made for iPhone & iPad', '19 app languages', 'Free to start. No ads.'],
+    explore: 'Step inside', browse: 'Find a recipe', available: 'iOS Beta · Google Play',
+    strip: ['For iPhone, iPad & Android', '19 app languages', 'Free to start. No ads.'],
+    download: coreDownloads.en.download,
+    join: coreDownloads.en.join,
     cabinet: ['01 / YOUR HOME BAR', 'Good evenings start\nwith what you have.', 'Keep your bottles and everyday ingredients in one place. Menulet finds the cocktails you can already make, so the next good idea might be sitting on your shelf.', ['A cabinet that feels like yours', 'Recipes matched to your ingredients', 'Optional photo recognition to add bottles']],
     menu: ['02 / THE LITTLE MENU', 'You’re the host.\nMake it your menu.', 'Choose the drinks, give the evening a name, and make a menu worth keeping. Watercolor illustrations turn your selection into something you’ll want to share.', ['Choose your cocktails', 'Make the design your own', 'Export it. Share it. Set the table.']],
     menuCaption: 'Five good drinks. One very good evening.',
@@ -26,7 +29,7 @@ const editorial = {
     journal: ['05 / KEEP THE EVENING', 'Some drinks deserve\na second chapter.', 'A calendar of the cocktails you’ve made, with ratings and notes to remember what worked. Keep the small changes that make a recipe yours.'],
     journalCaption: 'A little diary, one glass at a time.',
     ipad: ['ROOM TO SPREAD OUT', 'At home on your iPad.', 'Your recipes and the details, side by side. A little more room to browse, plan the menu, and make something good.'],
-    close: ['Your next good evening\nstarts with a little menu.', 'Menulet is coming to iPhone and iPad. Until then, pull up a chair and explore the recipes.'],
+    close: ['Your next good evening\nstarts with a little menu.', 'Download on Google Play, or join the public iOS beta on TestFlight.'],
     alt: {
       home: 'Menulet on iPhone, showing cocktails that match the ingredients in your cabinet',
       cabinet: 'Your bottles and ingredients organized in the Menulet cabinet',
@@ -38,11 +41,13 @@ const editorial = {
     }
   },
   'zh-Hans': {
-    label: '给家里的好时光 · IPHONE & IPAD',
+    label: '给家里的好时光 · IPHONE、IPAD 与 ANDROID',
     title: ['把日子，', '调成喜欢的味道。'],
     intro: '几瓶喜欢的酒，几个合拍的人。用一本小酒单，把家里的平常夜晚，过得有滋有味。',
-    explore: '走进小酒馆', browse: '先挑一杯', available: '即将登陆 App Store',
-    strip: ['为 iPhone 与 iPad 而做', 'App 支持 19 种语言', '免费开始，没有广告'],
+    explore: '走进小酒馆', browse: '先挑一杯', available: 'iOS 公测中 · Google Play 已上架',
+    strip: ['支持 iPhone、iPad 与 Android', 'App 支持 19 种语言', '免费开始，没有广告'],
+    download: coreDownloads['zh-Hans'].download,
+    join: coreDownloads['zh-Hans'].join,
     cabinet: ['01 / 私人酒柜', '下一杯的灵感，\n就在你的酒柜里。', '把家里的酒和日常材料放进酒柜，小酒单帮你找出现在就能调的配方。不必先添置一整间酒吧，也能从手边的几瓶开始。', ['把酒和原料，收拾得井井有条', '按已有材料，找到今晚能调的一杯', '也可以拍照识瓶，确认后轻松入柜']],
     menu: ['02 / 你的招牌酒单', '今晚你做东，\n酒单当然听你的。', '挑几款喜欢的酒，给今晚起个名字。用水彩插画和喜欢的版式，做一张属于自己的酒单。发给朋友，或摆上餐桌，都是一份小小的仪式感。', ['选进今晚想喝的几款酒', '自定义标题，搭配喜欢的风格', '导出、分享，把小酒馆开在家里']],
     menuCaption: '五杯喜欢的，留给今晚的好朋友。',
@@ -53,7 +58,7 @@ const editorial = {
     journal: ['05 / 记下每一杯', '好喝的那次，\n下次还找得到。', '在日历里留下一杯酒，记下评分、口感和这次的小改动。那些“刚刚好”的比例，和一起喝酒的好时光，都有地方收藏。'],
     journalCaption: '一杯一页，慢慢写成自己的调酒日记。',
     ipad: ['给灵感，多一点空间', '在 iPad 上，慢慢展开。', '一边翻配方，一边看详情。更宽敞的画面，让挑酒、准备材料和安排今晚的酒单，都从容一点。'],
-    close: ['下一段好时光，\n从一张小酒单开始。', '小酒单即将登陆 iPhone 与 iPad。先坐一会儿，挑一杯今晚喜欢的。'],
+    close: ['下一段好时光，\n从一张小酒单开始。', 'Android 现已上架 Google Play，iPhone 与 iPad 可通过 TestFlight 免费加入公测。'],
     alt: {
       home: '小酒单 iPhone 首页，根据酒柜原料展示今晚能调的鸡尾酒',
       cabinet: '私人酒柜里按类别陈列的酒瓶和原料',
@@ -72,25 +77,33 @@ export function showcase(lang, escape, href) {
   const lines = value => value.split('\n').map(escape).join('<br>');
   const picture = (name, options = '') => {
     const { width, height } = imageSizes.get(`${name}-${locale}.webp`);
-    return `<img src="/assets/showcase/${name}-${locale}.webp" width="${width}" height="${height}" alt="${escape(c.alt[name])}" decoding="async" ${options || 'loading="lazy"'}>`;
+    const attrs = options || 'loading="lazy" decoding="async"';
+    return `<img src="/assets/showcase/${name}-${locale}.webp" width="${width}" height="${height}" alt="${escape(c.alt[name])}" ${attrs}>`;
   };
-  const phone = (name, eager = false) => `<div class="phone">${picture(name, eager ? 'fetchpriority="high"' : '')}</div>`;
+  const phone = (name, eager = false) => `<div class="phone">${picture(name, eager ? 'fetchpriority="high" decoding="sync"' : '')}</div>`;
   const text = (key, extra = '') => `<div class="chapter-copy"><p class="eyebrow">${c[key][0]}</p><h2>${lines(c[key][1])}</h2><p class="chapter-description">${escape(c[key][2])}</p>${c[key][3] ? `<ul class="chapter-list">${c[key][3].map(item => `<li>${escape(item)}</li>`).join('')}</ul>` : ''}${extra}</div>`;
   return {
-    title: lang === 'en' ? 'Cocktail recipes, your home bar & personal menus' : lang === 'zh-Hans' ? '鸡尾酒配方、私人酒柜与个性化酒单' : `${c.ui.all} · iPhone & iPad`,
+    title: lang === 'en' ? 'Cocktail recipes, your home bar & personal menus' : lang === 'zh-Hans' ? '鸡尾酒配方、私人酒柜与个性化酒单' : `${c.ui.all} · iPhone, iPad & Android`,
     description: c.intro,
     opening: `
       <section class="welcome" aria-labelledby="welcome-title">
-        <div class="welcome-copy"><p class="eyebrow">${c.label}</p>
-          <h1 id="welcome-title">${escape(c.title[0])}<br><em>${escape(c.title[1])}</em></h1>
-          <p class="intro">${escape(c.intro)}</p>
-          <div class="welcome-actions"><a class="button" href="#your-bar">${c.explore}<span aria-hidden="true">↓</span></a><a class="quiet-link" href="#menu">${c.browse} ↗</a></div>
-          <p class="release"><span class="release-dot" aria-hidden="true"></span>${c.available}</p>
+        <div class="welcome-grid">
+          <div class="welcome-copy">
+            <p class="eyebrow">${escape(c.label)}</p>
+            <h1 id="welcome-title">${escape(c.title[0])}<br><em>${escape(c.title[1])}</em></h1>
+            <p class="intro">${escape(c.intro)}</p>
+            <div class="welcome-download" id="download">
+              ${storeBadges(c.download, escape)}
+              ${heroScan(c.download, escape)}
+            </div>
+            <div class="welcome-secondary"><a class="quiet-link" href="#your-bar">${escape(c.explore)}<span aria-hidden="true"> ↓</span></a><span class="secondary-sep" aria-hidden="true">·</span><a class="quiet-link" href="#menu">${escape(c.browse)}<span aria-hidden="true"> ↗</span></a></div>
+          </div>
+          <div class="welcome-stage">
+            <div class="hero-phone">${phone('home', true)}</div>
+          </div>
         </div>
-        <div class="welcome-scene">
-          <img class="bar-art" src="/assets/showcase/bar.webp" width="1920" height="823" alt="" fetchpriority="high">
-          <div class="hero-phone">${phone('home', true)}</div>
-          <span class="scene-note" aria-hidden="true">${escape(c.title.join(' '))}</span>
+        <div class="welcome-backdrop" aria-hidden="true">
+          <img class="bar-art" src="/assets/showcase/bar.webp" width="1920" height="823" alt="" fetchpriority="high" decoding="sync">
         </div>
       </section>
       <div class="colophon">${c.strip.map(t => `<span>${t}</span>`).join('')}</div>
@@ -110,7 +123,7 @@ export function showcase(lang, escape, href) {
         <section class="personal create-chapter" id="create">${text('create')}<figure class="create-stage"><img class="stage-art" src="/assets/showcase/garden.webp" width="900" height="1955" alt="" loading="lazy" decoding="async">${phone('create')}<figcaption>${c.createCaption}</figcaption></figure></section>
         <section class="personal journal-chapter">${text('journal')}<figure class="journal-stage">${phone('journal')}<figcaption>${c.journalCaption}</figcaption></figure></section>
       </div>
-      <section class="ipad-chapter"><div class="chapter-copy"><p class="eyebrow">${c.ipad[0]}</p><h2>${c.ipad[1]}</h2><p class="chapter-description">${c.ipad[2]}</p></div><div class="tablet">${picture('ipad', 'class="tablet-screen" loading="lazy"')}</div></section>`,
-    closing: `<section class="invitation"><p class="eyebrow">MENULET · ${c.available}</p><h2>${lines(c.close[0])}</h2><p>${c.close[1]}</p><a class="button" href="#menu">${c.browse}<span aria-hidden="true">↑</span></a></section>`
+      <section class="ipad-chapter"><div class="chapter-copy"><p class="eyebrow">${c.ipad[0]}</p><h2>${c.ipad[1]}</h2><p class="chapter-description">${c.ipad[2]}</p></div><div class="tablet">${picture('ipad', 'class="tablet-screen" loading="lazy" decoding="async"')}</div></section>`,
+    closing: `<section class="invitation"><p class="eyebrow">MENULET · ${escape(c.available)}</p><h2>${lines(c.close[0])}</h2><p class="invitation-lead">${escape(c.close[1])}</p><div class="invitation-stores">${storeBadges(c.download, escape)}</div>${joinGuide(c.join, escape)}<a class="quiet-link invitation-browse" href="#menu">${escape(c.browse)}<span aria-hidden="true"> ↑</span></a></section>`
   };
 }

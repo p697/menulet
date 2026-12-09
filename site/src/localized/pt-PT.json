@@ -6,9 +6,9 @@
   "intro": "Algumas garrafas, as tuas pessoas favoritas e algo bom para preparar. O Menulet junta tudo para as tuas noites de cocktails em casa.",
   "explore": "Descobre a app",
   "browse": "Encontra uma receita",
-  "available": "Em breve na App Store",
+  "available": "Beta iOS · Google Play",
   "strip": [
-    "Para iPhone e iPad",
+    "Para iPhone, iPad e Android",
     "19 idiomas na app",
     "Começa grátis. Sem anúncios."
   ],
@@ -44,7 +44,7 @@
   ],
   "close": [
     "Uma boa noite\ncomeça com uma pequena carta.",
-    "O Menulet está a chegar ao iPhone e ao iPad. Entretanto, instala-te e explora as receitas."
+    "Transfere no Google Play ou adere à beta pública de iOS no TestFlight."
   ],
   "ui": {
     "support": "Ajuda",
@@ -76,7 +76,7 @@
     "skip": "Ir para o conteúdo",
     "languages": "Idiomas",
     "count": "cocktails para descobrir",
-    "release": "A ligação para a App Store estará disponível aqui após o lançamento."
+    "release": "Disponível no Google Play e na beta pública de iOS via TestFlight."
   },
   "units": [
     "gota(s)",
@@ -92,5 +92,33 @@
     "ramo(s)",
     "pitada(s)",
     "cubo(s)"
-  ]
+  ],
+  "download": {
+    "iosBeta": "Beta pública iOS",
+    "androidLive": "Disponível no",
+    "scan": "Lê com a câmara do iPhone ou iPad",
+    "how": "Novo no TestFlight? 3 passos"
+  },
+  "join": {
+    "title": "Adere à beta iOS em 3 passos",
+    "get": [
+      "Obtém o TestFlight",
+      "App gratuita da Apple para betas",
+      "Abrir App Store",
+      "App gratuita da Apple para betas. Lê para transferir."
+    ],
+    "open": [
+      "Abre o convite",
+      "Lê este código com o teu iPhone ou iPad",
+      "Diretamente neste iPhone ou iPad",
+      "Abrir convite"
+    ],
+    "install": [
+      "Aceita e instala",
+      "Dois toques e o Menulet fica no teu ecrã principal.",
+      "Aceitar",
+      "Instalar"
+    ],
+    "note": "Requer iOS / iPadOS 26 ou posterior. No Android, instala diretamente a partir do Google Play."
+  }
 }

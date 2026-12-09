@@ -24,3 +24,34 @@ nav{align-items:center;flex-wrap:wrap;justify-content:flex-end}nav a{min-height:
 html[lang=ar] h1,html[lang=ar] h2,html[lang=ar] h3,html[lang=ar] .eyebrow{letter-spacing:0;line-height:1.5}
 html[lang=th] h1,html[lang=th] h2,html[lang=hi] h1,html[lang=hi] h2{letter-spacing:0;line-height:1.5}
 @media(max-width:700px){.brand-note{max-width:150px}.primary-nav{gap:9px}.language-menu summary{font-size:12px}}
+
+/* Store download badges and pointer-adaptive TestFlight helpers. */
+@media(pointer:fine) and (min-width:761px){.on-phone{display:none!important}}
+@media(pointer:coarse),(pointer:none),(max-width:760px){.on-desk{display:none!important}}
+.stores{display:flex;flex-wrap:wrap;gap:12px}
+.store{display:inline-flex;align-items:center;gap:12px;min-height:60px;padding:10px 22px 10px 16px;border-radius:14px;background:var(--ink);color:#fffaf1;border:1px solid #22201b;text-decoration:none;box-shadow:0 8px 20px rgba(49,47,40,.14);transition:transform .18s ease,background-color .18s ease,box-shadow .18s ease}
+.store:hover{background:#22201b;color:#fffaf1;box-shadow:0 12px 26px rgba(49,47,40,.2)}
+@media(hover:hover){.store:hover{transform:translateY(-2px)}}
+.store:active{transform:translateY(0)}
+.store:focus-visible{outline:3px solid var(--red);outline-offset:4px;border-radius:14px}
+.store-icon{display:grid;place-items:center;width:28px;height:28px;flex:none;color:#fffaf1}
+.store-icon svg,.store-icon img{width:100%;height:100%;display:block;object-fit:contain}
+.store-text{display:flex;flex-direction:column;gap:1px;line-height:1.15;text-align:start}
+.store small{font-size:11px;font-weight:700;letter-spacing:.2px;color:#f0c98d}
+.store b{font-size:18px;font-weight:700;letter-spacing:-.01em;color:#fffaf1;white-space:nowrap}
+.stores-compact{gap:10px}
+.stores-compact .store{min-height:52px;padding:8px 16px 8px 13px;border-radius:12px;gap:10px;box-shadow:0 6px 16px rgba(49,47,40,.12)}
+.stores-compact .store-icon{width:23px;height:23px}
+.stores-compact .store small{font-size:10px}
+.stores-compact .store b{font-size:15px}
+.app-note{align-items:center}
+.app-note-downloads{display:flex;flex-direction:column;align-items:flex-start;gap:10px;justify-self:end}
+.app-note-guide{font-size:12px;color:var(--muted);text-decoration:underline;text-underline-offset:4px}
+.app-note-guide:hover{color:var(--red)}
+@media(max-width:700px){
+  .app-note-downloads{justify-self:stretch;margin-top:8px}
+  .stores-compact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .stores-compact .store{justify-content:center;padding-inline:10px}
+}
+@media(max-width:359px){.stores-compact{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.store{transition:none}.store:hover{transform:none}}

@@ -6,9 +6,9 @@
   "intro": "Unas botellas, tu gente favorita y algo rico para preparar. Menulet te acompaña a disfrutar de la coctelería en casa.",
   "explore": "Descubre la app",
   "browse": "Busca una receta",
-  "available": "Próximamente en el App Store",
+  "available": "Beta de iOS · Google Play",
   "strip": [
-    "Para iPhone y iPad",
+    "Para iPhone, iPad y Android",
     "19 idiomas en la app",
     "Empieza gratis. Sin anuncios."
   ],
@@ -44,7 +44,7 @@
   ],
   "close": [
     "Una buena reunión\nempieza con una pequeña menú.",
-    "Menulet llegará a iPhone y iPad. Mientras tanto, ponte cómodo y explora las recetas."
+    "Descárgala en Google Play o únete a la beta pública de iOS en TestFlight."
   ],
   "ui": {
     "support": "Ayuda",
@@ -76,7 +76,7 @@
     "skip": "Ir al contenido",
     "languages": "Idiomas",
     "count": "cocteles por descubrir",
-    "release": "Tras el lanzamiento encontrarás aquí el enlace al App Store."
+    "release": "Disponible en Google Play y en beta pública de iOS en TestFlight."
   },
   "units": [
     "gota(s)",
@@ -92,5 +92,33 @@
     "ramita(s)",
     "pizca(s)",
     "cubo(s)"
-  ]
+  ],
+  "download": {
+    "iosBeta": "Beta pública iOS",
+    "androidLive": "Disponible en",
+    "scan": "Escanea con tu iPhone o iPad para unirte",
+    "how": "¿Primera vez en TestFlight? 3 pasos"
+  },
+  "join": {
+    "title": "Únete a la beta de iOS en 3 pasos",
+    "get": [
+      "Instala TestFlight",
+      "La app gratuita de Apple para betas",
+      "Abrir App Store",
+      "La app gratuita de Apple para betas. Escanea para bajarla."
+    ],
+    "open": [
+      "Abre la invitación",
+      "Escanea este código con la cámara de tu iPhone o iPad",
+      "Ábrela directamente en este iPhone o iPad",
+      "Abrir invitación"
+    ],
+    "install": [
+      "Acepta e instala",
+      "Dos toques y Menulet aparecerá en tu pantalla de inicio.",
+      "Aceptar",
+      "Instalar"
+    ],
+    "note": "Requiere iOS / iPadOS 26 o posterior. En Android, instálala directo desde Google Play."
+  }
 }

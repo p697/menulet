@@ -13,7 +13,7 @@ const security = {
   'Strict-Transport-Security': 'max-age=31536000'
 };
 const catalogFiles = locales.filter(l => !['en', 'zh-Hans'].includes(l.id)).map(l => `catalog/${l.id}.json`);
-const assets = new Set([...showcaseFiles.map(file => 'showcase/' + file), ...catalogFiles, 'analytics.js', 'showcase.css', 'style.css', 'favicon.svg', 'grain.svg', 'InstrumentSerif-Regular.ttf', 'InstrumentSerif-Italic.ttf', 'InstrumentSans-Regular.ttf', 'InstrumentSans-Bold.ttf', 'OFL.txt', 'BarAssistant-LICENSE.txt']);
+const assets = new Set([...showcaseFiles.map(file => 'showcase/' + file), ...catalogFiles, 'analytics.js', 'showcase.css', 'style.css', 'favicon.svg', 'grain.svg', 'app-icon.webp', 'appstore.webp', 'googleplay.webp', 'qr-invite.svg', 'qr-testflight.svg', 'InstrumentSerif-Regular.ttf', 'InstrumentSerif-Italic.ttf', 'InstrumentSans-Regular.ttf', 'InstrumentSans-Bold.ttf', 'OFL.txt', 'BarAssistant-LICENSE.txt']);
 // Keep dictionaries in the asset binding, outside the Worker bundle. This cache
 // is bounded by the supported locales, and failed loads are never retained.
 const dictionaries = new Map();

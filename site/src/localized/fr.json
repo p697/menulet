@@ -1,12 +1,124 @@
 {
- "title":["Un petit bar.","Tout votre univers."],"intro":"Quelques bouteilles, vos proches et le plaisir de préparer un bon verre. Menulet réunit tout ce qu’il faut pour vos soirées à la maison.","explore":"Découvrir l’app","browse":"Trouver une recette","available":"Bientôt sur l’App Store","strip":["Pour iPhone et iPad","19 langues dans l’app","Gratuit pour commencer. Sans publicité."],
- "cabinet":["01 / VOTRE BAR","Le prochain verre\nest déjà chez vous.","Rangez vos bouteilles et vos ingrédients au même endroit. Découvrez les cocktails que vous pouvez déjà préparer. Vous pouvez aussi identifier une bouteille en photo, puis confirmer son ajout."],
- "menu":["02 / VOTRE CARTE","Vous recevez.\nÀ vous la carte.","Choisissez les cocktails, donnez un nom à la soirée et composez votre carte. Des illustrations à l’aquarelle et un style à votre goût, à exporter et à partager."],
- "mixing":["03 / APPRENDRE LE GESTE","Un peu d’aide.\nUn très bon verre.","Voyez quel ingrédient ajouter, à quel moment et en quelle quantité. Suivez les animations à votre rythme, du premier mélange à la touche finale."],
- "create":["04 / À VOTRE IMAGE","Une couleur,\nvotre humeur.","Choisissez un verre, une couleur et une garniture. Écrivez votre recette et donnez-lui un nom : votre imagination mérite son propre cocktail."],
- "journal":["05 / GARDER UNE TRACE","Les bons verres\nse retrouvent.","Un calendrier de vos cocktails, avec vos notes et impressions. Gardez les petits ajustements qui ont rendu cette recette si réussie."],
- "ipad":["DE LA PLACE POUR LES IDÉES","À l’aise sur iPad.","La liste des recettes et leurs détails côte à côte. Plus d’espace pour choisir, préparer les ingrédients et composer la carte du soir."],
- "close":["Une belle soirée\ncommence par une petite carte.","Menulet arrive sur iPhone et iPad. En attendant, installez-vous et explorez les recettes."],
- "ui":{"support":"Assistance","privacy":"Confidentialité","terms":"Conditions d’utilisation","home":"Accueil","all":"Tous les cocktails","recipes":"Commencez par ces classiques","recipeIntro":"Regardez les ingrédients et préparez un classique à votre goût.","ingredients":"Ingrédients","steps":"Préparation","tips":"Quelques conseils","story":"L’histoire du cocktail","source":"Source de la recette","versions":"Autres versions","optional":"facultatif","topUp":"compléter","serving":"Pour un verre","approx":"Les quantités en US fl oz sont arrondies. Utilisez les ml pour une mesure précise.","notFound":"Cette page est introuvable.","notFoundText":"Vérifiez le lien ou revenez à la liste des cocktails.","age":"Réservé aux adultes ayant l’âge légal pour consommer de l’alcool dans leur pays, soit 21 ans aux États-Unis. À consommer avec modération.","promise":"Une petite promesse.","promiseText":"Commencez gratuitement, sans publicité. Un achat unique de Menulet Plus débloque la collection sans alcool et un nombre illimité de recettes personnelles. Prix aux États-Unis : US$9.99. Consultez le prix local dans l’app.","supportIntro":"Une question, un problème ou une idée ? Écrivez-nous.","feedback":"Indiquez votre appareil, les versions du système et de l’app, et les étapes du problème. Ne joignez que des captures dont vous acceptez de partager le contenu.","email":"Nous écrire","policyNote":"Les textes complets de la politique de confidentialité et des conditions sont disponibles en anglais et en chinois simplifié.","skip":"Aller au contenu","languages":"Langues","count":"cocktails à découvrir","release":"Le lien App Store sera disponible ici après le lancement."},
- "units":["goutte(s)","cuillère(s)","cm","trait(s)","cuillère(s) de bar","c. à café","pièce(s)","tranche(s)","quartier(s)","feuille(s)","brin(s)","pincée(s)","cube(s)"]
+  "title": [
+    "Un petit bar.",
+    "Tout votre univers."
+  ],
+  "intro": "Quelques bouteilles, vos proches et le plaisir de préparer un bon verre. Menulet réunit tout ce qu’il faut pour vos soirées à la maison.",
+  "explore": "Découvrir l’app",
+  "browse": "Trouver une recette",
+  "available": "Bêta iOS · Google Play",
+  "strip": [
+    "Pour iPhone, iPad et Android",
+    "19 langues dans l’app",
+    "Gratuit pour commencer. Sans publicité."
+  ],
+  "cabinet": [
+    "01 / VOTRE BAR",
+    "Le prochain verre\nest déjà chez vous.",
+    "Rangez vos bouteilles et vos ingrédients au même endroit. Découvrez les cocktails que vous pouvez déjà préparer. Vous pouvez aussi identifier une bouteille en photo, puis confirmer son ajout."
+  ],
+  "menu": [
+    "02 / VOTRE CARTE",
+    "Vous recevez.\nÀ vous la carte.",
+    "Choisissez les cocktails, donnez un nom à la soirée et composez votre carte. Des illustrations à l’aquarelle et un style à votre goût, à exporter et à partager."
+  ],
+  "mixing": [
+    "03 / APPRENDRE LE GESTE",
+    "Un peu d’aide.\nUn très bon verre.",
+    "Voyez quel ingrédient ajouter, à quel moment et en quelle quantité. Suivez les animations à votre rythme, du premier mélange à la touche finale."
+  ],
+  "create": [
+    "04 / À VOTRE IMAGE",
+    "Une couleur,\nvotre humeur.",
+    "Choisissez un verre, une couleur et une garniture. Écrivez votre recette et donnez-lui un nom : votre imagination mérite son propre cocktail."
+  ],
+  "journal": [
+    "05 / GARDER UNE TRACE",
+    "Les bons verres\nse retrouvent.",
+    "Un calendrier de vos cocktails, avec vos notes et impressions. Gardez les petits ajustements qui ont rendu cette recette si réussie."
+  ],
+  "ipad": [
+    "DE LA PLACE POUR LES IDÉES",
+    "À l’aise sur iPad.",
+    "La liste des recettes et leurs détails côte à côte. Plus d’espace pour choisir, préparer les ingrédients et composer la carte du soir."
+  ],
+  "close": [
+    "Une belle soirée\ncommence par une petite carte.",
+    "Téléchargez sur Google Play ou rejoignez la bêta publique iOS sur TestFlight."
+  ],
+  "ui": {
+    "support": "Assistance",
+    "privacy": "Confidentialité",
+    "terms": "Conditions d’utilisation",
+    "home": "Accueil",
+    "all": "Tous les cocktails",
+    "recipes": "Commencez par ces classiques",
+    "recipeIntro": "Regardez les ingrédients et préparez un classique à votre goût.",
+    "ingredients": "Ingrédients",
+    "steps": "Préparation",
+    "tips": "Quelques conseils",
+    "story": "L’histoire du cocktail",
+    "source": "Source de la recette",
+    "versions": "Autres versions",
+    "optional": "facultatif",
+    "topUp": "compléter",
+    "serving": "Pour un verre",
+    "approx": "Les quantités en US fl oz sont arrondies. Utilisez les ml pour une mesure précise.",
+    "notFound": "Cette page est introuvable.",
+    "notFoundText": "Vérifiez le lien ou revenez à la liste des cocktails.",
+    "age": "Réservé aux adultes ayant l’âge légal pour consommer de l’alcool dans leur pays, soit 21 ans aux États-Unis. À consommer avec modération.",
+    "promise": "Une petite promesse.",
+    "promiseText": "Commencez gratuitement, sans publicité. Un achat unique de Menulet Plus débloque la collection sans alcool et un nombre illimité de recettes personnelles. Prix aux États-Unis : US$9.99. Consultez le prix local dans l’app.",
+    "supportIntro": "Une question, un problème ou une idée ? Écrivez-nous.",
+    "feedback": "Indiquez votre appareil, les versions du système et de l’app, et les étapes du problème. Ne joignez que des captures dont vous acceptez de partager le contenu.",
+    "email": "Nous écrire",
+    "policyNote": "Les textes complets de la politique de confidentialité et des conditions sont disponibles en anglais et en chinois simplifié.",
+    "skip": "Aller au contenu",
+    "languages": "Langues",
+    "count": "cocktails à découvrir",
+    "release": "Disponible sur Google Play et en bêta publique iOS sur TestFlight."
+  },
+  "units": [
+    "goutte(s)",
+    "cuillère(s)",
+    "cm",
+    "trait(s)",
+    "cuillère(s) de bar",
+    "c. à café",
+    "pièce(s)",
+    "tranche(s)",
+    "quartier(s)",
+    "feuille(s)",
+    "brin(s)",
+    "pincée(s)",
+    "cube(s)"
+  ],
+  "download": {
+    "iosBeta": "Bêta publique iOS",
+    "androidLive": "Disponible sur",
+    "scan": "Scannez avec votre iPhone ou iPad pour rejoindre",
+    "how": "Nouveau sur TestFlight ? 3 étapes"
+  },
+  "join": {
+    "title": "Rejoindre la bêta iOS en 3 étapes",
+    "get": [
+      "Installer TestFlight",
+      "L’app gratuite d’Apple pour les bêtas",
+      "Ouvrir l’App Store",
+      "L’app bêta gratuite d’Apple. Scannez pour l’installer."
+    ],
+    "open": [
+      "Ouvrir l’invitation",
+      "Scannez ce code avec votre iPhone ou iPad",
+      "Directement sur cet iPhone ou iPad",
+      "Ouvrir l’invitation"
+    ],
+    "install": [
+      "Accepter, puis installer",
+      "Deux gestes, et Menulet arrive sur votre écran d’accueil.",
+      "Accepter",
+      "Installer"
+    ],
+    "note": "Nécessite iOS / iPadOS 26 ou ultérieur. Sur Android, installez directement depuis Google Play."
+  }
 }

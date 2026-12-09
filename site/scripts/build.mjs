@@ -56,6 +56,10 @@ for (const language of locales.filter(l => !['en', 'zh-Hans'].includes(l.id))) {
   if (!page || page.units.length !== 13) throw new Error(`Missing site edition: ${language.id}`);
   const required = Object.keys(localized.ja.ui);
   for (const key of required) if (!page.ui[key]?.trim()) throw new Error(`Missing ${language.id} site text: ${key}`);
+  for (const key of ['iosBeta', 'androidLive', 'scan', 'how']) if (!page.download?.[key]?.trim()) throw new Error(`Missing ${language.id} download text: ${key}`);
+  if (!page.join?.title?.trim() || !page.join?.note?.trim() || page.join.get?.length !== 4 || page.join.open?.length !== 4 || page.join.install?.length !== 4) {
+    throw new Error(`Missing ${language.id} TestFlight join text`);
+  }
   await writeFile(resolve(site, `dist/assets/catalog/${language.id}.json`), JSON.stringify(dictionary));
 }
 const translations = Object.fromEntries([...needed].sort().map(key => [key, locale[key] ?? key]));
