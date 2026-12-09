@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile, writeFile, readdir, mkdir, cp, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
@@ -65,6 +66,12 @@ for (const language of locales.filter(l => !['en', 'zh-Hans'].includes(l.id))) {
 const translations = Object.fromEntries([...needed].sort().map(key => [key, locale[key] ?? key]));
 await writeFile(resolve(site, '.generated/catalog.mjs'), `// Generated from the app catalog; do not edit.\nexport const recipes = ${JSON.stringify(recipes)};\nexport const ingredients = ${JSON.stringify(ingredients.map(({ id, name, nameEn }) => ({ id, name, nameEn })))};\nexport const translations = ${JSON.stringify(translations)};\n`);
 await cp(resolve(site, 'public'), resolve(site, 'dist/assets'), { recursive: true });
+const assetHashes = {};
+for (const file of ['style.css', 'showcase.css']) {
+  const bytes = await readFile(resolve(site, 'public', file));
+  assetHashes[file] = createHash('sha256').update(bytes).digest('hex').slice(0, 8);
+}
+await writeFile(resolve(site, '.generated/assets.mjs'), `// Generated at build time for cache busting.\nexport const assetHashes = ${JSON.stringify(assetHashes)};\n`);
 const script = await readFile(resolve(site, 'public/analytics.js'), 'utf8');
 await writeFile(resolve(site, 'dist/assets/analytics.js'), script.replace('__MENUlet_PROJECT_TOKEN__', token));
 await writeFile(resolve(site, '.generated/operator.mjs'), 'export default ' + JSON.stringify(setting('MENULET_SITE_OPERATOR') || 'Menulet') + ';\n');

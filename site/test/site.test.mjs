@@ -160,7 +160,7 @@ test('all localized homepage links, native screenshots and static assets stay co
         } }
       });
       assert.equal(response.status, 200, path);
-      assert.equal(requested, path);
+      assert.equal(requested, new URL(path, 'https://menulet.app').pathname);
     }
     const images = [...html.matchAll(/<img\b[^>]+>/g)].map(m => m[0]);
     const showcaseImgs = images.filter(tag => tag.includes('/assets/showcase/'));
