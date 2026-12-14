@@ -64,7 +64,7 @@ class ShareCardPlanner(private val measure: ShareTextMeasure) {
                 content.snapshot?.brands?.get(item.ingredient))
         }
         if (actualStyle == ShareCardStyle.recipe && recipe != null) {
-            val strength = StrengthEstimator(known).estimate(recipe).percent
+            val strength = StrengthEstimator(known).estimate(recipe)
             var top = page.y
             val latin = title.codePoints().allMatch { !Character.isLetter(it) || Character.UnicodeScript.of(it) == Character.UnicodeScript.LATIN }
             val english = recipe.nameEn.takeIf { !latin && it.isNotBlank() && !it.equals(title, true) }
@@ -86,8 +86,8 @@ class ShareCardPlanner(private val measure: ShareTextMeasure) {
             page.illustrations += ShareIllustration(ShareIllustrationKind.method, MenuRect(30.0, top, 40.0, 46.0), recipe)
             page.textAt("method", words.label(recipe.method), 17.0, top + 48, 66.0, 10.5, align = ShareAlignment.center, ink = ShareInk.soft)
             val methodBottom = page.lastBottom
-            page.textAt("strength", "$strength%", 283.0, top + 10, 60.0, 27.0, ShareFont.hand, ShareAlignment.center, ShareInk.accent)
-            page.textAt("strength-label", words.tr("酒精度"), 277.0, top + 48, 66.0, 10.5, align = ShareAlignment.center, ink = ShareInk.soft)
+            page.textAt("strength", strength.compact, 283.0, top + 10, 60.0, 27.0, ShareFont.hand, ShareAlignment.center, ShareInk.accent)
+            page.textAt("strength-label", words.tr(if (strength.isKnown) "酒精度" else "酒精度待确认"), 277.0, top + 48, 66.0, 10.5, align = ShareAlignment.center, ink = ShareInk.soft)
             page.y = maxOf(titleBottom, methodBottom, page.lastBottom) + 8
             if (recipe.tagline.isNotBlank()) page.text("tagline", words.recipeContent(recipe, recipe.tagline), 12.5, align = ShareAlignment.center, ink = ShareInk.soft, gap = 10.0)
             // The diagram keeps every label, with amount beneath it rather than colliding with the arrows.
@@ -107,7 +107,7 @@ class ShareCardPlanner(private val measure: ShareTextMeasure) {
             page.text("title", title, 30.0, ShareFont.title, gap = 2.0)
             if (recipe != null && recipe.nameEn.isNotBlank() && !recipe.nameEn.equals(title, true) && (words.isChinese || words.language in setOf("ja", "ko", "ar", "hi-IN", "th-TH", "ru-RU", "uk-UA")))
                 page.text("english", recipe.nameEn, 18.0, ShareFont.english, ink = ShareInk.soft, gap = 4.0)
-            if (recipe != null) page.text("spec", listOf(words.label(recipe.method), words.label(recipe.glass), words.tr("约 {0}%", StrengthEstimator(known).estimate(recipe).percent)).joinToString(" · "), 11.5, ink = ShareInk.soft, gap = 12.0)
+            if (recipe != null) page.text("spec", listOf(words.label(recipe.method), words.label(recipe.glass), StrengthEstimator(known).estimate(recipe).text(words)).joinToString(" · "), 11.5, ink = ShareInk.soft, gap = 12.0)
             val drawn = recipe ?: house(title)
             val side = if (content.hasPhoto) 126.0 else 140.0
             val artHeight = if (content.hasPhoto) side * 1.28 + 16 else 196.0
@@ -125,6 +125,12 @@ class ShareCardPlanner(private val measure: ShareTextMeasure) {
                     MenuRect((width - side) / 2, y, side, artHeight), if (content.hasPhoto && recipe == null) null else drawn,
                     caption = content.time, rotation = if (content.hasPhoto) 2.5 else 0.0) }
                 lines.forEach { ingredientRow(page, it, words) }
+            }
+            if (recipe != null && recipe.isPersonal && recipe.look.layered && !content.journal) {
+                // Repeat only an instruction actually written into this version of the recipe.
+                val layer = recipe.items.asSequence().mapNotNull { BarCup.layerInstruction(it.ingredient, words) }
+                    .firstOrNull { it in recipe.steps }
+                if (layer != null) page.text("layer", layer, 13.0, ink = ShareInk.accent, lineSpacing = 2.0, gap = 9.0)
             }
             if (content.rating > 0) page.block(30.0) { y -> page.ratings += ShareRating(MenuRect(28.0, y, 106.0, 18.0), content.rating.coerceIn(0, 5)) }
             if (content.note.isNotBlank()) page.text("note", content.note.trim(), 15.0, lineSpacing = 3.0, gap = 14.0)

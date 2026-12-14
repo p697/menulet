@@ -8,17 +8,21 @@ import SwiftUI
 public struct MenuNameLine: View {
     let name: String
     let english: String
-    /// Rounded ABV, e.g. 18 for 18%.
-    let percent: Int
+    /// A compact estimate, including an unconfirmed strength or trace amount.
+    let strength: String
     /// A small pen tick written right after the name.
     let ticked: Bool
     @Environment(\.inkTheme) private var theme
     @ScaledMetric(relativeTo: .body) private var tick: CGFloat = 13
 
     public init(name: String, english: String, percent: Int, ticked: Bool = false) {
+        self.init(name: name, english: english, strength: "\(percent)%", ticked: ticked)
+    }
+
+    public init(name: String, english: String, strength: String, ticked: Bool = false) {
         self.name = name
         self.english = english
-        self.percent = percent
+        self.strength = strength
         self.ticked = ticked
     }
 
@@ -56,7 +60,7 @@ public struct MenuNameLine: View {
                 }
                 leader
             }
-            Text("\(percent)%")
+            Text(verbatim: strength)
                 .font(InkFont.hand(20))
                 .foregroundStyle(theme.ink)
                 .monospacedDigit()

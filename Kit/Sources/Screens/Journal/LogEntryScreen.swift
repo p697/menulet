@@ -132,7 +132,7 @@ public struct LogEntryScreen: View {
                     .rotationEffect(.degrees(-1.5))
                     .overlay(alignment: .bottomTrailing) {
                         if model.recipe != nil {
-                            DrinkSticker(spec: spec, tilt: 8, backed: true)
+                            DrinkSticker(spec: spec, portrait: model.recipe.flatMap(FolioPlate.original), tilt: 8, backed: true)
                                 .frame(width: 92, height: 92)
                                 .offset(x: landscape ? 4 : 38, y: 30)
                         }
@@ -144,6 +144,10 @@ public struct LogEntryScreen: View {
             .padding(.top, 8)
             .accessibilityLabel(L10n.tr("{0}的照片", entry.title))
             .accessibilityHint(L10n.tr("轻点查看大图"))
+        } else if let recipe = model.recipe {
+            FolioDrink(recipe: recipe)
+                .frame(height: 230)
+                .frame(maxWidth: .infinity)
         } else {
             ZStack {
                 if theme.artStyle == .riso {

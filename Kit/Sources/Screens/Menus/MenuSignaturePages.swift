@@ -58,10 +58,10 @@ struct SignatureCell: View {
                     .font(InkFont.menuBody(12 * typography.scale)).foregroundStyle(theme.inkSoft).padding(.top, 4)
             }
             HStack(alignment: .firstTextBaseline, spacing: 7) {
-                if let english = entry.english { Text(english).font(.custom(InkFont.hand, fixedSize: (hero ? 21 : 17) * typography.scale)) }
+                if let english = entry.english { Text(english).font(.custom(InkFont.serifItalic, fixedSize: (hero ? 21 : 17) * typography.scale)) }
                 if typography.strength { Text(entry.strength).font(InkFont.menuBody(12 * typography.scale)) }
             }
-            .foregroundStyle(theme.inkSoft.opacity(0.85))
+            .foregroundStyle(theme.accent)
             .padding(.top, 4)
         }
         .multilineTextAlignment(.center)
@@ -84,7 +84,12 @@ struct SignatureRows: View {
     var body: some View {
         VStack(spacing: 0) {
             ForEach(entries.indices, id: \.self) { index in
-                if index > 0 { Color.clear.frame(height: 20 * typography.spacing) }
+                if index > 0 {
+                    Rectangle().fill(theme.ink.opacity(0.18))
+                        .frame(height: 0.45)
+                        .frame(height: 20 * typography.spacing)
+                        .accessibilityHidden(true)
+                }
                 let entry = entries[index]
                 row(entry, glassRight: entry.illustrationOnRight
                     ?? (layout == .right || (layout == .alternating && (index + page) % 2 == 0)))
@@ -101,7 +106,7 @@ struct SignatureRows: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(entry.name).font(InkFont.menuTitle(22 * typography.scale))
                     if let english = entry.english {
-                        Text(english).font(.custom(InkFont.hand, fixedSize: 18 * typography.scale)).foregroundStyle(theme.inkSoft)
+                        Text(english).font(.custom(InkFont.serifItalic, fixedSize: 19 * typography.scale)).foregroundStyle(theme.inkSoft)
                     }
                 }
                 HStack(spacing: 8) {
@@ -116,7 +121,7 @@ struct SignatureRows: View {
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
-        .onTapGesture { typography.select?(entry.id) }
+            .onTapGesture { typography.select?(entry.id) }
             .frame(maxWidth: .infinity, alignment: .leading)
             if glassRight { MenuGlass(entry: entry, width: 100) }
         }

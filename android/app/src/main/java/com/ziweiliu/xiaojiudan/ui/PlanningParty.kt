@@ -79,7 +79,7 @@ import java.util.Locale
                     OutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                com.ziweiliu.xiaojiudan.ui.art.DrinkArtwork(drink.recipe, Modifier.width(64.dp).height(86.dp))
+                                com.ziweiliu.xiaojiudan.ui.coast.FolioDrink(drink.recipe, Modifier.width(64.dp).height(86.dp))
                                 Text(words.recipeName(drink.recipe) + " · " + words.count("{0} 杯", drink.servings), Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.titleLarge)
                             }
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

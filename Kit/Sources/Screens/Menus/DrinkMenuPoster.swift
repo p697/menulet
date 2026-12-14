@@ -51,7 +51,7 @@ private struct ClassicDrinkMenuPoster: View {
                     let entry = MenuEntry(drink, in: menu, catalog: catalog)
                     if index > 0 { HandRule(seed: UInt64(index + 10), color: theme.inkFaint) }
                     HStack(alignment: .center, spacing: 18) {
-                        DrinkIllustration(entry.recipe).frame(width: 60, height: 92)
+                        FolioDrink(recipe: entry.recipe, wash: false).frame(width: 60, height: 92)
                         VStack(alignment: .leading, spacing: 7) {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Text(verbatim: String(format: "%02d", index + 1)).font(InkFont.menuBody(11 * typography.scale)).foregroundStyle(theme.inkSoft)

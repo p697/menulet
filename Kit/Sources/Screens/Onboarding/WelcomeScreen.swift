@@ -2,7 +2,7 @@ import Catalog
 import Ink
 import SwiftUI
 
-/// First launch: three drinks on the bar, the brand signature, one line of promise, the plain facts, and a single way in that doubles
+/// First launch: a painted invitation, the brand signature, and a single way in that doubles
 /// as the age check.
 public struct WelcomeScreen: View {
     public struct Actions {
@@ -21,6 +21,9 @@ public struct WelcomeScreen: View {
     @Environment(\.inkTheme) private var theme
     @Environment(\.isStaticRender) private var isStatic
     @Environment(\.dynamicTypeSize) private var typeSize
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
 
     public init(drinkingAge: Int? = Market.drinkingAge, drinkCount: Int = Catalog.shared.drinks.count, actions: Actions) {
         self.drinkingAge = drinkingAge
@@ -33,7 +36,11 @@ public struct WelcomeScreen: View {
 
     /// Large text needs the room for the words, so the drawing stays small.
     private var heroHeight: (min: CGFloat, max: CGFloat) {
-        typeSize.isAccessibilitySize ? (120, 120) : (170, WelcomeHero.height)
+        if typeSize.isAccessibilitySize { return (110, 110) }
+        #if os(iOS)
+        if sizeClass == .regular { return (150, 354) }
+        #endif
+        return (150, 262)
     }
 
     public var body: some View {
@@ -41,13 +48,21 @@ public struct WelcomeScreen: View {
         FillOrScroll {
             VStack(spacing: 0) {
                 Spacer(minLength: 8)
+                HStack(spacing: 14) {
+                    FolioRule().frame(maxWidth: 42)
+                    BrandWordmark(size: typeSize.isAccessibilitySize ? 29 : 48)
+                    FolioRule().frame(maxWidth: 42)
+                }
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .rise(revealed, delay: 0)
+                .padding(.bottom, 10)
                 // Gets first claim on spare height, so short screens shrink the drawing rather than the words.
                 WelcomeHero(revealed: revealed)
                     .frame(minHeight: heroHeight.min, idealHeight: heroHeight.min, maxHeight: heroHeight.max)
                     .layoutPriority(1)
                 promise
                     .rise(revealed, delay: 0.45)
-                    .padding(.top, 28)
+                    .padding(.top, 16)
                 Spacer(minLength: 8)
             }
             .padding(.horizontal, 22)
@@ -67,15 +82,15 @@ public struct WelcomeScreen: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(maxWidth: 500)
         }
         .background(PaperBackground())
         .onAppear { appeared = true }
     }
 
-    /// The same wordmark and coupe sign the welcome in every language.
+    /// The promise stays in the reader’s language, with an English subtitle where useful.
     private var promise: some View {
         VStack(spacing: 12) {
-            BrandSignature().padding(.bottom, 6)
             title
             if !typeSize.isAccessibilitySize, L10n.showsEnglishEcho(Self.tagline) {
                 Text(verbatim: Self.tagline)
@@ -137,7 +152,7 @@ public struct WelcomeScreen: View {
     }
 }
 
-/// Three glasses standing on a hand-drawn bar top, with a wash of colour behind.
+/// A watercolor window by day, a lamp-lit home bar at night. The hand-drawn glasses are the offline fallback.
 /// Drawn at `height` and scaled down to whatever height it is given.
 struct WelcomeHero: View {
     let revealed: Bool
@@ -153,16 +168,24 @@ struct WelcomeHero: View {
                                          ice: .bigCube, garnish: [.orangeTwist], seed: 303)
 
     var body: some View {
-        GeometryReader { proxy in
-            artwork
-                .frame(width: proxy.size.width, height: Self.height)
-                .scaleEffect(min(1, proxy.size.height / Self.height), anchor: .bottom)
-                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottom)
+        Group {
+            if CoastArt.available {
+                FolioPlate(theme.isNight ? "post2" : "post1")
+                    .frame(maxWidth: 540, maxHeight: 354)
+                    .rise(revealed, delay: 0.1)
+            } else {
+                GeometryReader { proxy in
+                    glasses
+                        .frame(width: proxy.size.width, height: Self.height)
+                        .scaleEffect(min(1, proxy.size.height / Self.height), anchor: .bottom)
+                        .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottom)
+                }
+            }
         }
         .accessibilityHidden(true)
     }
 
-    private var artwork: some View {
+    private var glasses: some View {
         ZStack(alignment: .bottom) {
             ColorWash(hex: "#E9B65C", seed: 17)
                 .frame(width: 260, height: 260)

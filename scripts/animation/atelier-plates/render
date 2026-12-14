@@ -1,0 +1,34 @@
+#!/bin/bash
+# Reuse Kit's current macOS SwiftPM products. No simulator or iOS build required.
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+if [[ $# -lt 1 || -z "$1" ]]; then
+    echo "Usage: scripts/animation/atelier-plates/render .agent-scratch/<task>/print [recipeID ...]" >&2
+    exit 2
+fi
+mkdir -p "$1"
+stage="$(cd "$1" && pwd -P)"
+shift
+if [[ $# -eq 0 && -d "$stage/plates" ]]; then
+    echo "Choose a fresh staging directory so old proofs cannot end up in the edition." >&2
+    exit 2
+fi
+art="$PWD/Kit/Sources/Ink/Resources/Coast"
+kit="$(cd Kit/.build/debug && pwd -P)"
+source="$PWD/App/Sources/Atelier"
+command -v cwebp >/dev/null || { echo "Install libwebp (brew install webp)." >&2; exit 1; }
+webp="$(cd "$(dirname "$(command -v cwebp)")"/.. && pwd -P)"
+[[ -f "$webp/include/webp/encode.h" ]] || { echo "Install libwebp (brew install webp)." >&2; exit 1; }
+export CLANG_MODULE_CACHE_PATH="$stage/modules"
+export PACKAGE_RESOURCE_BUNDLE_PATH="$kit"
+
+# Use the actual app shader, camera, ingredients and ice tracks.
+xcrun -sdk macosx metal -std=metal3.2 -DATELIER_PLATE=1 -c "$source/Atelier.metal" -o "$stage/scene.air"
+xcrun -sdk macosx metallib "$stage/scene.air" -o "$stage/default.metallib"
+cp "$source/AtelierIce.plist" "$stage/"
+xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete \
+  -I "$kit" "$kit"/{Catalog,Scan,Engine,InkPlates,Ink,Screens}.o \
+  -I "$webp/include" -import-objc-header "$webp/include/webp/encode.h" -L "$webp/lib" -lwebp \
+  "$source"/{AtelierUniforms,AtelierIce,AtelierFrame,AtelierLabels,AtelierStudio,AtelierSequence}.swift \
+  scripts/animation/atelier-plates/main.swift -o "$stage/print"
+"$stage/print" "$art" "$stage/plates" scripts/animation/atelier-plates/special.txt "$@"

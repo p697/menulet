@@ -24,7 +24,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.ziweiliu.xiaojiudan.core.Market
 import com.ziweiliu.xiaojiudan.platform.LanguageController
-import com.ziweiliu.xiaojiudan.ui.art.DrinkArtwork
+import com.ziweiliu.xiaojiudan.ui.coast.FolioDrink
 import com.ziweiliu.xiaojiudan.ui.ink.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -296,8 +296,7 @@ import kotlinx.coroutines.withContext
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         catalog.recipe("tequila_sunrise")?.let { recipe ->
             Box(Modifier.fillMaxWidth().height(150.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-                if (!watercolor) ColorWash(washColor(recipe.look.colors), InkRandom.hash(recipe.id), Modifier.size(110.dp))
-                DrinkArtwork(recipe, Modifier.fillMaxSize(), watercolor = watercolor)
+                FolioDrink(recipe, Modifier.fillMaxSize(), watercolor = watercolor)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

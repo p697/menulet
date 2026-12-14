@@ -17,9 +17,10 @@ public struct DrinkShareCard: View {
     private let tagline: String?
     /// "搅拌", "古典杯", "约 19%"; empty for a free-form entry.
     private let spec: [String]
-    private let strength: Int?
+    private let strength: Strength?
     private let lines: [ShareIngredient]
     private let drawing: DrinkSpec
+    private let portrait: String?
     private let wash: String
     private let rating: Int
     private let note: String?
@@ -35,17 +36,31 @@ public struct DrinkShareCard: View {
     /// A journal entry, with the user's stars and note. Entries made outside the catalog share too, without a recipe.
     /// `photo` is the entry's photo decoded with `SharePhoto.decode`, off the main thread, once.
     public init(log: LogEntry, catalog: Catalog, photo: CGImage? = nil) {
-        self.init(recipe: log.recipeID.flatMap(catalog.recipe), title: log.title, catalog: catalog, date: log.date,
+        let recorded = log.recordedRecipe(in: catalog)
+        let ingredients = log.snapshot?.ingredients ?? []
+        // Resolve only the ingredients printed on this card. A historical recipe
+        // may include house ingredients no longer present in today's cabinet.
+        let source: Catalog
+        if let recorded, !ingredients.isEmpty {
+            let ids = recorded.items.map(\.ingredient) + ingredients.compactMap(\.parent)
+            let related = Set(ids.flatMap { catalog.lineage(of: $0) })
+            let fallback = related.subtracting(ingredients.map(\.id)).compactMap { catalog[$0] }
+            source = Catalog(ingredients: ingredients + fallback, products: [], recipes: [recorded])
+        } else {
+            source = catalog
+        }
+        self.init(recipe: recorded, title: log.title, catalog: source, date: log.date,
                   rating: log.rating, note: log.note, photo: photo)
     }
 
     private init(recipe: Recipe?, title: String, catalog: Catalog, date: Date, rating: Int, note: String, photo: CGImage?) {
+        portrait = recipe.flatMap(FolioPlate.original)
         if let recipe {
-            let strength = StrengthEstimator(catalog: catalog).estimate(recipe).percent
+            let strength = StrengthEstimator(catalog: catalog).estimate(recipe)
             name = recipe.name
             english = recipe.nameEn
             tagline = recipe.tagline
-            spec = [recipe.method.name, recipe.glass.name, L10n.tr("约 {0}%", strength)]
+            spec = [recipe.method.name, recipe.glass.name, strength.label]
             self.strength = strength
             lines = recipe.items.map { ShareIngredient($0, catalog: catalog) }
             drawing = DrinkSpec(recipe)
@@ -199,7 +214,7 @@ public struct DrinkShareCard: View {
     @ViewBuilder private func recipeArtwork(_ fit: Fit) -> some View {
         if let photo {
             // Small enough to leave the recipe column room for its names at full size.
-            Polaroid(image: photo, side: 124 * fit.scale, caption: ShareDate.time(date), drawing: drawing)
+            Polaroid(image: photo, side: 124 * fit.scale, caption: ShareDate.time(date), drawing: drawing, portrait: portrait)
                 .padding(.top, 14)
                 // Clear of the sketched border once the print is tilted.
                 .padding(.trailing, 4)
@@ -210,7 +225,7 @@ public struct DrinkShareCard: View {
 
     @ViewBuilder private func freeArtwork(_ fit: Fit) -> some View {
         if let photo {
-            Polaroid(image: photo, side: 156 * fit.scale, caption: ShareDate.time(date), drawing: nil)
+            Polaroid(image: photo, side: 156 * fit.scale, caption: ShareDate.time(date), drawing: nil, portrait: nil)
                 .padding(.top, 10)
         } else {
             drawn(width: 112 * fit.scale)
@@ -220,10 +235,14 @@ public struct DrinkShareCard: View {
     /// The drink in ink over a wash of its colour, in the illustration's 5:7 frame.
     private func drawn(width: CGFloat) -> some View {
         ZStack {
-            ColorWash(hex: wash, seed: drawing.seed)
-                .frame(width: width * 0.96, height: width * 0.96)
-                .offset(x: width * 0.03, y: width * 0.15)
-            DrinkIllustration(drawing)
+            if let portrait, theme.artStyle == .riso {
+                FolioPlate(portrait).frame(width: width * 1.12, height: width * 1.4)
+            } else {
+                ColorWash(hex: wash, seed: drawing.seed)
+                    .frame(width: width * 0.96, height: width * 0.96)
+                    .offset(x: width * 0.03, y: width * 0.15)
+                DrinkIllustration(drawing)
+            }
         }
         .frame(width: width, height: width * 1.4)
     }
@@ -239,7 +258,7 @@ public struct DrinkShareCard: View {
 
     private var accessibilityText: String {
         var parts = [L10n.tr("{0}分享卡片", name), ShareDate.spoken(date)]
-        if let strength { parts.append(L10n.tr("约 {0}% 酒精度", strength)) }
+        if let strength { parts.append(strength.spokenLabel) }
         if rating > 0 { parts.append(L10n.tr("{0} 星", rating)) }
         if let quote = note ?? tagline { parts.append(quote) }
         return parts.joined(separator: "，")

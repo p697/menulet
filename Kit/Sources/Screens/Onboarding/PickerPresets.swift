@@ -50,7 +50,7 @@ struct PickerPresetCard: View {
     var body: some View {
         Button(action: add) {
             VStack(spacing: 4) {
-                MenuDrinkStack(preset.showcase)
+                DrinkPortraits(preset.showcase)
                     .frame(width: 70, height: 66)
                     .frame(width: 76, height: 80)
                     .background {

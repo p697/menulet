@@ -93,6 +93,16 @@ import Testing
         #expect(tasted.recipe.items.first { $0.ingredient == "tonic_water" }?.amount == Amount(150, .topUp))
     }
 
+    @Test func repeatedWaterForTheSyrupAndTheGlassKeepTheirOwnMeasures() throws {
+        let base = try #require(catalog.recipe("agua_de_jamaica"))
+        #expect(base.items.filter { $0.ingredient == "water" }.count == 2)
+        #expect(TasteFix.changes(from: base.items, to: base.items).isEmpty)
+        let poured = base.afterTasting([.add("lime_juice", perGlass: 5)])
+        let changes = TasteFix.changes(from: base.items, to: poured.items)
+        #expect(changes.map(\.ingredient) == ["lime_juice"])
+        #expect(changes.first?.to == Amount(6.5, .ml))
+    }
+
     @Test func changesListOnlyWhatMoved() {
         let base = catalog.recipe("daiquiri")!.items
         let made = RecipeSnapshot(recipe: catalog.recipe("daiquiri")!)

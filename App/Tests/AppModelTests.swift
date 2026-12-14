@@ -149,6 +149,24 @@ import Testing
         m.setBottle(m.bottles(for: "gin")[0], state: 2)
         #expect(!m.pantry.contains("gin"))
     }
+    @Test func creationPagesFollowTheSameIndexAsThePrivateVolume() throws {
+        let m = model()
+        var first = try #require(m.catalog.recipe("negroni"))
+        var second = try #require(m.catalog.recipe("mojito"))
+        first.id = "personal_first"
+        second.id = "personal_second"
+        try m.savePersonalRecipe(first, hasPlus: true)
+        try m.savePersonalRecipe(second, hasPlus: true)
+        #expect(m.creationPage("negroni") == nil)
+        #expect(m.creationPage("personal_unknown") == nil)
+        for (number, recipe) in m.creations.enumerated() {
+            #expect(m.creationPage(recipe.id) == number)
+        }
+        m.deletePersonalRecipe(first)
+        #expect(m.creationPage(first.id) == nil)
+        #expect(m.creationPage(second.id) == 0)
+    }
+
     @Test func editingOrDeletingPersonalVersionNeverChangesHistoricalRecipe() throws {
         let m = model()
         var version = try #require(m.catalog.recipe("negroni"))

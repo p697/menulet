@@ -11,9 +11,13 @@ public struct DrinkMenuLibrary: View {
         public var pin: (DrinkMenu) -> Void
         public var archive: (DrinkMenu) -> Void
         public var delete: (DrinkMenu) -> Void
+        public var fromBar: (() -> Void)?
+        public var order: ((DrinkMenu) -> Void)?
         public init(open: @escaping (DrinkMenu) -> Void, create: @escaping () -> Void,
                     duplicate: @escaping (DrinkMenu) -> Void, pin: @escaping (DrinkMenu) -> Void,
-                    archive: @escaping (DrinkMenu) -> Void, delete: @escaping (DrinkMenu) -> Void) {
+                    archive: @escaping (DrinkMenu) -> Void, delete: @escaping (DrinkMenu) -> Void,
+                    fromBar: (() -> Void)? = nil) {
+            self.fromBar = fromBar
             self.open = open; self.create = create; self.duplicate = duplicate; self.pin = pin; self.archive = archive; self.delete = delete
         }
     }
@@ -28,10 +32,24 @@ public struct DrinkMenuLibrary: View {
 
     public var body: some View {
         InkScroll {
-            VStack(alignment: .leading, spacing: 24) {
+            MenuColumn(pinsHeaders: false) {
+                TabPageHeader(archived ? L10n.tr("已归档") : L10n.tr("酒单")) { EmptyView() }
+                if !archived {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) { creationTools }.fixedSize(horizontal: true, vertical: false)
+                        VStack(spacing: 8) { creationTools }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, menus.isEmpty ? 20 : 6)
+                }
+                if !menus.isEmpty { FolioRule().padding(.top, 5) }
                 if menus.isEmpty {
                     VStack(spacing: 20) {
-                        Image(systemName: "menucard").font(.system(size: 44, weight: .ultraLight)).foregroundStyle(theme.inkSoft)
+                        if CoastArt.available {
+                            FolioPlate("post1").frame(height: 156)
+                        } else {
+                            Image(systemName: "menucard").font(.system(size: 44, weight: .ultraLight)).foregroundStyle(theme.inkSoft)
+                        }
                         Text(archived ? L10n.tr("还没有归档的酒单") : L10n.tr("为下一次相聚，写一份酒单"))
                             .font(InkFont.title(23)).multilineTextAlignment(.center)
                         if !archived {
@@ -41,22 +59,10 @@ public struct DrinkMenuLibrary: View {
                     }.frame(maxWidth: .infinity).padding(.vertical, 70)
                 } else {
                     ForEach(menus) { menu in
-                        HStack(alignment: .top, spacing: 8) {
-                            Button { actions.open(menu) } label: { MenuDocumentRow(menu: menu) }
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("menus.open.\(menu.id)")
-                            MenuDocumentActions(menu: menu, actions: actions)
-                        }
+                        MenuDocumentRow(menu: menu, archived: archived, actions: actions)
+                            .padding(.vertical, 19)
                         HandRule(seed: InkRandom.hash(menu.id.uuidString), color: theme.inkFaint)
                     }
-                }
-                if !archived {
-                    Button(action: actions.create) {
-                        Label(L10n.tr("新建酒单"), systemImage: "plus").frame(maxWidth: .infinity, minHeight: 28)
-                    }
-                    .buttonStyle(.ink)
-                    .accessibilityIdentifier("menus.list-create")
-                    .padding(.top, menus.isEmpty ? 0 : 8)
                 }
             }
             .frame(maxWidth: 720)
@@ -66,44 +72,119 @@ public struct DrinkMenuLibrary: View {
         .background(PaperBackground())
         .foregroundStyle(theme.ink)
     }
+
+    @ViewBuilder private var creationTools: some View {
+        if let fromBar = actions.fromBar {
+            Button(action: fromBar) {
+                Label(L10n.tr("用酒柜生成"), systemImage: "sparkles").labelStyle(InkLabelStyle())
+            }
+            .buttonStyle(.ink)
+            .accessibilityIdentifier("menus.from-bar")
+        }
+        Button(action: actions.create) {
+            Label(L10n.tr("新建酒单"), systemImage: "plus").labelStyle(InkLabelStyle())
+        }
+        .buttonStyle(InkButtonStyle(menus.isEmpty && actions.fromBar == nil ? .primary : .quiet))
+        .accessibilityIdentifier("menus.list-create")
+    }
 }
 
 private struct MenuDocumentRow: View {
     let menu: DrinkMenu
+    let archived: Bool
+    let actions: DrinkMenuLibrary.Actions
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.inkTheme) private var theme
 
     var body: some View {
-        HStack(spacing: 18) {
-            VStack(spacing: 6) {
-                Text(verbatim: "MENU").font(InkFont.caption(9)).tracking(2)
-                if let recipe = menu.drinks.first?.snapshot.recipe {
-                    DrinkIllustration(recipe).frame(width: 48, height: 64)
-                } else {
-                    Image(systemName: "pencil.line").font(.system(size: 25, weight: .ultraLight)).frame(width: 48, height: 64)
+        HStack(alignment: .center, spacing: 18) {
+            if !typeSize.isAccessibilitySize {
+                Button { actions.open(menu) } label: {
+                    MenuBooklet(menu: menu).frame(width: 106, height: 143)
                 }
-                HandRule(seed: 87, color: theme.inkFaint).frame(width: 34)
+                .buttonStyle(.plain)
+                .accessibilityHidden(true)
             }
-            .padding(12).foregroundStyle(menu.style == .paper ? InkTheme.day.ink : InkTheme.night.ink).background(PaperBackground())
-            .overlay(HandFrame(seed: 48, color: menu.style == .paper ? InkTheme.day.inkFaint : InkTheme.night.inkFaint))
-            .environment(\.inkTheme, menu.artworkTheme(following: theme))
-            .rotationEffect(.degrees(menu.style == .paper ? -3 : 2))
-            .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 8) {
-                if menu.isPinned { Label(L10n.tr("常用"), systemImage: "pin.fill").font(InkFont.caption(11)).foregroundStyle(theme.inkSoft) }
-                Text(menu.displayTitle).font(InkFont.title(22)).fixedSize(horizontal: false, vertical: true)
-                Text(menu.isDraft ? L10n.tr("草稿") : L10n.tr("酒款：{0}", menu.drinks.count))
-                    .font(InkFont.caption(13)).foregroundStyle(theme.inkSoft)
-                if DefaultDrinkMenus.isUnedited(menu) {
-                    Text(menu.subtitle).font(InkFont.caption(13)).foregroundStyle(theme.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else if let date = menu.date {
-                    Text(verbatim: L10n.date(date, template: "MMMd")).font(InkFont.caption(12)).foregroundStyle(theme.inkSoft)
-                } else {
-                    Text(verbatim: L10n.date(menu.modifiedAt, template: "MMMd"))
-                        .font(InkFont.caption(12)).foregroundStyle(theme.inkFaint)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .top, spacing: 2) {
+                    Button { actions.open(menu) } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 5) {
+                                if menu.isPinned { Image(systemName: "pin.fill").accessibilityLabel(L10n.tr("常用")) }
+                                Text(menu.isDraft ? L10n.tr("草稿") : L10n.tr("酒款：{0}", menu.drinks.count))
+                                if !DefaultDrinkMenus.isUnedited(menu) {
+                                    Text(verbatim: "· " + L10n.date(menu.date ?? menu.modifiedAt, template: "MMMd"))
+                                }
+                            }
+                            .font(InkFont.caption(13)).foregroundStyle(theme.inkSoft)
+                            BalancedText(menu.displayTitle, evenLines: true) { $0.font(InkFont.title(22)) }
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("menus.open.\(menu.id)")
+                    MenuDocumentActions(menu: menu, actions: actions)
                 }
-            }.frame(maxWidth: .infinity, alignment: .leading)
-        }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
+                if !menu.subtitle.isEmpty {
+                    Text(verbatim: menu.subtitle).font(InkFont.body(14)).foregroundStyle(theme.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 3)
+                }
+                if !archived, !menu.drinks.isEmpty, let order = actions.order {
+                    Button { order(menu) } label: {
+                        HStack(spacing: 7) {
+                            Image(systemName: "menucard").font(.system(size: 15))
+                            Text(L10n.tr("给朋友点酒")).font(InkFont.headline(16))
+                            Image(systemName: "arrow.forward").font(.system(size: 13))
+                        }
+                        .foregroundStyle(theme.accent)
+                        .frame(minHeight: 44, alignment: .leading)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("menus.order.\(menu.id)")
+                    .accessibilityHint(Text(verbatim: menu.displayTitle))
+                }
+            }
+        }
+    }
+}
+
+/// A bound miniature. Its two illustrations and single drink are independent
+/// of the poster layout, so a long menu never renders a poster for its row.
+private struct MenuBooklet: View {
+    let menu: DrinkMenu
+    @Environment(\.inkTheme) private var theme
+
+    var body: some View {
+        ZStack {
+            Rectangle().fill(theme.paperShade)
+                .overlay(Rectangle().strokeBorder(theme.ink.opacity(0.26), lineWidth: 0.5))
+                .offset(x: 2, y: 2)
+            Rectangle().fill(theme.paper)
+                .overlay(Rectangle().strokeBorder(theme.ink.opacity(0.46), lineWidth: 0.6))
+                .overlay(Rectangle().strokeBorder(theme.accent.opacity(0.43), lineWidth: 0.6).padding(5))
+                .overlay(alignment: .leading) {
+                    LinearGradient(colors: [theme.ink.opacity(0.18), .clear, theme.ink.opacity(0.09)],
+                                   startPoint: .leading, endPoint: .trailing).frame(width: 6)
+                }
+            VStack(spacing: 3) {
+                Text(verbatim: Brand.wordmark).font(.custom(InkFont.serif, fixedSize: 21))
+                if CoastArt.available {
+                    FolioPlate(menu.frontispiece).frame(width: 89, height: 62)
+                }
+                if !menu.drinks.isEmpty {
+                    DrinkPortraits(menu.drinks.prefix(3).map { $0.snapshot.recipe })
+                        .frame(width: 85, height: 41)
+                }
+            }
+            .offset(x: 2)
+        }
+        .compositingGroup()
+        .shadow(color: .black.opacity(0.14), radius: 4, x: 1, y: 3)
+        .rotationEffect(.degrees(-2))
+        .contentShape(.rect)
     }
 }
 
@@ -114,9 +195,13 @@ private struct MenuDocumentActions: View {
     @State private var confirmingDelete = false
     @Environment(\.isStaticRender) private var isStatic
 
+    private var glyph: some View {
+        Image(systemName: "ellipsis").frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+    }
+
     var body: some View {
         if isStatic {
-            Image(systemName: "ellipsis").frame(width: 40, height: 44)
+            glyph
         } else {
             Menu {
                 Button(L10n.tr("复制酒单"), systemImage: "doc.on.doc") { actions.duplicate(menu) }
@@ -124,7 +209,7 @@ private struct MenuDocumentActions: View {
                 Button(menu.isArchived ? L10n.tr("移出归档") : L10n.tr("归档"), systemImage: "archivebox") { actions.archive(menu) }
                 Button(L10n.tr("删除"), systemImage: "trash", role: .destructive) { confirmingDelete = true }
             } label: {
-                Image(systemName: "ellipsis").frame(width: 40, height: 44).contentShape(.rect)
+                glyph
             }
             .accessibilityLabel(L10n.tr("管理酒单"))
             .accessibilityIdentifier("menus.actions.\(menu.id)")

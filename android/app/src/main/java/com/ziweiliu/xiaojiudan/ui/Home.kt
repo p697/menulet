@@ -15,7 +15,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Autorenew
+import androidx.compose.material.icons.outlined.Search
+import com.ziweiliu.xiaojiudan.ui.coast.*
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,6 +33,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -43,11 +45,11 @@ import com.ziweiliu.xiaojiudan.billing.PlusStore
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.AppState
-import com.ziweiliu.xiaojiudan.data.StorageJson
 import com.ziweiliu.xiaojiudan.platform.LanguageController
 import com.ziweiliu.xiaojiudan.ui.art.BottleArtwork
 import com.ziweiliu.xiaojiudan.ui.art.DrinkArtwork
@@ -122,12 +124,18 @@ private fun cover(drinks: List<DrinkSummary>, poses: Map<String, Int>): List<Dri
  */
 @Composable fun RecipesScreen(catalog: Catalog, state: AppState, onRecipe: (String) -> Unit, onSettings: () -> Unit, onWrite: () -> Unit,
     onReplay: (RecipeSnapshot) -> Unit, onSetUpCabinet: () -> Unit, onNextBottle: () -> Unit, plus: PlusStore,
-    collectionRequest: String = "", requestVersion: Long = 0L) {
+    onSearch: () -> Unit, onAlbum: () -> Unit, onMix: (String) -> Unit, onFavorite: (String) -> Unit, onWatch: (Recipe) -> Unit,
+    canWatch: (Recipe) -> Boolean, onMenu: (String) -> Unit, onMenus: () -> Unit,
+    invitation: @Composable () -> Unit, collectionRequest: String = "", requestVersion: Long = 0L) {
     val words = LocalWords.current
     val plusState by plus.state.collectAsStateWithLifecycle()
     val ink = LocalInk.current
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
+    val landscapeCover = with(LocalDensity.current) {
+        val size = LocalWindowInfo.current.containerSize
+        size.width.toDp() > 530.dp && size.height.toDp() < 530.dp
+    }
     val eastAsia = remember(configuration) { Market.isEastAsia(LanguageController.systemLanguageTags(context).firstOrNull()?.let { Locale.forLanguageTag(it).country }) }
     var family by rememberSaveable { mutableStateOf<String?>(null) }
     var openShelf by rememberSaveable { mutableStateOf<String?>(null) }
@@ -172,11 +180,14 @@ private fun cover(drinks: List<DrinkSummary>, poses: Map<String, Int>): List<Dri
         }
         listOfNotNull(own, favorites) + collections
     }
-    val featured = remember(menu, everything, swapped) {
-        if (menu.ready.isNotEmpty()) menu.ready[swapped.mod(menu.ready.size)] to "今晚这一杯"
-        else MenuBuilder.featuring(everything.filter { catalog.famousRank(it.recipe.cocktailID) != Int.MAX_VALUE }.sortedBy { catalog.famousRank(it.recipe.cocktailID) }.ifEmpty { drinks })
-            .firstOrNull()?.let { it to "今天推荐" }
+    val picks = remember(menu, drinks, catalog) {
+        menu.ready.filterNot { it.recipe.isPersonal }.ifEmpty {
+            val published = drinks.filterNot { it.recipe.isPersonal }
+            val index = published.associateBy { it.recipe.cocktailID }
+            CoastArt.portraits.mapNotNull(index::get).ifEmpty { published }
+        }
     }
+    val featured = picks.getOrNull(if (picks.isEmpty()) 0 else swapped.mod(picks.size))
     val nextBottle by produceState<Pair<BottleSuggestion, Ingredient>?>(null, catalog, pantry, state.shoppingList, menu) {
         value = if (pantry.owned.isEmpty() || menu.ready.size >= FEW_READY) null else withContext(Dispatchers.Default) {
             val listed = state.shoppingList.map { it.ingredient }.toSet()
@@ -184,9 +195,13 @@ private fun cover(drinks: List<DrinkSummary>, poses: Map<String, Int>): List<Dri
                 .firstOrNull { it.ingredient !in listed && it.unlocks.isNotEmpty() }?.let { s -> catalog[s.ingredient]?.let { s to it } }
         }
     }
-    val lastLiked = remember(state.journal) { state.journal.sortedByDescending { it.date }.firstNotNullOfOrNull { entry ->
-        if (entry.rating < 4) null else entry.recipeSnapshot?.let { runCatching { StorageJson.format.decodeFromJsonElement(RecipeSnapshot.serializer(), it) }.getOrNull() }
-    } }
+    // One pass per changed journal off the UI thread; read only the latest eligible snapshot.
+    val lastLiked = produceState<RecipeSnapshot?>(null, state.journal) {
+        value = withContext(Dispatchers.Default) {
+            state.journal.asSequence().filter { it.rating >= 4 && it.recipeSnapshot != null }
+                .maxByOrNull { it.date }?.snapshot()
+        }
+    }.value
 
     val shelf = shelves.firstOrNull { it.id == openShelf }
     val list = rememberLazyListState()
@@ -196,40 +211,46 @@ private fun cover(drinks: List<DrinkSummary>, poses: Map<String, Int>): List<Dri
         if (current != null && current.locked(plusState.hasPlus)) LockedShelf(plus, plusState.checkedEntitlements, catalog) { openShelf = null }
         else if (current != null) ShelfPage(current, catalog, onRecipe) { openShelf = null }
         else {
-            val pickerIndex = 3 + (if (lastLiked != null) 2 else 0) + 1
+            val pickerIndex = 4 + (if (lastLiked != null) 2 else 0) + 1
             val pinned by remember { derivedStateOf { list.firstVisibleItemIndex >= pickerIndex } }
             LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 40.dp)) {
                 item("header") {
-                    Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 8.dp, top = 8.dp)) {
-                        Column(Modifier.weight(1f).padding(top = 6.dp)) {
-                            Text(tr("配方"), Modifier.semantics { heading() }, style = LocalInkType.current.display(34f), color = ink.ink)
-                            Text(dateLine(words), Modifier.padding(top = 2.dp), style = LocalInkType.current.body(15f), color = ink.inkSoft)
-                        }
+                    Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 8.dp, top = if (landscapeCover) 0.dp else 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text("Menulet", Modifier.weight(1f, fill = !landscapeCover).semantics { heading() },
+                            style = LocalInkType.current.numeral(if (landscapeCover) 29f else 36f),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, color = ink.ink)
+                        if (landscapeCover) Text(dateLine(words), Modifier.weight(1.7f).padding(horizontal = 13.dp),
+                            style = LocalInkType.current.caption(), maxLines = 1, overflow = TextOverflow.Ellipsis, color = ink.inkSoft)
+                        IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, tr("搜索"), tint = ink.ink) }
                         IconButton(onClick = onWrite) { Icon(Icons.Outlined.Add, tr("写配方"), tint = ink.ink) }
                         IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, tr("设置"), tint = ink.ink) }
                     }
-                }
-                item("invite") {
-                    if (pantry.owned.isEmpty()) MenuNote(words.tr("家里有哪些酒？"), words.tr("选好酒柜，看看今晚能调什么。"), onSetUpCabinet, Modifier.padding(start = 22.dp, end = 22.dp, top = 18.dp)) {
-                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Doodle(VesselShape.tallBottle, "#DCE8E4", Modifier.size(20.dp, 40.dp))
-                            Doodle(VesselShape.squareBottle, "#C7843A", Modifier.size(24.dp, 44.dp))
-                            Doodle(VesselShape.fruit, "#C5D86D", Modifier.size(18.dp, 26.dp))
-                        }
-                    }
+                    if (!landscapeCover) Text(dateLine(words), Modifier.padding(horizontal = 22.dp), style = LocalInkType.current.body(15f),
+                        color = ink.inkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 item("featured") {
                     Column(Modifier.padding(horizontal = 22.dp)) {
-                        featured?.let { (drink, label) ->
-                            FeaturedDrinkCard(drink.recipe, words.tr(label), InkRandom.hash((menu.ready.firstOrNull() ?: drink).id),
-                                swap = if (menu.ready.size > 1) { { swapped++ } } else null, modifier = Modifier.padding(top = 18.dp)) { onRecipe(drink.id) }
+                        featured?.let { drink ->
+                            HouseCover(drink, words.tr(if (drink.neededCount > 0) "今天推荐" else "今晚这一杯"),
+                                landscape = landscapeCover, favorite = state.favorites.any { it.recipe == drink.id }, hasFilm = canWatch(drink.recipe),
+                                swap = if (picks.size > 1) { { swapped++ } } else null, open = { onRecipe(drink.id) },
+                                watch = { onWatch(drink.recipe) }, mix = { onMix(drink.id) }, like = { onFavorite(drink.id) }, album = onAlbum)
                         }
+                        invitation()
                         nextBottle?.let { (suggestion, ingredient) ->
                             val names = suggestion.unlocks.take(3).joinToString(words.listSeparator) { words.recipeName(it) } + if (suggestion.unlocks.size > 3) "…" else ""
                             MenuNote(words.count("买{1}，能多调 {0} 杯", suggestion.unlocks.size, words.ingredientName(ingredient)), names, onNextBottle, Modifier.padding(top = 20.dp)) {
                                 BottleArtwork(ingredient, Modifier.size(28.dp, 46.dp))
                             }
                         }
+                    }
+                }
+                item("menus") { HouseMenus(state, onMenu, onMenus) }
+                item("invite") {
+                    if (pantry.owned.isEmpty()) MenuNote(words.tr("家里有哪些酒？"), words.tr("选好酒柜，看看今晚能调什么。"),
+                        onSetUpCabinet, Modifier.padding(start = 22.dp, end = 22.dp, top = 18.dp)) {
+                        CoastImage("i0.webp", Modifier.size(38.dp, 60.dp), sample = 2)
                     }
                 }
                 if (lastLiked != null) {
@@ -311,11 +332,11 @@ private fun LazyListScope.menuLines(drinks: List<DrinkSummary>, catalog: Catalog
         else -> words.tr("还差 {0} 样", drink.missing.size)
     }
     Row(modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
-        .semantics(mergeDescendants = true) { contentDescription = "${words.recipeName(recipe)}, $status, ${drink.strength.percent}%. ${names.joinToString(words.listSeparator) { it.first }}" }
+        .semantics(mergeDescendants = true) { contentDescription = "${words.recipeName(recipe)}, $status, ${drink.strength.text(words)}. ${names.joinToString(words.listSeparator) { it.first }}" }
         .padding(vertical = 10.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (LocalDensity.current.fontScale < 1.5f) DrinkArtwork(recipe, Modifier.marginArt(), watercolor = false)
+        if (LocalDensity.current.fontScale < 1.5f) FolioDrink(recipe, Modifier.marginArt(), watercolor = false, small = true)
         Column(Modifier.weight(1f).clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            MenuNameLine(words.recipeName(recipe), recipe.nameEn, drink.strength.percent, ticked = drink.canMake)
+            MenuNameLine(words.recipeName(recipe), recipe.nameEn, drink.strength.compact, ticked = drink.canMake)
             Text(buildAnnotatedString {
                 names.forEachIndexed { index, (name, missing) ->
                     if (index > 0) append(words.listSeparator)
@@ -343,7 +364,7 @@ private fun Modifier.marginArt() = layout { measurable, _ ->
  * The top line of a printed menu entry: name, an optional tick, English name, a dotted leader and the strength flush
  * right. The strength never wraps; the name wraps if it must; the English name drops out whole rather than trailing off.
  */
-@Composable fun MenuNameLine(name: String, english: String, percent: Int, ticked: Boolean = false) {
+@Composable fun MenuNameLine(name: String, english: String, percent: String, ticked: Boolean = false) {
     val ink = LocalInk.current
     val type = LocalInkType.current
     val showEnglish = english.isNotEmpty() && !name.equals(english, ignoreCase = true)
@@ -352,7 +373,7 @@ private fun Modifier.marginArt() = layout { measurable, _ ->
             Text(name, Modifier.alignByBaseline(), style = type.item(), color = ink.ink)
             if (ticked) HandCheck(Modifier.padding(start = 4.dp, end = 3.dp, bottom = 3.dp).size(13.dp), ink.ink)
         }
-        Text("$percent%", style = type.hand(20f), color = ink.ink, maxLines = 1, softWrap = false)
+        Text(percent, style = type.hand(20f), color = ink.ink, maxLines = 1, softWrap = false)
         if (showEnglish) Text(english, style = type.english(15f), color = ink.inkSoft, maxLines = 1, softWrap = false)
         LeaderDots()
     }) { measurables, constraints ->
@@ -438,47 +459,6 @@ fun L10n.showsEnglishEcho(english: String, title: String) =
                 Text(words.count("{0} 杯", shelf.count), style = type.caption(13f), color = ink.inkSoft)
                 if (locked) Icon(Icons.Outlined.Lock, null, Modifier.size(11.dp), tint = ink.inkSoft)
             }
-        }
-    }
-}
-
-/**
- * The hero of the menu: one drink drawn large inside a sketched frame, the only frame on the page. ↻ puts the next
- * drink the cabinet makes on the card.
- */
-@Composable private fun FeaturedDrinkCard(recipe: Recipe, label: String, frameSeed: Long, swap: (() -> Unit)?, modifier: Modifier, open: () -> Unit) {
-    val ink = LocalInk.current
-    val words = LocalWords.current
-    val stacked = LocalDensity.current.fontScale >= 1.5f
-    val name = words.recipeName(recipe)
-    Box(modifier.fillMaxWidth().handFrame(frameSeed, ink.ink.copy(alpha = .85f)).clickable(role = Role.Button, onClick = open)
-        .semantics(mergeDescendants = true) { contentDescription = "$label: $name. ${words.recipeContent(recipe, recipe.tagline)}" }
-        .padding(horizontal = 16.dp, vertical = 18.dp)) {
-        Crossfade(recipe, label = "featured") { drink ->
-            val art = @Composable { DrinkArtwork(drink, Modifier.size(if (stacked) 80.dp else 112.dp, if (stacked) 112.dp else 156.dp)) }
-            // At large text sizes the drawing steps up above the words, which then have the whole width.
-            if (stacked) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { art(); FeaturedWords(drink, label, swap, Modifier.fillMaxWidth()) }
-            else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) { art(); FeaturedWords(drink, label, swap, Modifier.weight(1f)) }
-        }
-    }
-}
-
-@Composable private fun FeaturedWords(recipe: Recipe, label: String, swap: (() -> Unit)?, modifier: Modifier) {
-    val ink = LocalInk.current
-    val type = LocalInkType.current
-    val words = LocalWords.current
-    val name = words.recipeName(recipe)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f), style = type.caption(13f), color = ink.accent)
-            if (swap != null) Icon(Icons.Outlined.Autorenew, words.tr("换一杯"), Modifier.clickable(role = Role.Button, onClick = swap).padding(4.dp).size(17.dp), tint = ink.inkSoft)
-        }
-        Text(name, style = type.title(26f), color = ink.ink)
-        if (!name.equals(recipe.nameEn, ignoreCase = true)) Text(recipe.nameEn, style = type.english(17f), color = ink.inkSoft)
-        Text(words.recipeContent(recipe, recipe.tagline), Modifier.padding(top = 2.dp), style = type.body(15f), color = ink.ink.copy(alpha = .85f))
-        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(words.tr("看配方"), style = type.item(16f), color = ink.ink)
-            Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(16.dp), tint = ink.ink)
         }
     }
 }

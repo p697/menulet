@@ -75,6 +75,10 @@ class MixingStoryboardTest {
         val sodaPours = actions.withIndex().filter { (it.value as? Action.Pour)?.index == soda }
         val rumPour = actions.indexOfFirst { it.ingredient == rum }
         assertEquals(2, sodaPours.size)
+        val words = L10n()
+        val subtitles = MixingCaptions(board, words).cues.map { it.text }
+        assertTrue(subtitles.any { it.contains("约 7 毫升") })
+        assertTrue(subtitles.any { it.contains("加满（约 53 毫升）") })
         assertTrue(muddle < sodaPours[0].index && sodaPours[0].index < ice)
         assertTrue(ice < rumPour && rumPour < sodaPours[1].index && sodaPours[1].index < stir)
         assertTrue(sodaPours.all { !(it.value as Action.Pour).measured })

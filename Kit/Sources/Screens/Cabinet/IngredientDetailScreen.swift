@@ -170,7 +170,7 @@ public struct IngredientDetailScreen: View {
         } else {
             .init(L10n.tr("哪里买"), ingredient.whereToBuy)
         }
-        return [.init(L10n.tr("酒精度"), ingredient.strengthText), .init(L10n.tr("归类"), family), last]
+        return [.init(L10n.tr("酒精度"), ingredient.strengthText(in: model.catalog)), .init(L10n.tr("归类"), family), last]
     }
 
     /// Running low → straight onto the shopping list, so restocking is never forgotten.
@@ -275,7 +275,7 @@ public struct IngredientDetailScreen: View {
     }
 
     private func rowLabel(_ drink: DrinkSummary) -> String {
-        let base = L10n.tr("{0}，约 {1}% 酒精度，{2}", drink.recipe.name, drink.strength.percent, drink.recipe.tagline)
+        let base = drink.menuDescription()
         return drink.missing.isEmpty ? base : base + " · " + L10n.tr("还差{0}", drink.missing.map(\.name).joined(separator: L10n.listSeparator))
     }
 

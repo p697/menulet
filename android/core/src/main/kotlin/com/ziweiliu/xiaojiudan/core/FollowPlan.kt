@@ -9,12 +9,33 @@ enum class FollowTool(val sourceName: String) {
 @Serializable data class FollowPage(val kind: Kind, val step: Int = -1) {
     @Serializable enum class Kind { prep, step, taste, done }
 }
-data class FollowMeasure(val id: Int, val item: RecipeItem, val name: String, val status: LineStatus, val note: String?, val brand: String?)
+data class FollowMeasure(val id: Int, val item: RecipeItem, val name: String, val status: LineStatus, val note: String?, val brand: String?, val approximate: Boolean = false)
 data class FollowStep(val text: String, val measures: List<FollowMeasure>, val tool: FollowTool, val glass: Recipe?, val note: String?, val seconds: Int?)
-data class FollowTaste(val vessel: TasteFix.Vessel, val fixes: List<TasteFix.Fix>)
+data class FollowTaste(val vessel: TasteFix.Vessel, val fixes: List<TasteFix.Fix>, val room: Double? = null) {
+    companion object { const val MAX_ADDITIONS = 200 }
 
-/** Recipe prose controls the guide. Authored animation choreography remains a separate presentation. */
-class FollowPlan(val snapshot: RecipeSnapshot, currentCatalog: Catalog, pantry: Pantry = Pantry(), val words: L10n = L10n()) {
+    /** Accept the currently visible suggestion once. Recheck the selection on the event thread. */
+    fun confirm(previous: List<FollowTasteAddition>, verdict: String?, remedy: TasteFix.Remedy.Add): List<FollowTasteAddition> {
+        if (previous.size >= MAX_ADDITIONS || fixes.none { it.verdict.name == verdict && it.remedy == remedy }) return previous
+        return previous + FollowTasteAddition(remedy.ingredient, remedy.perGlass)
+    }
+
+    /** Different additions can be interleaved. Undo only the last confirmed dose of this ingredient. */
+    fun undo(previous: List<FollowTasteAddition>, ingredient: String): List<FollowTasteAddition> {
+        val index = previous.indexOfLast { it.ingredient == ingredient }
+        if (index == -1) return previous
+        return previous.toMutableList().apply { removeAt(index) }
+    }
+
+    /** The home glass may be larger. Warn only on a known personal serving size, never block mixing. */
+    fun needsRoom(remedy: TasteFix.Remedy?, additions: List<FollowTasteAddition>): Boolean {
+        if (room == null || remedy !is TasteFix.Remedy.Add) return false
+        return remedy.perGlass + additions.sumOf { it.perGlass } > room + .0001
+    }
+}
+
+/** Keep recipe prose, but bind measures to the same validated steps as the demonstration. */
+class FollowPlan(val snapshot: RecipeSnapshot, currentCatalog: Catalog, pantry: Pantry = Pantry(), val words: L10n = L10n(), program: PreparationProgram? = null) {
     val catalog = snapshot.catalog(currentCatalog)
     private val recipe = snapshot.recipe
     val measures: List<FollowMeasure>
@@ -29,7 +50,9 @@ class FollowPlan(val snapshot: RecipeSnapshot, currentCatalog: Catalog, pantry: 
         measures = lines.mapIndexed { index, line -> FollowMeasure(index, line.item, catalog[line.item.ingredient]?.let(words::ingredientName) ?: line.item.ingredient,
             line.status, line.item.note?.let { if (recipe.isPersonal) it else words.content(it) }, snapshot.brands[line.item.ingredient]) }
         val source = recipe.steps.map { if (recipe.isPersonal) canonicalBasicStep(it, words) else it }
-        val mentions = assign(source, lines, catalog)
+        val portions = FollowPortions(snapshot, catalog, words, program, measures) {
+            assign(source, lines, catalog).map { ids -> ids.map(measures::get) }
+        }
         val readings = source.map { Reading(it, recipe) }
         val total = measures.sumOf { it.item.amount.millilitres ?: 0.0 }
         val buildsInGlass = recipe.method in setOf(Method.build, Method.muddle, Method.layer) || recipe.method == Method.stir && recipe.ice != Ice.none
@@ -38,14 +61,14 @@ class FollowPlan(val snapshot: RecipeSnapshot, currentCatalog: Catalog, pantry: 
         val serving = if (inGlass || snapshot.servings == 1) null else serveStep(readings)
         var poured = 0.0; var iced = false
         steps = source.indices.map { index ->
-            val used = mentions[index].map { measures[it] }
+            val used = portions.steps[index]
             val ml = used.sumOf { it.item.amount.millilitres ?: 0.0 }
             iced = iced || readings[index].ice
             if (inGlass) poured += ml
             val glass = if (index == source.lastIndex) recipe else if (poured > 0) partial(recipe, if (total > 0) poured / total else 1.0, iced) else null
             val note = if (perGlass && index == 0) words.tr("{0} 杯并排一起做，用量都按一杯写。", snapshot.servings)
                 else if (index == serving) words.tr("分倒进 {0} 个杯子。", snapshot.servings) else null
-            FollowStep(words.recipeContent(recipe, recipe.steps[index]), used, readings[index].tool ?: if (ml > 0) FollowTool.jigger else FollowTool.glass, glass, note, seconds(source[index]))
+            FollowStep(portions.instruction(index), used, readings[index].tool ?: if (ml > 0) FollowTool.jigger else FollowTool.glass, glass, note, seconds(source[index]))
         }
         tools = tools(recipe, readings)
         missingBase = recipe.base?.let { base -> measures.firstOrNull { it.status.blocksMaking && base in catalog.lineage(it.item.ingredient) }?.name }
@@ -53,7 +76,16 @@ class FollowPlan(val snapshot: RecipeSnapshot, currentCatalog: Catalog, pantry: 
         val fixes = TasteFix.fixes(recipe, catalog, vessel)
         val tasted = if (fixes.isEmpty()) null else if (inGlass) steps.indexOfLast { it.measures.isNotEmpty() || it.tool in setOf(FollowTool.barSpoon, FollowTool.muddler, FollowTool.shaker) }.takeIf { it >= 0 }
             else serveStep(readings)?.takeIf { it > 0 }?.minus(1)
-        taste = tasted?.let { FollowTaste(vessel, fixes) }
+        taste = tasted?.let {
+            val glass = if (recipe.isPersonal) BarGlass.entries.firstOrNull { it.glass == recipe.glass } else null
+            val room = glass?.let {
+                val used = recipe.items.sumOf { item ->
+                    if (catalog[item.ingredient]?.let(BarCup::accepts) == true) item.amount.millilitres ?: 0.0 else 0.0
+                }
+                (it.capacity(recipe.ice) - used).coerceAtLeast(0.0)
+            }
+            FollowTaste(vessel, fixes, room)
+        }
         pages = listOf(FollowPage(FollowPage.Kind.prep)) + steps.indices.flatMap { index ->
             listOf(FollowPage(FollowPage.Kind.step, index)) + if (index == tasted) listOf(FollowPage(FollowPage.Kind.taste)) else emptyList()
         } + if (steps.isNotEmpty()) listOf(FollowPage(FollowPage.Kind.done)) else emptyList()
@@ -68,7 +100,7 @@ class FollowPlan(val snapshot: RecipeSnapshot, currentCatalog: Catalog, pantry: 
         fun assign(steps: List<String>, lines: List<LineMatch>, catalog: Catalog): List<List<Int>> {
             data class Term(val text: String, val line: Int)
             val terms = lines.flatMapIndexed { index, line -> catalog.lineage(line.item.ingredient).flatMap { id ->
-                catalog[id]?.let { ingredient -> (listOf(ingredient.name, ingredient.nameEn) + ingredient.aliases).filter { it.length >= 2 }.map { Term(it, index) } }.orEmpty()
+                catalog[id]?.let { ingredient -> (listOf(ingredient.name, ingredient.nameEn) + ingredient.aliases).filter { it.length >= 2 || it == "水" }.map { Term(it, index) } }.orEmpty()
             } }.sortedByDescending { it.text.length }
             fun names(line: Int, step: String) = terms.any { it.line == line && step.contains(it.text, true) }
             val fillSteps = lines.indices.filter { lines[it].item.amount.unit == AmountUnit.topUp }.associateWith { line ->

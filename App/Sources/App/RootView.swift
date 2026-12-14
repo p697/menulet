@@ -1,4 +1,5 @@
 import Catalog
+import Engine
 import Ink
 import Screens
 import SwiftUI
@@ -63,6 +64,13 @@ struct RootView: View {
                 .environment(\.inkTheme, theme)
                 .localizedInterface()
         }
+        .environment(\.practicedCocktails, model.practiceBook.seen)
+        .atelierFilms()
+        .folioRecipeImage { recipe in
+            let preview = CoastCup.remix(recipe, in: model.catalog)
+            guard !preview.simplified, preview.cup.volume > 0 else { return nil }
+            return await AtelierGlass.snapshot(CoastMotion.still(preview.cup, catalog: model.catalog, bloom: 2.65))
+        }
         .onOpenURL(perform: handle)
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
             if let url = activity.webpageURL { handle(url) }
@@ -103,23 +111,25 @@ struct RootView: View {
     }
 
     @ViewBuilder private var phoneTabs: some View {
-        TabView(selection: Binding(get: { router.tab }, set: router.selectTab)) {
+        TabView(selection: Binding(get: { router.phoneSelection }, set: router.selectPhoneTab)) {
             Tab(L10n.tr("配方"), image: "TabTonight", value: AppTab.menu) {
                 TabPane(tab: .menu, searchQuery: $searchQuery)
             }
             Tab(L10n.tr("酒柜"), image: "TabCabinet", value: AppTab.cabinet) {
                 TabPane(tab: .cabinet, searchQuery: $searchQuery)
             }
+            Tab(L10n.tr("调酒台"), systemImage: "wineglass.fill", value: AppTab.counter) {
+                if router.counterTabVisible {
+                    CoastRoom(recipe: nil, closeTab: router.closeCounterTab)
+                        .toolbarVisibility(.hidden, for: .tabBar)
+                        .localizedInterface()
+                }
+            }
             Tab(L10n.tr("酒单"), image: "TabMenus", value: AppTab.drinkMenus) {
                 TabPane(tab: .drinkMenus, searchQuery: $searchQuery)
             }
             Tab(L10n.tr("记录"), image: "TabJournal", value: AppTab.journal) {
                 TabPane(tab: .journal, searchQuery: $searchQuery)
-            }
-            Tab(value: AppTab.search, role: .search) {
-                TabPane(tab: .search, searchQuery: $searchQuery)
-            } label: {
-                Label(L10n.tr("搜索"), systemImage: "magnifyingglass")
             }
         }
         .tabBarMinimizeBehavior(.never)
@@ -153,6 +163,8 @@ struct RootView: View {
             // 今晚能调 is a page of 酒单, linked by name like a tab.
             if name == "tonight" {
                 router.show(.menu, at: .tonight)
+            } else if name == "search" && UIDevice.current.userInterfaceIdiom != .pad {
+                router.show(.menu, at: .find)
             } else if let tab = AppTab(rawValue: name) {
                 router.show(tab)
             }
@@ -163,6 +175,7 @@ struct RootView: View {
 /// A tab's navigation stack. Its path lives in the router so links can set it.
 struct TabStack<Content: View>: View {
     let tab: AppTab
+    @Binding var searchQuery: String
     @ViewBuilder let content: Content
     @Environment(Router.self) private var router
 
@@ -172,8 +185,10 @@ struct TabStack<Content: View>: View {
                 switch route {
                 case .collection(let id, let source): MenuCollectionContainer(collectionID: id).inkZoomDestination(source)
                 case .tonight: TonightContainer()
+                case .find: SearchContainer(query: $searchQuery)
                 case .nextBottle: NextBottleContainer()
-                case .drinkMenu(let id, let ingredients): DrinkMenuContainer(id: id, startsWithIngredients: ingredients)
+                case .drinkMenu(let id, let ingredients, let guests):
+                    DrinkMenuContainer(id: id, startsWithIngredients: ingredients, startsWithGuests: guests)
                 }
             }
         }

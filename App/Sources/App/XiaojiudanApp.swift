@@ -39,6 +39,10 @@ struct XiaojiudanApp: App {
             func value(after flag: String) -> String? {
                 arguments.firstIndex(of: flag).flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
             }
+            if arguments.contains("-reset-coast") {
+                L10n.defaults.removeObject(forKey: CoastSession.saveKey)
+                L10n.defaults.removeObject(forKey: CoastPassport.key)
+            }
             L10n.defaults.set(value(after: "-app-language") ?? "zh-Hans", forKey: L10n.preferenceKey)
             // Simulators default to a US region: tests read millilitres unless they ask for ounces.
             L10n.defaults.set(value(after: "-volume-unit") ?? VolumeUnit.millilitres.rawValue, forKey: VolumeUnit.preferenceKey)

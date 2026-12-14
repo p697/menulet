@@ -95,10 +95,10 @@ enum MixingGarnishDish {
         return mirrored.applying(presentation(garnish, progress: progress)).cgPath.boundingBoxOfPath
     }
 
-    static func home(_ garnish: Garnish, index: Int, garnishes: [Garnish], geometry: GlassGeometry) -> MixingMotion.Pose {
+    static func home(_ garnish: Garnish, index: Int, garnishes: [Garnish], sides: [String: Int]? = nil, geometry: GlassGeometry) -> MixingMotion.Pose {
         let contents = garnishes.indices.filter { holds(garnishes[$0]) }
         let count = max(1, contents.count), ordinal = contents.firstIndex(of: index) ?? 0
-        let destination = MixingGarnishGeometry.placement(garnish, index: index, garnishes: garnishes,
+        let destination = MixingGarnishGeometry.placement(garnish, index: index, garnishes: garnishes, sides: sides,
                                                          geometry: geometry, surface: geometry.rim.center.y)
         let bounds = footprint(garnish, geometry: geometry, onLeft: destination.x < geometry.rim.center.x)
         let slot = well.width / Double(count)

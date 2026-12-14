@@ -607,7 +607,7 @@ private struct SettingsChoiceRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.forward")
                 .font(.system(size: 11, weight: .medium)).foregroundStyle(theme.inkSoft)
                 .accessibilityHidden(true)
         }
@@ -615,7 +615,7 @@ private struct SettingsChoiceRow: View {
         .padding(.vertical, 4)
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title + "，" + value)
+        .accessibilityLabel(title + L10n.clauseSeparator + value)
     }
 
     private var titleText: some View {

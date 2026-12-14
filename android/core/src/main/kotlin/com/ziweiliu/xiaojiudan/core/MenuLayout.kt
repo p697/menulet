@@ -61,7 +61,7 @@ data class MenuEntry(
                 l10n.language in setOf("zh-Hans", "zh-Hant", "ja", "ko", "th-TH", "hi-IN", "ar", "ru-RU", "uk-UA") }
             val note = (copy?.note ?: l10n.recipeContent(recipe, recipe.tagline)).takeIf { menu.showsDescriptions && it.isNotEmpty() }
             return MenuEntry(drink.id, recipe, name, english, note,
-                drink.strength(catalog)?.let { l10n.tr("约 {0}%", it.percent) } ?: l10n.tr("酒精度待确认"),
+                drink.strength(catalog)?.text(l10n) ?: l10n.tr("酒精度待确认"),
                 drink.composition(catalog, menu.showsMeasures, l10n), recipe.isPersonal, copy?.illustrationOnRight)
         }
     }

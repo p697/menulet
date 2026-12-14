@@ -5,6 +5,24 @@ import SwiftUI
 
 // Pieces of an ingredient line, shared by the recipe page and the 跟着调 prep list so both say the same thing the same way.
 
+/// Recipe notes are prose. Scaling a line must never rewrite a bottle name,
+/// a ratio, or a suggested substitute embedded in the original text.
+struct ServingNote: View {
+    let recipe: Recipe
+    let servings: Int
+    @Environment(\.inkTheme) private var theme
+
+    var body: some View {
+        if servings > 1 && !recipe.isPersonal && recipe.items.contains(where: { $0.note != nil }) {
+            Text(CoastOrder.tr("表中是总量，备注按一杯计算。"))
+                .font(InkFont.caption(13)).foregroundStyle(theme.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 5)
+                .accessibilityIdentifier("ingredients.servingNote")
+        }
+    }
+}
+
 /// Have, stand-in, missing or skippable, as a tick or a ring.
 struct LineStatusMark: View {
     let status: LineStatus

@@ -53,6 +53,7 @@ private struct MenuStyleSample: View {
     private var palette: InkTheme { paper.theme }
 
     var body: some View {
+        let palette = palette
         Canvas { context, size in
             context.scaleBy(x: size.width / 78, y: size.height / 100)
             let ink = palette.ink, soft = palette.inkFaint, accent = palette.accent

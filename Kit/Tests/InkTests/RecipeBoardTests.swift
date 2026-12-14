@@ -18,6 +18,10 @@ import Testing
                     let size = CGSize(width: 332, height: height)
                     let plan = RecipeBoard.Plan(size: size, drink: board.drink, left: board.left, right: board.right)
                     let bounds = CGRect(origin: .zero, size: size).insetBy(dx: -1, dy: -1)
+                    for side in [plan.placed.prefix(board.left.count), plan.placed.suffix(board.right.count)] {
+                        let ends = side.map(\.arrow.end.y)
+                        #expect(zip(ends, ends.dropFirst()).allSatisfy { $0.1 > $0.0 }, "\(recipe.id) at \(Int(height)): crossed arrowheads")
+                    }
                     for placed in plan.placed {
                         let name = "\(recipe.id) at \(Int(height)): \(placed.item.label)"
                         #expect(bounds.contains(placed.drawn) && bounds.contains(placed.label), "\(name)")

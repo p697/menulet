@@ -39,11 +39,22 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         app.buttons["menus.open.\(ids[0])"].tap()
         app.buttons["menu.manage"].tap(); app.buttons["编辑酒单"].tap()
         let title = app.textFields["menu.title"]
-        XCTAssertTrue(title.waitForExistence(timeout: 5)); title.tap()
-        title.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: (title.value as? String ?? "").count))
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        // Tapping a multiline title can put the insertion point at the start.
+        app.buttons["清空"].firstMatch.tap()
+        title.tap()
         title.typeText("Friday Home Bar")
+        XCTAssertEqual(title.value as? String, "Friday Home Bar")
         app.buttons["menu.metadata-done"].tap()
         XCTAssertTrue(app.staticTexts["Friday Home Bar"].waitForExistence(timeout: 5))
+        app.buttons["menu.guests"].tap()
+        let close = app.buttons["guest.close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        let guestTitle = app.staticTexts["guest.title"]
+        XCTAssertTrue(guestTitle.waitForExistence(timeout: 5))
+        XCTAssertEqual(guestTitle.label, "Friday Home Bar")
+        capture(app, "默认酒单_改名后交给朋友")
+        close.tap()
         app.buttons["menu.manage"].tap(); app.buttons["删除"].tap(); app.buttons["删除"].tap()
         XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 5))
         XCTAssertEqual(menus.count, 2)

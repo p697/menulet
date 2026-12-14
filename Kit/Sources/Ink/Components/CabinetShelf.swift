@@ -97,16 +97,27 @@ public struct EmptyShelf: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            HStack(alignment: .bottom, spacing: 20) {
-                BottleIllustration(vessel: .tallBottle, color: "#DCE3E0", seed: 1).frame(height: 92)
-                BottleIllustration(vessel: .squatBottle, color: "#D9CCB8", seed: 2).frame(height: 92)
-                BottleIllustration(vessel: .can, color: "#E2E4E2", seed: 3).frame(height: 92)
+            if CoastArt.available {
+                HStack(alignment: .bottom, spacing: -7) {
+                    FolioPlate("i3").frame(width: 71, height: 142)
+                    FolioPlate("i0").frame(width: 89, height: 174)
+                    FolioPlate("i5").frame(width: 78, height: 151)
+                    FolioPlate("i14").frame(width: 83, height: 83).padding(.leading, -36)
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityHidden(true)
+            } else {
+                HStack(alignment: .bottom, spacing: 20) {
+                    BottleIllustration(vessel: .tallBottle, color: "#DCE3E0", seed: 1).frame(height: 92)
+                    BottleIllustration(vessel: .squatBottle, color: "#D9CCB8", seed: 2).frame(height: 92)
+                    BottleIllustration(vessel: .can, color: "#E2E4E2", seed: 3).frame(height: 92)
+                }
+                .opacity(theme.isNight ? 0.3 : 0.22)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 8)
+                ShelfPlank(seed: 64)
+                    .padding(.top, -ShelfPlank.surface - 1)
             }
-            .opacity(theme.isNight ? 0.3 : 0.22)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 8)
-            ShelfPlank(seed: 64)
-                .padding(.top, -ShelfPlank.surface - 1)
             Text(title)
                 .font(InkFont.headline(20))
                 .foregroundStyle(theme.ink)

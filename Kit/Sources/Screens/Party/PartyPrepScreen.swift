@@ -41,7 +41,7 @@ public struct PartyPrepScreen: View {
                     Button(L10n.tr("选择"), systemImage: "plus") { choose(false) }.buttonStyle(.inkSecondary)
                 }
                 MenuSectionHeader(L10n.tr("不喝酒的朋友"), english: "Alcohol-free")
-                if let id = draft.alcoholFreeID, let recipe = catalog.recipe(id) {
+                if let id = draft.alcoholFreeID, let recipe = catalog.recipe(id), recipe.isNonAlcoholic, catalog.isAlcoholFree(recipe.items) {
                     CircleChoice(recipe.name, selected: true) { draft.alcoholFreeID = nil; draft.alcoholFreeGuests = 0 }
                         .padding(.horizontal, -14)
                     HostingNumberStepper(title: L10n.tr("不喝酒的朋友"), value: $draft.alcoholFreeGuests, range: 1...max(draft.guests, 1))
@@ -89,7 +89,7 @@ public struct PartyPrepNote: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            MenuDrinkStack(plan.drinks.map(\.recipe)).frame(height: 110).frame(maxWidth: .infinity)
+            DrinkPortraits(plan.drinks.map(\.recipe)).frame(height: 110).frame(maxWidth: .infinity)
             Text(L10n.date(date, template: "EEEMMMd")).font(InkFont.hand(26)).foregroundStyle(theme.ink)
             ForEach(plan.drinks) { drink in
                 CountText("{1}，{0} 杯", count: drink.servings, drink.recipe.name)

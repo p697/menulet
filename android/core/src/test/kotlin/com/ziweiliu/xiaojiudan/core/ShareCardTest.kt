@@ -33,6 +33,24 @@ class ShareCardTest {
         assertNull(ShareLinks.publicRecipe(snapshot.copy(recipe = recipe.copy(tagline = "My private note")), catalog, false))
         assertNull(ShareLinks.publicRecipe(snapshot.copy(recipe = recipe.copy(versionWasAdjusted = true)), catalog, false))
     }
+    @Test fun layeredBarCardsKeepTheLastPourAndEstimatedStrengthWithoutDuplicatingTheStep() {
+        val words = L10n()
+        for ((base, top) in listOf("orange_juice" to "grenadine", "coffee" to "cream", "coffee" to "milk")) {
+            val cup = requireNotNull(BarCup().pour(base, 100.0)?.pour(top, 20.0))
+            val instruction = requireNotNull(BarCup.layerInstruction(top, words))
+            for (version in listOf(cup, cup.stir())) {
+                val recipe = requireNotNull(version.recipe("personal_test", "A little cloud", catalog, words))
+                val content = ShareCardContent(FollowSnapshots.capture(recipe, catalog), recipe.name, "", "", "")
+                for (style in ShareCardStyle.entries) {
+                    val pages = ShareCardPlanner(measure).plan(content, style, SharePaper.paper, catalog, words)
+                    val runs = pages.flatMap { it.texts }.map { it.request.text }
+                    assertEquals(if (version.layered) 1 else 0, runs.count { instruction in it }, "$base $top $style $runs")
+                    assertTrue(runs.any { "${version.estimatedPercent(catalog)}%" in it })
+                    assertBounds(pages)
+                }
+            }
+        }
+    }
     @Test fun everyCatalogRecipePrintsEveryIngredientAndEveryStep() {
         val planner = ShareCardPlanner(measure)
         for (recipe in catalog.recipes) {

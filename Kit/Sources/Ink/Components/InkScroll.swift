@@ -20,6 +20,8 @@ public struct InkScroll<Content: View>: View {
         if isStatic {
             if axes == .horizontal {
                 content.fixedSize(horizontal: true, vertical: false)
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                    .clipped()
             } else {
                 content
             }

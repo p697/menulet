@@ -55,6 +55,42 @@ final class PlusFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 5), "Dismissing the paywall must not accidentally save a third recipe")
     }
 
+    @MainActor func testCounterKeepsTheNamedGlassWhenDismissingPlus() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-reset-coast", "-skip-onboarding", "-seed-two-recipes", "-app-language", "zh-Hans"]
+        app.launch()
+        let counter = app.tabBars.buttons["调酒台"]
+        XCTAssertTrue(counter.waitForExistence(timeout: 10))
+        counter.tap()
+        func tap(_ name: String) {
+            let item = app.buttons["bar." + name].firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 8))
+            item.tap()
+        }
+        for item in ["item.lemon_juice", "item.soda_water", "item.mint", "serve", "save", "rename"] { tap(item) }
+        let title = app.textFields["bar.name"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.typeText("Blue Hour")
+        tap("confirmSave")
+        XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Blue Hour"].exists)
+        XCTAssertTrue(app.staticTexts["前两款个人配方免费，买断后继续收藏自己的创作。"].exists)
+        inspect(app, name: "海岸酒馆_第三杯_作品与权益")
+        app.buttons.matching(identifier: "sheet.close").allElementsBoundByIndex.last?.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 6))
+        XCTAssertEqual(title.value as? String, "Blue Hour")
+        tap("sheet.close")
+        tap("resume")
+        tap("item.mint")
+        tap("item.mint")
+        tap("serve")
+        tap("save")
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.value as? String, "Blue Hour")
+        tap("confirmSave")
+        XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 6))
+    }
+
     @MainActor private func inspect(_ app: XCUIApplication, name: String) {
         let image = XCTAttachment(screenshot: app.screenshot()); image.name = name; image.lifetime = .keepAlways; add(image)
     }

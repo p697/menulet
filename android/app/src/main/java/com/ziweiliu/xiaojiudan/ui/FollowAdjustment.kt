@@ -21,7 +21,7 @@ import com.ziweiliu.xiaojiudan.data.*
 import java.util.UUID
 
 @Composable internal fun FollowAdjustmentSheet(snapshot: RecipeSnapshot, catalog: Catalog, state: AppState, model: MenuletViewModel, initialLine: Int?,
-    allowSaveVersion: Boolean = true, onDismiss: () -> Unit, onConfirm: (RecipeSnapshot) -> Unit) {
+    allowSaveVersion: Boolean = true, program: PreparationProgram? = null, onDismiss: () -> Unit, onConfirm: (RecipeSnapshot) -> Unit) {
     val words = LocalWords.current
     val saved = rememberFollowSavedState("measure-${snapshot.recipe.id}", FollowMeasureDraft.serializer()) { FollowMeasureDraft.from(snapshot, words) }
     val draft = saved.value
@@ -87,7 +87,7 @@ import java.util.UUID
                 if (saved.failed) Text(if (saved.restorationFailed) followTr("未能恢复上次进度，原记录已保留。当前从头开始。") else tr("这次没能保存，请重试。刚才填写的内容还在。"), color = MaterialTheme.colorScheme.error)
                 Button(enabled = draft.isValid && !busy, onClick = {
                     val made = draft.snapshot(catalog) ?: return@Button
-                    val version = if (allowSaveVersion) draft.version(catalog, words) else null
+                    val version = if (allowSaveVersion) draft.version(catalog, words, program) else null
                     if (version == null) { saved.finish(); onConfirm(made) } else saveVersion(version)
                 }, modifier = Modifier.fillMaxWidth()) { Text(followTr("就按这个调")) }
             }
@@ -96,7 +96,7 @@ import java.util.UUID
     if (replacing != null) RecipeEditorIngredientSheet(catalog, model, "", onDismiss = { replacing = null }) { ingredient ->
         replacing?.let { saved.update(saved.value.replace(it, ingredient.id)) }; replacing = null
     }
-    PlusSaveGate(model, saveKey, catalog) { draft.version(catalog, words)?.let(::saveVersion) }
+    PlusSaveGate(model, saveKey, catalog) { draft.version(catalog, words, program)?.let(::saveVersion) }
     if (busy) androidx.compose.ui.window.Dialog(onDismissRequest = {}) { Surface(shape = MaterialTheme.shapes.extraLarge) { Box(Modifier.padding(32.dp)) { CircularProgressIndicator() } } }
 }
 

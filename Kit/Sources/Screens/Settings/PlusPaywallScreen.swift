@@ -30,13 +30,29 @@ public struct PlusPaywallScreen: View {
             self.purchase = purchase; self.restore = restore; self.retry = retry; self.done = done
         }
     }
+    /// Passed only by the bar that still owns the unsaved recipe.
+    public struct Creation {
+        let name: String
+        let portrait: AnyView
+
+        @MainActor public init<Portrait: View>(_ name: String, @ViewBuilder portrait: () -> Portrait) {
+            self.name = name
+            self.portrait = AnyView(portrait())
+        }
+    }
+
+    let creation: Creation?
     let model: Model
     let actions: Actions
     @Environment(\.inkTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.isStaticRender) private var isStatic
 
-    public init(model: Model, actions: Actions) { self.model = model; self.actions = actions }
+    public init(model: Model, actions: Actions, creation: Creation? = nil) {
+        self.model = model
+        self.actions = actions
+        self.creation = model.reason == .recipes ? creation : nil
+    }
 
     public var body: some View {
         InkScroll {
@@ -49,7 +65,8 @@ public struct PlusPaywallScreen: View {
                 .padding(.top, 14)
                 .accessibilityLabel("Menulet Plus")
                 if !typeSize.isAccessibilitySize { illustration.padding(.top, 6) }
-                Text(model.purchased ? L10n.tr("谢谢你，添上这一页。") : L10n.tr("好时光，再添几页。"))
+                Text(verbatim: model.purchased ? L10n.tr("谢谢你，添上这一页。")
+                    : creation?.name ?? L10n.tr("好时光，再添几页。"))
                     .font(InkFont.title(32))
                     .foregroundStyle(theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
@@ -64,8 +81,15 @@ public struct PlusPaywallScreen: View {
                     .multilineTextAlignment(.center)
                     .padding(.top, 12)
                 VStack(alignment: .leading, spacing: 20) {
-                    benefit(.tonight, title: L10n.tr("无酒精专题"), note: L10n.tr("没有酒精，也值得认真调一杯。"))
-                    benefit(.journal, title: L10n.tr("不限量的个人配方"), note: L10n.tr("自己的创作、喜欢的改法，都留在酒单里。"))
+                    let alcoholFree = benefit(.tonight, title: L10n.tr("无酒精专题"), note: L10n.tr("没有酒精，也值得认真调一杯。"))
+                    let recipes = benefit(.journal, title: L10n.tr("不限量的个人配方"), note: L10n.tr("自己的创作、喜欢的改法，都留在酒单里。"))
+                    if model.reason == .recipes {
+                        recipes
+                        alcoholFree
+                    } else {
+                        alcoholFree
+                        recipes
+                    }
                 }
                 .padding(.top, 28)
                 .padding(.bottom, 22)
@@ -89,7 +113,20 @@ public struct PlusPaywallScreen: View {
         }
     }
 
-    private var illustration: some View {
+    @ViewBuilder private var illustration: some View {
+        if let creation {
+            creation.portrait
+        } else if CoastArt.available {
+            FolioPlate(model.reason == .recipes ? "post3" : "post0")
+                .frame(height: 166)
+                .frame(maxWidth: .infinity)
+                .accessibilityHidden(true)
+        } else {
+            recipeCard
+        }
+    }
+
+    private var recipeCard: some View {
         ZStack {
             ColorWash(hex: "#D1BC86", seed: 721).frame(width: 242, height: 120).offset(y: 24)
             // The same living recipe illustrations as the menu, framed like a loose recipe card.
@@ -104,7 +141,7 @@ public struct PlusPaywallScreen: View {
             }
             .frame(width: 86, height: 114)
             .rotationEffect(.degrees(9)).offset(x: 69, y: 11)
-            MenuDrinkStack(["virgin_mojito", "shirley_temple"].compactMap(Catalog.shared.recipe))
+            DrinkPortraits(["virgin_mojito", "shirley_temple"].compactMap(Catalog.shared.recipe))
                 .frame(width: 214, height: 164).offset(x: -23, y: 2)
             Text("+").font(InkFont.hand(36)).foregroundStyle(theme.accent).rotationEffect(.degrees(-8)).offset(x: 114, y: -50)
         }

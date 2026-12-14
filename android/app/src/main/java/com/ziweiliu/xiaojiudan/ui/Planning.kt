@@ -131,7 +131,7 @@ import kotlinx.coroutines.withContext
                 Text(tr("容器留出 5% 空间，最多按 2 L 计算。"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (!plan.canBatch) {
-                item { com.ziweiliu.xiaojiudan.ui.art.DrinkArtwork(recipe, Modifier.fillMaxWidth().height(180.dp)) }
+                item { com.ziweiliu.xiaojiudan.ui.coast.FolioDrink(recipe, Modifier.fillMaxWidth().height(180.dp)) }
                 item { Text(tr(when (plan.unavailable) {
                     Batch.Unavailable.dairy -> "蛋奶和奶油类需要现调。"
                     Batch.Unavailable.technique -> "这杯需要现做，不能直接整瓶预调。"

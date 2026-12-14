@@ -10,6 +10,7 @@ public struct RecipeBoard: View {
         enum Art: Sendable {
             case bottle(Ingredient)
             case produce(ProduceIllustration.Kind)
+            case ice(Ice)
         }
 
         /// The base spirit is drawn largest; syrups, sodas, bitters and the store cupboard a size down, so the spirit
@@ -25,6 +26,7 @@ public struct RecipeBoard: View {
     }
 
     let drink: DrinkSpec
+    private let portrait: String?
     /// `#RRGGBB`, the drink's signature colour.
     let wash: String
     let left: [Item]
@@ -43,18 +45,27 @@ public struct RecipeBoard: View {
     public var body: some View {
         GeometryReader { proxy in
             let plan = Plan(size: proxy.size, drink: drink, left: left, right: right)
+            let plate = theme.artStyle == .riso ? portrait : nil
+            let backing = plate != nil && theme.isNight ? theme.paper : Color.clear
             ZStack(alignment: .topLeading) {
-                ColorWash(hex: wash, seed: drink.seed, flecked: true).placed(in: plan.wash)
+                if let plate {
+                    FolioPlate(plate).placed(in: plan.plate)
+                } else {
+                    ColorWash(hex: wash, seed: drink.seed, flecked: true).placed(in: plan.wash)
+                }
                 Canvas { context, _ in
                     for (index, placed) in plan.placed.enumerated() {
                         Self.draw(placed.arrow, color: theme.inkSoft.opacity(0.9), seed: UInt64(index), in: &context)
                     }
                 }
-                DrinkIllustration(drink).placed(in: plan.glass)
+                .shadow(color: backing, radius: 1)
+                if plate == nil { DrinkIllustration(drink).placed(in: plan.glass) }
                 ForEach(plan.placed) { placed in
                     Self.art(placed.item.art).placed(in: placed.frame)
                     label(placed).placed(in: placed.label)
-                    if let at = placed.amount { amount(placed.item.amount).position(x: at.midX, y: at.midY) }
+                    if let at = placed.amount {
+                        amount(placed.item.amount).position(x: at.midX, y: at.midY)
+                    }
                 }
             }
         }
@@ -78,14 +89,25 @@ public struct RecipeBoard: View {
     private func amount(_ text: String) -> some View {
         let hand = Lettering.isHand(text), size = Lettering.amountSize(text)
         // Caveat has its own fractions; the running-text face borrows them from it.
-        return (hand ? Text(verbatim: text) : Text(amounts: text, size: size))
+        return (hand ? Text(verbatim: Text.readableVolumes(in: text)) : Text(amounts: text, size: size))
             .font(.custom(hand ? InkFont.hand : InkFont.bodyFace, fixedSize: size))
             .foregroundStyle(theme.ink.opacity(0.88))
             .fixedSize()
+            .background {
+                // A sliver of paper keeps the digits legible over a stray brush
+                // mark or a line. Only the printed board needs this layer.
+                if portrait != nil, theme.artStyle == .riso {
+                    RoundedRectangle(cornerRadius: 5)
+                        .fill(theme.paper)
+                        .padding(.horizontal, -2)
+                        .blur(radius: 1.5)
+                }
+            }
     }
 
     @ViewBuilder private static func art(_ art: Item.Art) -> some View {
         switch art {
+        case .ice(let ice): BarToolIllustration(.ice(ice))
         case .bottle(let ingredient): BottleIllustration(ingredient)
         case .produce(let kind): ProduceIllustration(kind, seed: 3)
         }
@@ -134,7 +156,7 @@ extension RecipeBoard {
             bottles.append(spirit)
         }
         var left = bottles, right = fresh
-        if let ice = recipe.workingIce { right.append(Item(id: "ice", art: .produce(.ice), label: ice.name)) }
+        if let ice = recipe.workingIce { right.append(Item(id: "ice", art: .ice(ice), label: ice.name)) }
         // Until neither side has more than one thing over the other, the lesser bottles head the right in order, or
         // the first fresh things head the left.
         var crossed = 0
@@ -147,6 +169,7 @@ extension RecipeBoard {
             crossed += 1
         }
         drink = DrinkSpec(recipe)
+        portrait = FolioPlate.original(for: recipe)
         wash = ColorWash.signature(of: recipe.look.colors)
         self.left = left
         self.right = right
@@ -214,12 +237,17 @@ extension RecipeBoard {
         static let labelGap: CGFloat = 2
 
         let glass: CGRect
+        let plate: CGRect
         let wash: CGRect
         let placed: [Placed]
 
         init(size: CGSize, drink: DrinkSpec, left: [Item], right: [Item]) {
             let stage = Stage(drink, in: CGRect(x: Self.column + 6, y: 0, width: size.width - Self.column * 2 - 12, height: size.height))
             glass = stage.frame
+            // The painted plate already has space around the glass. Its watercolor
+            // edges may reach under the arrows, which are drawn on the next layer.
+            let tall = stage.outline.height > stage.outline.width * 1.65
+            plate = stage.room.insetBy(dx: -stage.room.width * (tall ? 0.34 : 0.13), dy: 0)
             // Behind the drink itself, a little low and to the left, as large as the glass is wide or a tall one is high.
             let side = min(max(stage.outline.width * 0.95, stage.outline.height * 0.62), stage.room.width + 20)
             let middle = (stage.drink.lowerBound + stage.drink.upperBound) / 2
@@ -257,14 +285,26 @@ extension RecipeBoard {
                 let used = items.indices.reduce(0) { $0 + sizes[$1].height + labels[$1].height + line(items[$1]) + Self.labelGap }
                 let gap = (size.height - used) / CGFloat(items.count + 1)
                 var top = gap
-                for (item, (drawn, label)) in zip(items, zip(sizes, labels)) {
+                // On short glasses two arrows can otherwise end at exactly the
+                // same point. Reserve room for the remaining arrowheads in order.
+                let drink = stage.drink
+                let height = drink.upperBound - drink.lowerBound
+                let inset = min(5, height * 0.12)
+                let spacing = min(12, (height - 2 * inset) / CGFloat(max(1, items.count - 1)))
+                var minimum = drink.lowerBound + inset
+                for (row, item) in items.enumerated() {
+                    let drawn = sizes[row], label = labels[row]
                     let box = CGRect(x: x - drawn.width / 2, y: top, width: drawn.width, height: drawn.height)
                     let labelBox = CGRect(x: x - label.width / 2, y: box.maxY + Self.labelGap, width: label.width, height: label.height)
                     let extent = Lettering.amount(item.amount)
                     let reserved = underLabel.contains(item.id)
                         ? CGRect(x: x - extent.width / 2, y: labelBox.maxY - 2, width: extent.width, height: extent.height) : nil
+                    let maximum = drink.upperBound - inset - CGFloat(items.count - row - 1) * spacing
+                    let middle = drink.lowerBound + height / 2
+                    let y = min(max(box.midY + (middle - box.midY) * 0.55, minimum), maximum)
+                    minimum = y + spacing
                     placed.append(Placed(item: item, frame: drawn.frame(placing: box), drawn: box, lines: label.lines, label: labelBox,
-                                         reserved: reserved, arrow: Self.arrow(from: box, onLeft: onLeft, to: stage)))
+                                         reserved: reserved, arrow: Self.arrow(from: box, onLeft: onLeft, to: stage, at: y)))
                     top = labelBox.maxY + line(item) + gap
                 }
             }
@@ -272,11 +312,9 @@ extension RecipeBoard {
         }
 
         /// From beside a thing toward the drink in the glass, bowing up a little and stopping just short of the glass.
-        private static func arrow(from box: CGRect, onLeft: Bool, to stage: Stage) -> Arrow {
+        private static func arrow(from box: CGRect, onLeft: Bool, to stage: Stage, at y: CGFloat) -> Arrow {
             let side: CGFloat = onLeft ? 1 : -1
             let start = CGPoint(x: onLeft ? box.maxX + 5 : box.minX - 5, y: box.midY)
-            let drink = stage.drink, middle = (drink.lowerBound + drink.upperBound) / 2
-            let y = min(max(start.y + (middle - start.y) * 0.55, drink.lowerBound + 6), drink.upperBound - 4)
             let span = stage.span(at: y)
             // Never back over the thing it comes from, however near the glass stands.
             let x = onLeft ? max(span.minX - 6, start.x + 24) : min(span.maxX + 6, start.x - 24)
@@ -360,6 +398,8 @@ extension RecipeBoard {
             case .bottle(let ingredient):
                 let height: CGFloat = switch item.emphasis { case .prominent: 98; case .regular: 70; case .minor: 52 }
                 return Art(design: CGSize(width: 60, height: 100), drawn: outline(of: ingredient.vessel), height: height)
+            case .ice:
+                return Art(design: CGSize(width: 100, height: 100), drawn: CGRect(x: 8, y: 8, width: 84, height: 84), height: 52)
             case .produce(let kind):
                 let drawn = kind.drawn
                 let width: CGFloat = kind == .ice ? 52 : item.emphasis == .minor ? 48 : 60

@@ -240,3 +240,32 @@ struct RecipeDraftTests {
         #expect(!link.hasInvalidSource && link.recipe(catalog: catalog)?.sourceURL == "https://example.com/negroni")
     }
 }
+
+extension RecipeDraftTests {
+    @Test func preservingATeaWhenRenamedAlsoPreservesItsStirAndTopUp() throws {
+        var tea = CoastCup(ice: .cubes)
+        try tea.apply(.pour("jasmine_tea", 75), in: catalog)
+        try tea.apply(.pour("lemon_juice", 10), in: catalog)
+        try tea.apply(.mix(.stir), in: catalog)
+        try tea.apply(.pour("soda_water", 55), in: catalog)
+        let recipe = try #require(tea.recipe(id: "personal_jasmine", name: "Garden", catalog: catalog))
+        let cue = try #require(recipe.coastMix)
+        #expect(cue.technique == .stir && cue.mixedCount == 2 && recipe.method == .build)
+        var draft = RecipeDraft(recipe, editing: true, catalog: catalog)
+        draft.name = "After the rain"
+        let renamed = try #require(draft.recipe(catalog: catalog))
+        #expect(renamed.isNonAlcoholic && renamed.coastMix == cue)
+        draft.items[1].amount = "15"
+        let adjusted = try #require(draft.recipe(catalog: catalog))
+        #expect(adjusted.isNonAlcoholic && adjusted.coastMix == cue)
+        draft.items.swapAt(0, 1)
+        #expect(draft.recipe(catalog: catalog)?.coastMix == nil)
+        draft.items.swapAt(0, 1)
+        draft.items[0].ingredient = "gin"
+        let fortified = try #require(draft.recipe(catalog: catalog))
+        #expect(!fortified.isNonAlcoholic && fortified.coastMix == nil)
+        var rewritten = RecipeDraft(recipe, editing: true, catalog: catalog)
+        rewritten.steps = "Shake only the tea"
+        #expect(rewritten.recipe(catalog: catalog)?.coastMix == nil)
+    }
+}

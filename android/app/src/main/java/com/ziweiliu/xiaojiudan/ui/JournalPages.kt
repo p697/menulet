@@ -47,7 +47,8 @@ import com.ziweiliu.xiaojiudan.SaveStatus
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.*
-import com.ziweiliu.xiaojiudan.ui.art.DrinkArtwork
+import com.ziweiliu.xiaojiudan.ui.coast.CoastPrint
+import com.ziweiliu.xiaojiudan.ui.coast.FolioDrink
 import com.ziweiliu.xiaojiudan.ui.ink.*
 import kotlinx.serialization.json.jsonObject
 import java.io.File
@@ -57,7 +58,7 @@ import java.time.format.FormatStyle
 import java.time.temporal.WeekFields
 import java.util.UUID
 
-private fun JournalEntry.snapshot(): RecipeSnapshot? = recipeSnapshot?.let { runCatching { StorageJson.format.decodeFromJsonElement(RecipeSnapshot.serializer(), it) }.getOrNull() }
+internal fun JournalEntry.snapshot(): RecipeSnapshot? = recipeSnapshot?.let { runCatching { StorageJson.format.decodeFromJsonElement(RecipeSnapshot.serializer(), it) }.getOrNull() }
 private fun JournalEntry.localDate(): LocalDate = runCatching { Instant.parse(date).atZone(ZoneId.systemDefault()).toLocalDate() }.getOrDefault(LocalDate.now())
 private fun localDateText(date: LocalDate, words: L10n) = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(words.locale))
 
@@ -155,8 +156,8 @@ private fun localDateText(date: LocalDate, words: L10n) = date.format(DateTimeFo
             if (shownUri != null) Box(Modifier.padding(top = 20.dp)) {
                 JournalPhoto(shownUri, Modifier.fillMaxWidth().height(240.dp), title)
             } else if (recipe != null) Box(Modifier.fillMaxWidth().height(170.dp).padding(top = 16.dp), contentAlignment = Alignment.Center) {
-                if (!watercolor) ColorWash(washColor(recipe.look.colors), InkRandom.hash(recipe.id), Modifier.size(140.dp))
-                DrinkArtwork(recipe, Modifier.fillMaxSize(), watercolor = watercolor)
+                if (!watercolor && !CoastPrint.supports(recipe)) ColorWash(washColor(recipe.look.colors), InkRandom.hash(recipe.id), Modifier.size(140.dp))
+                FolioDrink(recipe, Modifier.fillMaxSize(), watercolor = watercolor)
             }
             FlowRow(Modifier.padding(top = 12.dp).offset(x = (-12).dp)) {
                 InkButton(tr("拍一张"), {
@@ -427,7 +428,7 @@ private fun monthTitle(month: YearMonth, words: L10n): String =
     Box(modifier.graphicsLayer { rotationZ = tilt }.clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         ColorWash(recipe?.let { washColor(it.look.colors) } ?: "#CFC6B8", seed, Modifier.matchParentSize())
         // The drawing keeps room for a tall garnish; drawn a size up, the glass fills the sticker as on iOS.
-        recipe?.let { DrinkArtwork(it, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.3f; scaleY = 1.3f }, watercolor = false) }
+        recipe?.let { FolioDrink(it, Modifier.fillMaxSize(), small = true) }
     }
 }
 
@@ -459,7 +460,7 @@ private fun monthTitle(month: YearMonth, words: L10n): String =
         Box(Modifier.size(48.dp, 66.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
             if (photo != null) Box(Modifier.graphicsLayer { rotationZ = -3f }.background(ink.shine).padding(2.5.dp)) {
                 JournalPhoto(Uri.fromFile(photo).toString(), Modifier.size(42.dp, 56.dp), entry.title, 256)
-            } else if (recipe != null) DrinkArtwork(recipe, Modifier.fillMaxSize(), watercolor = false)
+            } else if (recipe != null) FolioDrink(recipe, Modifier.fillMaxSize())
         }
         Column(Modifier.weight(1f).clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -523,8 +524,8 @@ private fun monthTitle(month: YearMonth, words: L10n): String =
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
             if (photo != null) JournalPhoto(Uri.fromFile(photo).toString(), Modifier.fillMaxWidth().height(320.dp), entry.title)
             else if (recipe != null) Box(Modifier.fillMaxWidth().height(250.dp), contentAlignment = Alignment.Center) {
-                if (!watercolor) ColorWash(washColor(recipe.look.colors), InkRandom.hash(recipe.id), Modifier.size(200.dp).offset(x = 14.dp, y = 6.dp))
-                DrinkArtwork(recipe, Modifier.fillMaxSize(), watercolor = watercolor)
+                if (!watercolor && !CoastPrint.supports(recipe)) ColorWash(washColor(recipe.look.colors), InkRandom.hash(recipe.id), Modifier.size(200.dp).offset(x = 14.dp, y = 6.dp))
+                FolioDrink(recipe, Modifier.fillMaxSize(), watercolor = watercolor)
             }
             Text(zoned?.let { localDayLine(it, words) } ?: localDateText(entry.localDate(), words), Modifier.padding(top = 18.dp), style = type.body(15f), color = ink.inkSoft)
             Text(entry.title, Modifier.semantics { heading() }, style = type.title(32f), color = ink.ink)

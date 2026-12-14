@@ -4,6 +4,8 @@ import SwiftUI
 /// A narrow film stacks its captions below the scene; a wide film places them beside the bar.
 struct MixingFilmLayout: Layout {
     var allowsColumns = true
+    var sceneAspectRatio: CGFloat
+    var availableHeight: CGFloat?
     private let spacing: CGFloat = 10
 
     private func sizes(width: CGFloat, subviews: Subviews) -> (Bool, [CGSize]) {
@@ -12,7 +14,13 @@ struct MixingFilmLayout: Layout {
         let sceneWidth = wide ? (width - 30) * 0.62 : width
         let wordsWidth = wide ? width - sceneWidth - 30 : width
         let footer = subviews.dropFirst().map { $0.sizeThatFits(ProposedViewSize(width: wordsWidth, height: nil)) }
-        return (wide, [CGSize(width: sceneWidth, height: sceneWidth / MixingScene.aspectRatio)] + footer)
+        // The replay and follow buttons already reserve their own safe area.
+        // Measure the real captions and transport first, so smaller phones
+        // keep a visible scrubber. Large type can still scroll when needed.
+        let controls = wide ? 0 : footer.reduce(0) { $0 + $1.height + spacing }
+        let ideal = sceneWidth / sceneAspectRatio
+        let height = availableHeight.map { min(ideal, max(225, $0 - controls)) } ?? ideal
+        return (wide, [CGSize(width: sceneWidth, height: height)] + footer)
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

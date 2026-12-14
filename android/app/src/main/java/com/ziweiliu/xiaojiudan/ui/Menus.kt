@@ -28,12 +28,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ziweiliu.xiaojiudan.MenuletViewModel
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.*
-import com.ziweiliu.xiaojiudan.ui.art.DrinkArtwork
+import com.ziweiliu.xiaojiudan.ui.coast.FolioDrink
 import com.ziweiliu.xiaojiudan.ui.ink.*
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.*
 import java.time.Instant
 import kotlin.math.min
@@ -49,6 +51,17 @@ private val starterMenus = listOf(
 )
 /** Every initial copy predates user edits; the offsets keep the curated order without pinning samples above the user's own menus. */
 private val StarterMenu.initialRevision: Instant get() = Instant.ofEpochSecond((3 - starterMenus.indexOf(this)).toLong())
+/** A card retains its illustration when pinned, reordered, or moved between the shelf and guest view. */
+internal val DrinkMenu.coverArt: String get() {
+    val index = when (starterMenus.indexOfFirst { it.id == id }) {
+        0 -> 1
+        1 -> 2
+        2 -> 0
+        else -> id.hashCode().mod(4)
+    }
+    return "post$index.webp"
+}
+
 fun defaultMenus(catalog: Catalog, now: Instant = Instant.now()): List<JsonObject> = starterMenus.map { preset ->
     val initial = DrinkMenu.create(preset.title, now).copy(id = preset.id, subtitle = preset.subtitle, modifiedAt = JsonPrimitive(preset.initialRevision.toString()))
     MenuDocument.create(preset.recipes.mapNotNull(catalog::recipe).fold(initial) { menu, recipe -> menu.adding(recipe, catalog) }).encode()
@@ -63,7 +76,7 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
  * "酒单" (iOS `DrinkMenuLibrary`): each menu as a little printed card beside its title and how many drinks it holds,
  * its actions behind "…"; the archived ones behind the archive box; "新建酒单" at the foot.
  */
-@Composable fun MenusScreen(catalog: Catalog, state: AppState, model: MenuletViewModel, onOpen: (String) -> Unit) {
+@Composable fun MenusScreen(catalog: Catalog, state: AppState, model: MenuletViewModel, onCabinet: () -> Unit, onOpen: (String) -> Unit) {
     var archived by rememberSaveable { mutableStateOf(false) }
     var create by remember { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
@@ -71,6 +84,29 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
     val words = LocalWords.current
     val ink = LocalInk.current
     val type = LocalInkType.current
+    var generating by rememberSaveable { mutableStateOf<String?>(null) }
+    val saves by model.saves.collectAsStateWithLifecycle()
+    LaunchedEffect(generating, saves, state.drinkMenus) {
+        val id = generating ?: return@LaunchedEffect
+        val key = "menu-from-bar-$id"
+        when (saves[key]) {
+            com.ziweiliu.xiaojiudan.SaveStatus.SAVED -> if (state.drinkMenus.any { menuId(it) == id }) {
+                model.consumeSave(key)
+                generating = null
+                onOpen(id)
+            }
+            null -> generating = null
+            else -> Unit
+        }
+    }
+    val ready by produceState<List<Recipe>?>(null, catalog, state.cabinet, state.preferredVersions, state.settings.showNonAlcoholic) {
+        value = if (state.cabinet.isEmpty()) emptyList() else withContext(Dispatchers.Default) {
+            MenuBuilder(catalog).menu(Pantry(state.cabinetIngredientIDs),
+                preferred = state.preferredVersions.associate { it.cocktail to it.recipe },
+                includesNonAlcoholic = state.settings.showNonAlcoholic).ready.asSequence()
+                .filterNot { it.usesSubstitute }.take(6).map { it.recipe }.toList()
+        }
+    }
     val documents = remember(state.drinkMenus) { state.drinkMenus.map { it to MenuDocument.decode(it).menu } }
     val menus = documents.filter { it.second.isArchived == archived }.sortedWith(compareByDescending<Pair<JsonObject, DrinkMenu>> { it.second.isPinned }.thenByDescending { DrinkMenu.instant(it.second.modifiedAt) })
     fun change(id: String, transform: (DrinkMenu) -> DrinkMenu) = model.change { update { old -> old.copy(drinkMenus = old.drinkMenus.map { raw ->
@@ -87,6 +123,18 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
                     IconButton(onClick = { create = true }, Modifier.offset(x = 12.dp)) { Icon(Icons.Outlined.Add, tr("新建酒单"), tint = ink.ink) }
                 }
             }
+        }
+        if (!archived && ready != null) item("from-cabinet") {
+            val chosen = ready.orEmpty()
+            InkButton(words.tr(if (chosen.isNotEmpty()) "用酒柜生成" else "我的酒柜"), {
+                if (chosen.isEmpty()) onCabinet()
+                else {
+                    val selected = chosen.fold(DrinkMenu.create(words.tr("今晚的酒单"))) { menu, recipe -> menu.adding(recipe, catalog) }
+                    val saved = MenuDocument.create(selected).encode()
+                    generating = selected.id
+                    model.save("menu-from-bar-${selected.id}") { upsertDrinkMenu(saved) }
+                }
+            }, Modifier.fillMaxWidth().padding(top = 17.dp), InkButtonKind.Secondary, icon = Icons.Outlined.Liquor, enabled = generating == null)
         }
         if (menus.isEmpty()) item("empty") {
             Column(Modifier.fillMaxWidth().padding(vertical = 70.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -136,7 +184,7 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
             Box(Modifier.size(48.dp, 64.dp), contentAlignment = Alignment.Center) {
                 // The drawing reads its ink and paper from the theme: give it the card's, day or chalkboard.
                 menu.drinks.firstOrNull()?.snapshot?.recipe?.let { recipe ->
-                    MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(onSurface = card.ink, surface = card.paper)) { DrinkArtwork(recipe, Modifier.fillMaxSize(), watercolor = watercolor) }
+                    MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(onSurface = card.ink, surface = card.paper)) { FolioDrink(recipe, Modifier.fillMaxSize(), watercolor, small = true) }
                 }
                     ?: Icon(Icons.Outlined.Edit, null, Modifier.size(25.dp), tint = card.inkSoft)
             }

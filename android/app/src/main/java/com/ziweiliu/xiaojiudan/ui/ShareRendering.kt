@@ -15,13 +15,18 @@ import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.ui.art.*
+import com.ziweiliu.xiaojiudan.ui.coast.CoastArt
+import com.ziweiliu.xiaojiudan.ui.coast.CoastPrint
+import com.ziweiliu.xiaojiudan.ui.coast.fitPrint
 import kotlin.math.*
 import kotlin.random.Random
 
-internal data class PreparedSharePage(val layout: ShareCardPage, val texts: List<Pair<ShareText, TextLayoutResult>>, val captions: Map<Int, TextLayoutResult>)
+internal data class PreparedSharePage(val layout: ShareCardPage, val texts: List<Pair<ShareText, TextLayoutResult>>, val captions: Map<Int, TextLayoutResult>,
+    val portrait: ImageBitmap? = null, val ingredients: Map<String, ImageBitmap> = emptyMap(),
+    val methodArt: ImageBitmap? = null, val iceArt: ImageBitmap? = null)
 
 /** Text is shaped once at a fixed design density. Preview and PNG draw these exact glyph layouts. */
-internal class ShareTypography(context: Context, val words: L10n, resolver: FontFamily.Resolver) : ShareTextMeasure {
+internal class ShareTypography(private val context: Context, val words: L10n, resolver: FontFamily.Resolver) : ShareTextMeasure {
     private val fonts = mapOf(
         ShareFont.title to if (words.isChinese) FontFamily(Font("Fonts/LXGWWenKaiGB-Regular.ttc", context.assets)) else FontFamily(Font("Fonts/InstrumentSerif-Regular.ttf", context.assets)),
         ShareFont.body to if (words.isChinese) FontFamily(Font("Fonts/LXGWWenKaiGB-Regular.ttc", context.assets)) else FontFamily(Font("Fonts/InstrumentSans-Regular.ttf", context.assets)),
@@ -37,8 +42,25 @@ internal class ShareTypography(context: Context, val words: L10n, resolver: Font
     override fun measure(request: ShareTextRequest): ShareTextMetrics = layout(request).let { text ->
         ShareTextMetrics(text.size.height.toDouble(), (0 until text.lineCount).map { text.getLineEnd(it) }, (0 until text.lineCount).map { ceil(text.getLineBottom(it).toDouble()) })
     }
-    fun prepare(content: ShareCardContent, style: ShareCardStyle, paper: SharePaper, catalog: Catalog): List<PreparedSharePage> = ShareCardPlanner(this).plan(content, style, paper, catalog, words).map { page ->
-        PreparedSharePage(page, page.texts.map { it to layout(it.request) }, page.illustrations.withIndex().filter { it.value.kind == ShareIllustrationKind.photo }.associate { (index, art) -> index to layout(ShareTextRequest(art.caption, art.bounds.width * .65, 16.0, ShareFont.hand)) })
+    fun prepare(content: ShareCardContent, style: ShareCardStyle, paper: SharePaper, catalog: Catalog,
+                watercolor: Boolean = false): List<PreparedSharePage> {
+        val planned = ShareCardPlanner(this).plan(content, style, paper, catalog, words)
+        val portrait = if (watercolor) null else content.snapshot?.recipe?.let { CoastPrint.load(context, it) }
+        val illustrations = planned.asSequence().flatMap { it.illustrations }.mapNotNull { it.ingredient }
+            .distinctBy { it.id }.take(12).mapNotNull { ingredient ->
+                val motif = CoastArt.motif(ingredient.id) ?: return@mapNotNull null
+                CoastArt.load(context, "Coast/i$motif.webp", 2)?.let { ingredient.id to it }
+            }.toMap()
+        return planned.map { page ->
+            val captions = page.illustrations.withIndex().filter { it.value.kind == ShareIllustrationKind.photo }
+                .associate { (index, art) -> index to layout(ShareTextRequest(art.caption, art.bounds.width * .65, 16.0, ShareFont.hand)) }
+            // At most one method and one ice marker, on the recipe board only. No decoding while drawing.
+            val method = if (watercolor) null else page.illustrations.firstOrNull { it.kind == ShareIllustrationKind.method }
+                ?.recipe?.let { CoastArt.load(context, it.workingTool.plate(it), 2) }
+            val ice = if (watercolor) null else page.illustrations.firstOrNull { it.kind == ShareIllustrationKind.ice }
+                ?.ice?.let { CoastArt.load(context, icePlate(it), 2) }
+            PreparedSharePage(page, page.texts.map { it to layout(it.request) }, captions, portrait, illustrations, method, ice)
+        }
     }
 }
 
@@ -81,25 +103,24 @@ internal fun DrawScope.paintShareCard(page: PreparedSharePage, photo: ImageBitma
                 val box = Size(rect.width.toFloat(), rect.height.toFloat())
                 when (art.kind) {
                     ShareIllustrationKind.drink -> art.recipe?.let { recipe ->
-                        drawOval(signature.copy(alpha = if (night) .1f else .09f), Offset(box.width * .04f, box.height * .48f), Size(box.width * .92f, min(box.width * .9f, box.height * .45f)))
-                        shareDrink(recipe, box, watercolor, ink, night)
+                        if (page.portrait == null || watercolor) drawOval(signature.copy(alpha = if (night) .1f else .09f), Offset(box.width * .04f, box.height * .48f), Size(box.width * .92f, min(box.width * .9f, box.height * .45f)))
+                        if (!watercolor && page.portrait != null) fitPrint(page.portrait, box, enlarged = true)
+                        else shareDrink(recipe, box, watercolor, ink, night)
                     }
                     ShareIllustrationKind.ingredient -> art.ingredient?.let { ingredient ->
-                        val fit = min(box.width / 60, box.height / 105)
-                        withTransform({ translate((box.width - fit * 60) / 2, box.height - 103 * fit); scale(fit, fit, Offset.Zero) }) { paintIngredient(ingredient, artColor(ingredient.color), ink, Color(0xFFFFFCF0), labels) }
-                    }
-                    ShareIllustrationKind.ice -> shareIce(art.ice ?: Ice.cubes, box, ink)
-                    ShareIllustrationKind.method -> art.recipe?.let { recipe ->
-                        val fit = min(box.width / 160, box.height / 180)
-                        withTransform({ translate((box.width - fit * 160) / 2, (box.height - fit * 180) / 2); scale(fit, fit, Offset.Zero) }) {
-                            when (recipe.method) {
-                                Method.muddle -> drawMuddler(Offset(80f, 44f), ink, paper)
-                                Method.layer -> drawSpoon(Offset(80f, 35f), -8f, ink, paper, false)
-                                Method.build -> withTransform({ translate(80f, 95f); scale(2f, 2f, Offset.Zero) }) { drawJigger(Offset.Zero, 0f, 0f, paper, ink, paper) }
-                                else -> withTransform({ translate(80f, 128f); scale(.8f, .8f, Offset.Zero) }) { paintEmptyWorkingTool(when (recipe.method) { Method.shake, Method.whipShake -> PreparationProgram.Vessel.shaker; Method.blend -> PreparationProgram.Vessel.blender; else -> PreparationProgram.Vessel.mixingGlass }, ink, paper) }
+                        val image = page.ingredients[ingredient.id]
+                        if (image != null) fitPrint(image, box)
+                        else {
+                            val fit = min(box.width / 60, box.height / 105)
+                            withTransform({ translate((box.width - fit * 60) / 2, box.height - 103 * fit); scale(fit, fit, Offset.Zero) }) {
+                                paintIngredient(ingredient, artColor(ingredient.color), ink, Color(0xFFFFFCF0), labels)
                             }
                         }
                     }
+                    ShareIllustrationKind.ice -> if (!watercolor && page.iceArt != null) fitPrint(page.iceArt, box)
+                        else shareIce(art.ice ?: Ice.cubes, box, ink)
+                    ShareIllustrationKind.method -> if (!watercolor && page.methodArt != null) fitPrint(page.methodArt, box)
+                        else art.recipe?.let { shareMethod(it.workingTool, box, ink, paper) }
                     ShareIllustrationKind.photo -> if (photo != null) rotate(art.rotation.toFloat(), Offset(box.width / 2, box.height / 2)) {
                         val inset = 7f; val side = box.width - inset * 2
                         drawRect(Color.Black.copy(alpha = .1f), Offset(2f, 3f), box)
@@ -128,7 +149,25 @@ private fun DrawScope.shareDrink(recipe: Recipe, box: Size, watercolor: Boolean,
     paintDrink(recipe, glassGeometry(recipe.glass.name), recipe.look.colors.map(::artColor).ifEmpty { listOf(Color(0xFFD9A35B)) }, artGrain(recipe.id.hashCode()), 1f, watercolor, ink, night, canvasSize = box)
 }
 
-/** The board prop uses the same ice primitives as mixing, and the same type as its printed label. */
+/** Watercolor fallback for a recipe’s working tool. */
+private fun DrawScope.shareMethod(tool: FollowTool, box: Size, ink: Color, paper: Color) {
+    val fit = min(box.width / 160, box.height / 180)
+    withTransform({ translate((box.width - fit * 160) / 2, (box.height - fit * 180) / 2); scale(fit, fit, Offset.Zero) }) {
+        when (tool) {
+            FollowTool.muddler -> drawMuddler(Offset(80f, 44f), ink, paper)
+            FollowTool.barSpoon -> drawSpoon(Offset(80f, 35f), -8f, ink, paper, false)
+            else -> withTransform({ translate(80f, 128f); scale(.8f, .8f, Offset.Zero) }) {
+                val vessel = when (tool) {
+                    FollowTool.shaker -> PreparationProgram.Vessel.shaker
+                    FollowTool.blender -> PreparationProgram.Vessel.blender
+                    else -> PreparationProgram.Vessel.mixingGlass
+                }
+                paintEmptyWorkingTool(vessel, ink, paper)
+            }
+        }
+    }
+}
+
 private fun DrawScope.shareIce(type: Ice, box: Size, ink: Color) {
     val fit = min(box.width / 42f, box.height / 62f)
     withTransform({ translate((box.width - 42 * fit) / 2, box.height - 62 * fit); scale(fit, fit, Offset.Zero) }) {

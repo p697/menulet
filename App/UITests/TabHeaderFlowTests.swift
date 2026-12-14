@@ -30,15 +30,26 @@ final class TabHeaderFlowTests: XCTestCase {
         let navigation = app.navigationBars.firstMatch.frame
         capture(app, "首页_品牌页头_空酒柜")
 
-        for _ in 0..<3 { app.swipeUp() }
+        // Stay over the recipe list as the hero scrolls away. Full-speed flicks
+        // travel very different distances depending on the number of loaded images.
+        for _ in 0..<3 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.78))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.25))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.12)
+        }
         let compact = app.staticTexts["tab-header-collapsed"]
         XCTAssertTrue(compact.waitForExistence(timeout: 5))
         XCTAssertEqual(compact.label, "配方")
         XCTAssertEqual(app.navigationBars.firstMatch.frame.maxY, navigation.maxY, accuracy: 1)
         XCTAssertTrue(add.isHittable)
-        let vodka = app.buttons["伏特加"].firstMatch
-        XCTAssertTrue(vodka.isHittable)
+        let vodka = app.buttons["home.family.vodka"].firstMatch
+        capture(app, "首页_吸顶时的基酒筛选")
+        XCTAssertTrue(vodka.waitForExistence(timeout: 5))
+        XCTAssertEqual(vodka.label, "伏特加")
+        XCTAssertTrue(vodka.wait(for: \.isHittable, toEqual: true, timeout: 5))
         let pickerY = vodka.frame.minY
+        XCTAssertGreaterThanOrEqual(pickerY, navigation.maxY - 1)
+        XCTAssertLessThan(pickerY, navigation.maxY + 12)
         vodka.tap()
         XCTAssertTrue(vodka.isSelected)
         XCTAssertEqual(vodka.frame.minY, pickerY, accuracy: 1)
@@ -50,7 +61,8 @@ final class TabHeaderFlowTests: XCTestCase {
         for _ in 0..<5 where !title.exists { app.swipeDown() }
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         XCTAssertEqual(app.navigationBars.firstMatch.frame.maxY, navigation.maxY, accuracy: 1)
-        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '今天推荐'")).firstMatch
+        let card = app.buttons["home.recipe"]
+        XCTAssertTrue(card.label.hasPrefix("今天推荐"))
         let cardY = card.frame.minY
         card.tap()
         XCTAssertTrue(app.buttons["detail.close"].waitForExistence(timeout: 5))
@@ -97,7 +109,7 @@ final class TabHeaderFlowTests: XCTestCase {
         app.buttons["settings.close"].tap()
         XCTAssertTrue(title.waitForExistence(timeout: 5))
 
-        app.tabBars.buttons["搜索"].tap()
+        app.buttons["menu.search"].tap()
         XCTAssertTrue(title.wait(for: \.label, toEqual: "找一杯", timeout: 5))
         let search = app.textFields["ink.search"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
@@ -115,7 +127,10 @@ final class TabHeaderFlowTests: XCTestCase {
         XCTAssertEqual(title.label, "Recipe")
         capture(app, "英文_首页")
         for (tab, expected) in [("Bar", "Bar"), ("Journal", "Journal"), ("Search", "Find a drink")] {
-            app.tabBars.buttons[tab].tap()
+            if tab == "Search" {
+                app.tabBars.buttons["Recipe"].tap()
+                app.buttons["menu.search"].tap()
+            } else { app.tabBars.buttons[tab].tap() }
             XCTAssertTrue(title.wait(for: \.label, toEqual: expected, timeout: 5))
             if tab == "Search" {
                 XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
@@ -130,7 +145,10 @@ final class TabHeaderFlowTests: XCTestCase {
         let app = launch(["-seed-cabinet", "-seed-journal"])
         XCTAssertTrue(app.staticTexts["tab-header-expanded"].waitForExistence(timeout: 10))
         for (tab, title) in [("配方", "配方"), ("酒柜", "酒柜"), ("记录", "记录"), ("搜索", "找一杯")] {
-            app.tabBars.buttons[tab].tap()
+            if tab == "搜索" {
+                app.tabBars.buttons["配方"].tap()
+                app.buttons["menu.search"].tap()
+            } else { app.tabBars.buttons[tab].tap() }
             if tab == "搜索" {
                 let field = app.textFields["ink.search"]
                 XCTAssertTrue(field.waitForExistence(timeout: 5))
@@ -145,6 +163,7 @@ final class TabHeaderFlowTests: XCTestCase {
             capture(app, "背景连续_" + title)
         }
 
+        app.navigationBars.buttons.firstMatch.tap()
         app.tabBars.buttons["配方"].tap()
         app.buttons["menu.settings"].tap()
         XCTAssertTrue(app.buttons["settings.close"].waitForExistence(timeout: 5))

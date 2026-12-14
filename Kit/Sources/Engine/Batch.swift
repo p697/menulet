@@ -74,8 +74,9 @@ public enum Batch {
         var liquidRecipe = recipe
         liquidRecipe.items = inBottle
         let estimate = StrengthEstimator(catalog: catalog).estimate(liquidRecipe)
-        let waterPerGlass = recipe.method == .stir && later.allSatisfy(\.optional)
-            ? max(0, estimate.volume - rawML) * (recipe.ice == .none ? 1 : 0.5) : 0
+        let predilute = recipe.method == .stir && later.allSatisfy(\.optional)
+        if predilute && !estimate.isKnown { return unavailable(.amount) }
+        let waterPerGlass = predilute ? max(0, estimate.volume - rawML) * (recipe.ice == .none ? 1 : 0.5) : 0
         let perGlass = rawML + waterPerGlass
         guard perGlass.isFinite, perGlass > 0 else { return unavailable(.amount) }
         // Leave 5% headspace in a measured vessel. No request can produce more than a two-litre batch.

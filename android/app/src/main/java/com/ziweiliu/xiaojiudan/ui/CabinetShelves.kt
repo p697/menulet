@@ -20,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -44,6 +43,9 @@ import com.ziweiliu.xiaojiudan.data.CabinetItem
 import com.ziweiliu.xiaojiudan.data.ShoppingItemRecord
 import com.ziweiliu.xiaojiudan.ui.art.BottleArtwork
 import com.ziweiliu.xiaojiudan.ui.art.ProductBottleArtwork
+import com.ziweiliu.xiaojiudan.ui.coast.CoastImage
+import com.ziweiliu.xiaojiudan.ui.coast.CoastArt
+import com.ziweiliu.xiaojiudan.ui.coast.LocalWatercolor
 import com.ziweiliu.xiaojiudan.ui.art.product
 import com.ziweiliu.xiaojiudan.ui.ink.*
 
@@ -151,7 +153,10 @@ const val SHELF_BOTTLE_HEIGHT = 96
         Box(Modifier.fillMaxWidth().height(SHELF_BOTTLE_HEIGHT.dp), contentAlignment = Alignment.BottomCenter) {
             if (isSelected != null) HandCircle(Modifier.matchParentSize().padding(horizontal = 2.dp).offset(y = 2.dp), circle, ink.accent,
                 InkRandom.hash(bottle.ingredient.id))
-            ProductBottleArtwork(bottle.ingredient, bottle.product, Modifier.fillMaxHeight())
+            val motif = CoastArt.objectArt(bottle.ingredient.id)
+            if (bottle.product == null && motif != null && !LocalWatercolor.current) {
+                CoastImage(motif, Modifier.fillMaxHeight().width(103.dp))
+            } else ProductBottleArtwork(bottle.ingredient, bottle.product, Modifier.fillMaxHeight())
             if (bottle.isRunningLow) Box(Modifier.offset(y = 6.dp).size(6.dp).background(ink.accent, CircleShape))
         }
         // Two lines are always reserved, so every plank on the wall has the same pitch.
@@ -169,11 +174,14 @@ const val SHELF_BOTTLE_HEIGHT = 96
     val ink = LocalInk.current
     val type = LocalInkType.current
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.padding(top = 8.dp).clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Bottom) {
-            val ghost = if (ink.night) .3f else .22f
-            listOf(VesselShape.tallBottle to "#DCE3E0", VesselShape.squatBottle to "#D9CCB8", VesselShape.can to "#E2E4E2").forEach { (vessel, color) ->
-                Box(Modifier.height(92.dp).alpha(ghost)) { NoteVessel(vessel, color, Modifier.fillMaxHeight()) }
-            }
+        Box(Modifier.widthIn(max = 368.dp).fillMaxWidth().height(204.dp).clearAndSetSemantics { },
+            contentAlignment = Alignment.BottomCenter) {
+            ColorWash("#EAB458", 615, Modifier.size(184.dp).offset(y = 4.dp))
+            CoastImage("i0.webp", Modifier.size(181.dp).offset(x = (-52).dp, y = 8.dp))
+            CoastImage("i10.webp", Modifier.size(194.dp).offset(x = 11.dp, y = 9.dp))
+            CoastImage("tool-tonic.webp", Modifier.size(144.dp).offset(x = 64.dp, y = 4.dp))
+            CoastImage("i12.webp", Modifier.size(78.dp).offset(x = (-99).dp, y = 4.dp))
+            CoastImage("tool-mintLeaves.webp", Modifier.size(57.dp).offset(x = 96.dp, y = 1.dp))
         }
         ShelfPlank(Modifier.offset(y = (-PLANK_SURFACE - 1).dp), seed = 64)
         Text(words.tr("酒柜还空着"), Modifier.padding(top = 30.dp), style = type.headline(20f), color = ink.ink, textAlign = TextAlign.Center)

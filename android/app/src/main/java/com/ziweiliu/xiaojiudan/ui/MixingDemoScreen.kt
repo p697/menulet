@@ -44,7 +44,7 @@ import com.ziweiliu.xiaojiudan.core.Pantry
 import com.ziweiliu.xiaojiudan.core.PreparationProgram
 import com.ziweiliu.xiaojiudan.core.Recipe
 import com.ziweiliu.xiaojiudan.core.RecipeSnapshot
-import com.ziweiliu.xiaojiudan.ui.art.DrinkArtwork
+import com.ziweiliu.xiaojiudan.ui.coast.FolioDrink
 import com.ziweiliu.xiaojiudan.ui.art.mixing.MixingFilm
 import com.ziweiliu.xiaojiudan.ui.art.mixing.MixingPlan
 import com.ziweiliu.xiaojiudan.ui.art.mixing.MixingSoundToggle
@@ -88,7 +88,7 @@ fun MixingDemoScreen(film: StepFilm?, recipe: Recipe, watercolor: Boolean, onBac
         if (film == null) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                DrinkArtwork(recipe, Modifier.fillMaxWidth().height(300.dp), watercolor = watercolor)
+                FolioDrink(recipe, Modifier.fillMaxWidth().height(300.dp), watercolor = watercolor)
                 Text(words.tr("这份配方暂时没有对应的制作演示。"), style = type.body(17f), color = ink.ink)
                 Text(words.tr("请按照配方步骤调配。"), style = type.body(15f), color = ink.inkSoft)
             }

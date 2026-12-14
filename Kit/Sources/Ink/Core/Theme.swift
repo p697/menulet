@@ -17,24 +17,27 @@ public struct InkTheme: Sendable, Equatable {
     public var artStyle: ArtStyle = .riso
     public var watercolorBloom = false
 
+    public static let ivoryHex = "#FAF6EC"
+    public static let boardHex = "#191715"
+
     public static let day = InkTheme(
-        paper: Color(hex: "#F6F1E7"),
-        paperShade: Color(hex: "#EEE6D6"),
-        ink: Color(hex: "#211C18"),
-        inkSoft: Color(hex: "#6E645A"),
-        inkFaint: Color(hex: "#B5AA9C"),
-        accent: Color(hex: "#B23A24"),
+        paper: Color(hex: ivoryHex),
+        paperShade: Color(hex: "#F1EADB"),
+        ink: Color(hex: "#1E3832"),
+        inkSoft: Color(hex: "#576058"),
+        inkFaint: Color(hex: "#A4AAA0"),
+        accent: Color(hex: "#AC402A"),
         shine: Color(hex: "#FFFDF8"),
         isNight: false
     )
 
     public static let night = InkTheme(
-        paper: Color(hex: "#191715"),
+        paper: Color(hex: boardHex),
         paperShade: Color(hex: "#23201D"),
-        ink: Color(hex: "#EDE5D6"),
-        inkSoft: Color(hex: "#A79D90"),
-        inkFaint: Color(hex: "#5C554D"),
-        accent: Color(hex: "#EE6A50"),
+        ink: Color(hex: "#F4EBDD"),
+        inkSoft: Color(hex: "#BDB8A8"),
+        inkFaint: Color(hex: "#64685E"),
+        accent: Color(hex: "#FF9673"),
         shine: Color(hex: "#FFFFFF"),
         isNight: true
     )
@@ -42,15 +45,15 @@ public struct InkTheme: Sendable, Equatable {
     public static func resolve(_ scheme: ColorScheme, contrast: ColorSchemeContrast = .standard) -> InkTheme {
         var theme: InkTheme = scheme == .dark ? .night : .day
         if contrast == .increased {
-            theme.inkSoft = Color(hex: theme.isNight ? "#D0C5B5" : "#51463B")
-            theme.inkFaint = Color(hex: theme.isNight ? "#A39889" : "#817264")
+            theme.inkSoft = Color(hex: theme.isNight ? "#D0C5B5" : "#35433C")
+            theme.inkFaint = Color(hex: theme.isNight ? "#A39889" : "#647168")
         }
         return theme
     }
 
     /// The paper illustration colours are mixed into. At night it sits a little above the board, so liquids, steel and
     /// glass keep their colour instead of sinking into it.
-    public var illustrationPaper: RGB { isNight ? RGB(hex: "#3B3631") : RGB(hex: "#F6F1E7") }
+    public var illustrationPaper: RGB { isNight ? RGB(hex: "#3B3631") : RGB(hex: Self.ivoryHex) }
 }
 
 extension EnvironmentValues {

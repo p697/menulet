@@ -20,13 +20,10 @@ struct MixingCaptions {
                 var amount = item.measure
                 let portion: Double
                 if case .pour(_, let value, _) = beat.action { portion = value } else { portion = beat.quantity }
-                if item.amount?.unit == .topUp {
-                    // A top-up's guide volume is not a precise jigger measurement.
-                    // Keep an initial splash and the final fill readable as such.
-                    let isLast = !board.beats.dropFirst(index + 1).contains { $0.action.ingredient == i }
-                    amount = L10n.tr(isLast ? "加满" : "少许")
-                } else if portion != 1, let original = item.amount {
-                    amount = Serving.text(for: Amount(original.value * portion, original.unit))
+                if let original = item.amount, original.unit == .topUp || portion != 1 {
+                    // Mojito starts with a splash. Bourbon Lift saves the splash for its foam.
+                    let dose = StepAmount(original, portion: portion)
+                    amount = original.unit == .topUp ? L10n.tr(dose.approximate ? "少许" : "加满") : dose.text()
                 } else if portion != 1, item.millilitres > 0 {
                     amount = Serving.volume(item.millilitres * portion)
                 }
@@ -35,7 +32,7 @@ struct MixingCaptions {
             } else {
                 switch beat.action {
                 case .prepare: text = ""
-                case .serve: text = L10n.tr("完成")
+                case .serve: text = L10n.tr("上桌")
                 case .seal:
                     text = board.beats.dropFirst(index + 1).first(where: { $0.action == .shake })?.caption ?? Method.shake.name
                 case .unseal:

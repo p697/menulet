@@ -666,9 +666,16 @@ struct Choreography {
             geometry.liquidBottom - (geometry.liquidBottom - geometry.liquidTop) * storyboard.drink.look.fill
             * min(1, state.liquids.reduce(0) { $0 + $1.serving } / servingVolume)
         for (i, garnish) in storyboard.drink.garnish.enumerated() {
-            let home = MixingGarnishDish.home(garnish, index: i, garnishes: storyboard.drink.garnish, geometry: geometry)
-            let contact = MixingGarnishGeometry.placement(garnish, index: i, garnishes: storyboard.drink.garnish, geometry: geometry, surface: surface)
+            let contact = MixingGarnishGeometry.placement(garnish, index: i, garnishes: storyboard.drink.garnish, sides: storyboard.drink.look.garnishSides, geometry: geometry, surface: surface)
             let perch = glass.point(CGPoint(x: contact.x - 50, y: contact.y - 134))
+            // Crust is picked up by the glass during rimming. It never flies
+            // from the garnish dish, even if another garnish is added later.
+            if garnish == .saltRim || garnish == .sugarRim {
+                poses["garnish.\(i)"] = Pose(perch.x, perch.y, rotation: glass.rotation,
+                                           scale: glass.scale, opacity: state.rimmed)
+                continue
+            }
+            let home = MixingGarnishDish.home(garnish, index: i, garnishes: storyboard.drink.garnish, sides: storyboard.drink.look.garnishSides, geometry: geometry)
             let p = MixingGarnishGeometry.progress(phase(.garnish), index: i, count: storyboard.drink.garnish.count)
             let final = Pose(perch.x, perch.y, scale: glass.scale)
             if MixingGarnishGeometry.isTwist(garnish) {

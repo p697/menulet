@@ -35,13 +35,14 @@ fun captureFollowSnapshot(recipe: Recipe, catalog: Catalog, state: AppState, ser
 @Serializable private data class FollowPreparationState(val opened: RecipeSnapshot, val making: RecipeSnapshot)
 
 @Composable fun PreparationScreen(snapshot: RecipeSnapshot, state: AppState, catalog: Catalog, model: MenuletViewModel,
-    onBack: () -> Unit, onStart: (RecipeSnapshot) -> Unit, onDemonstration: ((RecipeSnapshot) -> Unit)? = null, canDemonstrate: (RecipeSnapshot) -> Boolean = { true }) {
+    onBack: () -> Unit, onStart: (RecipeSnapshot) -> Unit, onDemonstration: ((RecipeSnapshot) -> Unit)? = null, canDemonstrate: (RecipeSnapshot) -> Boolean = { true },
+    program: PreparationProgram? = null) {
     val words = LocalWords.current
     val saved = rememberFollowSavedState("prep-${snapshot.recipe.id}", FollowPreparationState.serializer()) { FollowPreparationState(snapshot, snapshot) }
     val making = saved.value.making
     val swapped = making.recipe.items.map { it.ingredient }.toSet() - saved.value.opened.recipe.items.map { it.ingredient }.toSet()
     val pantry = Pantry(state.cabinetIngredientIDs + swapped)
-    val plan = remember(making, catalog, pantry, words) { FollowPlan(making, catalog, pantry, words) }
+    val plan = remember(making, catalog, pantry, words, program) { FollowPlan(making, catalog, pantry, words, program) }
     var adjusting by rememberSaveable { mutableStateOf(false) }
     var suggested by rememberSaveable { mutableStateOf<Int?>(null) }
     var closing by rememberSaveable { mutableStateOf(false) }
@@ -101,7 +102,7 @@ fun captureFollowSnapshot(recipe: Recipe, catalog: Catalog, state: AppState, ser
                 enabled = plan.steps.isNotEmpty())
         }
     }
-    if (adjusting) FollowAdjustmentSheet(making, plan.catalog, state, model, suggested, onDismiss = { adjusting = false }) { changed ->
+    if (adjusting) FollowAdjustmentSheet(making, plan.catalog, state, model, suggested, program = program, onDismiss = { adjusting = false }) { changed ->
         saved.update(saved.value.copy(making = changed)); suggested = null; adjusting = false
     }
     if (closing) AlertDialog(onDismissRequest = { closing = false }, title = { Text(tr("放弃这次编辑？")) }, confirmButton = { TextButton(onClick = { saved.finish(); onBack() }) { Text(tr("放弃编辑")) } }, dismissButton = { TextButton(onClick = { closing = false }) { Text(tr("取消")) } })

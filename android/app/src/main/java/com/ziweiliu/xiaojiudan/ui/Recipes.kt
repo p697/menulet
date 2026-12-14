@@ -17,7 +17,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.ziweiliu.xiaojiudan.core.*
-import com.ziweiliu.xiaojiudan.ui.art.DrinkArtwork
+import com.ziweiliu.xiaojiudan.ui.coast.FolioDrink
+import com.ziweiliu.xiaojiudan.ui.coast.CoastImage
+import com.ziweiliu.xiaojiudan.ui.ink.*
 import java.util.Locale
 
 @Composable fun PageBar(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
@@ -49,20 +51,21 @@ import java.util.Locale
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val region = remember(configuration) { com.ziweiliu.xiaojiudan.platform.LanguageController.systemLanguageTags(context).firstOrNull()?.let { Locale.forLanguageTag(it).country } }
     val age = Market.drinkingAge(region)
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+    val type = LocalInkType.current
+    val ink = LocalInk.current
+    Column(Modifier.fillMaxSize().paper(ink).safeDrawingPadding()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            Spacer(Modifier.height(16.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                listOf("daiquiri", "mojito", "negroni").forEachIndexed { index, id -> catalog.recipe(id)?.let { DrinkArtwork(it, Modifier.weight(1f).height(if (configuration.fontScale > 1.3f) 130.dp else if (index == 1) 240.dp else 200.dp)) } }
-            }
-            Text("MENULET", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            Text(tr("小酒单"), style = MaterialTheme.typography.displayLarge)
+            Text("Menulet", style = type.numeral(54f), color = ink.ink)
+            HandRule()
+            CoastImage("post1.webp", Modifier.fillMaxWidth().heightIn(max = 288.dp).aspectRatio(1.5f))
+            Text(tr("小酒单"), style = type.caption(18f), color = ink.accent)
             Text(tr("家里有什么酒\n今晚就调什么"), style = MaterialTheme.typography.headlineLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Text(listOf(words.count("{0} 多款酒", catalog.drinks.size / 100 * 100), tr("免费开始"), tr("不用订阅"), tr("不用注册")).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Surface(color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(enabled = !busy, onClick = { onContinue(false) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(age?.let { words.count("我已年满 {0} 岁，进来坐", it) } ?: tr("我已到法定饮酒年龄，进来坐"), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                InkButton(age?.let { words.count("我已年满 {0} 岁，进来坐", it) } ?: tr("我已到法定饮酒年龄，进来坐"),
+                    { onContinue(false) }, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = !busy)
                 Text(age?.let { words.count("未满 {0} 岁请不要使用小酒单 · 酒后请不要开车", it) } ?: tr("未到法定饮酒年龄请不要使用小酒单 · 酒后请不要开车"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
         }
@@ -72,7 +75,7 @@ import java.util.Locale
 @Composable fun RecipeRow(recipe: Recipe, match: RecipeMatch? = null, favorite: Boolean = false, onClick: () -> Unit) {
     val words = LocalWords.current
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        DrinkArtwork(recipe, Modifier.width(66.dp).height(84.dp), watercolor = false)
+        FolioDrink(recipe, Modifier.width(66.dp).height(84.dp), small = true)
         Column(Modifier.weight(1f).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(words.recipeName(recipe), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(words.recipeContent(recipe, recipe.tagline), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)

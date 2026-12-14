@@ -9,8 +9,18 @@ final class CollectionShelfFlowTests: XCTestCase {
             + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : [])
         app.launch()
         let first = app.buttons["collection.tonight"]
-        XCTAssertTrue(first.waitForExistence(timeout: 15))
-        for _ in 0..<5 where !first.isHittable { app.swipeUp() }
+        XCTAssertTrue(app.buttons["home.recipe"].waitForExistence(timeout: 15))
+        // The letter above the shelf can leave a sliver of the cover peeking
+        // over the tabs. Bring the whole row into view before dragging it.
+        let tabBar = app.tabBars.firstMatch
+        XCTAssertTrue(tabBar.waitForExistence(timeout: 5))
+        let bottom = tabBar.frame.minY
+        for _ in 0..<5 {
+            if first.exists && first.frame.maxY <= bottom && first.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(first.waitForExistence(timeout: 3))
+        XCTAssertLessThanOrEqual(first.frame.maxY, bottom)
         XCTAssertTrue(first.isHittable)
         return app
     }
@@ -80,5 +90,43 @@ final class CollectionShelfFlowTests: XCTestCase {
         capture(app, "专题_德语_最大辅助字号")
         swipeShelf(app)
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'collection.'")).allElementsBoundByIndex.contains(where: \.isHittable))
+    }
+}
+
+extension XCUIApplication {
+    /// Choose a topic from the stocked home screen without relying on swipe momentum.
+    @MainActor func revealHomeCollection(_ id: String) -> XCUIElement {
+        XCTAssertTrue(self.buttons["home.recipe"].waitForExistence(timeout: 10))
+        // The named accessibility group contains the real horizontal scroll view.
+        // Bring the whole shelf above the tab bar before swiping it sideways.
+        let collections = self.otherElements["collections.shelf"].scrollViews.firstMatch
+        let top = self.navigationBars.firstMatch.frame.maxY
+        let bottom = self.tabBars.firstMatch.frame.minY
+        for _ in 0..<4 {
+            if collections.exists, collections.frame.maxY <= bottom { break }
+            let start = self.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.59))
+            let end = self.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.37))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.12)
+        }
+        XCTAssertTrue(collections.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(collections.frame.minY, top)
+        XCTAssertLessThanOrEqual(collections.frame.maxY, bottom)
+        XCTAssertTrue(self.buttons["collection.tonight"].isHittable)
+        let cover = collections.buttons["collection.\(id)"]
+        // The full frame can extend past the shelf even with a visible tap target.
+        // Aim at the middle, and reverse if a flick passed the cover.
+        for _ in 0..<8 {
+            let bounds = collections.frame
+            let target = cover.exists ? cover.frame : .zero
+            let center = CGPoint(x: target.midX, y: target.midY)
+            if target.width > 0, bounds.insetBy(dx: target.width / 3, dy: 0).contains(center) { break }
+            let forward = target.width == 0 || target.midX > bounds.midX
+            let start = collections.coordinate(withNormalizedOffset: CGVector(dx: forward ? 0.80 : 0.20, dy: 0.5))
+            let end = collections.coordinate(withNormalizedOffset: CGVector(dx: forward ? 0.20 : 0.80, dy: 0.5))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.12)
+        }
+        XCTAssertTrue(cover.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertTrue(collections.frame.contains(CGPoint(x: cover.frame.midX, y: cover.frame.midY)))
+        return cover
     }
 }

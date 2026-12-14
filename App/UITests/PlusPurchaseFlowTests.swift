@@ -138,20 +138,7 @@ final class PlusPurchaseFlowTests: XCTestCase {
         let session = try session()
         defer { session.clearTransactions() }
         let app = launch()
-        let first = app.buttons["collection.tonight"]
-        XCTAssertTrue(first.waitForExistence(timeout: 15))
-        for _ in 0..<5 where !first.isHittable { app.swipeUp() }
-        XCTAssertTrue(first.isHittable)
-        let shelf = app.otherElements["collections.shelf"].firstMatch
-        XCTAssertTrue(shelf.exists)
-        let collection = app.buttons["collection.alcohol-free"]
-        for _ in 0..<12 {
-            let frame = collection.frame
-            if frame.width > 0, frame.intersection(app.frame).width > frame.width * 0.7 { break }
-            shelf.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.45))
-                .press(forDuration: 0.05, thenDragTo: shelf.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.45)))
-        }
-        XCTAssertTrue(collection.isHittable)
+        let collection = app.revealHomeCollection("alcohol-free")
         collection.tap()
         XCTAssertTrue(app.staticTexts["把不含酒精的好滋味，也写进今晚。"].waitForExistence(timeout: 10))
         let ready = try await waitUntil { app.buttons["plus.purchase"].isEnabled }

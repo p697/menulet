@@ -2,11 +2,13 @@
 
 Menulet helps you find cocktails you can make with the bottles you have, follow a recipe, keep a tasting journal and share a menu. The iPhone, iPad and Android apps ship the same offline catalog in 19 languages. The [website](https://menulet.app) publishes the recipe directory and shareable recipe pages.
 
+In the [Coast bar](docs/design/coast.md), you can practice pouring and mixing, follow clues from guests, or save a variation as your own recipe. The guest menu lets friends choose drinks and shows the host how much of each ingredient to prepare.
+
 ## Run locally
 
 | Component | Requirements | First steps |
 | --- | --- | --- |
-| iOS and iPadOS | macOS, Xcode 27.2, XcodeGen, an iOS 26 or later simulator | Run `xcodegen generate` at the repository root. Open `Xiaojiudan.xcodeproj`, select the Xiaojiudan scheme and a simulator, then Run. The XiaojiudanStoreKit scheme includes a local purchase catalog. |
+| iOS and iPadOS | macOS, Xcode 27.2 with the Metal Toolchain, XcodeGen, an iOS 26 or later simulator | Run `xcodegen generate` at the repository root. Open `Xiaojiudan.xcodeproj`, select the Xiaojiudan scheme and a simulator, then Run. The XiaojiudanStoreKit scheme includes a local purchase catalog. |
 | Android | JDK 17, Android SDK 36 and Build Tools 36.0.0 | Set `ANDROID_HOME`, open `android/` in Android Studio, or run `./gradlew :app:installDebug` from that directory with an emulator running. |
 | Website | Node.js 22.22 or newer | Run `npm --prefix site run check`. For the local preview, install the Worker dependencies and run `npm --prefix site run dev`. |
 | Recognition service | Node.js and Wrangler (pinned in the lockfile) | Run `npm ci --prefix server/worker`. See [service setup](server/README.md) for local tests and deployment settings. |

@@ -105,7 +105,7 @@ struct MenuLine: View {
         HStack(alignment: .ground, spacing: 12) {
             // Decoration: at accessibility text sizes the name needs the room, so the drawing steps out.
             if !typeSize.isAccessibilitySize {
-                DrinkIllustration(drink.recipe)
+                FolioDrink(recipe: drink.recipe, wash: false)
                     .frame(width: glass, height: glass / DrinkIllustration.aspect)
                     .alignmentGuide(.ground) { d in d.height * DrinkIllustration.ground }
                     // The empty paper around the glass doesn't count: the widest glass meets the page margin, and a tall
@@ -114,7 +114,7 @@ struct MenuLine: View {
                     .padding(.top, -glass / DrinkIllustration.aspect * Trim.top)
             }
             VStack(alignment: .leading, spacing: 5) {
-                MenuNameLine(name: drink.recipe.name, english: drink.recipe.nameEn, percent: drink.strength.percent,
+                MenuNameLine(name: drink.recipe.name, english: drink.recipe.nameEn, strength: drink.strength.compactLabel,
                              ticked: showsAvailability && availabilityCaption == nil && drink.canMake)
                 Text(ingredientLine)
                     .font(InkFont.caption(13.5))
@@ -177,7 +177,12 @@ struct MenuLine: View {
     }
 
     private var accessibilityText: String {
-        if !showsAvailability { return drink.recipe.name + ". " + names.map(\.name).joined(separator: L10n.listSeparator) }
+        let ingredients = names.map(\.name).joined(separator: L10n.listSeparator)
+        let special = !drink.strength.isKnown || drink.strength.isTrace
+        if !showsAvailability {
+            let name = special ? drink.recipe.name + L10n.listSeparator + drink.strength.spokenLabel : drink.recipe.name
+            return name + ". " + ingredients
+        }
         let status: String
         if let availabilityCaption { status = availabilityCaption }
         else if !drink.needsConfirmation.isEmpty { status = L10n.tr("需确认材料品类") } else { status = switch drink.missing.count {
@@ -188,7 +193,11 @@ struct MenuLine: View {
         }
         let extra = optionalHits.isEmpty ? "" : L10n.tr("，可加{0}", optionalHits.joined(separator: L10n.listSeparator))
         let tagline = hint == .tagline ? "。\(drink.recipe.tagline)" : ""
-        return L10n.tr("{0}，{1}，约 {2}% 酒精度。材料：{3}{4}{5}", drink.recipe.name, status, drink.strength.percent, names.map(\.name).joined(separator: L10n.listSeparator), extra, tagline)
+        if special {
+            return [drink.recipe.name, status, drink.strength.spokenLabel,
+                    L10n.tr("材料") + " " + ingredients + extra + tagline].joined(separator: L10n.listSeparator)
+        }
+        return L10n.tr("{0}，{1}，约 {2}% 酒精度。材料：{3}{4}{5}", drink.recipe.name, status, drink.strength.percent, ingredients, extra, tagline)
     }
 }
 

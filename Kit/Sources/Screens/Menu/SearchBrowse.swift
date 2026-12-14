@@ -72,8 +72,9 @@ enum SearchStrength: String, CaseIterable, Sendable {
     }
 
     /// The same bands as the strength printed on every recipe, without rounding the estimate at a boundary.
-    static func of(_ strength: Strength) -> Self {
-        switch strength.level { case .gentle: .gentle; case .medium: .medium; case .strong: .strong }
+    static func of(_ strength: Strength) -> Self? {
+        guard strength.isKnown else { return nil }
+        return switch strength.level { case .gentle: .gentle; case .medium: .medium; case .strong: .strong }
     }
 }
 
@@ -168,7 +169,9 @@ final class SearchBrowseIndex: Sendable {
             for color in Set(drink.recipe.look.colors.map(SearchColor.of)) {
                 groups[.color(color), default: []].append(drink)
             }
-            groups[.strength(SearchStrength.of(drink.strength)), default: []].append(drink)
+            if let band = SearchStrength.of(drink.strength) {
+                groups[.strength(band), default: []].append(drink)
+            }
             groups[.family(DrinkFamily.of(drink.recipe, in: catalog)), default: []].append(drink)
             for mood in Mood.allCases where mood.matches(drink.recipe, strength: drink.strength) {
                 groups[.mood(mood), default: []].append(drink)

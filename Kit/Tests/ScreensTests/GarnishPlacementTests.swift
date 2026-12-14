@@ -36,6 +36,26 @@ struct GarnishPlacementTests {
         #expect(abs(points[0].x - points[3].x) > glass.rim.rx)
     }
 
+    @Test func rearSliceUsesTheOpenArcOppositeTheSprig() {
+        let fruit: [Garnish] = [.limeWheel, .mint, .orangeSlice]
+        for glass in [Glassware.martini, .highball] {
+            let shape = GlassGeometry.make(glass)
+            let rim = shape.rim
+            func seat(_ index: Int, _ sides: [String: Int]? = nil) -> CGPoint {
+                MixingGarnishGeometry.placement(fruit[index], index: index, garnishes: fruit,
+                                               sides: sides, geometry: shape, surface: shape.liquidTop)
+            }
+            #expect(seat(0).x > rim.center.x)
+            #expect(seat(1).x < rim.center.x)
+            #expect(seat(2).x > rim.center.x && seat(2).x < seat(0).x)
+            #expect(seat(2).y >= rim.center.y - rim.ry && seat(2).y < rim.center.y)
+            let mirrored = ["limeWheel": -1, "mint": 1]
+            #expect(seat(1, mirrored).x > rim.center.x)
+            #expect(seat(2, mirrored).x < rim.center.x)
+            #expect(seat(2, ["orangeSlice": -1]).x < rim.center.x)
+        }
+    }
+
     @Test func movingGarnishesFinishAtTheSameSupportAsTheStillIllustration() throws {
         let catalog = Catalog.shared
         let fixtures: [(String, Garnish)] = [("porn_star_martini_iba", .passionFruit), ("gibson", .onion),

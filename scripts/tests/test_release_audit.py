@@ -28,6 +28,36 @@ class ReleaseAuditTests(unittest.TestCase):
         (self.app / "Example").write_bytes(b"prefix\0XIAOJIUDAN_VISION_TOKEN\0-seed-two-recipes\0suffix")
         self.assertEqual(len(audit.audit(self.app)), 2)
 
+    def test_widget_keeps_fonts_without_a_second_gallery(self):
+        widget = self.app / "PlugIns" / "XiaojiudanWidgets.appex"
+        art = widget / "Kit_Ink.bundle"
+        (art / "Fonts").mkdir(parents=True)
+        (widget / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "Widget"}))
+        (widget / "Widget").write_bytes(b"production")
+        (self.app / "Kit_Ink.bundle" / "Coast").mkdir(parents=True)
+        self.assertEqual(audit.audit(self.app), [])
+        for name in ("Bottles", "Coast"):
+            (art / name).mkdir()
+        self.assertEqual(audit.audit(self.app), [
+            "Duplicated app artwork in widget: Bottles", "Duplicated app artwork in widget: Coast"
+        ])
+
+    def test_app_artwork_must_match_and_ship_once(self):
+        source = self.app.parent / "source"
+        for path in ("Coast/plates/glass.webp", "Coast/cover.jpg", "Bottles/label.webp"):
+            for root in (source, self.app):
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_bytes(b"ink")
+        self.assertEqual(audit.audit_artwork(self.app, source), [])
+        (self.app / "Coast/plates/glass.webp").write_bytes(b"old")
+        (self.app / "Bottles/label.webp").unlink()
+        (self.app / "Kit_Ink.bundle/Bottles").mkdir(parents=True)
+        self.assertEqual(len(audit.audit_artwork(self.app, source)), 3)
+
+    def test_test_only_bar_reset_is_rejected(self):
+        (self.app / "Example").write_bytes(b"-reset-coast")
+        self.assertEqual(audit.audit(self.app), ["Example.app: development marker -reset-coast"])
+
     def test_test_resources_are_rejected(self):
         (self.app / "Menulet.storekit").touch()
         self.assertIn("Test-only resource", audit.audit(self.app)[0])

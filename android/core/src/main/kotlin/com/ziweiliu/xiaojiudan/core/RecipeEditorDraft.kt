@@ -56,14 +56,17 @@ data class RecipeLookChoice(
     val colors: List<String>? = null, val layered: Boolean? = null, val opacity: Double? = null,
     val foam: Boolean? = null, val bubbles: Boolean? = null, val fill: Double? = null, val foamRise: Double? = null,
     val straw: Boolean? = null, val layerWeights: List<Double>? = null,
+    val garnishSides: Map<String, Int>? = null,
 ) {
     fun applied(base: DrinkLook): DrinkLook = DrinkLook(colors ?: base.colors, layered ?: base.layered, opacity ?: base.opacity, foam ?: base.foam,
-        bubbles ?: base.bubbles, fill ?: base.fill, foamRise ?: base.foamRise, straw ?: base.straw, layerWeights ?: base.layerWeights?.takeIf { colors == null })
+        bubbles ?: base.bubbles, fill ?: base.fill, foamRise ?: base.foamRise, straw ?: base.straw, layerWeights ?: base.layerWeights?.takeIf { colors == null },
+        garnishSides ?: base.garnishSides)
     companion object {
         fun from(look: DrinkLook, suggested: DrinkLook): RecipeLookChoice = RecipeLookChoice(
             look.colors.takeIf { it != suggested.colors || look.layered != suggested.layered }, look.layered.takeIf { look.colors != suggested.colors || it != suggested.layered },
             look.opacity.takeIf { it != suggested.opacity }, look.foam.takeIf { it != suggested.foam }, look.bubbles.takeIf { it != suggested.bubbles },
             look.fill.takeIf { it != suggested.fill }, look.foamRise.takeIf { it != suggested.foamRise }, look.straw.takeIf { it != suggested.straw }, look.layerWeights?.takeIf { it != suggested.layerWeights },
+            look.garnishSides,
         )
     }
 }
@@ -101,9 +104,12 @@ data class RecipeEditorDraft(
         if (from < 0 || to !in items.indices) return this
         return copy(items = items.toMutableList().apply { add(to, removeAt(from)) })
     }
-    fun toggleGarnish(value: Garnish): RecipeEditorDraft = copy(garnish = if (value in garnish) garnish - value else garnish.takeLast(2) + value)
+    fun toggleGarnish(value: Garnish): RecipeEditorDraft {
+        val next = if (value in garnish) garnish - value else garnish.takeLast(2) + value
+        return copy(garnish = next, look = look.copy(garnishSides = look.garnishSides.forGarnish(next)))
+    }
     fun suggestedLook(catalog: Catalog): DrinkLook = RecipeEditorLook.suggested(items.mapNotNull { it.item() }, method, catalog) ?: RecipeEditorLook.clear
-    fun displayLook(catalog: Catalog): DrinkLook = look.applied(suggestedLook(catalog))
+    fun displayLook(catalog: Catalog): DrinkLook = look.copy(garnishSides = look.garnishSides.forGarnish(garnish)).applied(suggestedLook(catalog))
     fun resolveLine(id: Int, ingredient: String, words: L10n): RecipeEditorDraft {
         val changed = pending.map { if (it.id == id) it.copy(ingredient = ingredient) else it }
         return resolved(changed, words)
@@ -149,9 +155,11 @@ data class RecipeEditorDraft(
     fun preview(catalog: Catalog, words: L10n): Recipe {
         val measures = items.mapNotNull { it.item() }
         val provenance = listOf(sourceNote.takeIf(String::isNotBlank), pastedText.takeIf(String::isNotBlank)).filterNotNull().distinct().joinToString("\n\n")
+        val instructions = steps.lines().map(String::trim).filter(String::isNotEmpty)
         return Recipe(id, name.trim(), nameEn, tagline.ifEmpty { words.tr("记下自己喜欢的配方") },
             story = original?.story, base = original?.base ?: measures.firstOrNull { catalog[it.ingredient]?.kind == IngredientKind.spirit }?.let { catalog.root(it.ingredient) },
-            items = measures, method = method, glass = glass, ice = ice, garnish = garnish, steps = steps.lines().map(String::trim).filter(String::isNotEmpty),
+            items = measures, method = method, glass = glass, ice = ice, garnish = garnish, steps = instructions,
+            coastMix = original?.retainedMix(measures, method, instructions),
             tips = original?.tips.orEmpty(), flavors = original?.flavors.orEmpty(), occasions = original?.occasions.orEmpty(), difficulty = original?.difficulty ?: 1,
             look = displayLook(catalog), source = RecipeSource.original, cocktailID = cocktailID ?: id,
             versionName = versionName.ifEmpty { words.tr("我的版本") }, versionLabelKey = if (versionName.isEmpty()) "myVersion" else versionLabelKey,

@@ -50,6 +50,16 @@ private struct TabNavigationHeader: ViewModifier {
     @Environment(\.isStaticRender) private var isStaticRender
     @Environment(\.inkTheme) private var theme
 
+    /// The front cover carries the wordmark. Its spoken title and the scrolled title stay
+    /// in the reader's language, just like the other tabs.
+    @ViewBuilder private var expandedTitle: some View {
+        if title == L10n.tr("配方") {
+            Text(verbatim: Brand.wordmark).font(.custom(InkFont.serif, size: 35, relativeTo: .title2))
+        } else {
+            Text(title).font(InkFont.display())
+        }
+    }
+
     func body(content: Content) -> some View {
         #if os(iOS)
         if !isStaticRender && typeSize <= .xLarge {
@@ -64,10 +74,10 @@ private struct TabNavigationHeader: ViewModifier {
                     if !actionsOwnTitle {
                         ToolbarItem(placement: .topBarLeading) {
                             if !collapsed {
-                                Text(title)
-                                    .font(InkFont.display())
+                                expandedTitle
                                     .foregroundStyle(theme.ink)
                                     .fixedSize()
+                                    .accessibilityLabel(title)
                                     .accessibilityAddTraits(.isHeader)
                                     .accessibilityIdentifier("tab-header-expanded")
                             }

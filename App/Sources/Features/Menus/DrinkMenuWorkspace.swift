@@ -2,23 +2,30 @@ import Catalog
 import Engine
 import ImageIO
 import Ink
+import LinkPresentation
 import Photos
 import Screens
 import SwiftUI
+import UIKit
 
 struct DrinkMenuWorkspace: View {
     @Binding var menu: DrinkMenu
     @Binding var designing: Bool
     @Binding var exporting: Bool
+    @Binding var ordering: Bool
     let isSaved: Bool
     let actions: MenuStudio.Actions
     @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @State private var order = HouseOrder()
+    @State private var selectedRound: RecipeSnapshot?
     @Environment(\.inkTheme) private var interfaceTheme
     @State private var exportedCount = 0
     @State private var saved = false
     @State private var sharing = false
     @State private var error: String?
     @State private var files: [URL] = []
+    @State private var cover: MenuShareCover?
     @State private var exportTask: Task<Void, Never>?
 
     private var pageCount: Int { menu.artworkPages(in: model.catalog).count }
@@ -44,6 +51,27 @@ struct DrinkMenuWorkspace: View {
                             .accessibilityIdentifier("menu.design-done")
                     }
                 } else {
+                    if !menu.drinks.isEmpty {
+                        ToolbarItem(placement: .principal) {
+                            Button { ordering = true } label: {
+                                ViewThatFits(in: .horizontal) {
+                                    HStack(spacing: 6) {
+                                        Image(systemName: "menucard")
+                                        Text(order.total > 0 ? L10n.count("{0} 杯", order.total) : L10n.tr("给朋友点酒"))
+                                    }.fixedSize()
+                                    Image(systemName: "menucard")
+                                }
+                                .font(InkFont.item(16))
+                                .foregroundStyle(interfaceTheme.accent)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(.rect)
+                            }
+                            .accessibilityLabel(L10n.tr("给朋友点酒"))
+                            .accessibilityValue(order.total > 0 ? L10n.count("{0} 杯", order.total) : "")
+                            .accessibilityIdentifier("menu.guests")
+                            .disabled(exporting || !isSaved)
+                        }
+                    }
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
                             Button { startExport(save: true) } label: {
@@ -58,12 +86,36 @@ struct DrinkMenuWorkspace: View {
                     }
                 }
             }
-            .onChange(of: menu) { _, _ in saved = false }
-            .sheet(isPresented: $sharing, onDismiss: removeFiles) { ActivitySheet(items: files) { sharing = false } }
+            .onChange(of: menu) { _, changed in
+                saved = false
+                order.reconcile(with: changed)
+            }
+            .fullScreenCover(isPresented: $ordering, onDismiss: {
+                guard let snapshot = selectedRound else { return }
+                selectedRound = nil
+                router.follow(recipeID: snapshot.recipe.id, servings: snapshot.servings, snapshot: snapshot)
+            }) {
+                let paper = menu.artworkTheme(following: interfaceTheme)
+                GuestMenuScreen(menu: menu, catalog: model.catalog, order: $order, close: { ordering = false }) { snapshot in
+                    selectedRound = snapshot
+                    ordering = false
+                }
+                .environment(\.inkTheme, paper)
+                .preferredColorScheme(paper.isNight ? .dark : .light)
+                .tint(paper.ink)
+                .localizedInterface()
+            }
+            .sheet(isPresented: $sharing, onDismiss: removeFiles) { ActivitySheet(items: shareItems) { sharing = false } }
             .onDisappear { exportTask?.cancel(); if !sharing { removeFiles() } }
             .alert(L10n.tr("暂时没能完成"), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button(L10n.tr("好"), role: .cancel) {}
             } message: { Text(error ?? "") }
+    }
+
+    private var shareItems: [Any] {
+        var items: [Any] = files
+        if let cover, files.first == cover.file { items[0] = cover }
+        return items
     }
 
     private func renderPage(_ page: Int, menu: DrinkMenu, scale: CGFloat) -> CGImage? {
@@ -89,6 +141,7 @@ struct DrinkMenuWorkspace: View {
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
                 do {
                     var result: [URL] = []
+                    var preview: MenuShareCover?
                     for index in 0..<pageCount {
                         try Task.checkCancellation()
                         let url = directory.appendingPathComponent(String(format: "Menulet-%03d.png", index + 1))
@@ -96,6 +149,10 @@ struct DrinkMenuWorkspace: View {
                             guard let image = renderPage(index, menu: document, scale: 3) else { throw MenuExportError.tooLong }
                             guard let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil) else {
                                 throw CocoaError(.fileWriteUnknown)
+                            }
+                            if !save, index == 0 {
+                                let paper = document.artworkTheme(following: interfaceTheme).paper
+                                preview = MenuShareCover(file: url, title: document.displayTitle, page: image, paper: paper)
                             }
                             CGImageDestinationAddImage(destination, image, nil)
                             guard CGImageDestinationFinalize(destination) else { throw CocoaError(.fileWriteUnknown) }
@@ -115,7 +172,11 @@ struct DrinkMenuWorkspace: View {
                         }
                         saved = true; InkFeedback.saved()
                         try? FileManager.default.removeItem(at: directory)
-                    } else { files = result; sharing = true }
+                    } else {
+                        files = result
+                        cover = preview
+                        sharing = true
+                    }
                 } catch {
                     try? FileManager.default.removeItem(at: directory); throw error
                 }
@@ -128,5 +189,40 @@ struct DrinkMenuWorkspace: View {
     private func removeFiles() {
         if let file = files.first { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
         files = []
+        cover = nil
     }
+}
+
+/// The share sheet gets the whole first page instead of a crop of the middle.
+/// The receiving activity still gets every original PNG URL in page order.
+private final class MenuShareCover: NSObject, UIActivityItemSource {
+    let file: URL
+    private let metadata = LPLinkMetadata()
+
+    @MainActor init(file: URL, title: String, page: CGImage, paper: Color) {
+        self.file = file
+        super.init()
+
+        // Make one small icon while the first page is already in memory.
+        let edge: CGFloat = 192
+        let frame = CGRect(x: 0, y: 0, width: edge, height: edge)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let icon = UIGraphicsImageRenderer(bounds: frame, format: format).image { context in
+            UIColor(paper).setFill()
+            context.fill(frame)
+            let scale = (edge - 8) / CGFloat(max(page.width, page.height))
+            let width = CGFloat(page.width) * scale, height = CGFloat(page.height) * scale
+            context.cgContext.interpolationQuality = .high
+            UIImage(cgImage: page).draw(in: frame.insetBy(dx: (edge - width) / 2, dy: (edge - height) / 2))
+        }
+        metadata.title = title
+        metadata.iconProvider = NSItemProvider(object: icon)
+        metadata.imageProvider = metadata.iconProvider
+    }
+
+    func activityViewControllerPlaceholderItem(_ controller: UIActivityViewController) -> Any { file }
+    func activityViewController(_ controller: UIActivityViewController, itemForActivityType type: UIActivity.ActivityType?) -> Any? { file }
+    func activityViewControllerLinkMetadata(_ controller: UIActivityViewController) -> LPLinkMetadata? { metadata }
 }

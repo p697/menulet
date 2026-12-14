@@ -116,6 +116,14 @@ internal class MixingPlan(val name: String, val storyboard: MixingStoryboard) {
                 beats += Beat(action, duration, operation.step, caption, detail, operation.target, operation.technique, operation.portion ?: 1.0,
                     if (operation.kind == Kind.prep || operation.kind == Kind.rim) operation.ingredient else null)
             }
+            // Release the mint on the dry glass before the first pour. Only reorder a single
+            // preparation step where nothing but liquid separates whole leaves from the muddler.
+            val leaves = beats.indexOfFirst { (it.action as? Action.Add)?.let { add -> ingredients[add.index].identity == "mint" } == true }
+            val press = beats.indexOfFirst { it.action == Action.Muddle }
+            if (leaves >= 0 && press > leaves + 1 && beats[leaves].step == beats[press].step &&
+                beats.subList(leaves + 1, press).all { it.action is Action.Pour }) {
+                beats.add(leaves + 1, beats.removeAt(press))
+            }
             beats += Beat(Action.Serve, 1.6, program.servingStep, words.tr("这杯，给你"),
                 program.servingStep?.let { steps.getOrNull(it) } ?: words.recipeName(recipe))
             val openings = mutableListOf(0)

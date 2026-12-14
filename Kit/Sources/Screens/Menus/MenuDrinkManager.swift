@@ -9,7 +9,9 @@ struct MenuDrinkManager: View {
     let catalog: Catalog
     let actions: MenuStudio.Actions
     @Environment(\.inkTheme) private var theme
+    #if os(iOS)
     @State private var editing = EditMode.inactive
+    #endif
 
     var body: some View {
         VStack(spacing: 0) {
@@ -18,9 +20,18 @@ struct MenuDrinkManager: View {
                     Label(menu.displayTitle, systemImage: "pencil").lineLimit(1)
                 }.accessibilityIdentifier("menu.rename")
                 Spacer()
-                Button(editing.isEditing ? L10n.tr("完成") : L10n.tr("排序")) {
+                #if os(iOS)
+                Button {
                     withAnimation { editing = editing.isEditing ? .inactive : .active }
-                }.disabled(menu.drinks.count < 2).accessibilityIdentifier("menu.reorder")
+                } label: {
+                    if editing.isEditing {
+                        Image(systemName: "checkmark").accessibilityLabel(L10n.tr("保存修改"))
+                    } else { Text(L10n.tr("排序")) }
+                }
+                .frame(minWidth: 44, minHeight: 44)
+                .disabled(!editing.isEditing && menu.drinks.count < 2)
+                .accessibilityIdentifier("menu.reorder")
+                #endif
             }.font(InkFont.caption(14)).buttonStyle(.plain).foregroundStyle(theme.accent)
                 .frame(minHeight: 44).padding(.horizontal, 18)
             List {
@@ -55,7 +66,9 @@ struct MenuDrinkManager: View {
                 .listRowBackground(Color.clear)
             }
             .listStyle(.plain).scrollContentBackground(.hidden)
+            #if os(iOS)
             .environment(\.editMode, $editing)
+            #endif
             .accessibilityIdentifier("menu.drinks-inspector")
             Button(action: actions.add) {
                 Label(L10n.tr("添加酒款"), systemImage: "plus").frame(maxWidth: .infinity)
@@ -72,16 +85,20 @@ public struct MenuDrinkLine: View {
     public init(drink: DrinkMenu.Drink, catalog: Catalog) { self.drink = drink; self.catalog = catalog }
     public var body: some View {
         HStack(spacing: 15) {
-            DrinkIllustration(drink.snapshot.recipe).frame(width: 46, height: 70).accessibilityHidden(true)
+            let strength = drink.strength(in: catalog)
+            FolioDrink(recipe: drink.snapshot.recipe, wash: false).frame(width: 46, height: 70).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
                 Text(drink.snapshot.recipe.name).font(InkFont.item(19)).foregroundStyle(theme.ink)
                 Text(drink.composition(in: catalog)).font(InkFont.caption(13)).foregroundStyle(theme.inkSoft).lineLimit(2)
+                if strength?.isKnown != true {
+                    Text(L10n.tr("酒精度待确认")).font(InkFont.caption(13)).foregroundStyle(theme.inkSoft)
+                }
                 if drink.snapshot.recipe.isPersonal {
                     Text(L10n.tr("特调")).font(InkFont.caption(11)).foregroundStyle(theme.accent)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
-            if let strength = drink.strength(in: catalog) {
-                Text(L10n.tr("约 {0}%", strength.percent)).font(InkFont.caption(13)).foregroundStyle(theme.inkSoft)
+            if let strength, strength.isKnown {
+                Text(verbatim: strength.label).font(InkFont.caption(13)).foregroundStyle(theme.inkSoft)
             }
         }
     }

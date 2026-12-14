@@ -58,6 +58,12 @@ targets:
       - path: App/Sources
       - path: App/Shared
       - path: App/Resources
+      - path: Kit/Sources/Ink/Resources/Bottles
+        type: folder
+        buildPhase: resources
+      - path: Kit/Sources/Ink/Resources/Coast
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: Kit
         product: Catalog
@@ -131,12 +137,6 @@ targets:
   XiaojiudanWidgets:
     type: app-extension
     platform: iOS
-    postBuildScripts:
-      - name: Exclude unused branded bottle artwork
-        path: scripts/prune-widget-bottle-art.sh
-        basedOnDependencyAnalysis: false
-        outputFileLists:
-          - scripts/widget-bottle-artwork.xcfilelist
     sources:
       - path: App/Widget
       - path: App/Shared

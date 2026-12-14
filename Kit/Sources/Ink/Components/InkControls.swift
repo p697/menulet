@@ -25,7 +25,7 @@ public struct InkButtonStyle: ButtonStyle {
                     InkBlob(seed: 31).fill(theme.ink.opacity(isEnabled ? 1 : 0.1))
                 } else if kind == .secondary {
                     InkLine(pen: Pen(width: 1.5, wobble: 0.6, wavelength: 60, taper: 6, overshoot: 0, pressure: 0.2), seed: 17) { rect in
-                        Path(roundedRect: rect.insetBy(dx: 1.5, dy: 1.5), cornerRadius: rect.height / 2)
+                        Path(roundedRect: rect.insetBy(dx: 1.5, dy: 1.5), cornerRadius: min(rect.height / 2, 6))
                     }
                 }
             }
@@ -36,12 +36,12 @@ public struct InkButtonStyle: ButtonStyle {
     }
 }
 
-/// A filled capsule whose edge wobbles slightly — an inked button.
+/// A cut-paper button with a gently irregular inked edge.
 struct InkBlob: Shape {
     let seed: UInt64
 
     func path(in rect: CGRect) -> Path {
-        let base = Path(roundedRect: rect, cornerRadius: rect.height / 2)
+        let base = Path(roundedRect: rect, cornerRadius: min(rect.height / 2, 6))
         guard let outline = InkGeometry.polylines(of: base, spacing: 2).first else { return base }
         let wobble = Wobble(seed: seed)
         var path = Path()
@@ -107,14 +107,16 @@ public struct CircleChoiceRow<Option: Hashable>: View {
     let selected: Option?
     let name: (Option) -> String
     let verticalPadding: CGFloat
+    let optionIdentifier: ((Option) -> String)?
     let pick: (Option?) -> Void
 
     public init(_ options: [Option], selected: Option?, name: @escaping (Option) -> String, verticalPadding: CGFloat = 0,
-                pick: @escaping (Option?) -> Void) {
+                optionIdentifier: ((Option) -> String)? = nil, pick: @escaping (Option?) -> Void) {
         self.options = options
         self.selected = selected
         self.name = name
         self.verticalPadding = verticalPadding
+        self.optionIdentifier = optionIdentifier
         self.pick = pick
     }
 
@@ -122,7 +124,12 @@ public struct CircleChoiceRow<Option: Hashable>: View {
         InkScroll(.horizontal) {
             HStack(spacing: 2) {
                 ForEach(options, id: \.self) { option in
-                    CircleChoice(name(option), selected: selected == option) { pick(selected == option ? nil : option) }
+                    let choice = CircleChoice(name(option), selected: selected == option) { pick(selected == option ? nil : option) }
+                    if let optionIdentifier {
+                        choice.accessibilityIdentifier(optionIdentifier(option))
+                    } else {
+                        choice
+                    }
                 }
             }
             .padding(.horizontal, 12)

@@ -44,6 +44,14 @@ internal fun LineMatch.detailNote(recipe: Recipe, catalog: Catalog, words: L10n)
     return parts.takeIf { it.isNotEmpty() }?.joinToString(if (words.isChinese) "。" else " · ")
 }
 
+/** The amount column scales with the number of drinks. Notes belong to the original single serving. */
+@Composable internal fun PerDrinkNote(servings: Int, hasNotes: () -> Boolean) {
+    if (servings > 1 && hasNotes()) {
+        Text(LocalWords.current.tr("表中是总量，备注按一杯计算。"), Modifier.padding(bottom = 8.dp),
+            style = LocalInkType.current.caption(14f), color = LocalInk.current.inkSoft)
+    }
+}
+
 /** A cart in a pen ring, then "✓ 已在清单" once it is there. */
 @Composable fun ShoppingListButton(name: String, isOnList: Boolean, add: () -> Unit, modifier: Modifier = Modifier) {
     val words = LocalWords.current
@@ -84,11 +92,13 @@ internal fun LineMatch.detailNote(recipe: Recipe, catalog: Catalog, words: L10n)
     }
 }
 
+private val handFigures = Regex("^\u2066?[0-9][0-9.,/½⅓⅔¼¾⅛ ]*")
+
 /** "45 ml" with the figures written by hand and the unit set small, as iOS `Text(amounts:)`. Other scripts stay as they are. */
 @Composable internal fun HandAmount(text: String, size: Float, modifier: Modifier = Modifier) {
     val ink = LocalInk.current
     val type = LocalInkType.current
-    val figures = Regex("^[0-9][0-9.,/½⅓⅔¼¾⅛ ]*").find(text)?.value?.trimEnd()
+    val figures = handFigures.find(text)?.value?.trimEnd()
     if (figures == null) { Text(text, modifier, style = type.body(size * .7f), color = ink.ink, maxLines = 1, softWrap = false); return }
     Text(buildAnnotatedString {
         withStyle(type.hand(size).toSpanStyle()) { append(figures) }

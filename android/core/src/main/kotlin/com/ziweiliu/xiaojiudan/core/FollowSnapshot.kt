@@ -32,14 +32,31 @@ object FollowSnapshots {
         val made = before.withItems(items, known)
         val brands = linkedMapOf<String, String>()
         kept.forEach { line -> line.brand.trim().takeIf(String::isNotEmpty)?.let { brands.putIfAbsent(line.measure.ingredient, it) } }
-        return made.copy(servings = servings, brands = brands, ingredients = FollowSnapshots.ingredients(items, known),
-            recipe = made.recipe.copy(nonAlcoholic = made.recipe.nonAlcoholic?.takeUnless { items.any { known.containsAlcohol(it.ingredient) } }))
+        val slots = if (skipped.isEmpty()) original.followSlots else lines.mapIndexedNotNull { index, line ->
+            if (line.measure.id in skipped) null else original.followSlots?.getOrNull(index) ?: index
+        }
+        val recipe = made.recipe
+        // Omission affects only explicit garnish ingredients, never juice, syrup or unrelated artwork.
+        val removed = original.recipe.items.map { it.ingredient }.toSet() - items.map { it.ingredient }.toSet()
+        val garnish = if (removed.isEmpty()) recipe.garnish else recipe.garnish.filterNot { piece ->
+            val id = if (piece == Garnish.appleSlice) "apple" else PartyPrep.garnishRequirement(piece)?.first
+            id != null && id in removed
+        }
+        val liquidIDs = { rows: List<RecipeItem> -> rows.filter { it.amount.unit.isMillilitres }.map { it.ingredient } }
+        val changed = liquidIDs(original.recipe.items) != liquidIDs(items)
+        val color = if (changed) RecipeEditorLook.suggested(items, recipe.method, known)?.copy(
+            fill = recipe.look.fill) else null
+        val look = (color ?: recipe.look).copy(garnishSides = recipe.look.garnishSides.forGarnish(garnish))
+        return made.copy(servings = servings, brands = brands, ingredients = FollowSnapshots.ingredients(items, known), followSlots = slots,
+            recipe = recipe.copy(look = look, garnish = garnish, nonAlcoholic = recipe.nonAlcoholic?.takeUnless { items.any { known.containsAlcohol(it.ingredient) } }))
     }
-    fun version(catalog: Catalog, words: L10n): Recipe? {
+    fun version(catalog: Catalog, words: L10n, program: PreparationProgram? = null): Recipe? {
         if (!savesVersion) return null
-        val recipe = snapshot(catalog)?.recipe ?: return null
+        val made = snapshot(catalog) ?: return null
+        val recipe = made.recipe
+        val instructions = FollowPlan(made, catalog, words = words, program = program).steps.map { it.text }
         return recipe.copy(id = "personal_" + UUID.randomUUID().toString(), name = words.recipeName(recipe), tagline = words.recipeContent(recipe, recipe.tagline),
-            story = recipe.story?.let { words.recipeContent(recipe, it) }, steps = recipe.steps.map { words.recipeContent(recipe, it) }, tips = recipe.tips.map { words.recipeContent(recipe, it) },
+            story = recipe.story?.let { words.recipeContent(recipe, it) }, steps = instructions, tips = recipe.tips.map { words.recipeContent(recipe, it) },
             items = recipe.items.map { if (recipe.isPersonal) it else it.copy(note = it.note?.let(words::content)) },
             sourceRecipeID = recipe.sourceRecipeID ?: recipe.id, versionName = words.tr("我的常用版"), versionLabelKey = "goTo", source = RecipeSource.original,
             sourceNote = words.tr("用户保存的个人版本，基于{0}调整。", original.recipe.versionName))
@@ -50,6 +67,15 @@ object FollowSnapshots {
 
 @Serializable data class FollowTasteAddition(val ingredient: String, val perGlass: Double) {
     fun remedy(): TasteFix.Remedy.Add = TasteFix.Remedy.Add(ingredient, perGlass)
+}
+
+/** Raise only the finished illustration. Saved quantities, ABV and the original plate remain independent. */
+fun Recipe.tastedArtwork(additions: List<FollowTasteAddition>): Recipe {
+    if (additions.isEmpty() || look.fill >= .95) return this
+    val capacity = BarGlass.entries.firstOrNull { it.glass == glass }?.capacity(ice) ?: return this
+    val extra = additions.sumOf { it.perGlass }
+    if (!extra.isFinite() || extra <= 0.0) return this
+    return copy(look = look.copy(fill = minOf(.95, look.fill + .9 * extra / capacity)))
 }
 
 /** One monotonic timer keeps running across page changes; ringing is acknowledged exactly once by the UI. */

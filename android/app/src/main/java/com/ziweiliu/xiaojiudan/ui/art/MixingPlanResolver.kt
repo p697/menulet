@@ -49,9 +49,3 @@ private fun recognizesMixingSteps(recipe: Recipe, reference: Recipe, translation
         }
     }
 }
-
-/** The score still addresses this recipe's own steps, ingredients and portions. */
-fun PreparationProgram.matchesArtwork(recipe: Recipe): Boolean = operations.isNotEmpty() && signature == PreparationProgram.signature(recipe) && operations.all {
-    it.step in recipe.steps.indices && (it.ingredient?.let { index -> index in recipe.items.indices } != false) &&
-        (it.portion?.let { portion -> portion.isFinite() && portion in 0.0..1.0 } != false)
-}

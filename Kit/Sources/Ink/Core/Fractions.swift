@@ -1,3 +1,4 @@
+import Catalog
 import SwiftUI
 
 extension Text {
@@ -6,6 +7,7 @@ extension Text {
     /// the hand the app writes figures in (Caveat), as 跟着调's amounts already are, so "1½" and "1⅔" in one list look
     /// alike. `size` is the text's own. Every other body face has the glyphs and is left alone.
     public init(amounts text: String, size: CGFloat, artwork: Bool = false) {
+        let text = Self.readableVolumes(in: text)
         let face = InkFont.bodyFace
         guard face.hasPrefix("LXGWWenKai") || face.hasPrefix("InstrumentSans"), text.contains(where: Self.fractions.contains) else {
             self.init(verbatim: text)
@@ -31,4 +33,17 @@ extension Text {
 
     /// The vulgar fractions amounts are written with (`Serving`).
     static let fractions: Set<Character> = ["¼", "½", "¾", "⅓", "⅔", "⅛"]
+
+    /// In mixed Arabic text the unit can otherwise appear before its number.
+    /// Keep direction controls in the printed text only, never in recipe data.
+    public static func readableVolumes(in text: String) -> String {
+        guard text.contains(" ml") || text.contains(" oz"), L10n.isRTL else { return text }
+        return volumeRuns.stringByReplacingMatches(
+            in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "\u{2066}$0\u{2069}"
+        )
+    }
+
+    private static let volumeRuns = try! NSRegularExpression(
+        pattern: #"(?<![\p{N}\u2066-\u2068])\p{N}{1,12}(?:[.,\u066B]\d{1,4})? (?:ml|oz)\b"#
+    )
 }

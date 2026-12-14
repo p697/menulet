@@ -30,6 +30,7 @@ public struct MixingPreviewScreen: View {
                 VStack(spacing: 4) {
                     MixingFilm(
                         plan: plan, initialTime: initialTime,
+                        availableHeight: viewport.size.height - 16,
                         replayRequest: replayRequest, completionChanged: { finished = $0 })
                 }
                 .padding(.bottom, 16)
@@ -133,10 +134,13 @@ struct MixingPlayback: Equatable {
 struct MixingFilm: View {
     let plan: MixingPlan
     let compact: Bool
+    let availableHeight: CGFloat?
     let active: Bool
     let replayRequest: Int?
     let completionChanged: ((Bool) -> Void)?
     private let captions: MixingCaptions
+    @Environment(\.atelierFilm) private var makeFilm
+    @State private var film: AtelierFilm?
     @State private var playback: MixingPlayback
     @State private var audio = MixingSoundPlayer()
     @State private var scrubbing = false
@@ -149,11 +153,12 @@ struct MixingFilm: View {
 
     init(
         plan: MixingPlan, interval: ClosedRange<Double>? = nil, compact: Bool = false,
-        active: Bool = true, initialTime: Double? = nil,
+        active: Bool = true, initialTime: Double? = nil, availableHeight: CGFloat? = nil,
         replayRequest: Int? = nil, completionChanged: ((Bool) -> Void)? = nil
     ) {
         self.plan = plan
         self.compact = compact
+        self.availableHeight = availableHeight
         self.active = active
         self.replayRequest = replayRequest
         self.completionChanged = completionChanged
@@ -168,11 +173,25 @@ struct MixingFilm: View {
             let time = playback.time(at: timeline.date)
             let layout =
                 compact
-                ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(MixingFilmLayout(allowsColumns: !typeSize.isAccessibilitySize))
+                ? AnyLayout(VStackLayout(spacing: 0))
+                : AnyLayout(
+                    MixingFilmLayout(
+                        allowsColumns: !typeSize.isAccessibilitySize,
+                        sceneAspectRatio: film == nil ? MixingScene.aspectRatio : 0.75,
+                        availableHeight: availableHeight))
             layout {
-                MixingScene(storyboard: plan.storyboard, time: time)
-                    .frame(height: compact ? 225 : nil)
-                    .frame(maxWidth: .infinity)
+                Group {
+                    if let film {
+                        film.frame(time)
+                    } else {
+                        MixingScene(storyboard: plan.storyboard, time: time)
+                    }
+                }
+                // In the tablet guide, let the scene take the space left by
+                // its controls. Phones retain their fixed-height strip.
+                .frame(minHeight: compact ? 225 : nil, idealHeight: compact ? 225 : nil,
+                       maxHeight: compact ? min(408, max(225, availableHeight ?? 225)) : nil)
+                .frame(maxWidth: .infinity)
                 if compact {
                     compactControls(time: time)
                 } else {
@@ -203,6 +222,7 @@ struct MixingFilm: View {
         }
         .task(id: active) {
             guard active, !isStatic else { return }
+            film = makeFilm?(plan.storyboard)
             guard !reduceMotion else {
                 playback.seek(playback.bounds.upperBound, at: .now)
                 return

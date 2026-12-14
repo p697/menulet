@@ -108,7 +108,9 @@ struct SuggestionRow: View {
                             OriginalName(ingredient.name, original: ingredient.nameEn)
                                 .font(InkFont.english(15))
                                 .foregroundStyle(theme.inkSoft)
-                                .lineLimit(1)
+                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .layoutPriority(1)
                         }
                         LeaderDots()
                             .alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 2 }
@@ -160,7 +162,7 @@ struct UnlockStrip: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private nonisolated static let bottleHeight: CGFloat = 74
-    private nonisolated static let glass = CGSize(width: 38, height: 53)
+    private nonisolated static let glass: CGFloat = 53
     /// Glasses that fit beside the bottle.
     private static let maxShown = 3
 
@@ -199,7 +201,7 @@ struct UnlockStrip: View {
                 HandArrow()
                     .frame(width: 26, height: 14)
                     .padding(.horizontal, 9)
-                    .alignmentGuide(.ground) { d in d[.bottom] + Self.glass.height * 0.3 }
+                    .alignmentGuide(.ground) { d in d[.bottom] + Self.glass * 0.3 }
                 ForEach(shown) { recipe in
                     UnlockedDrink(recipe: recipe, size: Self.glass, open: openRecipe)
                 }
@@ -246,15 +248,15 @@ struct UnlockStrip: View {
 /// A drink a bottle unlocks: small drawing, name underneath. Tapping opens the recipe.
 struct UnlockedDrink: View {
     let recipe: Recipe
-    let size: CGSize
+    let size: CGFloat
     let open: (Recipe) -> Void
     @Environment(\.inkTheme) private var theme
 
     var body: some View {
         Button { open(recipe) } label: {
             VStack(spacing: 5) {
-                DrinkIllustration(recipe)
-                    .frame(width: size.width, height: size.height)
+                FolioDrink(recipe: recipe, wash: false)
+                    .frame(width: size, height: size)
                     .alignmentGuide(.ground) { d in d.height * DrinkIllustration.ground }
                 Text(recipe.name)
                     .font(InkFont.caption(12.5))

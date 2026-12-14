@@ -65,7 +65,7 @@ final class MenuVisualFlowTests: XCTestCase {
     @MainActor func testNoMakeableRecipesCanClearScopeAndCreateSignature() {
         let app = launch()
         app.buttons["menus.create"].tap(); app.buttons["menus.create-ingredients"].tap()
-        XCTAssertTrue(app.buttons["完成"].waitForExistence(timeout: 5)); app.buttons["完成"].tap()
+        XCTAssertTrue(app.buttons["下一步"].waitForExistence(timeout: 5)); app.buttons["下一步"].tap()
         XCTAssertTrue(app.staticTexts["没有找到合适的配方"].waitForExistence(timeout: 5))
         capture(app, "选酒_原料不足空状态")
         app.buttons["清除筛选"].tap()

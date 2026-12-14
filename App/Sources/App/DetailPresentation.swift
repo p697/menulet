@@ -1,4 +1,6 @@
+import Catalog
 import Ink
+import Screens
 import SwiftUI
 import UIKit
 
@@ -56,6 +58,12 @@ struct FlowPresentations: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .environment(\.openHomeBar, OpenHomeBarAction { router.openBar($0) })
+            .fullScreenCover(item: binding(\.barTarget, inactive: nil), onDismiss: router.coverDismissed) { target in
+                CoastRoom(recipe: target.recipe, entry: target.entry)
+                    .environment(\.inkTheme, theme)
+                    .localizedInterface()
+            }
             .sheet(item: binding(\.logTarget, inactive: nil), onDismiss: router.logDismissed) { target in
                 LogContainer(target: target)
                     .environment(\.inkTheme, theme)

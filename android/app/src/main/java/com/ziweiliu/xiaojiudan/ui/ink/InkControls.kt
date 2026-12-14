@@ -204,7 +204,8 @@ fun Modifier.paperFade(colors: InkColors, length: Float = 28f) = drawWithCache {
  */
 @Composable fun InkTextField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier,
     style: androidx.compose.ui.text.TextStyle = LocalInkType.current.body(17f), enabled: Boolean = true, singleLine: Boolean = false, minLines: Int = 1,
-    keyboardOptions: androidx.compose.foundation.text.KeyboardOptions = androidx.compose.foundation.text.KeyboardOptions.Default) {
+    keyboardOptions: androidx.compose.foundation.text.KeyboardOptions = androidx.compose.foundation.text.KeyboardOptions.Default,
+    placeholderColor: Color = LocalInk.current.inkFaint) {
     val ink = LocalInk.current
     // The rules are the text's own line pitch, so every line of writing sits on one.
     val pitch = style.fontSize * 1.9f
@@ -219,7 +220,7 @@ fun Modifier.paperFade(colors: InkColors, length: Float = 28f) = drawWithCache {
                 drawLine(ink.inkFaint.copy(alpha = .7f), Offset(0f, y), Offset(size.width, y), .7f * density)
             }
         }) {
-            if (value.isEmpty()) Text(placeholder, Modifier.fillMaxWidth(), style = lined.copy(color = ink.inkFaint))
+            if (value.isEmpty()) Text(placeholder, Modifier.fillMaxWidth(), style = lined.copy(color = placeholderColor))
             inner()
         }
     }

@@ -32,7 +32,7 @@ public struct ProductBottleIllustration: View {
 
     static func image(_ artwork: BottleArtwork) -> Image? {
         if let cached = images[artwork] { return cached }
-        guard let url = Bundle.module.url(forResource: artwork.rawValue, withExtension: "webp", subdirectory: "Bottles") else { return nil }
+        guard let url = Bundle.drinkArt.url(forResource: artwork.rawValue, withExtension: "webp", subdirectory: "Bottles") else { return nil }
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,

@@ -24,7 +24,7 @@ struct HandwrittenColumns: View {
 
     private func cell(_ entry: MenuEntry) -> some View {
         HStack(alignment: .top, spacing: 6) {
-            DrinkIllustration(entry.recipe).frame(width: 50, height: 70)
+            FolioDrink(recipe: entry.recipe, wash: false).frame(width: 50, height: 70)
             VStack(alignment: .leading, spacing: 3) {
                 // A short pen stroke leads the name: an em dash in this face reads as 一.
                 Text(verbatim: "-" + entry.name)
@@ -74,7 +74,7 @@ struct GildedGrid: View {
     private func cell(_ entry: MenuEntry, glass: CGFloat) -> some View {
         let gold = theme.isNight ? DrinkMenu.Paper.chalkboard.gold : DrinkMenu.Paper.ivory.gold
         return VStack(spacing: 3) {
-            DrinkIllustration(entry.recipe)
+            FolioDrink(recipe: entry.recipe, wash: false)
                 .frame(width: glass, height: glass * 1.4)
                 .background(alignment: .bottom) {
                     Ellipse().fill(theme.ink.opacity(theme.isNight ? 0.32 : 0.08))
@@ -221,7 +221,7 @@ struct CellarStillLife: View {
         switch piece {
         case .glass(let entry):
             VStack(spacing: 4) {
-                DrinkIllustration(entry.recipe)
+                FolioDrink(recipe: entry.recipe, wash: false)
                     .frame(width: width, height: width * 1.4)
                     .background(alignment: .bottom) { shadow(width * 0.72) }
                 label(entry).frame(width: width)

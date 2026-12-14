@@ -32,9 +32,17 @@ struct MenuCreationSheet: View {
 
     private func option(_ title: String, note: String, icon: String, ingredients: Bool) -> some View {
         Button { choose(ingredients) } label: {
-            HStack(alignment: .center, spacing: 18) {
-                Image(systemName: icon).font(.system(size: 25, weight: .regular)).frame(width: 34)
-                    .accessibilityHidden(true)
+            HStack(alignment: .center, spacing: 14) {
+                if !typeSize.isAccessibilitySize {
+                    if CoastArt.available {
+                        FolioPlate(ingredients ? "post0" : "post3")
+                            .frame(width: 70, height: 56)
+                            .accessibilityHidden(true)
+                    } else {
+                        Image(systemName: icon).font(.system(size: 25, weight: .regular)).frame(width: 34)
+                            .accessibilityHidden(true)
+                    }
+                }
                 VStack(alignment: .leading, spacing: 8) {
                     Text(title).font(InkFont.title(23))
                     Text(note).font(InkFont.body(15)).foregroundStyle(theme.inkSoft)

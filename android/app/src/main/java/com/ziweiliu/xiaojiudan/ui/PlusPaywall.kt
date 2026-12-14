@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.LocalBar
 import androidx.compose.material3.*
@@ -38,7 +39,8 @@ import com.ziweiliu.xiaojiudan.MenuletViewModel
 import com.ziweiliu.xiaojiudan.SaveStatus
 import com.ziweiliu.xiaojiudan.billing.PlusStore
 import com.ziweiliu.xiaojiudan.core.Catalog
-import com.ziweiliu.xiaojiudan.ui.art.DrinkStack
+import com.ziweiliu.xiaojiudan.ui.coast.CoastImage
+import com.ziweiliu.xiaojiudan.ui.coast.FolioDrink
 import com.ziweiliu.xiaojiudan.ui.ink.*
 
 enum class PlusReason { General, AlcoholFree, Recipes }
@@ -47,13 +49,15 @@ enum class PlusReason { General, AlcoholFree, Recipes }
  * iOS `PlusPaywallScreen`: a small extra page of the menu with one purchase and two concrete benefits, no countdown
  * or invented discount. The checkout stays at the bottom; Google Play shows the price for the reader's own store.
  */
-@Composable fun PlusPaywall(reason: PlusReason, plus: PlusStore, catalog: Catalog, modifier: Modifier = Modifier, onDone: () -> Unit) {
+@Composable fun PlusPaywall(reason: PlusReason, plus: PlusStore, catalog: Catalog, modifier: Modifier = Modifier,
+    creation: (@Composable () -> Unit)? = null, onDone: () -> Unit) {
     val state by plus.state.collectAsStateWithLifecycle()
     val words = LocalWords.current
     val ink = LocalInk.current
     val type = LocalInkType.current
     val context = LocalContext.current
     val large = LocalDensity.current.fontScale >= 1.5f
+    val portrait = creation?.takeIf { reason == PlusReason.Recipes && !state.hasPlus }
     LaunchedEffect(Unit) {
         ProductAnalytics.capture(ProductEvent.PAYWALL)
         plus.loadProduct()
@@ -71,17 +75,28 @@ enum class PlusReason { General, AlcoholFree, Recipes }
     }
     Column(modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.padding(top = 14.dp).semantics(mergeDescendants = true) { contentDescription = "Menulet Plus" }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("MENULET", Modifier.clearAndSetSemantics { }, style = type.caption(12f).copy(letterSpacing = 3.sp), color = ink.ink)
-                Text("PLUS", Modifier.clearAndSetSemantics { }, style = type.caption(12f).copy(letterSpacing = 1.sp), color = ink.accent)
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Row(Modifier.padding(top = if (portrait == null) 14.dp else 0.dp)
+                    .semantics(mergeDescendants = true) { contentDescription = "Menulet Plus" }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("MENULET", Modifier.clearAndSetSemantics { }, style = type.caption(12f).copy(letterSpacing = 3.sp), color = ink.ink)
+                    Text("PLUS", Modifier.clearAndSetSemantics { }, style = type.caption(12f).copy(letterSpacing = 1.sp), color = ink.accent)
+                }
+                if (portrait != null) IconButton(onClick = onDone, modifier = Modifier.align(Alignment.CenterEnd)
+                    .offset(x = 16.dp).testTag("plus.return")) {
+                    Icon(Icons.Outlined.Close, tr("返回"), tint = ink.inkSoft)
+                }
             }
-            if (!large) PlusIllustration(catalog, Modifier.padding(top = 6.dp))
+            if (portrait != null) portrait()
+            else if (!large) PlusIllustration(catalog, Modifier.padding(top = 6.dp))
             Text(tr(if (state.hasPlus) "谢谢你，添上这一页。" else "好时光，再添几页。"), Modifier.padding(top = if (large) 24.dp else 0.dp).semantics { heading() },
                 style = type.title(32f), color = ink.ink, textAlign = TextAlign.Center)
             Text(tr(introduction), Modifier.padding(top = 12.dp), style = type.body(15f), color = ink.inkSoft, textAlign = TextAlign.Center)
             Column(Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                val personal = @Composable { PlusBenefit(Icons.Outlined.EditNote,
+                    tr("不限量的个人配方"), tr("自己的创作、喜欢的改法，都留在酒单里。")) }
+                if (reason == PlusReason.Recipes) personal()
                 PlusBenefit(Icons.Outlined.LocalBar, tr("无酒精专题"), tr("没有酒精，也值得认真调一杯。"))
-                PlusBenefit(Icons.Outlined.EditNote, tr("不限量的个人配方"), tr("自己的创作、喜欢的改法，都留在酒单里。"))
+                if (reason != PlusReason.Recipes) personal()
             }
         }
         Column(Modifier.fillMaxWidth().paperFade(ink).navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 4.dp),
@@ -114,12 +129,13 @@ enum class PlusReason { General, AlcoholFree, Recipes }
 }
 
 /** Menulet Plus as a sheet over the page that asked for it; a purchase made here closes it. */
-@Composable fun PlusPaywallSheet(reason: PlusReason, plus: PlusStore, catalog: Catalog, onDismiss: () -> Unit) {
+@Composable fun PlusPaywallSheet(reason: PlusReason, plus: PlusStore, catalog: Catalog,
+    creation: (@Composable () -> Unit)? = null, onDismiss: () -> Unit) {
     val state by plus.state.collectAsStateWithLifecycle()
     val ownedAtOpen = remember { state.hasPlus }
     LaunchedEffect(state.hasPlus) { if (state.hasPlus && !ownedAtOpen) onDismiss() }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = LocalInk.current.paper) {
-        PlusPaywall(reason, plus, catalog, Modifier.fillMaxHeight(.92f), onDone = onDismiss)
+        PlusPaywall(reason, plus, catalog, Modifier.fillMaxHeight(.92f), creation = creation, onDone = onDismiss)
     }
 }
 
@@ -137,10 +153,15 @@ enum class PlusReason { General, AlcoholFree, Recipes }
  * reopening the editor does not greet the reader with the paywall; a rotation keeps it.
  */
 @Composable fun PlusSaveGate(model: MenuletViewModel, saveKey: String, catalog: Catalog, retry: () -> Unit) {
+    PlusSaveGate(model, saveKey, catalog, creation = null, retry = retry)
+}
+
+@Composable internal fun PlusSaveGate(model: MenuletViewModel, saveKey: String, catalog: Catalog,
+    creation: (@Composable () -> Unit)?, retry: () -> Unit) {
     val saves by model.saves.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     DisposableEffect(saveKey) { onDispose { if (activity?.isChangingConfigurations != true) model.consumePlusRequest(saveKey) } }
-    if (saves[saveKey] == SaveStatus.NEEDS_PLUS) PlusPaywallSheet(PlusReason.Recipes, model.plus, catalog) {
+    if (saves[saveKey] == SaveStatus.NEEDS_PLUS) PlusPaywallSheet(PlusReason.Recipes, model.plus, catalog, creation = creation) {
         model.consumePlusRequest(saveKey)
         if (model.plus.hasPlus) retry()
     }
@@ -164,20 +185,15 @@ enum class PlusReason { General, AlcoholFree, Recipes }
     }
 }
 
-/** The menu's living drinks beside a loose recipe card, on a warm wash, with a "+" written in the margin. */
+/** The book, its first coaster and a zero-proof drink, all drawn from the same shelf as the game. */
 @Composable private fun PlusIllustration(catalog: Catalog, modifier: Modifier) {
     val ink = LocalInk.current
-    val drinks = remember(catalog) { listOf("virgin_mojito", "shirley_temple").mapNotNull(catalog::recipe) }
-    Box(modifier.fillMaxWidth().height(186.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-        ColorWash("#D1BC86", 721, Modifier.offset(y = 24.dp).size(242.dp, 120.dp))
-        Box(Modifier.offset(x = 69.dp, y = 11.dp).rotate(9f).size(86.dp, 114.dp).background(ink.paper).handFrame(73, ink.inkFaint).padding(15.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                HandRule(seed = 51, color = ink.inkFaint)
-                HandRule(Modifier.padding(end = 16.dp), seed = 52, color = ink.inkFaint)
-                HandRule(Modifier.padding(end = 7.dp), seed = 53, color = ink.inkFaint)
-            }
-        }
-        DrinkStack(drinks, Modifier.offset(x = (-23).dp, y = 2.dp).size(214.dp, 164.dp))
-        Text("+", Modifier.offset(x = 114.dp, y = (-50).dp).rotate(-8f), style = LocalInkType.current.hand(36f), color = ink.accent)
+    val drink = remember(catalog) { catalog.recipe("virgin_mojito") }
+    Box(modifier.fillMaxWidth().height(198.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+        ColorWash("#D1BC86", 721, Modifier.offset(y = 21.dp).size(242.dp, 120.dp))
+        CoastImage("obj2.webp", Modifier.offset(x = (-47).dp, y = 4.dp).rotate(3f).size(154.dp))
+        CoastImage("seal0.webp", Modifier.offset(x = (-77).dp, y = 44.dp).rotate(-14f).size(61.dp))
+        if (drink != null) FolioDrink(drink, Modifier.offset(x = 44.dp, y = (-4).dp).size(177.dp))
+        Text("+", Modifier.offset(x = 102.dp, y = (-52).dp).rotate(-8f), style = LocalInkType.current.hand(34f), color = ink.accent)
     }
 }

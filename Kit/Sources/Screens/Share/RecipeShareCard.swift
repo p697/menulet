@@ -12,14 +12,14 @@ public struct RecipeShareCard: View {
     private let recipe: Recipe
     private let board: RecipeBoard
     private let lines: [ShareIngredient]
-    private let strength: Int
+    private let strength: Strength
     @Environment(\.inkTheme) private var theme
 
     public init(recipe: Recipe, catalog: Catalog) {
         self.recipe = recipe
         board = RecipeBoard(recipe, catalog: catalog)
         lines = recipe.items.map { ShareIngredient($0, catalog: catalog) }
-        strength = StrengthEstimator(catalog: catalog).estimate(recipe).percent
+        strength = StrengthEstimator(catalog: catalog).estimate(recipe)
     }
 
     public var body: some View {
@@ -58,8 +58,8 @@ public struct RecipeShareCard: View {
                     BarToolIllustration(.working(recipe), seed: 5).frame(width: 36, height: 50)
                 }
                 title.frame(maxWidth: .infinity)
-                corner(L10n.tr("酒精度")) {
-                    Text(verbatim: "\(strength)%").font(.custom(InkFont.hand, fixedSize: 27)).foregroundStyle(titleColor)
+                corner(strength.isKnown ? L10n.tr("酒精度") : strength.label) {
+                    Text(verbatim: strength.compactLabel).font(.custom(InkFont.hand, fixedSize: 27)).foregroundStyle(titleColor)
                         .frame(height: 50, alignment: .bottom)
                 }
             }
@@ -168,7 +168,7 @@ public struct RecipeShareCard: View {
     }
 
     private var accessibilityText: String {
-        ([L10n.tr("{0}分享卡片", recipe.name), recipe.method.name, L10n.tr("约 {0}% 酒精度", strength)]
+        ([L10n.tr("{0}分享卡片", recipe.name), recipe.method.name, strength.spokenLabel]
             + lines.map { "\($0.name) \($0.amount)" } + recipe.steps)
             .joined(separator: L10n.clauseSeparator)
     }

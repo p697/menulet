@@ -22,6 +22,9 @@ import com.ziweiliu.xiaojiudan.SaveStatus
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.CustomIngredientRecord
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 @Composable internal fun RecipeEditorMeasureSheet(item: EditableRecipeMeasure, catalog: Catalog, onDismiss: () -> Unit,
     onChange: (EditableRecipeMeasure) -> Unit, onReplace: () -> Unit, onRemove: () -> Unit) {
@@ -45,6 +48,36 @@ import java.util.UUID
     }
 }
 
+/** Build the normalized names once per open picker. Exact names precede prefixes, then partial matches. */
+@Composable internal fun ingredientChoices(
+    catalog: Catalog, words: L10n, query: String, forBar: Boolean = false,
+): List<Ingredient>? {
+    val choices by produceState<List<IngredientTerm>?>(null, catalog, words, forBar) {
+        value = withContext(Dispatchers.Default) {
+            val rows = catalog.ingredients.values.mapNotNull { item ->
+                ensureActive()
+                if (forBar && !BarCup.accepts(item)) null else IngredientTerm(item, words)
+            }
+            if (forBar) rows else rows.sortedBy { it.name }
+        }
+    }
+    val term = L10n.searchKey(query)
+    val filtered by produceState<Pair<String, List<Ingredient>>?>(null, choices, term) {
+        val index = choices ?: return@produceState
+        value = withContext(Dispatchers.Default) {
+            val results = Array(3) { mutableListOf<Ingredient>() }
+            for (entry in index) {
+                ensureActive()
+                val rank = entry.rank(term)
+                if (rank in results.indices) results[rank] += entry.item
+            }
+            term to results.flatMap { it }
+        }
+    }
+    // Do not accept a tap against stale "Ginger" results while searching for "Gin".
+    return filtered?.takeIf { it.first == term }?.second
+}
+
 @Composable internal fun RecipeEditorIngredientSheet(catalog: Catalog, model: MenuletViewModel, initialQuery: String, onDismiss: () -> Unit, onChoose: (Ingredient) -> Unit) {
     val words = LocalWords.current
     var query by rememberSaveable(initialQuery) { mutableStateOf(initialQuery) }
@@ -63,18 +96,14 @@ import java.util.UUID
     LaunchedEffect(saves[saveKey]) {
         if (saves[saveKey] == SaveStatus.SAVED) { model.consumeSave(saveKey); onChoose(customIngredient) }
     }
-    val choices = remember(query, catalog, words) {
-        val key = L10n.searchKey(query)
-        catalog.ingredients.values.filter { ingredient -> key.isEmpty() || (listOf(ingredient.id, words.ingredientName(ingredient), ingredient.nameEn, ingredient.name) + ingredient.aliases).any { L10n.searchKey(it).contains(key) } }
-            .sortedBy(words::ingredientName)
-    }
+    val choices = ingredientChoices(catalog, words, query)
     ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(.85f).imePadding()) {
             Text(tr(if (creating) "自建材料" else "选一种材料"), Modifier.padding(horizontal = 24.dp, vertical = 12.dp), style = MaterialTheme.typography.headlineMedium)
             if (!creating) {
                 OutlinedTextField(query, { query = it.take(200) }, Modifier.fillMaxWidth().padding(horizontal = 24.dp), label = { Text(tr("搜索材料")) }, singleLine = true, leadingIcon = { Icon(Icons.Outlined.Search, null) })
                 TextButton(onClick = { name = query; creating = true }, modifier = Modifier.padding(horizontal = 24.dp)) { Icon(Icons.Outlined.Add, null); Text(tr("自建材料")) }
-                LazyColumn(Modifier.weight(1f)) { items(choices, key = { it.id }) { ingredient ->
+                LazyColumn(Modifier.weight(1f)) { items(choices.orEmpty(), key = { it.id }) { ingredient ->
                     ListItem(headlineContent = { Text(words.ingredientName(ingredient)) }, supportingContent = { Text(listOf(ingredient.nameEn, words.label(ingredient.kind)).filter(String::isNotBlank).joinToString(" · ")) }, modifier = Modifier.clickable { onChoose(ingredient) })
                 } }
             } else {

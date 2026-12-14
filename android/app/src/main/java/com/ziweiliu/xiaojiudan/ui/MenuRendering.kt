@@ -22,6 +22,8 @@ import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.ui.art.*
+import com.ziweiliu.xiaojiudan.ui.coast.CoastPrint
+import com.ziweiliu.xiaojiudan.ui.coast.fitPrint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -65,7 +67,16 @@ internal data class PreparedMenuPage(val layout: MenuPageLayout, val text: List<
     }
 }
 
-internal fun DrawScope.paintMenuPage(page: PreparedMenuPage, defaultWatercolor: Boolean) {
+/** At most 12 × 220² pixels per displayed or exported page, decoded away from the UI. */
+private fun pagePlates(context: Context, page: PreparedMenuPage): Map<String, ImageBitmap> =
+    if (page.layout.artStyle != null) emptyMap()
+    else page.layout.entries.asSequence().filter { it.illustration.width > 0 }.map { it.entry }
+        .filter { CoastPrint.supports(it.recipe) }.take(12)
+        .mapNotNull { entry -> CoastPrint.load(context, entry.recipe, small = true)?.let { entry.id to it } }.toMap()
+
+internal fun DrawScope.paintMenuPage(
+    page: PreparedMenuPage, defaultWatercolor: Boolean, plates: Map<String, ImageBitmap> = emptyMap(),
+) {
     val layout = page.layout
     val factor = size.width / layout.width.toFloat()
     val watercolor = layout.artStyle?.let { it == MenuDesign.ArtStyle.watercolor } ?: defaultWatercolor
@@ -76,7 +87,9 @@ internal fun DrawScope.paintMenuPage(page: PreparedMenuPage, defaultWatercolor: 
             val rect = entry.illustration
             if (rect.width > 0 && rect.height > 0) translate(rect.x.toFloat(), rect.y.toFloat()) {
                 val recipe = entry.entry.recipe
-                paintDrink(recipe, glassGeometry(recipe.glass.name), recipe.look.colors.map(::artColor).ifEmpty { listOf(artColor("#D9BB7B")) },
+                val plate = if (!watercolor) plates[entry.entry.id] else null
+                if (plate != null) fitPrint(plate, Size(rect.width.toFloat(), rect.height.toFloat()), enlarged = true)
+                else paintDrink(recipe, glassGeometry(recipe.glass.name), recipe.look.colors.map(::artColor).ifEmpty { listOf(artColor("#D9BB7B")) },
                     artGrain(recipe.id.hashCode()), 1f, watercolor, artColor(layout.palette.ink), layout.palette.dark,
                     canvasSize = Size(rect.width.toFloat(), rect.height.toFloat()))
             }
@@ -90,7 +103,11 @@ internal fun DrawScope.paintMenuPage(page: PreparedMenuPage, defaultWatercolor: 
 }
 
 @Composable internal fun MenuArtwork(page: PreparedMenuPage, modifier: Modifier, watercolor: Boolean) {
-    Canvas(modifier) { paintMenuPage(page, watercolor) }
+    val context = LocalContext.current.applicationContext
+    val plates by produceState<Map<String, ImageBitmap>>(emptyMap(), page) {
+        value = withContext(Dispatchers.Default) { pagePlates(context, page) }
+    }
+    Canvas(modifier) { paintMenuPage(page, watercolor, plates) }
 }
 
 /** One page at a time. 16MP ceiling prevents long-image exports allocating unbounded native memory. */
@@ -107,9 +124,10 @@ internal object MenuImageExporter {
                 val ratio = page.layout.height / page.layout.width
                 val width = minOf(1760, sqrt(16_000_000.0 / ratio).toInt(), (16000 / ratio).toInt()).coerceAtLeast(1)
                 val height = (width * ratio).roundToInt().coerceAtLeast(1)
+                val plates = pagePlates(context, page)
                 val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                 try {
-                    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap.asImageBitmap()), Size(width.toFloat(), height.toFloat())) { paintMenuPage(page, watercolor) }
+                    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap.asImageBitmap()), Size(width.toFloat(), height.toFloat())) { paintMenuPage(page, watercolor, plates) }
                     val file = File(directory, "Menulet-$stamp-${index + 1}.png")
                     files += file
                     withContext(Dispatchers.IO) { file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) } }

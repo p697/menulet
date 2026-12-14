@@ -15,6 +15,8 @@ class L10n(
     val locale: Locale = Locale.forLanguageTag(this.language)
     val isChinese: Boolean get() = language.startsWith("zh")
     val isRTL: Boolean get() = language == "ar"
+    /** Keep a complete numeric readout in display order, even inside a right-to-left sentence. */
+    fun reading(text: String): String = if (isRTL) "\u2066$text\u2069" else text
     val listSeparator: String get() = when (language) { "zh-Hans", "zh-Hant", "ja" -> "、"; "ar" -> "، "; else -> ", " }
     fun tr(source: String, vararg args: Any?): String = substitute(translate(source), args)
     fun content(source: String): String = Serving.inline(tr(source), ounces, this)

@@ -1,5 +1,9 @@
 package com.ziweiliu.xiaojiudan.ui.art.mixing
 
+import com.ziweiliu.xiaojiudan.ui.coast.CoastPerformance
+import com.ziweiliu.xiaojiudan.ui.coast.FilmProjection
+import com.ziweiliu.xiaojiudan.ui.coast.FilmShelf
+
 import android.animation.ValueAnimator
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -112,6 +116,10 @@ import kotlin.math.min
  */
 @Composable
 internal fun MixingScene(board: MixingStoryboard, time: () -> Double, watercolor: Boolean, ingredient: (String) -> Ingredient?, modifier: Modifier = Modifier) {
+    if (!watercolor && remember(board) { FilmProjection.supports(board) }) {
+        CoastPerformance(board, time, modifier)
+        return
+    }
     val colors = LocalInk.current
     val theme = remember(colors, watercolor) { MixTheme(colors, watercolor) }
     val density = LocalDensity.current
@@ -286,6 +294,7 @@ internal fun MixingFilm(
         }
         return
     }
+    val index = !watercolor && remember(board) { FilmProjection.supports(board) }
     val parts = @Composable {
         MixingCaption(captions, time, animate = playing && motion && !scrubbing, Modifier.padding(horizontal = 20.dp))
         Stages(board, playback, time, motion, Modifier.padding(horizontal = 20.dp))
@@ -296,6 +305,7 @@ internal fun MixingFilm(
             }
             Progress(board, playback, time, Modifier.weight(1f), onScrub = { scrubbing = it })
         }
+        if (index) FilmShelf(board, board.frame(time).beat, playback, motion, ingredient)
     }
     // A narrow film stacks its captions below the scene; a wide film places them beside the bar.
     BoxWithConstraints(modifier) {

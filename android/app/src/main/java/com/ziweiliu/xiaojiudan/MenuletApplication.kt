@@ -6,6 +6,10 @@ import com.ziweiliu.xiaojiudan.billing.GooglePlayBilling
 import com.ziweiliu.xiaojiudan.billing.PlusStore
 import com.ziweiliu.xiaojiudan.widget.MenuletHomeSurfaces
 import com.ziweiliu.xiaojiudan.ui.art.withArtworkLayers
+import com.ziweiliu.xiaojiudan.ui.coast.CoastArt
+import com.ziweiliu.xiaojiudan.core.BarCollection
+import com.ziweiliu.xiaojiudan.core.BarOrder
+import com.ziweiliu.xiaojiudan.core.BarLetter
 import com.ziweiliu.xiaojiudan.core.Catalog
 import com.ziweiliu.xiaojiudan.core.PreparationProgram
 import com.ziweiliu.xiaojiudan.data.LocalRepository
@@ -33,6 +37,7 @@ class MenuletApplication : Application() {
             val programs = PreparationProgram.load(read("mixing-programs.json"))
             val catalog = Catalog.load(read("ingredients.json"), read("products.json"),
                 names.filter { it.startsWith("recipes-") && it.endsWith(".json") }.sorted().map(::read), read("famous.json")).withArtworkLayers(programs)
+            CoastArt.index(assets, catalog)
             val tables = names.filter { it.startsWith("locale-") }.associate { name ->
                 name.removePrefix("locale-").removeSuffix(".json") to Json.decodeFromString<Map<String, String>>(read(name))
             }.toMutableMap()
@@ -40,9 +45,23 @@ class MenuletApplication : Application() {
                 val language = name.removePrefix("android-locale-").removeSuffix(".json")
                 tables[language] = tables[language].orEmpty() + Json.decodeFromString<Map<String, String>>(read(name))
             }
-            CatalogBundle(catalog, tables, programs)
+            Json.decodeFromString<Map<String, Map<String, String>>>(read("coast.json")).forEach { (language, additions) ->
+                tables[language] = tables[language].orEmpty() + additions
+            }
+            val orders = Catalog.json.decodeFromString<List<BarOrder>>(read("coast-orders.json"))
+            val letters = Catalog.json.decodeFromString<List<BarLetter>>(read("coast-letters.json"))
+            CatalogBundle(catalog, tables, programs, orders, letters) {
+                Catalog.json.decodeFromString<Map<String, List<String>>>(read("coast-discoveries.json"))
+            }
         }
     }
 }
 
-data class CatalogBundle(val catalog: Catalog, val translations: Map<String, Map<String, String>>, val programs: Map<String, PreparationProgram>)
+data class CatalogBundle(
+    val catalog: Catalog, val translations: Map<String, Map<String, String>>, val programs: Map<String, PreparationProgram>,
+    val orders: List<BarOrder> = emptyList(), val letters: List<BarLetter> = emptyList(),
+    private val readDiscoveries: () -> Map<String, List<String>> = { emptyMap() },
+) {
+    /** First accessed by the bar's IO loader, never by the book's home page. */
+    val barCollection by lazy { BarCollection(catalog, programs, readDiscoveries()) }
+}

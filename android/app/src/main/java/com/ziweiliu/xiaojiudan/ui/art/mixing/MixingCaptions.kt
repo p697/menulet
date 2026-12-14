@@ -21,6 +21,14 @@ internal class MixingCaptions(board: MixingStoryboard, words: L10n) {
 
     init {
         val cues = mutableListOf<Cue>()
+        val split = mutableMapOf<Int, Amount>()
+        for ((slot, uses) in board.beats.indices.groupBy { board.beats[it].action.ingredient }) {
+            val source = slot?.let { board.ingredients.getOrNull(it)?.amount } ?: continue
+            if (uses.size < 2) continue
+            val fractions = uses.map { (board.beats[it].action as? Action.Pour)?.portion ?: board.beats[it].quantity }
+            val portions = Serving.portions(source, fractions) ?: continue
+            uses.forEachIndexed { index, beat -> split[beat] = portions[index] }
+        }
         for ((index, beat) in board.beats.withIndex()) {
             val item = beat.action.ingredient?.takeIf { it in board.ingredients.indices }
             val text = if (item != null) {
@@ -28,11 +36,12 @@ internal class MixingCaptions(board: MixingStoryboard, words: L10n) {
                 var amount = ingredient.measure
                 val portion = (beat.action as? Action.Pour)?.portion ?: beat.quantity
                 val original = ingredient.amount
-                if (original?.unit == AmountUnit.topUp) {
-                    // A top-up's guide volume is not a precise jigger measurement.
-                    // Keep an initial splash and the final fill readable as such.
-                    val isLast = board.beats.drop(index + 1).none { it.action.ingredient == item }
-                    amount = words.tr(if (isLast) "加满" else "少许")
+                val poured = split[index]
+                if (poured != null) {
+                    val measure = Serving.text(poured, 1, words.ounces, words)
+                    amount = if (poured.unit == AmountUnit.ml) words.tr("约 {0}", measure) else measure
+                } else if (original?.unit == AmountUnit.topUp) {
+                    amount = words.tr("加满")
                 } else if (portion != 1.0 && original != null) {
                     amount = Serving.text(Amount(original.value * portion, original.unit), 1, words.ounces, words)
                 } else if (portion != 1.0 && ingredient.millilitres > 0) {

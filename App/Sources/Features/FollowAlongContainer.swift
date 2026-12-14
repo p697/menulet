@@ -26,7 +26,7 @@ struct FollowAlongContainer: View {
                     model: .init(recipe: snapshot.recipe, strength: StrengthEstimator(catalog: catalog).estimate(snapshot.recipe),
                                  servings: snapshot.servings,
                                  lines: Matcher(catalog: catalog).match(snapshot.recipe, pantry: pantry(opened: opened, making: snapshot)).lines,
-                                 catalog: catalog, onShoppingList: model.onShoppingList),
+                                 catalog: catalog, onShoppingList: model.onShoppingList, openedRecipe: opened.recipe),
                     actions: .init(
                         close: { dismiss() },
                         finish: { tasted in
@@ -101,6 +101,9 @@ struct MeasureContainer: View {
             .toolbarBackground(.hidden, for: .navigationBar)
         }
         .localizedInterface()
+        // Leave the save toggle above the sticky confirmation bar on an iPad.
+        // The sheet's own scroll view still handles a keyboard or larger type.
+        .presentationSizing(.page)
         .presentationBackground { PaperBackground() }
         .sheet(isPresented: $showingPlus, onDismiss: {
             if plus.hasPlus { confirm(draft.original.catalog(merging: model.catalog)) }
