@@ -97,7 +97,14 @@ struct CoastCounter: View {
             .overlay { CoastReachOverlay(reach: game.reach, catalog: game.catalog, reduced: game.reduced) }
             .animation(game.reduced ? nil : .easeInOut(duration: 0.4), value: game.served)
         }
-        .background((game.usesPaper ? BarInk.paper : BarInk.forest).ignoresSafeArea())
+        .background {
+            if game.usesPaper {
+                BarInk.paper.overlay {
+                    Image(decorative: PaperGrain.image, scale: 2)
+                        .resizable(resizingMode: .tile).blendMode(.multiply).opacity(0.09)
+                }.ignoresSafeArea()
+            } else { BarInk.forest.ignoresSafeArea() }
+        }
         .foregroundStyle(BarInk.dark)
         .environment(\.inkTheme, .day)
         .buttonStyle(.plain)

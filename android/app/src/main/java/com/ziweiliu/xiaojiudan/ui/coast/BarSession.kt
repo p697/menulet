@@ -220,6 +220,12 @@ internal class BarSession(
     private var returnToLetters = false
     var measureID by mutableStateOf("")
     var note by mutableStateOf<String?>(null)
+    var paperWash by mutableIntStateOf(prefs.getInt("paperWash", 0))
+        private set
+    fun chooseWash(value: Int) {
+        paperWash = value
+        prefs.edit { putInt("paperWash", value) }
+    }
     var shelf by mutableIntStateOf(0)
     var shelfPage by mutableIntStateOf(0)
     var nextCount by mutableIntStateOf(0)

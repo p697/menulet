@@ -256,11 +256,23 @@ import Observation
     }
 
     func practice(_ recipe: Recipe) {
+        openPractice(recipe, fromEmpty: false)
+    }
+
+    func startLesson(_ recipe: Recipe) {
+        openPractice(recipe, fromEmpty: true)
+    }
+
+    private func openPractice(_ recipe: Recipe, fromEmpty: Bool) {
         guard let goal = CoastPractice(recipe, catalog: catalog) else { return }
         settle()
         state.open(recipe, exercise: goal)
         exercise = goal
         history.removeAll(keepingCapacity: true)
+        if fromEmpty && (cup != goal.empty || practice == nil) {
+            remember()
+            draft = Draft(cup: goal.empty, name: recipe.name, template: recipe.id)
+        }
         resetStage()
         introducePractice()
         showNextItem()
@@ -281,18 +293,6 @@ import Observation
         resetStage()
         showNextItem()
         persist()
-    }
-
-    func startLesson(_ recipe: Recipe) {
-        guard let goal = CoastPractice(recipe, catalog: catalog) else { return }
-        practice(recipe)
-        if cup != goal.empty || practice == nil {
-            remember()
-            draft = Draft(cup: goal.empty, name: recipe.name, template: recipe.id)
-            resetStage()
-            showNextItem()
-            persist()
-        }
     }
 
     /// A single, reversible shortcut into the filled, editable companion to a recipe.
@@ -386,7 +386,7 @@ import Observation
     /// The gauge and the shelf must agree about which bottles are in
     /// reach. Look at one visible slice, never scan the whole cabinet.
     func shelfPage(slots: Int) -> (pages: Int, page: Int, visible: ArraySlice<CoastPalette.Item>) {
-        let selection = shelf == .tray ? palette.tray(for: order, practice: practice, letter: letter, draft: draft)
+        let selection = shelf == .tray ? palette.tray(for: order, practice: isTrial ? exercise : nil, letter: letter, draft: draft)
                                        : palette.shelves[shelf, default: []]
         let pages = max(1, (selection.count + slots - 1) / slots)
         let index = min(page, pages - 1)
@@ -552,7 +552,7 @@ import Observation
 
     private func showNextItem() {
         guard let hint, CoastPalette.Item.solid(hint.key) != nil || hint.ml != nil || Garnish(rawValue: hint.key) != nil else { return }
-        let items = palette.tray(for: order, practice: practice, letter: letter, draft: draft)
+        let items = palette.tray(for: order, practice: isTrial ? exercise : nil, letter: letter, draft: draft)
         guard let i = items.firstIndex(where: { $0.id == hint.key }) else { return }
         shelf = .tray
         page = i / max(1, traySize)

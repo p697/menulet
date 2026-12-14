@@ -12,8 +12,10 @@ enum PaperWash: Int, CaseIterable {
     var label: String { CoastOrder.tr(["素纸", "雾蓝", "晚霞", "青苔", "紫藤"][rawValue]) }
     var disc: some View {
         let color = Color(hex: ["#FAF7EE", "#A6C9D3", "#EFAC85", "#A6BB8C", "#BDA6CD"][rawValue])
-        return Circle().fill(RadialGradient(colors: [color.opacity(0.24), color.opacity(0.48), color.opacity(0.28), .clear],
-                                            center: .center, startRadius: 0, endRadius: 150))
+        return GeometryReader { area in
+            Circle().fill(RadialGradient(colors: [color.opacity(0.24), color.opacity(0.48), color.opacity(0.28), .clear],
+                                         center: .center, startRadius: 0, endRadius: area.size.width / 2))
+        }
     }
 }
 
@@ -160,7 +162,7 @@ struct PaperCounter: View {
                 }
                 Button(action: gauge.perform) {
                     HStack {
-                        Text(gauge.mainLabel).font(InkFont.item(compact ? 16 : 19)).lineLimit(2).minimumScaleFactor(0.72)
+                        Text(gauge.instruction).font(InkFont.item(compact ? 16 : 19)).lineLimit(2).minimumScaleFactor(0.72)
                         Spacer()
                         Image(systemName: "arrow.forward").foregroundStyle(BarInk.red)
                     }
@@ -229,7 +231,14 @@ struct PaperCounter: View {
     }
     private func tool(_ name: String, _ icon: String) -> some View {
         HStack(spacing: 5) {
-            if icon != "chevron.down" { Image(systemName: icon).font(.system(size: 15)) }
+            if icon == "spoon" {
+                Canvas { context, _ in
+                    var spoon = Path(ellipseIn: CGRect(x: 1, y: 10, width: 3.5, height: 6))
+                    spoon.move(to: CGPoint(x: 2.75, y: 10))
+                    spoon.addLine(to: CGPoint(x: 2.75, y: 0))
+                    context.stroke(spoon, with: .foreground, lineWidth: 1.1)
+                }.frame(width: 6, height: 16).rotationEffect(.degrees(36)).padding(.horizontal, 4)
+            } else if icon != "chevron.down" { Image(systemName: icon).font(.system(size: 15)) }
             Text(name).lineLimit(1).minimumScaleFactor(0.65)
             if icon == "chevron.down" { Image(systemName: icon).font(.caption2) }
         }.frame(minHeight: 44).contentShape(Rectangle())
@@ -331,10 +340,7 @@ struct PaperLevel: View {
         PourReading(game: game) { cup, id, addition in
             let ml = cup.volume + addition
             if ml > 0 {
-                let fill = min(1, ml / cup.capacity)
-                let tall = cup.glass == .collins || cup.glass == .highball
-                let level = originY + scene * (0.44 - fill * (tall ? 0.76 : 0.55))
-                let edge = min(width - 42, width * 0.5 + scene * (tall ? 0.29 : 0.4))
+                let point = surface(cup, ml: ml)
                 VStack(spacing: 0) {
                     if let id {
                         Text("+" + CoastVolume.label(addition, id: id, live: true)).font(InkFont.hand(17))
@@ -352,9 +358,39 @@ struct PaperLevel: View {
                 .foregroundStyle(BarInk.red).lineLimit(1).minimumScaleFactor(0.66)
                 .frame(width: 74, height: 80, alignment: .bottom)
                 .rotationEffect(.degrees(-5))
-                .position(x: edge, y: level - 35)
+                .position(x: point.x, y: point.y - 35)
             }
         }.allowsHitTesting(false)
+    }
+    // Project through the same fixed camera as the rim hit target. The arrow
+    // marks the resting surface, ignoring individual ripples and tilted ice.
+    private func surface(_ cup: CoastCup, ml: Double) -> CGPoint {
+        let vessel = AtelierVessel(cup.glass)
+        let rig = vessel.rig
+        var state = AtelierUniforms(vessel: vessel)
+        state.interactive = true
+        state.ice = cup.ice
+        state.volume = Float(min(1, ml / cup.capacity))
+        state.fill = vessel == .coupe ? 0.89 : 0.94
+        let v = state.volume
+        let fraction: Float
+        switch vessel {
+        case .wine: fraction = 0.92 * pow(v, 0.78)
+        case .martini: fraction = 0.934 * pow(v, 0.368)
+        case .coupe: fraction = state.fill * pow(v, 0.58) + 0.047 * v
+        case .nickAndNora: fraction = state.fill * pow(v, 0.71)
+        case .margarita: fraction = 0.925 * pow(v, 0.41)
+        default: fraction = state.fill * v
+        }
+        let level = cup.hasIce ? AtelierIce.occupied(state, filled: fraction, entry: 1) : fraction
+        let height = vessel == .flute ? state.fluteSurface : rig.bottom + (rig.rim - rig.bottom) * level
+        let camera = vessel.camera()
+        let slope = camera.z
+        let dy = height - camera.y
+        let distance = 14 * (1 + slope * slope) - slope * dy
+        let scale = scene * 14 / CGFloat(camera.x)
+        let x = width / 2 + scale * CGFloat(rig.outer * sqrt(1 + slope * slope) / distance)
+        return CGPoint(x: min(width - 39, x + 30), y: originY - scale * CGFloat(dy / distance))
     }
 }
 

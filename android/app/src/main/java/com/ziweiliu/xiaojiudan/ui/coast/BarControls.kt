@@ -156,8 +156,10 @@ private fun Modifier.mixGesture(session: BarSession, tool: String, text: String)
         val margin = if (maxWidth > 500.dp) 36.dp else if (maxWidth > 350.dp) 14.dp else 5.dp
         val command = if (served || aside != null) Modifier else Modifier.mixGesture(session, tool, instruction)
         val inShaker = !served && shake && !session.cup.shaken
-        BarStage(session.catalog, active?.before ?: cup, cup, active?.id, inShaker, Modifier.matchParentSize().then(command), session.rim) { session.frame }
-        if (paper && !served && !inShaker) PaperLevel(session, Modifier.matchParentSize())
+        BarStage(session.catalog, active?.before ?: cup, cup, active?.id, inShaker, Modifier.matchParentSize().then(command), session.rim,
+            level = { profile, before, after ->
+                if (paper && !served && !inShaker) PaperLevel(session, profile, before, after, Modifier.matchParentSize())
+            }) { session.frame }
         if (!served && !paper) {
             Row(Modifier.matchParentSize().offset(y = if (compact) (-6).dp else (-18).dp).padding(horizontal = margin), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {

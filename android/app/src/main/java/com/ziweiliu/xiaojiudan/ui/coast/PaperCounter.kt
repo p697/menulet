@@ -12,11 +12,11 @@ import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -73,8 +73,11 @@ private val washes = listOf("素纸" to pageColor, "雾蓝" to Color(0xFFA6C9D3)
     session: BarSession, state: AppState, check: BarCheck?, back: () -> Unit,
     onRecipe: (String) -> Unit, onShare: (RecipeSnapshot) -> Unit,
 ) {
-    var wash by rememberSaveable { mutableIntStateOf(0) }
-    BoxWithConstraints(Modifier.fillMaxSize().background(pageColor)) {
+    val wash = session.paperWash.takeIf { it in washes.indices } ?: 0
+    BoxWithConstraints(Modifier.fillMaxSize().background(pageColor).drawWithCache {
+        val grain = PaperGrain.brush(false, density)
+        onDrawBehind { drawRect(grain, alpha = .09f, blendMode = BlendMode.Multiply) }
+    }) {
         val wide = maxWidth > maxHeight && maxWidth > 510.dp
         val short = maxHeight < 680.dp
         val served = session.log.served
@@ -102,7 +105,7 @@ private val washes = listOf("素纸" to pageColor, "雾蓝" to Color(0xFFA6C9D3)
             }
         }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            PaperHeader(session, back) { wash = it }
+            PaperHeader(session, back, session::chooseWash)
             if (wide) Row(Modifier.fillMaxSize()) {
                 stage(Modifier.weight(1f).fillMaxHeight())
                 Column(Modifier.weight(.94f).verticalScroll(rememberScrollState())) { header(); footer() }
@@ -195,17 +198,17 @@ private val washes = listOf("素纸" to pageColor, "雾蓝" to Color(0xFFA6C9D3)
     }
 }
 
-@Composable internal fun PaperLevel(session: BarSession, modifier: Modifier) {
+@Composable internal fun PaperLevel(session: BarSession, profile: GlassProfile, before: Float, after: Float, modifier: Modifier) {
     val words = LocalWords.current
     val type = LocalInkType.current
     val cup = session.cup
     val addition = if (session.action?.motion == Motion.Pour) session.pouring else 0.0
     val ml = cup.ml + addition
     if (ml <= 0) return
-    val profile = remember(cup.glass) { GlassProfile(cup.glass) }
+    val blend = if (session.action != null) session.frame.blend.coerceIn(0f, 1f) else 1f
     BoxWithConstraints(modifier) {
         val scale = profile.zoom(androidx.compose.ui.geometry.Size(maxWidth.value, maxHeight.value))
-        val y = profile.level((ml / cup.capacity * .91).toFloat())
+        val y = profile.level(before.mixTo(after, blend))
         val left = min(maxWidth.value - 72f, maxWidth.value / 2 + scale * (profile.width(y) + 9))
         Column(Modifier.absoluteOffset(x = left.dp, y = maxHeight + ((y - 481f) * scale - 69f).dp)
             .size(72.dp, 74.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {

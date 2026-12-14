@@ -495,10 +495,20 @@ internal fun BarScreen(
         }
     }
     if (lesson) {
+        val instruction = when {
+            target == null || full -> reading
+            target.isPour -> words.tr("倒入{0}", reading)
+            target.garnish != null -> words.tr("用{0}装饰。", reading)
+            target.key == "ice" && session.guide?.ice == Ice.cubes -> words.tr("杯子装满冰块。")
+            target.key == "ice" -> reading + " · " + words.label(session.guide?.ice ?: Ice.none)
+            target.key == "stir" && session.log.round.trialID == "negroni" -> words.tr("用吧勺轻轻搅拌约 20 秒，让酒变冷变顺。")
+            target.key == "stir" -> words.tr("沿杯壁轻轻搅匀。")
+            else -> reading
+        }
         Row(Modifier.fillMaxWidth().height(44.dp).testTag("bar.gauge")
             .clickable(enabled = session.idle, role = Role.Button, onClick = perform),
             verticalAlignment = Alignment.CenterVertically) {
-            Text(session.note?.let { words.tr(it) } ?: reading, Modifier.weight(1f), style = type.item(if (small) 16f else 18f),
+            Text(session.note?.let { words.tr(it) } ?: instruction, Modifier.weight(1f), style = type.item(if (small) 16f else 18f),
                 color = pine, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(17.dp), tint = rust)
         }

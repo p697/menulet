@@ -362,6 +362,19 @@ struct CoastGauge: View {
         .accessibilityIdentifier("bar.total")
     }
 
+    var instruction: String {
+        guard game.notice == nil, let step = game.hint else { return mainLabel }
+        if step.ml != nil { return L10n.tr("倒入{0}", stepLabel(step)) }
+        if let garnish = Garnish(rawValue: step.key) { return L10n.tr("用{0}装饰。", garnish.name) }
+        if step.key == "ice" {
+            return game.goalIce == .cubes ? L10n.tr("杯子装满冰块。") : CoastOrder.tr("加冰") + " · " + game.goalIce.name
+        }
+        if step.key == "stir" {
+            return game.draft.template == "negroni" ? L10n.tr("用吧勺轻轻搅拌约 20 秒，让酒变冷变顺。") : CoastOrder.tr("沿杯壁轻轻搅匀。")
+        }
+        return mainLabel
+    }
+
     var mainLabel: String {
         if let notice = game.notice { return notice }
         if let correctionLabel { return correctionLabel }
