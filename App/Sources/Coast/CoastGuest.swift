@@ -155,6 +155,7 @@ private struct CoastDiscoveryNote: View {
         let paired = discovery.finishing != nil && !game.served
         let size: CGFloat = small ? 43 : paired ? 51 : 66
         return Button {
+            if game.sheet == .formula { game.sheet = nil }
             if let addition { game.accept(addition) }
             else { router.visitRecipeFromBar(recipe.id) }
         } label: {
@@ -224,7 +225,10 @@ private struct CoastDiscoveryNote: View {
     }
 
     private func touch<Art: View>(_ move: CoastCup.Move, label: String, @ViewBuilder art: () -> Art) -> some View {
-        Button { game.acceptFinishing(move) } label: {
+        Button {
+            if game.sheet == .formula { game.sheet = nil }
+            game.acceptFinishing(move)
+        } label: {
             HStack(spacing: 4) {
                 art().frame(width: small ? 30 : 39, height: small ? 34 : 43)
                 Text(verbatim: label).font(InkFont.headline(small ? 13 : 15))
@@ -249,22 +253,7 @@ struct CoastGauge: View {
     let game: CoastSession
 
     var body: some View {
-        Button {
-            if game.offersService { game.serve() }
-            else if game.draft.blind && !game.served { game.reveal() }
-            else if !game.served, let remedy = game.recovery { game.receive(remedy.move) }
-            else if !game.served && (game.service?.correction == .glass || game.offerLargerGlass) { game.present(.glass) }
-            else if !game.served && game.service?.correction == .ice { game.receive(.ice(game.goalIce)) }
-            else if !game.served && game.prefersMuddler { game.receive(.muddle) }
-            else if !game.served && game.service?.correction == nil, let step = game.hint {
-                if let item = CoastPalette.Item.solid(step.key) { game.tap(item) }
-                else if step.key == "muddle" { game.receive(.muddle) }
-                else if step.ml != nil { game.tap(.drink(IngredientID(step.key))) }
-                else if step.key == "ice" { game.receive(.ice(game.goalIce)) }
-                else if let garnish = Garnish(rawValue: step.key) { game.receive(.garnish(garnish)) }
-                else { game.receive(.mix(step.key == "shake" ? .shake : .stir)) }
-            } else { game.present(.formula) }
-        } label: {
+        Button(action: perform) {
             VStack(spacing: 2) {
                 if let animation = game.movie, case let .pour(id, desired) = animation.move {
                     TimelineView(.animation(minimumInterval: 1 / 24)) { _ in
@@ -338,6 +327,23 @@ struct CoastGauge: View {
         .accessibilityIdentifier("bar.gauge")
     }
 
+    func perform() {
+        if game.offersService { game.serve() }
+        else if game.draft.blind && !game.served { game.reveal() }
+        else if !game.served, let remedy = game.recovery { game.receive(remedy.move) }
+        else if !game.served && (game.service?.correction == .glass || game.offerLargerGlass) { game.present(.glass) }
+        else if !game.served && game.service?.correction == .ice { game.receive(.ice(game.goalIce)) }
+        else if !game.served && game.prefersMuddler { game.receive(.muddle) }
+        else if !game.served && game.service?.correction == nil, let step = game.hint {
+            if let item = CoastPalette.Item.solid(step.key) { game.tap(item) }
+            else if step.key == "muddle" { game.receive(.muddle) }
+            else if step.ml != nil { game.tap(.drink(IngredientID(step.key))) }
+            else if step.key == "ice" { game.receive(.ice(game.goalIce)) }
+            else if let garnish = Garnish(rawValue: step.key) { game.receive(.garnish(garnish)) }
+            else { game.receive(.mix(step.key == "shake" ? .shake : .stir)) }
+        } else { game.present(.formula) }
+    }
+
     private func volume(_ ml: Double) -> String { CoastVolume.live(ml) }
 
     private var total: some View {
@@ -356,7 +362,20 @@ struct CoastGauge: View {
         .accessibilityIdentifier("bar.total")
     }
 
-    private var mainLabel: String {
+    var instruction: String {
+        guard game.notice == nil, let step = game.hint else { return mainLabel }
+        if step.ml != nil { return L10n.tr("倒入{0}", stepLabel(step)) }
+        if let garnish = Garnish(rawValue: step.key) { return L10n.tr("用{0}装饰。", garnish.name) }
+        if step.key == "ice" {
+            return game.goalIce == .cubes ? L10n.tr("杯子装满冰块。") : CoastOrder.tr("加冰") + " · " + game.goalIce.name
+        }
+        if step.key == "stir" {
+            return game.draft.template == "negroni" ? L10n.tr("用吧勺轻轻搅拌约 20 秒，让酒变冷变顺。") : CoastOrder.tr("沿杯壁轻轻搅匀。")
+        }
+        return mainLabel
+    }
+
+    var mainLabel: String {
         if let notice = game.notice { return notice }
         if let correctionLabel { return correctionLabel }
         if game.offersService { return CoastOrder.tr("可以出杯了") }

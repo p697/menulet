@@ -111,7 +111,7 @@ internal class GlassProfile(val glass: BarGlass) {
 /** Textures, paths and random grain stay outside the animation loop. */
 @Composable internal fun BarStage(
     catalog: Catalog, from: BarCup, cup: BarCup, actionKey: String?, tin: Boolean, modifier: Modifier,
-    rim: RimInteraction, frame: () -> BarFrame,
+    rim: RimInteraction, level: @Composable (GlassProfile, Float, Float) -> Unit, frame: () -> BarFrame,
 ) {
     val p = remember(cup.glass) { GlassProfile(cup.glass) }
     val shaker = if (tin) rememberShaker() else null
@@ -167,6 +167,7 @@ internal class GlassProfile(val glass: BarGlass) {
             }
         }
     }
+    level(p, before.fill.toFloat(), after.fill.toFloat())
 }
 
 /** A single drawing path for the live counter, a saved recipe, the guest menu and exported PNGs. */

@@ -140,8 +140,11 @@ struct CoastPalette {
                 for row in draft.cup.measures { put(.drink(row.id)) }
             }
             if items.isEmpty {
-                // The next five make a Negroni or G&T without browsing categories.
-                for id: IngredientID in ["pea_tea", "lemon_juice", "soda_water", "orange_juice", "grenadine",
+                // Put the touch-first free set on the first four-slot page.
+                put(.drink("lemon_juice"))
+                put(.drink("soda_water"))
+                put(.garnish(.mint))
+                for id: IngredientID in ["pea_tea", "orange_juice", "grenadine",
                                          "gin", "campari", "sweet_vermouth", "tonic_water"] { put(.drink(id)) }
                 put(.garnish(.limeWheel))
                 put(.sugarCube)

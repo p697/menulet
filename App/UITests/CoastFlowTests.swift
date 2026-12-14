@@ -17,6 +17,29 @@ final class CoastFlowTests: XCTestCase {
         button.tap()
     }
 
+    @MainActor func testPaperLessonKeepsTheGlassWhenPaused() {
+        let app = launch()
+        let counter = app.buttons["studio.tab.counter"]
+        XCTAssertTrue(counter.waitForExistence(timeout: 10))
+        counter.tap()
+        tap(app, "lessons")
+        tap(app, "lesson.negroni")
+        tap(app, "ice")
+        tap(app, "item.gin")
+        XCTAssertTrue(app.buttons["bar.contents"].exists)
+        tap(app, "lessons")
+        tap(app, "guide.toggle")
+        XCTAssertFalse(app.buttons["bar.gauge"].exists)
+        XCTAssertTrue(app.staticTexts["bar.total"].waitForExistence(timeout: 5))
+        let before = app.staticTexts["bar.total"].label
+        tap(app, "lessons")
+        tap(app, "guide.toggle")
+        XCTAssertTrue(app.buttons["bar.gauge"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["bar.total"].label, before)
+        tap(app, "contents")
+        XCTAssertTrue(app.buttons["bar.measure.gin"].waitForExistence(timeout: 5))
+    }
+
     @MainActor private func open(_ app: XCUIApplication) {
         let bar = app.tabBars.buttons["调酒台"]
         XCTAssertTrue(bar.waitForExistence(timeout: 8))

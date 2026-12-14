@@ -102,7 +102,7 @@ private val BarRound.table: String?
         }.orEmpty()
 
         fun load(preferences: SharedPreferences, catalog: Catalog, orders: List<BarOrder>, letters: List<BarLetter>): BarLog {
-            val fallback = BarLog(BarDraft(orders.firstOrNull()?.let { BarRound.start(it) } ?: BarRound()), separateTrials = true)
+            val fallback = BarLog(BarDraft(BarRound()), separateTrials = true)
             val data = raw(preferences) ?: return fallback
             val saved = runCatching { StorageJson.format.decodeFromString<BarLog>(data) }.getOrNull() ?: return fallback
             fun valid(round: BarRound) = round.cup.fits() && round.cup.doses.all { catalog[it.id] != null } &&
@@ -161,7 +161,7 @@ internal fun BarSession.resolveFullCup() {
     }
 }
 
-internal enum class BarSheet { Guests, Album, Letters, Reply, Recipe, Glass, Search, Save, Amount, Tools, Trials, Creations }
+internal enum class BarSheet { Lessons, Guests, Album, Letters, Reply, Recipe, Glass, Search, Save, Amount, Tools, Trials, Creations }
 internal class BarTouch(private val beganAt: Long = SystemClock.uptimeMillis()) {
     private var endedAt by mutableStateOf<Long?>(null)
     val seconds: Float get() = ((endedAt ?: SystemClock.uptimeMillis()) - beganAt).coerceIn(0L, 32_000L) * .001f
@@ -220,6 +220,12 @@ internal class BarSession(
     private var returnToLetters = false
     var measureID by mutableStateOf("")
     var note by mutableStateOf<String?>(null)
+    var paperWash by mutableIntStateOf(prefs.getInt("paperWash", 0))
+        private set
+    fun chooseWash(value: Int) {
+        paperWash = value
+        prefs.edit { putInt("paperWash", value) }
+    }
     var shelf by mutableIntStateOf(0)
     var shelfPage by mutableIntStateOf(0)
     var nextCount by mutableIntStateOf(0)
@@ -532,6 +538,17 @@ internal class BarSession(
             next.partial -> "这份配方只带入可量取的原料。"
             else -> null
         }
+    }
+
+    // Unlike switching to the prepared glass, this never swaps out the drink.
+    fun setGuidance(enabled: Boolean) {
+        if (trial?.guide == null || log.served || action != null) return
+        val draft = log.current.copy(round = log.round.copy(guided = enabled),
+            undo = log.undo.map { if (it.trialID == log.round.trialID) it.copy(guided = enabled) else it })
+        store(log.copy(current = draft))
+        select(0)
+        note = null
+        close()
     }
 
     fun switchTrial() {

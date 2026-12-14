@@ -17,6 +17,46 @@ import Testing
         try run(game, storage)
     }
 
+    @Test func lessonsKeepTheDrinkAndItsHistorySeparateFromFreeMixing() throws {
+        try session { game, storage in
+            game.freestyle()
+            game.tap(.drink("lemon_juice"))
+            let original = game.cup
+            let recipe = try #require(catalog.recipe("negroni"))
+            game.startLesson(recipe)
+            #expect(game.usesPaper && game.cup.volume == 0 && !game.cup.hasIce)
+            #expect(game.goalSteps.count == 6 && game.hint?.key == "ice")
+            game.receive(.ice(game.goalIce))
+            game.receive(.pour("gin", 10))
+            let partial = game.cup
+            game.setGuidance(false)
+            #expect(game.cup == partial && game.practice == nil)
+            game.tap(.drink("campari"))
+            game.undo()
+            #expect(game.cup == partial && game.practice == nil)
+            let restored = CoastSession(catalog: catalog, owned: [], defaults: storage)
+            #expect(restored.cup == partial && restored.practice == nil)
+            restored.setGuidance(true)
+            #expect(restored.cup == partial && restored.portion(for: "gin") == 20)
+            try finish(restored)
+            #expect(restored.completedPractice && restored.cup.volume == 90)
+            restored.freestyle()
+            #expect(restored.cup == original)
+            restored.leave()
+        }
+    }
+
+    @Test func eachLessonStartsEmptyAndCanBeFinishedUsingOnlyItsHints() throws {
+        try session { game, _ in
+            for id in ["negroni", "gin_tonic", "tequila_sunrise"] {
+                game.startLesson(try #require(catalog.recipe(id)))
+                #expect(game.cup.volume == 0 && game.hint?.key == "ice")
+                try finish(game)
+                #expect(game.completedPractice)
+            }
+        }
+    }
+
     @Test func interruptedSaveRemembersOnlyTheEditorsTitleForThisDraft() throws {
         try session { game, storage in
             game.freestyle()

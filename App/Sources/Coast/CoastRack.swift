@@ -106,7 +106,7 @@ struct CoastRack: View {
     }
 }
 
-private struct CoastObject: View {
+struct CoastObject: View {
     let game: CoastSession
     let item: CoastPalette.Item
     let pages: Int
@@ -133,7 +133,7 @@ private struct CoastObject: View {
         let label = item.label(game.catalog)
         VStack(spacing: 0) {
             ZStack {
-                if suggested {
+                if suggested && !game.usesPaper {
                     EllipticalGradient(colors: [BarInk.chalk, BarInk.gilt.opacity(0.65), .clear])
                         .padding(.horizontal, -10)
                     Image(systemName: "sparkles")
@@ -160,7 +160,7 @@ private struct CoastObject: View {
             .frame(height: compact ? 66 : 94)
             Text(label)
                 .font(InkFont.headline(13.5))
-                .foregroundStyle(suggested ? BarInk.gilt : BarInk.chalk)
+                .foregroundStyle(game.usesPaper ? (suggested ? BarInk.red : BarInk.dark) : (suggested ? BarInk.gilt : BarInk.chalk))
                 .lineLimit(L10n.isChinese && label.prefix(7).count <= 6 ? 1 : 2)
                 .allowsTightening(true)
                 .minimumScaleFactor(0.7)
@@ -180,6 +180,10 @@ private struct CoastObject: View {
         .accessibilityIdentifier("bar.item." + item.id)
         .accessibilityAction { game.tap(item) }
         .accessibilityActions {
+            if game.usesPaper && pages > 1 {
+                Button(CoastOrder.tr("上一页")) { game.changeShelfPage(-1, count: pages) }
+                Button(CoastOrder.tr("下一页")) { game.changeShelfPage(1, count: pages) }
+            }
             if case let .garnish(fruit) = item, fruit.canPlaceByHand {
                 Button(CoastOrder.tr("放在杯口左侧")) { game.place(fruit, side: -1) }
                 Button(CoastOrder.tr("放在杯口右侧")) { game.place(fruit, side: 1) }

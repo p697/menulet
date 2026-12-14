@@ -72,6 +72,7 @@ import kotlin.math.*
     val sheet = session.sheet
     if (sheet != null) {
         val title = when (sheet) {
+            BarSheet.Lessons -> "教程"
             BarSheet.Guests -> "海岸酒馆"
             BarSheet.Album -> "杯垫册"
             BarSheet.Letters -> "酒馆来信"
@@ -99,6 +100,7 @@ import kotlin.math.*
                     }
                     HandRule(Modifier.padding(bottom = 12.dp), seed = 54)
                     when (sheet) {
+                        BarSheet.Lessons -> PaperLessons(session)
                         BarSheet.Guests, BarSheet.Album -> GuestBook(session, showCreations = state.personalRecipes.isNotEmpty())
                         BarSheet.Letters -> LetterBox(session)
                         BarSheet.Reply -> session.reading?.let { ReplyCard(it, session.log.replies[it.id], session.catalog) }
@@ -363,6 +365,9 @@ import kotlin.math.*
     val catalog = session.catalog
     val estimate = if (cup.hasLiquid) "   ·   " + cup.strengthText(catalog, words) else ""
     Column(Modifier.verticalScroll(rememberScrollState())) {
+        if (session.free && !session.log.served && session.discovery != null) {
+            GuestLetter(session, null, onRecipe, small = true, cramped = false)
+        }
         session.trial?.let { sketch ->
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { session.close(); onRecipe(sketch.recipe.id) }
                 .padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -29,6 +29,28 @@ struct AtelierIce: Decodable, Sendable {
         return book
     }
 
+    static func occupied(_ frame: AtelierUniforms, filled: Float, entry: Float) -> Float {
+        // A live cup reports ml / available capacity. A recipe film already
+        // supplies its illustrated fill line, so it needs no displacement here.
+        // Blend a level x with 1 - (1-x)^3: each mix has positive slope,
+        // starts at the dry floor and ends at the exact same full line.
+        var adjusted = frame.illustratedLevel ?? filled
+        if frame.interactive && frame.illustratedLevel == nil {
+            let x = frame.vessel == .wine ? filled / 0.92 : frame.volume
+            let packing: Float
+            if frame.ice.isSinglePiece {
+                packing = 0.48
+            } else {
+                // Tall glasses hold a deeper pack. The gaps between solid
+                // cubes carry more free liquid than a bed of small chips.
+                let tall = frame.vessel == .highball || frame.vessel == .collins
+                packing = (tall ? 0.84 : 0.52) + (frame.ice == .crushed ? 0.08 : 0)
+            }
+            adjusted += filled * packing * (1 - x) * (2 - x) * entry.ease(0.14, 0.91)
+        }
+        return min(0.946, max(0, adjusted))
+    }
+
     func place(_ frame: AtelierUniforms, into data: inout [Float]) {
         let key: String
         let filled: Float
@@ -54,25 +76,7 @@ struct AtelierIce: Decodable, Sendable {
         guard let track = tracks[key] else { return }
         let rig = frame.vessel.rig
         let entry = frame.cue == .ice ? frame.progress : 1
-        // A live cup reports ml / available capacity. A recipe film already
-        // supplies its illustrated fill line, so it needs no displacement here.
-        // Blend a level x with 1 - (1-x)^3: each mix has positive slope,
-        // starts at the dry floor and ends at the exact same full line.
-        var adjusted = frame.illustratedLevel ?? filled
-        if frame.interactive && frame.illustratedLevel == nil {
-            let x = frame.vessel == .wine ? filled / 0.92 : frame.volume
-            let packing: Float
-            if frame.ice.isSinglePiece {
-                packing = 0.48
-            } else {
-                // Tall glasses hold a deeper pack. The gaps between solid
-                // cubes carry more free liquid than a bed of small chips.
-                let tall = frame.vessel == .highball || frame.vessel == .collins
-                packing = (tall ? 0.84 : 0.52) + (frame.ice == .crushed ? 0.08 : 0)
-            }
-            adjusted += filled * packing * (1 - x) * (2 - x) * entry.ease(0.14, 0.91)
-        }
-        let occupied = min(0.946, max(0, adjusted))
+        let occupied = Self.occupied(frame, filled: filled, entry: entry)
         // The workbench already interpolates the changing capacity.
         let displacement: Float = frame.interactive ? 0 : frame.pigment == .mint ? 0.538 : 0.29
         // As each cube goes under the water line it displaces its own volume.

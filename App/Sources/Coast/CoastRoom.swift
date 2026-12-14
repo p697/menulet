@@ -30,7 +30,8 @@ struct CoastRoom: View {
                 switch entry {
                 case .letter(let letter): game.read(letter)
                 case .freestyle: game.freestyle()
-                case nil: break
+                case nil:
+                    if recipe == nil && game.visiting { game.freestyle() }
                 }
                 session = game
             }
@@ -65,34 +66,45 @@ struct CoastCounter: View {
             let wide = proxy.size.width > proxy.size.height * 1.1
             let compact = proxy.size.height < 680
             ZStack {
-                backdrop(wide: wide)
-                if wide {
-                    wideBody(proxy.size)
+                if game.usesPaper {
+                    PaperCounter(game: game, close: close, wide: wide, compact: compact)
                 } else {
-                    VStack(spacing: 0) {
-                        CoastStage(game: game, close: close)
-                            .frame(maxWidth: 870)
-                        CoastGauge(game: game)
-                            .frame(height: compact ? 52 : 65)
-                        if game.served {
-                            CoastResult(game: game)
-                                .frame(height: compact ? 142 : 170)
-                                .transition(.move(edge: .bottom).combined(with: .opacity))
-                        } else {
-                            CoastRack(game: game, compact: compact,
-                                      slots: max(5, min(9, Int(proxy.size.width / 88))))
-                                .frame(height: compact ? 142 : 170)
-                                .transition(.opacity)
+                    backdrop(wide: wide)
+                    if wide {
+                        wideBody(proxy.size)
+                    } else {
+                        VStack(spacing: 0) {
+                            CoastStage(game: game, close: close)
+                                .frame(maxWidth: 870)
+                            CoastGauge(game: game)
+                                .frame(height: compact ? 52 : 65)
+                            if game.served {
+                                CoastResult(game: game)
+                                    .frame(height: compact ? 142 : 170)
+                                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                            } else {
+                                CoastRack(game: game, compact: compact,
+                                          slots: max(5, min(9, Int(proxy.size.width / 88))))
+                                    .frame(height: compact ? 142 : 170)
+                                    .transition(.opacity)
+                            }
                         }
+                        .frame(maxWidth: .infinity)
                     }
-                    .frame(maxWidth: .infinity)
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
             .overlay { CoastReachOverlay(reach: game.reach, catalog: game.catalog, reduced: game.reduced) }
             .animation(game.reduced ? nil : .easeInOut(duration: 0.4), value: game.served)
         }
-        .background(BarInk.forest.ignoresSafeArea())
+        .background {
+            if game.usesPaper {
+                BarInk.paper.overlay {
+                    Image(decorative: PaperGrain.image, scale: 2)
+                        .resizable(resizingMode: .tile).blendMode(.multiply).opacity(0.09)
+                }.ignoresSafeArea()
+            } else { BarInk.forest.ignoresSafeArea() }
+        }
         .foregroundStyle(BarInk.dark)
         .environment(\.inkTheme, .day)
         .buttonStyle(.plain)
@@ -145,10 +157,11 @@ struct CoastCounter: View {
     }
 }
 
-private struct CoastStage: View {
+struct CoastStage: View {
     let game: CoastSession
     let close: () -> Void
     var showingSlip = false
+    var paper = false
     @State private var roomForFoam: Bool?
     @State private var lastAngle: Double?
     @State private var turns = 0.0
@@ -171,9 +184,14 @@ private struct CoastStage: View {
             let title = wishes ? (small ? 145.0 : 178.0) : (small ? 121.0 : 154.0)
             let header = title + (UIDevice.current.userInterfaceIdiom == .pad ? 25 : 0)
             let reserved = (roomForFoam ?? game.needsCrownSpace) ? 1.115 : (wishes ? 0.96 : 0)
-            let scene = reserved > 0 ? min(regularScene, max(1, h - header) / reserved) : regularScene
-            let y = h - scene * 0.566 - (small ? 10 : 15)
+            let scene = paper ? min(w * (short ? 0.85 : 0.94), h * 0.72)
+                : (reserved > 0 ? min(regularScene, max(1, h - header) / reserved) : regularScene)
+            let y = paper ? h * 0.49 : h - scene * 0.566 - (small ? 10 : 15)
             ZStack(alignment: .top) {
+                if paper, let wash = PaperWash(rawValue: game.wash), wash != .plain {
+                    wash.disc.frame(width: scene * 0.86, height: scene * 0.86)
+                        .position(x: w / 2, y: h * 0.5)
+                }
                 artwork
                     .frame(width: max(w, scene), height: scene * 4 / 3)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
@@ -186,7 +204,7 @@ private struct CoastStage: View {
                     .frame(width: w * 0.58, height: h * 0.56)
                     .contentShape(Rectangle())
                     .gesture(mixGesture(in: CGSize(width: w * 0.58, height: h * 0.56)))
-                    .position(x: w / 2, y: h * 0.71)
+                    .position(x: w / 2, y: h * (paper ? 0.59 : 0.71))
                     .accessibilityHidden(true)
                     .allowsHitTesting(!game.served && (game.cup.volume > 0 || game.prefersMuddler)
                                       && game.movie?.phase != .holding && !game.reduced)
@@ -199,32 +217,36 @@ private struct CoastStage: View {
                             turns = 0
                         }
                     }
-                if !game.served {
-                    tools(small: small)
-                        .padding(.horizontal, max(8, w * 0.041))
-                        .frame(width: w, height: h * 0.48)
-                        .position(x: w / 2, y: h * 0.723)
-                        .transition(.opacity)
-                }
-                VStack(spacing: small ? 0 : 7) {
-                    topBar
-                    if !small || game.served || game.visiting || game.letter != nil || game.isTrial || game.discovery != nil {
-                        Group {
-                            if game.finishedSet {
-                                CoastSignature(game: game, small: small)
-                            } else if let letter = game.letter {
-                                CoastLetterView(game: game, letter: letter, small: small)
-                            } else {
-                                CoastRequest(game: game, small: small, showingSlip: showingSlip)
-                            }
-                        }
-                            .id(game.order?.id ?? game.letter?.id ?? "studio")
-                            .opacity(hideRequest ? 0.0 : 1)
-                            .allowsHitTesting(!hideRequest)
-                            .animation(game.reduced ? nil : .easeInOut(duration: 0.2), value: hideRequest)
+                if paper {
+                    if !game.served { PaperLevel(game: game, scene: scene, originY: y, width: w) }
+                } else {
+                    if !game.served {
+                        tools(small: small)
+                            .padding(.horizontal, max(8, w * 0.041))
+                            .frame(width: w, height: h * 0.48)
+                            .position(x: w / 2, y: h * 0.723)
+                            .transition(.opacity)
                     }
+                    VStack(spacing: small ? 0 : 7) {
+                        topBar
+                        if !small || game.served || game.visiting || game.letter != nil || game.isTrial || game.discovery != nil {
+                            Group {
+                                if game.finishedSet {
+                                    CoastSignature(game: game, small: small)
+                                } else if let letter = game.letter {
+                                    CoastLetterView(game: game, letter: letter, small: small)
+                                } else {
+                                    CoastRequest(game: game, small: small, showingSlip: showingSlip)
+                                }
+                            }
+                                .id(game.order?.id ?? game.letter?.id ?? "studio")
+                                .opacity(hideRequest ? 0.0 : 1)
+                                .allowsHitTesting(!hideRequest)
+                                .animation(game.reduced ? nil : .easeInOut(duration: 0.2), value: hideRequest)
+                        }
+                    }
+                    .padding(.top, UIDevice.current.userInterfaceIdiom == .pad ? 29 : 4)
                 }
-                .padding(.top, UIDevice.current.userInterfaceIdiom == .pad ? 29 : 4)
             }
             .frame(width: w, height: h)
             .clipped()
@@ -247,7 +269,7 @@ private struct CoastStage: View {
     }
 
     private var hideRequest: Bool {
-        guard !game.served else { return false }
+        guard !paper, !game.served else { return false }
         if game.reach.item != nil && !game.reach.returning { return true }
         guard let motion = game.movie, !game.reduced else { return false }
         switch motion.move {

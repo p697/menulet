@@ -23,6 +23,9 @@ struct CoastFormula: View {
                 }
                 .padding(.vertical, 6)
                 ProgressView(value: min(1, game.cup.volume / game.cup.capacity))
+                if game.isFree, !game.served, game.discovery != nil {
+                    CoastRequest(game: game, small: true)
+                }
                 if let mint = game.cup.mint {
                     solid(.leaves, amount: .init(Double(mint.leaves), .leaf), remove: .leaves(0))
                 }
