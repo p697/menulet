@@ -10,28 +10,23 @@ struct JournalContainer: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @Environment(\.inkTheme) private var theme
-    @State private var month = Date.now
+    @Environment(\.openRecipe) private var openRecipe
+    @State private var writing = false
+    @State private var createdID: String?
 
     var body: some View {
-        JournalScreen(
-            model: .init(entries: model.logs, catalog: model.catalog),
-            month: $month,
-            actions: .init(
-                open: { entry in router.openDetail(.logEntry(entry.id)) },
-                newEntry: { router.log(recipeID: nil) }
-            )
-        )
-        .tabRoot()
-        .tabPageHeader(L10n.tr("记录"))
-        .toolbar {
-            // A new entry opens on the camera.
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { router.log(recipeID: nil) } label: {
-                    Image(systemName: "square.and.pencil").foregroundStyle(theme.ink)
-                }
-                .accessibilityLabel(L10n.tr("记一杯"))
+        PersonalFolio(catalog: model.catalog, favorites: model.favoriteRecipes, creations: model.creations,
+                      revisions: model.recipeRevisions, entries: model.logs, open: { openRecipe($0.id) },
+                      browse: { router.selectTab(.menu) }, write: { writing = true },
+                      log: { router.log(recipeID: nil) }, read: { router.openDetail(.logEntry($0)) },
+                      settings: router.showSettings)
+            .toolbarVisibility(.hidden, for: .navigationBar)
+            .sheet(isPresented: $writing, onDismiss: {
+                if let createdID { openRecipe(createdID) }
+                createdID = nil
+            }) {
+                RecipeEditorContainer(original: nil, saved: { createdID = $0.id })
             }
-        }
     }
 }
 

@@ -44,6 +44,8 @@ final class PlusPurchaseFlowTests: XCTestCase {
     }
 
     @MainActor private func openSettingsPaywall(_ app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["studio.tab.journal"].waitForExistence(timeout: 10))
+        app.buttons["studio.tab.journal"].tap()
         XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 10))
         app.buttons["menu.settings"].tap()
         XCTAssertTrue(app.buttons["settings.plus"].waitForExistence(timeout: 10))
@@ -107,6 +109,9 @@ final class PlusPurchaseFlowTests: XCTestCase {
         let session = try session()
         defer { session.clearTransactions() }
         let app = launch(twoRecipes: true)
+        XCTAssertTrue(app.buttons["studio.tab.journal"].waitForExistence(timeout: 10))
+        app.buttons["studio.tab.journal"].tap()
+        app.buttons["folio.creations"].tap()
         XCTAssertTrue(app.buttons["写配方"].waitForExistence(timeout: 10))
         app.buttons["写配方"].tap()
         let name = app.textFields["recipe-name"]
@@ -138,7 +143,14 @@ final class PlusPurchaseFlowTests: XCTestCase {
         let session = try session()
         defer { session.clearTransactions() }
         let app = launch()
-        let collection = app.revealHomeCollection("alcohol-free")
+        let collection = app.buttons["collection.alcohol-free"]
+        XCTAssertTrue(app.buttons["home.watch"].waitForExistence(timeout: 10))
+        app.swipeUp()
+        for _ in 0..<5 where !collection.isHittable {
+            let rail = app.scrollViews["home.spirits"]
+            rail.swipeLeft()
+        }
+        XCTAssertTrue(collection.isHittable)
         collection.tap()
         XCTAssertTrue(app.staticTexts["把不含酒精的好滋味，也写进今晚。"].waitForExistence(timeout: 10))
         let ready = try await waitUntil { app.buttons["plus.purchase"].isEnabled }

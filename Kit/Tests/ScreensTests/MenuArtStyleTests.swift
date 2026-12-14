@@ -34,7 +34,14 @@ import Testing
     @Test func classicFiveFitsAPhonePortraitWithoutReducingBodyType() throws {
         InkFonts.register()
         try L10n.$override.withValue("zh-Hans") {
-            let menu = try #require(DefaultDrinkMenus.classics.make(catalog: .shared))
+            // Keep the original five-drink export fixture independent of the editable starter menus.
+            var menu = DrinkMenu(title: L10n.tr("酒吧经典五杯"))
+            menu.subtitle = L10n.tr("从清爽酸甜到醇厚微苦，把经典带回家。")
+            menu.style = .paper
+            for id in ["margarita", "negroni", "daiquiri", "whiskey_sour", "espresso_martini"] {
+                let recipe = try #require(Catalog.shared.recipe(id))
+                menu.add(recipe, catalog: .shared)
+            }
             for style in ArtStyle.allCases {
                 var theme = InkTheme.day; theme.artStyle = style
                 let renderer = ImageRenderer(content: DrinkMenuArtPage(menu: menu, catalog: .shared, page: 0)

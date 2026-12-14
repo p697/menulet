@@ -8,51 +8,67 @@ public struct GuestMenuScreen: View {
     let menu: DrinkMenu
     let catalog: Catalog
     @Binding var order: HouseOrder
-    let close: () -> Void
+    let manage: (() -> Void)?
+    let close: (() -> Void)?
     let follow: (RecipeSnapshot) -> Void
     @State private var ticket: HouseOrder.Ticket?
     @Environment(\.inkTheme) private var theme
 
-    public init(menu: DrinkMenu, catalog: Catalog, order: Binding<HouseOrder>, close: @escaping () -> Void,
+    public init(menu: DrinkMenu, catalog: Catalog, order: Binding<HouseOrder>, close: (() -> Void)? = nil, manage: (() -> Void)? = nil,
                 follow: @escaping (RecipeSnapshot) -> Void) {
         self.menu = menu
         self.catalog = catalog
         _order = order
+        self.manage = manage
         self.close = close
         self.follow = follow
     }
 
     public var body: some View {
-        NavigationStack {
+        if let close {
+            NavigationStack {
+                page.sheetCloseButton(close, identifier: "guest.close")
+                    .navigationTitle(L10n.tr("点单"))
+                    #if os(iOS)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbarBackground(.hidden, for: .navigationBar)
+                    #endif
+            }
+        } else { page }
+    }
+
+    private var page: some View {
+        VStack(spacing: 0) {
             InkScroll {
                 LazyVStack(spacing: 0) {
                     invitation
-                    ForEach(Array(menu.drinks.enumerated()), id: \.element.id) { index, drink in
-                        GuestMenuLine(drink: drink, index: index, menu: menu, catalog: catalog, count: Binding(
+                    ForEach(menu.drinks) { drink in
+                        GuestMenuLine(drink: drink, menu: menu, catalog: catalog, count: Binding(
                             get: { order[drink] }, set: { order[drink] = $0 }
                         ))
-                        HandRule(seed: InkRandom.hash(drink.id.uuidString), color: theme.inkFaint.opacity(0.65))
+                        Divider()
+                    }
+                    if let manage {
+                        Button(L10n.tr("管理酒单"), action: manage).font(InkFont.body(16))
+                            .foregroundStyle(theme.accent).frame(minHeight: 52)
+                            .accessibilityIdentifier("menus.manage")
                     }
                 }
                 .frame(maxWidth: 640)
                 .frame(maxWidth: .infinity)
-                .padding(.horizontal, 22).padding(.bottom, 16)
+                .padding(.horizontal, 19).padding(.bottom, 16)
             }
-            .background(PaperBackground())
-            .inkBottomBar { review }
-            .sensoryFeedback(.selection, trigger: order.total)
-            .sheetCloseButton(close, identifier: "guest.close")
-            .navigationTitle(L10n.tr("点单"))
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.hidden, for: .navigationBar)
-            #endif
-            .navigationDestination(isPresented: Binding(get: { ticket != nil }, set: { if !$0 { ticket = nil } })) {
-                if let ticket {
-                    OrderSlip(menu: menu, ticket: ticket, count: order.total, follow: follow) {
-                        order = HouseOrder()
-                        self.ticket = nil
-                    }
+            if close != nil || order.total > 0 {
+                review.padding(.horizontal, 19).padding(.vertical, 9)
+            }
+        }
+        .background(PaperBackground())
+        .sensoryFeedback(.selection, trigger: order.total)
+        .navigationDestination(isPresented: Binding(get: { ticket != nil }, set: { if !$0 { ticket = nil } })) {
+            if let ticket {
+                OrderSlip(menu: menu, ticket: ticket, count: order.total, follow: follow) {
+                    order = HouseOrder()
+                    self.ticket = nil
                 }
             }
         }
@@ -64,20 +80,22 @@ public struct GuestMenuScreen: View {
     }
 
     private var invitation: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 3) {
             if CoastArt.available {
-                FolioPlate(menu.frontispiece).frame(height: 125)
+                Color.clear.frame(height: 148)
+                    .overlay { CoastArt(menu.frontispiece).scaledToFill() }.clipped()
+                    .mask(LinearGradient(stops: [
+                        .init(color: .clear, location: 0), .init(color: .black, location: 0.13),
+                        .init(color: .black, location: 0.85), .init(color: .clear, location: 1)
+                    ], startPoint: .top, endPoint: .bottom))
+                    .blendMode(theme.isNight ? .normal : .multiply)
             }
-            Text(verbatim: Brand.wordmark)
-                .font(InkFont.english(21))
-                .foregroundStyle(theme.accent)
-                .accessibilityHidden(true)
             Text(verbatim: menu.displayTitle)
-                .font(InkFont.display(30))
+                .font(InkFont.body(25))
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("guest.title")
-            if !menu.subtitle.isEmpty {
-                Text(verbatim: menu.subtitle).font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
+            if !menu.subtitle.isEmpty && menu.subtitle != menu.displayTitle {
+                Text(verbatim: menu.subtitle).font(InkFont.english(21)).foregroundStyle(theme.accent)
             }
             FolioRule().padding(.top, 12)
         }
@@ -109,11 +127,9 @@ public struct GuestMenuScreen: View {
 
 private struct GuestMenuLine: View {
     let drink: DrinkMenu.Drink
-    let index: Int
     let menu: DrinkMenu
     let catalog: Catalog
     @Binding var count: Int
-    @State private var strength: String?
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.inkTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -121,48 +137,51 @@ private struct GuestMenuLine: View {
     var body: some View {
         let recipe = drink.snapshot.recipe
         let copy = menu.designOptions.text[drink.id.uuidString]
-        let right = copy?.illustrationOnRight ?? (menu.designOptions.layout == .right ||
-            (menu.designOptions.layout == .alternating && index % 2 == 1))
+        let right = copy?.illustrationOnRight ?? (menu.designOptions.layout == .right)
         let layout = typeSize >= .xLarge ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 14))
         layout {
             if !right || typeSize >= .xLarge { illustration }
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: menu.drinkName(drink))
-                    .font(InkFont.title(23))
+                    .font(InkFont.body(18))
                     .accessibilityAddTraits(.isHeader)
                 if copy?.name == nil && !recipe.isPersonal {
                     OriginalName(recipe.name, original: recipe.nameEn)
-                        .font(InkFont.english(19))
+                        .font(InkFont.english(18))
                         .foregroundStyle(theme.inkSoft)
                 }
                 if menu.showsDescriptions, let note = copy?.note, !note.isEmpty {
                     Text(verbatim: note).font(InkFont.body(14))
                 }
-                if let strength {
-                    Text(verbatim: (recipe.flavors.prefix(2).map(\.name) + [strength]).joined(separator: " · "))
-                        .font(InkFont.caption(14)).foregroundStyle(theme.inkSoft)
+                if copy?.note?.isEmpty != false || !menu.showsDescriptions {
+                    Text(verbatim: recipe.studioCaption).font(InkFont.body(14)).foregroundStyle(theme.inkSoft)
                 }
-                ServingsStepper(servings: $count, minimum: 0, label: menu.drinkName(drink))
-                    .padding(.leading, -5)
-                    .accessibilityIdentifier("guest.count.\(recipe.id)")
+                if count > 0 {
+                    ServingsStepper(servings: $count, minimum: 0, label: menu.drinkName(drink))
+                        .padding(.leading, -5)
+                        .accessibilityIdentifier("guest.count.\(recipe.id)")
+                }
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             if right && typeSize < .xLarge { illustration }
-        }
-        .padding(.vertical, 18)
-        // A snapshot needs its own ingredient table. Resolve it once, on display, not on every tap.
-        .task(id: drink.id) {
-            if strength == nil {
-                strength = drink.strength(in: catalog)?.label ?? L10n.tr("酒精度待确认")
+            if count == 0 {
+                Button { count = 1 } label: {
+                    Image(systemName: "plus").font(.system(size: 21, weight: .light))
+                        .frame(width: 32, height: 32).overlay(Circle().stroke(theme.inkFaint, lineWidth: 0.8))
+                        .foregroundStyle(theme.accent).frame(width: 44, height: 44)
+                }.buttonStyle(.plain)
+                .accessibilityLabel(L10n.tr("添加「{0}」", menu.drinkName(drink)))
+                .accessibilityIdentifier("guest.add." + recipe.id)
             }
         }
+        .padding(.vertical, 8)
     }
 
     private var illustration: some View {
         Button { count += 1 } label: {
             FolioDrink(recipe: drink.snapshot.recipe)
-                .frame(minWidth: 82, idealWidth: 122, maxWidth: typeSize >= .xLarge ? 170 : 136, minHeight: 102, maxHeight: 144)
+                .frame(width: typeSize >= .xLarge ? 160 : 79, height: typeSize >= .xLarge ? 158 : 84)
                 .overlay(alignment: .topLeading) {
                     if count > 0 {
                         Text(verbatim: "×\(count)")
@@ -251,6 +270,7 @@ private struct OrderSlip: View {
         .navigationTitle(L10n.tr("点单"))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarVisibility(.visible, for: .navigationBar)
         #endif
     }
 

@@ -47,19 +47,12 @@ struct HomeBarExperienceTests {
         #expect(MenuScreen.Model(drinks: [], catalog: catalog).frontPage(on: today).isEmpty)
     }
 
-    @Test func stockedCoverPrioritizesPortraitsWithoutInventingMatches() throws {
-        let group = try #require(catalog.recipe("negroni"))
-        let exact = MenuBuilder(catalog: catalog).summary(for: group, pantry: Pantry())
-        let mine = group.personalVersion(basedOn: "House pour")
-        func card(_ recipe: Recipe, substitute: Bool) -> DrinkSummary {
-            DrinkSummary(recipe: recipe, strength: exact.strength, missing: [], usesSubstitute: substitute)
-        }
-        let matches = [card(mine, substitute: true), card(mine, substitute: false),
-                       card(group, substitute: true), card(group, substitute: false), exact]
-        #expect(!exact.canMake)
-        #expect(MenuScreen.Model.pageOrder(matches, on: .now) == [3, 1, 2, 0])
-        #expect(MenuScreen.Model.pageOrder([matches[1], matches[2]], on: .now) == [0, 1])
-        #expect(MenuScreen.Model.pageOrder([exact], on: .now).isEmpty)
+    @Test func handBasketOnlyMatchesRequiredItems() {
+        let match = RecipeShelf.edition.match(["gin", "tonic_water"])
+        #expect(match.ready.map(\.id) == ["gin_tonic"])
+        #expect(match.near.count == 9)
+        #expect(match.near.first?.id == "dry_martini")
+        #expect(match.missing["dry_martini"] == "dry_vermouth")
     }
 
     @MainActor @Test func everyRecipeIncludingVariantsHasItsOwnPlate() throws {
@@ -161,7 +154,7 @@ struct HomeBarExperienceTests {
     }
 
     @Test func removedOrCopiedDrinksNeverInheritAnOrder() throws {
-        var menu = try #require(DefaultDrinkMenus.classics.make(catalog: catalog))
+        var menu = try #require(DefaultDrinkMenus.zeroProof.make(catalog: catalog))
         let a = menu.drinks[0], b = menu.drinks[1]
         var order = HouseOrder()
         order[a] = -5

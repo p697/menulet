@@ -131,7 +131,7 @@ test('sitemap index covers all 19 languages and every public recipe version', as
   for (const {id:lang} of locales) {
     assert.ok(index.includes(`/sitemaps/${lang}.xml`));
     const xml = await (await fetchPage(`/sitemaps/${lang}.xml`)).text();
-    assert.equal((xml.match(/<loc>/g) ?? []).length, recipes.length + (['en','zh-Hans'].includes(lang) ? 4 : 2));
+    assert.equal((xml.match(/<loc>/g) ?? []).length, recipes.length + (['en','zh-Hans'].includes(lang) ? 5 : 3));
     for (const r of recipes) assert.ok(xml.includes('https://menulet.app' + localizedHref('/r/' + r.id, lang) + '</loc>'));
     assert.ok(!xml.includes('admin.menulet.app'));
   }

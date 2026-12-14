@@ -32,12 +32,12 @@ struct TabletWorkspace: View {
         // UIKit selects synchronously, before onChange can move a deep link or an
         // active search into the compact stack. Never hand it an unavailable tab.
         let selection = Binding(
-            get: { compact && router.tab == .search ? AppTab.menu : router.tab },
+            get: { router.tab == .cabinet || (compact && router.tab == .search) ? AppTab.menu : router.tab },
             set: router.selectTab
         )
         return TabView(selection: selection) {
             ForEach(tabs.filter { !compact || $0.0 != .search }, id: \.0) { tab, title, image in
-                Tab(value: tab) { TabPane(tab: tab, searchQuery: $searchQuery) } label: {
+                Tab(value: tab) { TabPane(tab: tab == .menu && router.tab == .cabinet ? .cabinet : tab, searchQuery: $searchQuery) } label: {
                     Label {
                         Text(L10n.tr(title))
                     } icon: {
@@ -69,8 +69,8 @@ struct TabletWorkspace: View {
     }
 
     private var tabs: [(AppTab, String, String)] {
-        [(.menu, "配方", "TabTonight"), (.cabinet, "酒柜", "TabCabinet"),
-         (.counter, "调酒台", ""), (.drinkMenus, "酒单", "TabMenus"), (.journal, "记录", "TabJournal"),
+        [(.menu, "酒谱", "TabTonight"),
+         (.counter, "调酒台", ""), (.drinkMenus, "酒单", "TabMenus"), (.journal, "收藏", "TabJournal"),
          (.search, "搜索", "TabSearch")]
     }
 }

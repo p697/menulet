@@ -17,11 +17,11 @@ import Testing
         for preset in DefaultDrinkMenus.allCases {
             let menu = try #require(model.drinkMenus.first { $0.id == preset.id })
             #expect(menu.drinks.map { $0.snapshot.recipe.id } == preset.recipeIDs)
-            #expect(menu.drinks.count == 5 && menu.isValid && !menu.isArchived && !menu.isPinned)
+            #expect(menu.drinks.count == (preset == .zeroProof ? 6 : preset == .afterDinner ? 4 : 5) && menu.isValid && !menu.isArchived && !menu.isPinned)
             #expect(!menu.subtitle.isEmpty)
             #expect(menu.drinks.allSatisfy { !$0.snapshot.ingredients.isEmpty })
         }
-        var menu = try #require(model.drinkMenus.first)
+        var menu = try #require(model.drinkMenus.first { $0.id == DefaultDrinkMenus.afternoon.id })
         menu.title = "My gathering"; menu.drinks.removeLast(); menu.style = .chalkboard; menu.isArchived = true
         try model.saveDrinkMenu(menu)
         try model.addDefaultDrinkMenus()
@@ -55,12 +55,12 @@ import Testing
         }
         try autoreleasepool {
             let model = model(try open())
-            try model.addDefaultDrinkMenus(); try model.deleteDrinkMenu(DefaultDrinkMenus.cola.id)
+            try model.addDefaultDrinkMenus(); try model.deleteDrinkMenu(DefaultDrinkMenus.afterDinner.id)
         }
         try autoreleasepool {
             let model = model(try open())
             try model.addDefaultDrinkMenus()
-            #expect(Set(model.drinkMenus.map(\.id)) == [DefaultDrinkMenus.easy.id, DefaultDrinkMenus.classics.id])
+            #expect(Set(model.drinkMenus.map(\.id)) == [DefaultDrinkMenus.afternoon.id, DefaultDrinkMenus.zeroProof.id])
             for menu in model.drinkMenus { try model.deleteDrinkMenu(menu.id) }
         }
         try autoreleasepool {
@@ -82,7 +82,7 @@ import Testing
     @Test func lateInitialCopiesCannotReplaceEditsOrResurrectDeletions() throws {
         let container = Store.makeContainer(inMemory: true), model = model(container)
         try model.addDefaultDrinkMenus()
-        var edited = try #require(model.drinkMenus.first { $0.id == DefaultDrinkMenus.easy.id })
+        var edited = try #require(model.drinkMenus.first { $0.id == DefaultDrinkMenus.afternoon.id })
         edited.title = "Edited on another device"; try model.saveDrinkMenu(edited)
         for preset in DefaultDrinkMenus.allCases {
             let initial = try #require(preset.make(catalog: .shared, now: .now.addingTimeInterval(60_000)))
@@ -91,8 +91,8 @@ import Testing
         try container.mainContext.save(); model.reload()
         #expect(model.drinkMenus.count == 3)
         #expect(model.drinkMenus.first { $0.id == edited.id }?.title == edited.title)
-        try model.deleteDrinkMenu(DefaultDrinkMenus.cola.id)
-        let late = try #require(DefaultDrinkMenus.cola.make(catalog: .shared))
+        try model.deleteDrinkMenu(DefaultDrinkMenus.afterDinner.id)
+        let late = try #require(DefaultDrinkMenus.afterDinner.make(catalog: .shared))
         container.mainContext.insert(StoredDrinkMenu(identifier: late.id, payload: try JSONEncoder().encode(late), modifiedAt: .now.addingTimeInterval(60_000)))
         try container.mainContext.save(); model.reload(); try model.addDefaultDrinkMenus()
         #expect(model.drinkMenus.count == 2)
@@ -106,16 +106,16 @@ import Testing
         try container.mainContext.save(); model.reload()
         #expect(model.drinkMenus.isEmpty && model.favorites == ["negroni"])
         try model.addDefaultDrinkMenus()
-        #expect(throws: Failure.self) { try model.deleteDrinkMenu(DefaultDrinkMenus.easy.id, persist: { throw Failure.disk }) }
+        #expect(throws: Failure.self) { try model.deleteDrinkMenu(DefaultDrinkMenus.afternoon.id, persist: { throw Failure.disk }) }
         try container.mainContext.save(); model.reload()
         #expect(model.drinkMenus.count == 3)
-        try model.deleteDrinkMenu(DefaultDrinkMenus.easy.id); try model.addDefaultDrinkMenus()
+        try model.deleteDrinkMenu(DefaultDrinkMenus.afternoon.id); try model.addDefaultDrinkMenus()
         #expect(model.drinkMenus.count == 2)
     }
 
     @Test func backupCarriesDeletionsWithoutErasingLocallyEditedDefaults() throws {
         let source = Store.makeContainer(inMemory: true), model = model(source)
-        try model.addDefaultDrinkMenus(); try model.deleteDrinkMenu(DefaultDrinkMenus.cola.id)
+        try model.addDefaultDrinkMenus(); try model.deleteDrinkMenu(DefaultDrinkMenus.afterDinner.id)
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let folder = try DataExport.writeFolder(into: directory, from: source, names: [:], app: "Test", now: .now, progress: { _ in })
@@ -130,7 +130,7 @@ import Testing
         #expect(try DataImport.merge(prepared, into: target.mainContext).total == 0)
         let editedTarget = Store.makeContainer(inMemory: true), editedModel = self.model(editedTarget)
         try editedModel.addDefaultDrinkMenus()
-        var local = try #require(editedModel.drinkMenus.first { $0.id == DefaultDrinkMenus.cola.id })
+        var local = try #require(editedModel.drinkMenus.first { $0.id == DefaultDrinkMenus.afterDinner.id })
         local.title = "Keep my party"; try editedModel.saveDrinkMenu(local)
         #expect(try DataImport.merge(prepared, into: editedTarget.mainContext).defaultMenuDeletions == 0)
         editedModel.reload()

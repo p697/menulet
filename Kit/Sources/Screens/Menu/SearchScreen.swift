@@ -62,10 +62,12 @@ public struct SearchScreen: View {
         ScrollViewReader { proxy in
             InkScroll {
                 MenuColumn(pinsHeaders: !typeSize.isAccessibilitySize) {
-                    TabPageHeader(pickerTitle ?? L10n.tr("找一杯"), english: pickerTitle == nil ? "Find a drink" : nil) {
+                    if browse == .menu || selection != nil || pickerTitle != nil {
+                        TabPageHeader(pickerTitle ?? L10n.tr("找一杯"), english: pickerTitle == nil ? "Find a drink" : nil) {
                         EmptyView()
                     }
-                    .id("search-top")
+                    }
+                    Color.clear.frame(height: 0).id("search-top")
                     if let selection, let toggle = selection.toggleVisible {
                         let ids = Set((hasResults ? found.drinks : model.drinks).map(\.id)).subtracting(selection.existing)
                         Button(!ids.isEmpty && selection.selected.isSuperset(of: ids) ? L10n.tr("取消全选") : L10n.tr("全选")) { toggle(ids) }
@@ -73,13 +75,16 @@ public struct SearchScreen: View {
                             .accessibilityIdentifier("menu.select-all").padding(.top, 8)
                     }
                     if browse == .words {
-                        availabilityChoices
-                        if hasResults {
-                            filterSummary
-                            if adjustingFilters { words }
-                            results
+                        if selection == nil && pickerTitle == nil {
+                            if hasResults { results }
+                            else { studioBrowse }
                         } else {
-                            words
+                            availabilityChoices
+                            if hasResults {
+                                filterSummary
+                                if adjustingFilters { words }
+                                results
+                            } else { words }
                         }
                     } else {
                         Color.clear.frame(height: 0)
@@ -210,6 +215,31 @@ public struct SearchScreen: View {
             .buttonStyle(.inkQuiet)
         }
         .padding(.top, 8)
+    }
+
+    @ViewBuilder private var studioBrowse: some View {
+        Divider().padding(.top, 10)
+        HandLink(open: open).simultaneousGesture(TapGesture().onEnded { endEditing() })
+        Divider()
+        shortcutGroup(L10n.tr("按原料找"), "Ingredients", ["gin", "lime", "white_rum", "whiskey", "coffee", "orange_juice"]
+            .compactMap { model.catalog[IngredientID($0)]?.name })
+        shortcutGroup(L10n.tr("按口味找"), "Flavours", ["清爽", "酸甜", "无酒精", "草本", "果香", "气泡"].map { L10n.tr($0) })
+        StudioHeading(L10n.tr("看调酒"), "In motion")
+        let films = ["negroni", "tequila_sunrise", "spritz", "espresso_martini", "mojito", "gin_tonic", "daiquiri", "ramos_gin_fizz"]
+        ShelfGrid(recipes: films.compactMap(model.catalog.recipe),
+                  catalog: model.catalog, open: openResult)
+        if !recent.isEmpty { recentGroup }
+    }
+
+    private func shortcutGroup(_ title: String, _ english: String, _ values: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            StudioHeading(title, english)
+            WordFlow(spacing: 8, lineSpacing: 3) {
+                ForEach(values, id: \.self) { term in
+                    ShelfChip(title: term, selected: false) { search(term) }
+                }
+            }
+        }
     }
 
     @ViewBuilder private var words: some View {
@@ -383,7 +413,11 @@ public struct SearchScreen: View {
                               english: trimmedQuery.isEmpty ? "" : "Results", count: found.drinks.count)
                 .padding(.top, 24)
                 .padding(.bottom, MenuLines.headingGap)
-            MenuLines(drinks: found.drinks, catalog: model.catalog, hints: found.hints, selection: selection, open: openResult)
+            if browse == .words && selection == nil && pickerTitle == nil {
+                ShelfGrid(recipes: found.drinks.map(\.recipe), catalog: model.catalog, hints: found.hints, open: openResult)
+            } else {
+                MenuLines(drinks: found.drinks, catalog: model.catalog, hints: found.hints, selection: selection, open: openResult)
+            }
         }
     }
 

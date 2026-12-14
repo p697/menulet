@@ -40,7 +40,7 @@ struct RootView: View {
     var body: some View {
         @Bindable var router = router
         Group {
-            // iPad has a sidebar; iPhone, iPhone Duo included, keeps the system tab bar.
+            // Keep one navigation stack per chapter, including when unfolding a phone.
             if UIDevice.current.userInterfaceIdiom == .pad {
                 TabletWorkspace(searchQuery: $searchQuery)
             } else {
@@ -111,28 +111,60 @@ struct RootView: View {
     }
 
     @ViewBuilder private var phoneTabs: some View {
-        TabView(selection: Binding(get: { router.phoneSelection }, set: router.selectPhoneTab)) {
-            Tab(L10n.tr("配方"), image: "TabTonight", value: AppTab.menu) {
-                TabPane(tab: .menu, searchQuery: $searchQuery)
-            }
-            Tab(L10n.tr("酒柜"), image: "TabCabinet", value: AppTab.cabinet) {
-                TabPane(tab: .cabinet, searchQuery: $searchQuery)
-            }
-            Tab(L10n.tr("调酒台"), systemImage: "wineglass.fill", value: AppTab.counter) {
-                if router.counterTabVisible {
-                    CoastRoom(recipe: nil, closeTab: router.closeCounterTab)
+        VStack(spacing: 0) {
+            TabView(selection: Binding(get: { router.phoneSelection == .cabinet ? .menu : router.phoneSelection },
+                                       set: router.selectPhoneTab)) {
+                Tab(L10n.tr("酒谱"), image: "TabTonight", value: AppTab.menu) {
+                    // A saved widget link can still open its original cabinet.
+                    TabPane(tab: router.tab == .cabinet ? .cabinet : .menu, searchQuery: $searchQuery)
                         .toolbarVisibility(.hidden, for: .tabBar)
-                        .localizedInterface()
+                }
+                Tab(L10n.tr("调酒台"), systemImage: "wineglass.fill", value: AppTab.counter) {
+                    if router.counterTabVisible {
+                        CoastRoom(recipe: nil, closeTab: router.closeCounterTab)
+                            .toolbarVisibility(.hidden, for: .tabBar)
+                            .localizedInterface()
+                    }
+                }
+                Tab(L10n.tr("酒单"), image: "TabMenus", value: AppTab.drinkMenus) {
+                    TabPane(tab: .drinkMenus, searchQuery: $searchQuery)
+                        .toolbarVisibility(.hidden, for: .tabBar)
+                }
+                Tab(L10n.tr("收藏"), systemImage: "heart", value: AppTab.journal) {
+                    TabPane(tab: .journal, searchQuery: $searchQuery)
+                        .toolbarVisibility(.hidden, for: .tabBar)
                 }
             }
-            Tab(L10n.tr("酒单"), image: "TabMenus", value: AppTab.drinkMenus) {
-                TabPane(tab: .drinkMenus, searchQuery: $searchQuery)
-            }
-            Tab(L10n.tr("记录"), image: "TabJournal", value: AppTab.journal) {
-                TabPane(tab: .journal, searchQuery: $searchQuery)
+            if !router.counterTabVisible && router.paths[router.tab, default: []].isEmpty {
+                HStack(spacing: 0) {
+                    chapter(.menu, "酒谱", Image("StudioHome"))
+                    chapter(.counter, "调酒台", Image("StudioLab"))
+                    chapter(.drinkMenus, "酒单", Image("StudioMenu"))
+                    chapter(.journal, "收藏", Image("StudioFav"))
+                }
+                .padding(.horizontal, 19).padding(.top, 5)
+                .background(PaperBackground().ignoresSafeArea(edges: .bottom))
+                .overlay(alignment: .top) { Divider().padding(.horizontal, 19) }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("studio.tabs")
             }
         }
-        .tabBarMinimizeBehavior(.never)
+    }
+
+    private func chapter(_ tab: AppTab, _ title: String, _ icon: Image) -> some View {
+        let selected = router.phoneSelection == tab
+        return Button { router.selectPhoneTab(tab) } label: {
+            VStack(spacing: 3) {
+                icon.renderingMode(.template).resizable().scaledToFit().frame(width: 25, height: 25)
+                Text(L10n.tr(title)).font(InkFont.body(13)).lineLimit(2).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(selected ? theme.accent : theme.inkSoft)
+            .frame(maxWidth: .infinity, minHeight: 53).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.tr(title))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("studio.tab." + tab.rawValue)
     }
 
     /// Someone who already set up 小酒单 on another device (or before a reinstall) skips the welcome.

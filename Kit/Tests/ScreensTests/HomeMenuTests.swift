@@ -86,10 +86,9 @@ import Testing
         #expect(MenuCollectionScreen.Model(id: MenuCollection.favoritesID, menu: page) == nil)
     }
 
-    /// The date in the reader's own order and words, then a greeting for the hour.
-    @Test func dateLineReadsInTheReadersOwnWay() throws {
-        let evening = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 10, day: 11, hour: 20)))
-        #expect(L10n.$override.withValue("en") { MenuScreen.dateLine(evening) } == "Sun, Oct 11 · Good evening")
-        #expect(L10n.$override.withValue("zh-Hans") { MenuScreen.dateLine(evening) } == "10月11日 周日 · 晚上好")
+    @Test func lightSelectionIsAvailableWithoutACabinet() {
+        let light = RecipeShelf.light.compactMap(Self.catalog.recipe)
+        #expect(light.map(\.id) == ["mojito", "spritz", "gin_tonic"])
+        #expect(light.allSatisfy { !($0.studioCaption.isEmpty) })
     }
 }
