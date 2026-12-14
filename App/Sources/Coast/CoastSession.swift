@@ -7,7 +7,7 @@ import Observation
 /// Keep a glass for each mode so looking at a recipe never spills the player's work.
 /// Save discrete actions only. No per-frame writes, network traffic or ever-growing history.
 @MainActor @Observable final class CoastSession {
-    enum Sheet: String, Identifiable { case guests, glass, formula, palette, save, share, passport, reply, creations; var id: String { rawValue } }
+    enum Sheet: String, Identifiable { case lessons, guests, glass, formula, palette, save, share, passport, reply, creations; var id: String { rawValue } }
     enum Shelf: String, CaseIterable {
         case tray, spirits, juice, mixers, flavor, garnish, cabinet
         var label: String {
@@ -84,6 +84,7 @@ import Observation
         self.catalog = catalog
         self.palette = CoastPalette(catalog: catalog, owned: owned)
         self.defaults = defaults
+        self.wash = defaults.integer(forKey: "coast.paper.wash")
         var journal = Journal.read(from: defaults)
         journal.validate(in: catalog)
         if !CoastLetter.all.contains(where: { $0.id == journal.letterID }) {
@@ -151,6 +152,10 @@ import Observation
         return cup.glass == .rocks ? .bigCube : .cubes
     }
     var traySize = 5
+    var usesPaper: Bool { isFree || isTrial }
+    var wash: Int {
+        didSet { defaults.set(wash, forKey: "coast.paper.wash") }
+    }
     var isFree: Bool { state.place == .own }
     var postcard: CoastLetter? {
         if let letter { return ready ? letter : nil }
@@ -260,6 +265,34 @@ import Observation
         introducePractice()
         showNextItem()
         persist()
+    }
+
+    // A lesson switch changes the guide, never the contents or the active undo stack.
+    func setGuidance(_ enabled: Bool) {
+        guard isTrial, exercise != nil, !served, !serveNext else { return }
+        settle()
+        draft.improvised = !enabled
+        draft.delivered = nil
+        history = history.map { previous in
+            var copy = previous
+            copy.improvised = !enabled
+            return copy
+        }
+        resetStage()
+        showNextItem()
+        persist()
+    }
+
+    func startLesson(_ recipe: Recipe) {
+        guard let goal = CoastPractice(recipe, catalog: catalog) else { return }
+        practice(recipe)
+        if cup != goal.empty || practice == nil {
+            remember()
+            draft = Draft(cup: goal.empty, name: recipe.name, template: recipe.id)
+            resetStage()
+            showNextItem()
+            persist()
+        }
     }
 
     /// A single, reversible shortcut into the filled, editable companion to a recipe.

@@ -126,6 +126,11 @@ internal fun BarScreen(
     BackHandler { if (session.sheet != null) session.close() else onBack() }
     BarPlayback(session)
     val served = session.log.served
+    if (session.free || session.trial != null) {
+        PaperCounter(session, state, check, onBack, onRecipe, onShare)
+        BarPanels(session, state, model, onRecipe)
+        return
+    }
     val dusk = guest != null && orders.indexOf(guest) >= 6 || session.letter?.guest?.let { it >= 3 } == true
     val backing by animateFloatAsState(if (served) .79f else 0f, tween(960), label = "paper")
     BoxWithConstraints(Modifier.fillMaxSize().background(cream)) {
@@ -212,7 +217,7 @@ internal fun BarScreen(
     val letter = session.letter
     val trial = session.trial
     val served = session.log.served
-    val brightness by animateFloatAsState(if (session.action?.motion == Motion.Pour) .12f else 1f, tween(160), label = "letter")
+    val brightness by animateFloatAsState(if (!session.free && trial == null && session.action?.motion == Motion.Pour) .12f else 1f, tween(160), label = "letter")
     val success = served && check?.ready == true
     val invited = session.invitation
     val reply = invited?.takeIf { it.id in session.log.replies } ?: remember(served, letter, session.cup) {
@@ -290,7 +295,8 @@ internal fun BarScreen(
             else -> Modifier
         })
         .clickable(role = Role.Button, onClickLabel = words.tr(link),
-            enabled = discovery == null || session.idle) {
+            enabled = discovery == null || session.idle || session.sheet == BarSheet.Recipe) {
+            if (session.sheet == BarSheet.Recipe) session.close()
             when {
                 reply != null -> session.openReply(reply)
                 invited != null -> session.treat(invited)
@@ -369,7 +375,10 @@ internal fun BarScreen(
     }
     val picture = coastBitmap(art, sample = 2)
     Column(Modifier.width(if (small) 70.dp else 92.dp).testTag("bar.finish")
-        .clickable(role = Role.Button, enabled = session.idle, onClickLabel = label) { session.finish(match) }
+        .clickable(role = Role.Button, enabled = session.idle || session.sheet == BarSheet.Recipe, onClickLabel = label) {
+            if (session.sheet == BarSheet.Recipe) session.close()
+            session.finish(match)
+        }
         .heightIn(min = 48.dp).padding(horizontal = 4.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         val icon = Modifier.size(if (small) 29.dp else 38.dp)
@@ -379,7 +388,7 @@ internal fun BarScreen(
     }
 }
 
-@Composable internal fun Measure(session: BarSession, check: BarCheck?, small: Boolean) {
+@Composable internal fun Measure(session: BarSession, check: BarCheck?, small: Boolean, lesson: Boolean = false) {
     val type = LocalInkType.current
     val words = LocalWords.current
     val action = session.action
@@ -392,8 +401,8 @@ internal fun BarScreen(
         }
     }
     if (letter != null && !serving && shakeCue == null) return LetterMeter(session, letter, small)
-    val cup = session.visible
-    val gesture = action?.motion == Motion.Pour
+    val cup = if (lesson) session.cup else session.visible
+    val gesture = !lesson && action?.motion == Motion.Pour
     val target = check?.recommended?.takeUnless { session.blind }
     val correction = check?.correctionID?.takeIf {
         !session.blind && (check.issue == BarIssue.TooMuch || check.issue == BarIssue.Extra)
@@ -470,6 +479,31 @@ internal fun BarScreen(
         check != null && target == null -> if (check.issue != null) words.tr("试试撤销上一步") else words.tr("恰到好处")
         else -> words.tr("轻点倒一份，按住慢慢倒")
     }
+    val perform: () -> Unit = {
+        when {
+            serving -> session.sheet = BarSheet.Recipe
+            full -> session.resolveFullCup()
+            session.blind -> session.reveal()
+            aside != null -> session.setAside(aside)
+            glass != null -> session.open(BarSheet.Glass)
+            iceIssue -> session.tap("ice")
+            extraDecoration != null -> session.tap(extraDecoration)
+            correction != null && action == null -> session.adjust(correction)
+            lesson && target != null -> session.tap(target.key)
+            lesson && check?.ready == true -> session.serve()
+            else -> session.open(BarSheet.Recipe)
+        }
+    }
+    if (lesson) {
+        Row(Modifier.fillMaxWidth().height(44.dp).testTag("bar.gauge")
+            .clickable(enabled = session.idle, role = Role.Button, onClick = perform),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(session.note?.let { words.tr(it) } ?: reading, Modifier.weight(1f), style = type.item(if (small) 16f else 18f),
+                color = pine, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(17.dp), tint = rust)
+        }
+        return
+    }
     Column(Modifier.fillMaxWidth().heightIn(min = if (serving) 36.dp else if (small) 51.dp else 62.dp)
         .background(Brush.horizontalGradient(listOf(Color.Transparent, cream.copy(alpha = .88f), cream.copy(alpha = .96f), Color.Transparent)))
         .then(when {
@@ -487,19 +521,7 @@ internal fun BarScreen(
             extraDecoration != null -> "删除"
             correction != null -> "修改配方"
             else -> "杯中配方"
-        })) {
-            when {
-                serving -> session.sheet = BarSheet.Recipe
-                full -> session.resolveFullCup()
-                session.blind -> session.reveal()
-                aside != null -> session.setAside(aside)
-                glass != null -> session.open(BarSheet.Glass)
-                iceIssue -> session.tap("ice")
-                extraDecoration != null -> session.tap(extraDecoration)
-                correction != null && action == null -> session.adjust(correction)
-                else -> session.open(BarSheet.Recipe)
-            }
-        }.padding(horizontal = 15.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        }), onClick = perform).padding(horizontal = 15.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text(reading, style = if (serving) type.body(if (small) 15f else 16f) else type.headline(if (small) 16f else 18f),
             color = pine, maxLines = if (serving || gesture || correction != null || aside != null) 2 else 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
         if (gesture) MeasureLine(session, action)

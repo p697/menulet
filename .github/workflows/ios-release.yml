@@ -52,6 +52,13 @@ jobs:
           -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest' -derivedDataPath .build/catalog-tests
           -only-testing:XiaojiudanUITests/PlusFlowTests -only-testing:XiaojiudanUITests/PlusPurchaseFlowTests
           -parallel-testing-enabled NO
+      - name: Verify paper counter and guided mixing
+        run: >-
+          xcodebuild test-without-building -project Xiaojiudan.xcodeproj -scheme XiaojiudanStoreKit
+          -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest' -derivedDataPath .build/catalog-tests
+          -only-testing:XiaojiudanTests/CoastSessionTests
+          -only-testing:XiaojiudanUITests/CoastFlowTests/testPaperLessonKeepsTheGlassWhenPaused
+          -parallel-testing-enabled NO
       - name: Verify Plus catalog and transaction handling on the configured simulator
         run: >-
           xcodebuild test-without-building -project Xiaojiudan.xcodeproj -scheme XiaojiudanStoreKit

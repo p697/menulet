@@ -13,6 +13,7 @@ struct CoastSheet: View {
     var body: some View {
         CoastPage(page: page) {
             switch page {
+            case .lessons: PaperLessons(game: game)
             case .guests:
                 CoastAlbum(game: game, creationCount: model.creations.count)
                     .navigationDestination(for: CoastSession.Sheet.self) { destination in
@@ -69,6 +70,7 @@ struct CoastPage<Content: View>: View {
 
     private var title: String {
         let key = switch page {
+        case .lessons: "教程"
         case .guests: "海岸酒馆"
         case .glass: "换杯"
         case .formula: "杯中配方"

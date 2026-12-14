@@ -3,6 +3,20 @@ package com.ziweiliu.xiaojiudan.core
 import kotlin.test.*
 
 class BarTrialTest {
+    @Test fun paperLessonsStartEmptyAndOnlyAwardTheGuidedDrink() {
+        for (id in listOf("negroni", "tequila_sunrise", "gin_tonic")) {
+            val trial = assertNotNull(book.trial(assertNotNull(catalog.recipe(id))))
+            val opening = trial.start(guided = true)
+            assertEquals(0.0, opening.cup.ml)
+            assertFalse(opening.cup.iced)
+            assertEquals("ice", assertNotNull(trial.guide).check(opening.cup).recommended?.key)
+            assertFalse(trial.earned(opening))
+            val ready = opening.copy(cup = trial.prepared)
+            assertTrue(trial.earned(ready))
+            assertFalse(trial.earned(ready.copy(guided = false)))
+        }
+    }
+
     private val catalog = Fixture.catalog
     private val book = BarCollection(catalog, programs)
     private companion object {

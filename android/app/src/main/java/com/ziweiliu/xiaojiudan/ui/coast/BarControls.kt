@@ -38,7 +38,7 @@ import com.ziweiliu.xiaojiudan.ui.ink.*
 import kotlin.math.*
 
 /** Tap, sustained pour, and actual drag-to-steer all go through the same dose. TalkBack invokes the tap. */
-private fun Modifier.pourGesture(session: BarSession, id: String, text: String): Modifier =
+private fun Modifier.pourGesture(session: BarSession, id: String, text: String, paper: Boolean): Modifier =
     clearAndSetSemantics {
         role = Role.Button
         contentDescription = text
@@ -48,6 +48,20 @@ private fun Modifier.pourGesture(session: BarSession, id: String, text: String):
         awaitEachGesture {
             val down = awaitFirstDown()
             down.consume()
+            // Give the shelf its short swipe window before starting any irreversible dose.
+            if (paper) {
+                val up = withTimeoutOrNull(SHELF_DECISION_MS) {
+                    var finger = down
+                    while (finger.pressed && (finger === down || !finger.isConsumed)) {
+                        finger = awaitPointerEvent().changes.first { it.id == down.id }
+                    }
+                    finger
+                }
+                if (up != null) {
+                    if (!up.isConsumed) { up.consume(); session.tap(id) }
+                    return@awaitEachGesture
+                }
+            }
             val gesture = BarTouch(down.uptimeMillis)
             session.tap(id, gesture)
             try {
@@ -119,7 +133,7 @@ private fun Modifier.mixGesture(session: BarSession, tool: String, text: String)
         }
     }
 
-@Composable internal fun CupAndTools(session: BarSession, check: BarCheck?, small: Boolean, modifier: Modifier) {
+@Composable internal fun CupAndTools(session: BarSession, check: BarCheck?, small: Boolean, modifier: Modifier, paper: Boolean = false) {
     val words = LocalWords.current
     val active = session.action
     val cup = session.visible
@@ -143,7 +157,8 @@ private fun Modifier.mixGesture(session: BarSession, tool: String, text: String)
         val command = if (served || aside != null) Modifier else Modifier.mixGesture(session, tool, instruction)
         val inShaker = !served && shake && !session.cup.shaken
         BarStage(session.catalog, active?.before ?: cup, cup, active?.id, inShaker, Modifier.matchParentSize().then(command), session.rim) { session.frame }
-        if (!served) {
+        if (paper && !served && !inShaker) PaperLevel(session, Modifier.matchParentSize())
+        if (!served && !paper) {
             Row(Modifier.matchParentSize().offset(y = if (compact) (-6).dp else (-18).dp).padding(horizontal = margin), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 15.dp)) {
@@ -204,13 +219,13 @@ private fun Modifier.mixGesture(session: BarSession, tool: String, text: String)
 }
 
 internal const val GARNISH_SHELF = 5
-private val shelves = listOf("常用", "基酒", "果汁", "调味", "饮品", "装饰", "酒柜")
+internal val shelves = listOf("常用", "基酒", "果汁", "调味", "饮品", "装饰", "酒柜")
 private val popular = listOf(
     "gin", "tonic_water", "lime_juice", "orange_juice", "grenadine", "soda_water", "lemon_juice", "pea_tea", "mint", "simple_syrup",
     "white_rum", "espresso", "tequila", "campari", "sweet_vermouth", "vodka", "cream", "coffee_liqueur", "prosecco", "aperol",
 )
 private val freeShelf = (listOf(
-    "pea_tea", "lemon_juice", "soda_water", "orange_juice", "grenadine",
+    "lemon_juice", "soda_water", "mint", "pea_tea", "orange_juice", "grenadine",
     "gin", "campari", "sweet_vermouth", "tonic_water", "limeWheel",
 ) + popular).distinct()
 private val arranged = listOf(
@@ -224,7 +239,7 @@ private val arranged = listOf(
 
 @Composable internal fun StationFooter(
     session: BarSession, state: AppState, short: Boolean, onRecipe: (String) -> Unit,
-    onShare: (RecipeSnapshot) -> Unit, modifier: Modifier,
+    onShare: (RecipeSnapshot) -> Unit, modifier: Modifier, paper: Boolean = false,
 ) {
     if (session.log.served) {
         Served(session, state, onRecipe, onShare, modifier)
@@ -257,7 +272,7 @@ private val arranged = listOf(
         val largeType = LocalDensity.current.fontScale > 1.3f
         val perPage = when {
             largeType && maxWidth < 365.dp -> 3
-            maxWidth < 365.dp || largeType -> 4
+            paper || maxWidth < 365.dp || largeType -> 4
             maxWidth < 620.dp -> 5
             else -> 7
         }
@@ -271,6 +286,15 @@ private val arranged = listOf(
         val next = check?.recommended?.takeUnless { session.blind || it.isPour && session.cup.full }?.key
         LaunchedEffect(next, perPage, selected) {
             if (next != null && selected == 0 && next in list) session.shelfPage = list.indexOf(next) / perPage
+        }
+        if (paper) {
+            PaperShelf(session, page, pages) {
+                for (id in shown) key(id) {
+                    ShelfItem(session, id, id == next, short, true, Modifier.weight(1f), paper = true)
+                }
+                repeat(perPage - shown.size) { Spacer(Modifier.weight(1f)) }
+            }
+            return@BoxWithConstraints
         }
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().weight(1f).background(Brush.verticalGradient(listOf(
@@ -313,7 +337,7 @@ private val arranged = listOf(
     }
 }
 
-@Composable private fun ShelfItem(session: BarSession, id: String, recommended: Boolean, short: Boolean, allowWrap: Boolean, modifier: Modifier) {
+@Composable private fun ShelfItem(session: BarSession, id: String, recommended: Boolean, short: Boolean, allowWrap: Boolean, modifier: Modifier, paper: Boolean = false) {
     val catalog = session.catalog
     val ingredient = catalog[id]
     val words = LocalWords.current
@@ -324,7 +348,7 @@ private val arranged = listOf(
     val lifted by animateFloatAsState(if (session.action?.id == id) 8f else 0f, tween(160), label = "lift")
     val type = LocalInkType.current
     val item = remember(id) { barGarnish.firstOrNull { it.name == id && it.canPlace } }
-    val gesture = if (item != null) Modifier.placeGesture(session, item, label) else Modifier.pourGesture(session, id, label)
+    val gesture = if (item != null) Modifier.placeGesture(session, item, label) else Modifier.pourGesture(session, id, label, paper)
     Column(modifier.fillMaxHeight().then(gesture), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.weight(1f).fillMaxWidth().graphicsLayer {
             translationY = -lifted.dp.toPx()
@@ -332,14 +356,14 @@ private val arranged = listOf(
         }
             .drawBehind {
                 val r = min(size.width, size.height)
-                if (recommended) drawCircle(Brush.radialGradient(listOf(Color(0xFFFFDF8B), Color.Transparent), center, r * .63f),
+                if (!paper && recommended) drawCircle(Brush.radialGradient(listOf(Color(0xFFFFDF8B), Color.Transparent), center, r * .63f),
                     r * .63f, center)
-                drawOval(Color(0x44351D0C), Offset(.19f * size.width, size.height - 5.dp.toPx()),
+                if (!paper) drawOval(Color(0x44351D0C), Offset(.19f * size.width, size.height - 5.dp.toPx()),
                     androidx.compose.ui.geometry.Size(.62f * size.width, 5.dp.toPx()))
             }.padding(horizontal = 3.dp, vertical = 3.dp), contentAlignment = Alignment.BottomCenter) {
             if (objectArt != null) CoastImage(objectArt, Modifier.fillMaxSize(), sample = if (short) 2 else 1)
             else if (ingredient != null) BottleArtwork(ingredient, Modifier.fillMaxSize())
-            if (recommended) Icon(Icons.Outlined.AutoAwesome, null, tint = rust, modifier = Modifier.size(17.dp).align(Alignment.TopEnd))
+            if (!paper && recommended) Icon(Icons.Outlined.AutoAwesome, null, tint = rust, modifier = Modifier.size(17.dp).align(Alignment.TopEnd))
         }
         Text(name, color = if (recommended) rust else pine,
             style = type.caption(if (short) 12f else 13f).copy(lineBreak = LineBreak.Heading, hyphens = Hyphens.Auto),
