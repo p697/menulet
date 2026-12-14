@@ -24,7 +24,15 @@ struct DetailPresentation: View {
         @Bindable var router = router
         NavigationStack(path: $router.detailPath) {
             DetailDestination(route: target.route)
-                .sheetCloseButton({ if let close { close() } else { dismiss() } }, identifier: "detail.close")
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            if let close { close() } else { dismiss() }
+                        } label: {
+                            Image("StudioBack").resizable().frame(width: 22, height: 22)
+                        }.accessibilityLabel(L10n.tr("返回")).accessibilityIdentifier("detail.close")
+                    }.sharedBackgroundVisibility(.hidden)
+                }
                 .navigationDestination(for: DetailRoute.self) { route in
                     DetailDestination(route: route).inkZoomDestination(route.source)
                 }

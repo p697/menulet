@@ -8,6 +8,10 @@ struct DrinkMenusContainer: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @State private var archived = false
+    @State private var managing = false
+    @State private var selected: UUID?
+    @State private var orders: [UUID: HouseOrder] = [:]
+    @Environment(\.inkTheme) private var theme
     @State private var creating = false
     @State private var pendingCreation: Bool?
     @State private var error: String?
@@ -30,21 +34,65 @@ struct DrinkMenusContainer: View {
         actions.order = { menu in
             router.push(.drinkMenu(menu.id, guests: true), in: .drinkMenus)
         }
-        if !cabinetDrinks.isEmpty { actions.fromBar = { buildFromBar() } }
         return actions
     }
 
     var body: some View {
-        DrinkMenuLibrary(menus: model.drinkMenus, archived: archived, actions: libraryActions)
-        .tabRoot()
+        let books = model.homeMenus
+        let current = books.first { $0.id == selected } ?? books.first
+        Group {
+            if !managing, let menu = current {
+                VStack(spacing: 0) {
+                    VStack(spacing: 0) {
+                        StudioHeader("Menus") { router.push(.find, in: .drinkMenus) }
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 16) { choices(books, menu) }
+                            InkScroll(.horizontal) { HStack(spacing: 24) { choices(books, menu) } }
+                        }.fixedSize(horizontal: false, vertical: true)
+                        Divider()
+                    }.padding(.horizontal, 19).frame(maxWidth: 680)
+                    GuestMenuScreen(menu: menu, catalog: model.catalog, order: Binding(
+                        get: { orders[menu.id] ?? HouseOrder() },
+                        set: { orders[menu.id] = $0 }
+                    ), manage: { managing = true }) { snapshot in
+                        router.follow(recipeID: snapshot.recipe.id, servings: snapshot.servings, snapshot: snapshot)
+                    }.id(menu.id)
+                }.background(PaperBackground())
+            } else {
+                DrinkMenuLibrary(menus: model.drinkMenus, archived: archived, actions: libraryActions)
+            }
+        }
+        .onChange(of: books) {
+            var valid: [UUID: HouseOrder] = [:]
+            for book in books {
+                if var order = orders[book.id] {
+                    order.reconcile(with: book)
+                    valid[book.id] = order
+                }
+            }
+            orders = valid
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbarVisibility(managing || current == nil ? .visible : .hidden, for: .navigationBar)
         .tabPageHeader(archived ? L10n.tr("已归档") : L10n.tr("酒单"))
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(archived ? L10n.tr("酒单") : L10n.tr("已归档"), systemImage: archived ? "menucard" : "archivebox") { archived.toggle() }
-                    .accessibilityIdentifier("menus.archive")
+            if managing || current == nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(archived ? L10n.tr("酒单") : L10n.tr("已归档"), systemImage: archived ? "menucard" : "archivebox") { archived.toggle() }
+                        .accessibilityIdentifier("menus.archive")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(L10n.tr("新建酒单"), systemImage: "plus") { creating = true }.accessibilityIdentifier("menus.create")
+                }
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(L10n.tr("新建酒单"), systemImage: "plus") { creating = true }.accessibilityIdentifier("menus.create")
+            if managing && current != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(L10n.tr("完成"), systemImage: "checkmark") {
+                        archived = false
+                        managing.toggle()
+                    }.accessibilityIdentifier("menus.manage")
+                }.sharedBackgroundVisibility(.hidden)
             }
         }
         .sheet(isPresented: $creating, onDismiss: {
@@ -60,22 +108,25 @@ struct DrinkMenusContainer: View {
         .menuSaveError($error)
     }
 
-    /// Ready is exact-first except for the daily pick moved to the front. Inspecting seven
-    /// entries is therefore sufficient for six exact pours, even with a very large cabinet.
-    private var cabinetDrinks: [DrinkSummary] {
-        Array(model.menu.ready.prefix(7).filter { !$0.usesSubstitute }.prefix(6))
+    private func label(_ menu: DrinkMenu) -> String {
+        guard DefaultDrinkMenus.isUnedited(menu) else { return menu.displayTitle }
+        switch menu.title {
+        case DefaultDrinkMenus.afternoon.title: return L10n.tr("午后")
+        case DefaultDrinkMenus.afterDinner.title: return L10n.tr("餐后")
+        default: return menu.displayTitle
+        }
     }
 
-    private func buildFromBar() {
-        var menu = DrinkMenu(title: L10n.tr("今晚的酒单"))
-        for drink in cabinetDrinks { menu.add(drink.recipe, catalog: model.catalog) }
-        guard !menu.drinks.isEmpty else { return }
-        menu.selectedPosterStyle = .signatureList
-        menu.designOptions.layout = .alternating
-        menu.designOptions.showsStrength = true
-        perform {
-            try model.saveDrinkMenu(menu)
-            open(menu.id)
+    @ViewBuilder private func choices(_ books: [DrinkMenu], _ current: DrinkMenu) -> some View {
+        ForEach(books) { book in
+            if book.id != books.first?.id { Spacer(minLength: 0) }
+            Button { selected = book.id } label: {
+                Text(verbatim: label(book)).font(InkFont.body(15)).fixedSize()
+                    .frame(minHeight: 44).foregroundStyle(current.id == book.id ? theme.accent : theme.ink)
+                    .overlay(alignment: .bottom) { if current.id == book.id { theme.accent.frame(height: 2) } }
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(book.id == current.id ? .isSelected : [])
         }
     }
 

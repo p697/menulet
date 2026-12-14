@@ -35,6 +35,7 @@ final class AppModel {
     private(set) var shopping: [ShoppingEntry] = []
     private(set) var preferredVersions: [String: String] = [:]
     private(set) var favorites: Set<String> = []
+    private(set) var favoriteRecipes: [Recipe] = []
     /// Journal entries, newest first. `photo` holds the small list thumbnail; see `fullPhoto(for:)`.
     private(set) var logs: [LogEntry] = [] {
         didSet { lastLikedRecipe = logs.first { $0.rating >= 4 && $0.snapshot != nil }?.snapshot }
@@ -76,6 +77,7 @@ final class AppModel {
     @ObservationIgnored private var additions = Additions()
     /// Already in descending edit order. Only requested when opening the private volume.
     var creations: [Recipe] { additions.recipes }
+    private(set) var recipeRevisions: [String: Date] = [:]
 
     /// readCatalog appends the private volume in publication order. Reuse
     /// its index when returning to a particular page from the counter.
@@ -98,7 +100,7 @@ final class AppModel {
         context = container.mainContext
         menu = MenuBuilder.Menu(ready: [], almost: [], all: [])
         menuPage = MenuScreen.Model(drinks: [], catalog: catalog)
-        includesNonAlcoholic = L10n.defaults.bool(forKey: Self.includesNonAlcoholicKey)
+        includesNonAlcoholic = L10n.defaults.object(forKey: Self.includesNonAlcoholicKey) as? Bool ?? true
         reload()
         if additions == Additions() { practiceBook.readLetters(in: catalog) }
         observeRemoteChanges()
@@ -124,6 +126,10 @@ final class AppModel {
         if tables.contains(.cabinet) || tables.contains(.catalog) { readCabinet() }
         if tables.contains(.shopping) || tables.contains(.catalog) { readShopping() }
         if tables.contains(.favorites) { update(\.favorites, to: Set(fetch(StoredFavorite.self).map(\.recipeID))) }
+        // Resolve once per store change. Chapter switches and scrolling only access indexed rows.
+        if tables.contains(.favorites) || tables.contains(.catalog) {
+            update(\.favoriteRecipes, to: favorites.sorted().compactMap(catalog.recipe))
+        }
         if tables.contains(.journal) { readJournal(Self.journal(in: context)) }
     }
 
@@ -138,7 +144,9 @@ final class AppModel {
                                               parent: stored.parentID.map { IngredientID($0) }, abv: stored.abv)
             return draft.makeIngredient(id: IngredientID(stored.identifier), catalog: baseCatalog)
         }
-        let recipes = fetch(StoredRecipe.self, sort: [SortDescriptor(\.modifiedAt, order: .reverse)]).uniqued(by: \.identifier).compactMap {
+        let storedRecipes = fetch(StoredRecipe.self, sort: [SortDescriptor(\.modifiedAt, order: .reverse)]).uniqued(by: \.identifier)
+        update(\.recipeRevisions, to: Dictionary(uniqueKeysWithValues: storedRecipes.map { ($0.identifier, $0.modifiedAt) }))
+        let recipes = storedRecipes.compactMap {
             try? JSONDecoder().decode(Recipe.self, from: $0.payload)
         }
         let read = Additions(ingredients: ingredients, recipes: recipes)

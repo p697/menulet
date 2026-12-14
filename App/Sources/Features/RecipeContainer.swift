@@ -26,6 +26,12 @@ struct RecipeContainer: View {
     @AppStorage("hasKeptAFavorite") private var hasKeptAFavorite = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private func stamp(_ recipe: Recipe) -> String? {
+        guard recipe.isPersonal, let index = model.creationPage(recipe.id) else { return nil }
+        let date = model.recipeRevisions[recipe.id].map { "   /   " + L10n.date($0, template: "MMMd") } ?? ""
+        return "House No. " + String(format: "%02d", model.creations.count - index) + date
+    }
+
     var body: some View {
         if let recipe = model.catalog.recipe(selectedID ?? recipeID) {
             let isFavorite = model.isFavorite(recipe.id)
@@ -48,6 +54,7 @@ struct RecipeContainer: View {
                     openRecipe: { openRecipe($0.id) },
                     reportProblem: { letter = Feedback.problem(with: recipe) },
                     batch: { batching = true },
+                    addToMenu: { choosingMenu = true }, stamp: stamp(recipe),
                     replay: { snapshot in router.follow(recipeID: snapshot.recipe.id, servings: snapshot.servings, snapshot: snapshot) }
                 )
             )
@@ -55,6 +62,10 @@ struct RecipeContainer: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(recipe.isPersonal ? CoastOrder.tr("我的创作") : L10n.tr("配方"))
+                        .font(InkFont.body(18)).foregroundStyle(theme.ink)
+                }.sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { toggleFavorite(recipe) } label: {
                         Image(systemName: isFavorite ? "heart.fill" : "heart")
@@ -65,14 +76,14 @@ struct RecipeContainer: View {
                     .sensoryFeedback(.impact(weight: .light), trigger: favoriteTaps)
                     .accessibilityLabel(isFavorite ? L10n.tr("取消收藏") : L10n.tr("收藏"))
                     .accessibilityIdentifier("recipe.favorite")
-                }
+                }.sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { sharing = .drink(recipe) } label: {
                         Image(systemName: "square.and.arrow.up").foregroundStyle(theme.ink)
                     }
                     .accessibilityLabel(L10n.tr("分享"))
                     .accessibilityIdentifier("recipe.share")
-                }
+                }.sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button(L10n.tr("加入酒单"), systemImage: "menucard") { choosingMenu = true }
@@ -83,7 +94,7 @@ struct RecipeContainer: View {
                     }
                     .accessibilityLabel(L10n.tr("更多"))
                     .accessibilityIdentifier("recipe-more")
-                }
+                }.sharedBackgroundVisibility(.hidden)
             }
             .task(id: showsFavoriteHint) {
                 guard showsFavoriteHint else { return }

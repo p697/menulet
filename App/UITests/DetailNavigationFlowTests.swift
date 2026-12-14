@@ -15,15 +15,21 @@ final class DetailNavigationFlowTests: XCTestCase {
 
     @MainActor func testHomeDetailOwnsChildFlowsAndReturnsToTheSameCard() {
         let app = launch()
-        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '今晚这一杯'")).firstMatch
+        let card = app.buttons["home.recipe"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         let originalFrame = card.frame
         for _ in 0..<2 {
             card.tap()
             XCTAssertTrue(app.buttons["detail.close"].waitForExistence(timeout: 5))
-            XCTAssertFalse(app.tabBars.buttons["配方"].isHittable)
+            XCTAssertFalse(app.buttons["studio.tab.menu"].isHittable)
 
-            app.buttons["recipe.log"].tap()
+            let log = app.buttons["recipe.log"]
+            if log.frame.maxY >= app.buttons["recipe.mix"].frame.minY {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(forDuration: 0.1,
+                    thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)), withVelocity: .slow, thenHoldForDuration: 0.3)
+            }
+            XCTAssertTrue(log.isHittable)
+            log.tap()
             XCTAssertTrue(app.buttons["sheet.close"].waitForExistence(timeout: 5))
             app.buttons["sheet.close"].tap()
             XCTAssertTrue(app.buttons["sheet.close"].waitForNonExistence(timeout: 5))
@@ -36,30 +42,34 @@ final class DetailNavigationFlowTests: XCTestCase {
             XCTAssertTrue(app.buttons["detail.close"].isHittable)
             app.buttons["detail.close"].tap()
             XCTAssertTrue(app.buttons["detail.close"].waitForNonExistence(timeout: 5))
-            XCTAssertTrue(app.tabBars.buttons["配方"].isHittable)
+            XCTAssertTrue(app.buttons["studio.tab.menu"].isHittable)
             XCTAssertEqual(card.frame.minY, originalFrame.minY, accuracy: 1)
             XCTAssertEqual(card.frame.height, originalFrame.height, accuracy: 1)
         }
     }
 
     @MainActor func testTonightDetailPreservesTheFilteredPage() {
-        let app = launch(route: "xiaojiudan://tab/tonight")
-        let drink = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '金汤力，'")).firstMatch
-        XCTAssertTrue(drink.waitForExistence(timeout: 10))
-        app.buttons["金酒"].firstMatch.tap()
+        let app = launch()
+        XCTAssertTrue(app.buttons["home.watch"].waitForExistence(timeout: 10))
+        app.swipeUp()
+        app.buttons["home.family.gin"].tap()
+        let drink = app.buttons["shelf.recipe.gin_tonic"]
+        XCTAssertTrue(drink.waitForExistence(timeout: 5))
         let originalFrame = drink.frame
         drink.tap()
         XCTAssertTrue(app.buttons["detail.close"].waitForExistence(timeout: 5))
         app.buttons["detail.close"].tap()
         XCTAssertTrue(app.buttons["detail.close"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["现在就能调"].exists)
-        XCTAssertTrue(app.tabBars.buttons["配方"].isHittable)
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '莫吉托，'")).firstMatch.exists)
+        XCTAssertTrue(app.buttons["home.family.gin"].isSelected)
+        XCTAssertTrue(app.buttons["studio.tab.menu"].isHittable)
+        XCTAssertFalse(app.buttons["shelf.recipe.mojito"].exists)
         XCTAssertEqual(drink.frame.minY, originalFrame.minY, accuracy: 1)
     }
 
     @MainActor func testJournalDetailReturnsToTheSameTimelinePosition() {
         let app = launch(route: "xiaojiudan://tab/journal", journal: true)
+        XCTAssertTrue(app.buttons["folio.journal"].waitForExistence(timeout: 10))
+        app.buttons["folio.journal"].tap()
         let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS '金汤力' AND label CONTAINS '颗星'")).firstMatch
         XCTAssertTrue(app.buttons["记一杯"].waitForExistence(timeout: 10))
         for _ in 0..<5 where !entry.isHittable { app.swipeUp() }
@@ -67,10 +77,10 @@ final class DetailNavigationFlowTests: XCTestCase {
         let originalFrame = entry.frame
         entry.tap()
         XCTAssertTrue(app.buttons["detail.close"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.tabBars.buttons["记录"].isHittable)
+        XCTAssertFalse(app.buttons["studio.tab.journal"].isHittable)
         app.buttons["detail.close"].tap()
         XCTAssertTrue(app.buttons["detail.close"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.tabBars.buttons["记录"].isHittable)
+        XCTAssertTrue(app.buttons["studio.tab.journal"].isHittable)
         XCTAssertEqual(entry.frame.minY, originalFrame.minY, accuracy: 1)
     }
 
@@ -79,9 +89,9 @@ final class DetailNavigationFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["选择"].waitForExistence(timeout: 10))
         app.buttons["选择"].tap()
         XCTAssertTrue(app.buttons["cabinet-remove-picked"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.tabBars.buttons["酒柜"].isHittable)
+        XCTAssertTrue(app.buttons["studio.tab.menu"].isHittable)
         app.buttons["完成"].tap()
         XCTAssertTrue(app.buttons["cabinet-remove-picked"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.tabBars.buttons["酒柜"].isHittable)
+        XCTAssertTrue(app.buttons["studio.tab.menu"].isHittable)
     }
 }

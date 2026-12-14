@@ -17,16 +17,16 @@ public struct InkTheme: Sendable, Equatable {
     public var artStyle: ArtStyle = .riso
     public var watercolorBloom = false
 
-    public static let ivoryHex = "#FAF6EC"
+    public static let ivoryHex = "#FAF6EB"
     public static let boardHex = "#191715"
 
     public static let day = InkTheme(
         paper: Color(hex: ivoryHex),
         paperShade: Color(hex: "#F1EADB"),
-        ink: Color(hex: "#1E3832"),
-        inkSoft: Color(hex: "#576058"),
+        ink: Color(hex: "#193C33"),
+        inkSoft: Color(hex: "#68695B"),
         inkFaint: Color(hex: "#A4AAA0"),
-        accent: Color(hex: "#AC402A"),
+        accent: Color(hex: "#AE4028"),
         shine: Color(hex: "#FFFDF8"),
         isNight: false
     )

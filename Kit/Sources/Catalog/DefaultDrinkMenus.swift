@@ -2,13 +2,13 @@ import Foundation
 
 /// Editable starting points. Stable IDs let devices agree on the same three documents, including their deletion.
 public enum DefaultDrinkMenus: CaseIterable, Hashable, Sendable {
-    case easy, cola, classics
+    case afternoon, afterDinner, zeroProof
 
     public var id: UUID {
         switch self {
-        case .easy: UUID(uuidString: "DC27A301-6373-4E04-983D-38A8A0B2D101")!
-        case .cola: UUID(uuidString: "DC27A301-6373-4E04-983D-38A8A0B2D102")!
-        case .classics: UUID(uuidString: "DC27A301-6373-4E04-983D-38A8A0B2D103")!
+        case .afternoon: UUID(uuidString: "DC27A301-6373-4E04-983D-38A8A0B2D101")!
+        case .afterDinner: UUID(uuidString: "DC27A301-6373-4E04-983D-38A8A0B2D102")!
+        case .zeroProof: UUID(uuidString: "DC27A301-6373-4E04-983D-38A8A0B2D103")!
         }
     }
 
@@ -16,25 +16,25 @@ public enum DefaultDrinkMenus: CaseIterable, Hashable, Sendable {
 
     public var title: String {
         switch self {
-        case .easy: L10n.tr("不用摇壶，也能开吧")
-        case .cola: L10n.tr("可乐开派对")
-        case .classics: L10n.tr("酒吧经典五杯")
+        case .afternoon: L10n.tr("海边的午后")
+        case .afterDinner: L10n.tr("晚餐之后")
+        case .zeroProof: L10n.tr("无酒精")
         }
     }
 
     public var subtitle: String {
         switch self {
-        case .easy: L10n.tr("加冰、倒入、轻轻一搅，五杯轻松上手。")
-        case .cola: L10n.tr("一瓶可乐，五种相聚的味道。")
-        case .classics: L10n.tr("从清爽酸甜到醇厚微苦，把经典带回家。")
+        case .afternoon: "An afternoon by the sea"
+        case .afterDinner: "After dinner"
+        case .zeroProof: "Zero proof"
         }
     }
 
     public var recipeIDs: [String] {
         switch self {
-        case .easy: ["gin_tonic", "whisky_highball", "screwdriver", "cuba_libre", "garibaldi"]
-        case .cola: ["cuba_libre", "whisky_cola", "kalimotxo", "batanga", "roy_rogers"]
-        case .classics: ["margarita", "negroni", "daiquiri", "whiskey_sour", "espresso_martini"]
+        case .afternoon: ["spritz", "mojito", "tequila_sunrise", "gin_tonic", "daiquiri"]
+        case .afterDinner: ["negroni", "espresso_martini", "ramos_gin_fizz", "old_fashioned"]
+        case .zeroProof: ["shirley_temple", "virgin_mojito", "virgin_mojito_ginger", "half_and_half", "half_and_half_shaken", "espresso_tonic"]
         }
     }
 
@@ -54,7 +54,7 @@ public enum DefaultDrinkMenus: CaseIterable, Hashable, Sendable {
         var menu = DrinkMenu(id: id, title: title, now: now)
         menu.subtitle = subtitle
         menu.modifiedAt = initialRevision
-        menu.style = self == .cola ? .chalkboard : .paper
+        menu.style = .paper
         for recipe in recipes { menu.add(recipe, catalog: catalog) }
         return menu.isValid ? menu : nil
     }

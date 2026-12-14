@@ -95,16 +95,7 @@ struct MenuPreview: View {
     static let favorites: Set<String> = ["mojito", "espresso_martini", "negroni", "shirley_temple"]
 
     var body: some View {
-        let ready = MenuBuilder.featuring(MenuBuilder.naturalOrder(drinks.filter(\.canMake)), on: Sample.date)
-        MenuScreen(
-            model: Self.model(drinks),
-            tonight: .init(date: Sample.date, ready: ready, almost: drinks.filter { $0.missing.count == 1 }, cabinetIsEmpty: cabinetIsEmpty,
-                           nextBottle: nextBottle),
-            actions: .init(open: { _ in }, openCollection: { _ in }, openTonight: {}, setUpCabinet: {}),
-            family: family,
-            favorites: favorites,
-            lastLiked: replaying.flatMap(Sample.catalog.recipe).map { MenuBuilder(catalog: Sample.catalog).summary(for: $0, pantry: Sample.pantry) }
-        )
+        MenuScreen(model: Self.model(drinks), date: Sample.date, family: family) { _ in }
     }
 
     /// A Chinese render shows the shelves in East Asian order, any other language in the rest of the world's.

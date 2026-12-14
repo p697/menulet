@@ -50,11 +50,14 @@ public struct RecipeDetailScreen: View {
         /// "报告配方问题": write to us about this recipe. Hidden when nil, and on the user's own recipes.
         public var reportProblem: (() -> Void)?
         public var batch: (() -> Void)?
+        public var addToMenu: (() -> Void)?
+        public var stamp: String?
         public var replay: (RecipeSnapshot) -> Void
 
         public init(followAlong: @escaping (Int) -> Void, log: @escaping () -> Void, selectVersion: @escaping (Recipe) -> Void = { _ in },
                     addToShoppingList: @escaping (Ingredient) -> Void, openIngredient: @escaping (Ingredient) -> Void = { _ in },
                     openRecipe: @escaping (Recipe) -> Void = { _ in }, reportProblem: (() -> Void)? = nil, batch: (() -> Void)? = nil,
+                    addToMenu: (() -> Void)? = nil, stamp: String? = nil,
                     replay: @escaping (RecipeSnapshot) -> Void = { _ in }) {
             self.followAlong = followAlong
             self.log = log
@@ -64,6 +67,8 @@ public struct RecipeDetailScreen: View {
             self.openRecipe = openRecipe
             self.reportProblem = reportProblem
             self.batch = batch
+            self.addToMenu = addToMenu
+            self.stamp = stamp
             self.replay = replay
         }
     }
@@ -104,12 +109,37 @@ public struct RecipeDetailScreen: View {
         ScrollViewReader { scroller in
             InkScroll {
                 VStack(alignment: .leading, spacing: 0) {
-                    hero { line in point(at: line, with: scroller) }
-                    titleBlock { line in point(at: line, with: scroller) }.padding(.top, 6)
-                    if model.versions.count > 1 { versionPicker.padding(.top, 14) }
+                    frontispiece { line in point(at: line, with: scroller) }
+                    if !recipe.isPersonal && model.versions.count > 1 { versionPicker.padding(.top, 14) }
                     if typeSize.isAccessibilitySize { actionButtons.padding(.top, 20) }
-                    SpecStrip(recipe: recipe, strength: model.strength).padding(.top, 10)
-                    ingredients.padding(.top, 24)
+                    if recipe.isPersonal {
+                        HStack {
+                            Text(verbatim: recipe.glass.name).font(InkFont.body(19))
+                            Text(verbatim: recipe.ice.name).font(InkFont.english(19)).foregroundStyle(theme.inkSoft)
+                        }.padding(.top, 16)
+                    }
+                    ingredients.padding(.top, 14)
+                    if recipe.isPersonal, let add = actions.addToMenu {
+                        Button(action: add) {
+                            Text(verbatim: "＋ " + L10n.tr("加入酒单")).font(InkFont.body(16))
+                                .padding(.horizontal, 20).frame(minHeight: 44)
+                                .overlay(Capsule().stroke(theme.accent.opacity(0.5), lineWidth: 0.7))
+                        }.buttonStyle(.plain).foregroundStyle(theme.accent).frame(maxWidth: .infinity)
+                            .padding(.top, 10).accessibilityIdentifier("recipe.menu")
+                    }
+                    if recipe.isPersonal {
+                        HStack {
+                            if let batch = actions.batch { batchButton(batch) }
+                            Spacer()
+                            ServingsStepper(servings: $servings)
+                        }
+                    }
+                    SpecStrip(recipe: recipe, strength: model.strength).padding(.top, 14)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) { recipeTools }.fixedSize(horizontal: true, vertical: false)
+                        VStack { recipeTools }
+                    }.frame(maxWidth: .infinity).padding(.top, 10)
+                    if recipe.isPersonal && model.versions.count > 1 { versionPicker.padding(.top, 14) }
                     if !model.tweaks.isEmpty {
                         RecipeTweaks(entries: model.tweaks, catalog: model.catalog, replay: actions.replay).padding(.top, 30)
                     }
@@ -127,7 +157,7 @@ public struct RecipeDetailScreen: View {
                 }
                 .frame(maxWidth: 720)
                 .frame(maxWidth: .infinity)
-                .padding(.horizontal, 24)
+                .padding(.horizontal, 19)
                 .coordinateSpace(.named(Self.page))
             }
             // The scroll view's own frame lies between the navigation bar and the buttons.
@@ -180,7 +210,7 @@ public struct RecipeDetailScreen: View {
     }
 
     private func hero(point: @escaping (Int) -> Void) -> some View {
-        let height = Self.heroHeight(visible: visibleHeight, below: firstLinesBottom - heroBottom)
+        let height = recipe.isPersonal ? min(250, max(190, visibleHeight * 0.37)) : min(198, Self.heroHeight(visible: visibleHeight, below: firstLinesBottom - heroBottom))
         return ZStack {
             if FolioDrink.hasPlate(for: recipe, theme: theme) || shouldPrintPersonal {
                 Group {
@@ -211,7 +241,7 @@ public struct RecipeDetailScreen: View {
         }
         .frame(maxWidth: .infinity)
         .overlay {
-            if !typeSize.isAccessibilitySize, !isStatic, theme.artStyle == .riso, CoastArt.available {
+            if hasPantry, !typeSize.isAccessibilitySize, !isStatic, theme.artStyle == .riso, CoastArt.available {
                 RecipeMargins(lines: model.lines, catalog: model.catalog, servings: servings, point: point)
             }
         }
@@ -219,58 +249,59 @@ public struct RecipeDetailScreen: View {
         .padding(.top, 4)
     }
 
-    private func titleBlock(point: @escaping (Int) -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            // The status beside the name while both fit on one line, under it otherwise.
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    name
-                    Spacer(minLength: 0)
-                    status(point: point)
+    private var hasPantry: Bool {
+        !recipe.isPersonal && model.lines.contains { line in
+            switch line.status {
+            case .have(let id): !Pantry.staples.contains(id)
+            case .substitute, .uncertain: true
+            case .missing, .optionalMissing: false
+            }
+        }
+    }
+
+    private func frontispiece(point: @escaping (Int) -> Void) -> some View {
+        VStack(spacing: 5) {
+            if recipe.isPersonal {
+                if let stamp = actions.stamp {
+                    Text(verbatim: stamp).font(InkFont.hand(22)).foregroundStyle(theme.accent)
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    name
-                    status(point: point)
-                }
+            } else {
+                let echo = !recipe.nameEn.isEmpty && L10n.showsEnglishEcho(recipe.nameEn, title: recipe.name)
+                Text(verbatim: echo ? recipe.nameEn : recipe.name)
+                    .font(echo || InkFont.isLatin ? .custom(InkFont.serif, size: 36, relativeTo: .title) : InkFont.body(24))
+                    .accessibilityAddTraits(.isHeader)
+                if echo { Text(verbatim: recipe.name).font(InkFont.body(19)) }
+            }
+            hero(point: point)
+            if recipe.isPersonal {
+                Text(verbatim: recipe.name).font(InkFont.body(24)).accessibilityAddTraits(.isHeader)
             }
             if !recipe.tagline.isEmpty {
-                Text(recipe.tagline)
-                    .font(InkFont.body(16))
-                    .foregroundStyle(theme.inkSoft)
-                    .lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 4)
+                Text(verbatim: recipe.tagline).font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
+                    .lineSpacing(3).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) { recipeTools }.fixedSize(horizontal: true, vertical: false)
-                VStack(alignment: .leading, spacing: 2) { recipeTools }
+            if hasPantry { status(point: point).padding(.vertical, 10) }
+        }
+        .multilineTextAlignment(.center).foregroundStyle(theme.ink)
+        .padding(recipe.isPersonal ? 16 : 0)
+        .overlay {
+            if recipe.isPersonal {
+                Rectangle().stroke(theme.ink.opacity(0.3), lineWidth: 0.8)
+                Rectangle().inset(by: 4).stroke(theme.ink.opacity(0.3), lineWidth: 0.8)
             }
-            .padding(.leading, -10)
         }
-    }
-
-    private var name: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) { names }.fixedSize()
-            VStack(alignment: .leading, spacing: 1) { names }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    @ViewBuilder private var names: some View {
-        Text(recipe.name).font(InkFont.title(32)).foregroundStyle(theme.ink)
-        OriginalName(recipe.name, original: recipe.nameEn).font(InkFont.english(22)).foregroundStyle(theme.inkSoft)
     }
 
     @ViewBuilder private var recipeTools: some View {
         if openBar.isAvailable {
-            Button { openBar(recipe) } label: {
-                Label(L10n.tr("去试调"), systemImage: practiced.contains(recipe.cocktailID) ? "checkmark.seal" : "wineglass")
-                    .labelStyle(InkLabelStyle())
-                    .accessibilityValue(practiced.contains(recipe.cocktailID) ? CoastOrder.tr("已试调") : "")
-            }
-            .buttonStyle(.inkQuiet)
-            .accessibilityIdentifier("recipe.mix")
+            Button { zoom.from(followSource) { actions.followAlong(servings) } } label: {
+                Label(L10n.tr("跟着调"), systemImage: "arrow.forward").labelStyle(InkLabelStyle())
+            }.inkZoomSource(followSource).buttonStyle(.inkQuiet).accessibilityIdentifier("recipe.follow")
+        }
+        if recipe.isPersonal && openBar.isAvailable && demonstration != nil {
+            Button { showingDemonstration = true } label: {
+                Label(L10n.tr("看调酒"), systemImage: "play.fill").labelStyle(InkLabelStyle())
+            }.buttonStyle(.inkQuiet).accessibilityIdentifier("recipe.demonstration")
         }
         Button(action: actions.log) {
             Label(L10n.tr("记一杯"), systemImage: "square.and.pencil").labelStyle(InkLabelStyle())
@@ -334,30 +365,33 @@ public struct RecipeDetailScreen: View {
 
     private var ingredients: some View {
         // Keep one text column throughout. A missing vignette leaves the whole list as type.
+        let showAvailability = hasPantry
         let illustrated = theme.artStyle == .riso && typeSize <= .large && model.lines.count <= 12 &&
             model.lines.allSatisfy { CoastArt.ingredient($0.item.ingredient, in: model.catalog) != nil }
         return VStack(alignment: .leading, spacing: 0) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 5) {
-                    MenuSectionTitle(title: L10n.tr("材料"), english: "Ingredients").fixedSize()
-                    Spacer(minLength: 0)
-                    if let batch = actions.batch { batchButton(batch) }
-                    ServingsStepper(servings: $servings).fixedSize()
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack {
-                        MenuSectionTitle(title: L10n.tr("材料"), english: "Ingredients")
-                        Spacer()
-                        ServingsStepper(servings: $servings)
+            if !recipe.isPersonal {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 5) {
+                        MenuSectionTitle(title: L10n.tr("材料"), english: "Ingredients").fixedSize()
+                        Spacer(minLength: 0)
+                        if let batch = actions.batch { batchButton(batch) }
+                        ServingsStepper(servings: $servings).fixedSize()
                     }
-                    if let batch = actions.batch { batchButton(batch) }
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack {
+                            MenuSectionTitle(title: L10n.tr("材料"), english: "Ingredients")
+                            Spacer()
+                            ServingsStepper(servings: $servings)
+                        }
+                        if let batch = actions.batch { batchButton(batch) }
+                    }
                 }
+                HandRule(seed: 41, color: theme.ink.opacity(0.7)).padding(.top, 6).padding(.bottom, 6)
             }
-            HandRule(seed: 41, color: theme.ink.opacity(0.7)).padding(.top, 6).padding(.bottom, 6)
             ServingNote(recipe: recipe, servings: servings)
             ForEach(Array(model.lines.enumerated()), id: \.offset) { index, line in
                 IngredientLine(line: line, catalog: model.catalog, servings: servings, localizeRecipeNote: !recipe.isPersonal, illustrated: illustrated,
-                               isOnList: model.onShoppingList.contains(line.item.ingredient), pointedOut: pointedOut[index, default: 0],
+                               showAvailability: showAvailability, isOnList: model.onShoppingList.contains(line.item.ingredient), pointedOut: pointedOut[index, default: 0],
                                add: actions.addToShoppingList, open: actions.openIngredient)
                     .id(Self.lineID(index))
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.page)).maxY } action: {
@@ -390,7 +424,7 @@ public struct RecipeDetailScreen: View {
             HStack {
                 MenuSectionTitle(title: L10n.tr("做法"), english: "Method")
                 Spacer(minLength: 8)
-                if demonstration != nil {
+                if demonstration != nil && (!recipe.isPersonal || !openBar.isAvailable) {
                     Button { showingDemonstration = true } label: { Label(L10n.tr("看调酒"), systemImage: "play.circle") }
                         .buttonStyle(.inkQuiet)
                         .accessibilityIdentifier("recipe.method-demonstration")
@@ -498,7 +532,7 @@ public struct RecipeDetailScreen: View {
 
     private var actionBar: some View {
         actionButtons
-        .padding(.horizontal, 24)
+        .padding(.horizontal, 19)
         .padding(.top, 10)
         .padding(.bottom, 8)
         // Paper under the whole bar, and the page fading into it just above.
@@ -516,13 +550,24 @@ public struct RecipeDetailScreen: View {
     /// Equal-width actions when they fit; long translations and larger text stack without truncation.
     private var actionButtons: some View {
         ViewThatFits(in: .horizontal) {
-            EqualWidthRow(spacing: 12) { followButton; watchButton }
-            VStack(spacing: 10) { followButton; watchButton }
+            EqualWidthRow(spacing: 12) { mainButton; watchButton }
+            VStack(spacing: 10) { mainButton; watchButton }
         }
     }
 
+    @ViewBuilder private var mainButton: some View {
+        if openBar.isAvailable {
+            Button { openBar(recipe) } label: {
+                actionLabel(L10n.tr(recipe.isPersonal ? "再调这一杯" : "调我的版本"), systemImage: nil)
+            }
+            .accessibilityValue(practiced.contains(recipe.cocktailID) ? CoastOrder.tr("已试调") : "")
+            .buttonStyle(InkButtonStyle(recipe.isPersonal || demonstration == nil ? .primary : .secondary))
+            .accessibilityIdentifier("recipe.mix")
+        } else { followButton }
+    }
+
     @ViewBuilder private var watchButton: some View {
-        if demonstration != nil {
+        if demonstration != nil && (!recipe.isPersonal || !openBar.isAvailable) {
             Button { showingDemonstration = true } label: {
                 actionLabel(L10n.tr("看调酒"), systemImage: "play.fill")
             }
@@ -545,7 +590,7 @@ public struct RecipeDetailScreen: View {
             if let systemImage { Label(title, systemImage: systemImage).labelStyle(InkLabelStyle()) } else { Text(title) }
         }
         .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-        .frame(maxWidth: .infinity, minHeight: 44)
+        .frame(maxWidth: .infinity, minHeight: 23)
     }
 }
 
@@ -731,6 +776,7 @@ struct IngredientLine: View {
     let servings: Int
     var localizeRecipeNote = true
     var illustrated = false
+    let showAvailability: Bool
     let isOnList: Bool
     /// Bumped when the page's status points at this line: its mark pulses once.
     var pointedOut = 0
@@ -745,7 +791,7 @@ struct IngredientLine: View {
     private var ingredientTitle: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(name).font(InkFont.item(17))
-                .foregroundStyle(line.status == .missing ? theme.accent : theme.ink)
+                .foregroundStyle(showAvailability && line.status == .missing ? theme.accent : theme.ink)
             if line.item.optional {
                 Text(L10n.tr("可省略")).font(InkFont.caption(12)).foregroundStyle(theme.inkSoft)
             }
@@ -753,7 +799,7 @@ struct IngredientLine: View {
     }
 
     private var quantity: some View {
-        Text(amounts: amount, size: 16).font(InkFont.body(16)).foregroundStyle(theme.ink).monospacedDigit()
+        Text(amounts: amount, size: 16).font(InkFont.body(16)).foregroundStyle(theme.accent).monospacedDigit()
     }
 
     var body: some View {
@@ -761,10 +807,12 @@ struct IngredientLine: View {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Button { if let ingredient { open(ingredient) } } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        LineStatusMark(status: line.status)
-                            .frame(width: 18, height: 18)
-                            .phaseAnimator([1, 1.45, 1], trigger: pointedOut) { mark, scale in mark.scaleEffect(scale) }
-                            .alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 3 }
+                        if showAvailability {
+                            LineStatusMark(status: line.status)
+                                .frame(width: 18, height: 18)
+                                .phaseAnimator([1, 1.45, 1], trigger: pointedOut) { mark, scale in mark.scaleEffect(scale) }
+                                .alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 3 }
+                        }
                         if illustrated, let key = CoastArt.ingredient(line.item.ingredient, in: catalog) {
                             FolioPlate(key)
                                 .frame(width: 24, height: 32)
@@ -797,7 +845,7 @@ struct IngredientLine: View {
                 .accessibilityIdentifier("recipe.ingredient.\(line.item.ingredient.rawValue)")
                 .accessibilityHint(L10n.tr("查看材料"))
                 .accessibilityAddTraits(.isButton)
-                if line.status == .missing, let ingredient {
+                if showAvailability, line.status == .missing, let ingredient {
                     ShoppingListButton(ingredient: ingredient, isOnList: isOnList, add: add)
                         .padding(.vertical, 7)
                 }
@@ -819,7 +867,7 @@ struct IngredientLine: View {
     private var spoken: String {
         var parts = [name, Serving.text(for: line.item.amount, servings: servings, spoken: true)]
         if line.item.optional { parts.append(L10n.tr("可省略")) }
-        if line.status == .missing { parts.append(L10n.tr("家里没有")) }
+        if showAvailability && line.status == .missing { parts.append(L10n.tr("家里没有")) }
         return parts.joined(separator: L10n.listSeparator)
     }
 }

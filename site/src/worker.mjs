@@ -1,4 +1,5 @@
-import { home, infoPage, recipePage, recipeByID, recipes, notFound } from './pages.mjs';
+import { editionAssets, menuFromPath } from './edition.mjs';
+import { editionPage, home, infoPage, recipePage, recipeByID, recipes, notFound } from './pages.mjs';
 import { showcaseFiles } from './showcase.mjs';
 import { locales, localeByID, localizedHref, resolveLocale, isLegalPath, legalLocale } from './locales.mjs';
 export const association = { applinks: { apps: [], details: [{ appID: 'C8TM82D73W.com.ziweiliu.xiaojiudan', paths: ['/r/*'] }] } };
@@ -31,7 +32,7 @@ async function loadDictionary(lang, env) {
 }
 const xmlHeader = '<?xml version="1.0" encoding="UTF-8"?>';
 export function sitemap(lang) {
-  const paths = ['/', '/support', ...(['en', 'zh-Hans'].includes(lang) ? ['/privacy', '/terms'] : []), ...recipes.map(r => '/r/' + r.id)];
+  const paths = ['/', '/explore', '/support', ...(['en', 'zh-Hans'].includes(lang) ? ['/privacy', '/terms'] : []), ...recipes.map(r => '/r/' + r.id)];
   return xmlHeader + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + paths.map(path => `<url><loc>https://menulet.app${localizedHref(path, lang)}</loc></url>`).join('') + '</urlset>';
 }
 function response(body, request, type, status = 200, extra = {}) {
@@ -44,7 +45,7 @@ export default {
     const path = url.pathname;
     if (['/.well-known/apple-app-site-association', '/apple-app-site-association'].includes(path)) return response(JSON.stringify(association), request, 'application/json; charset=utf-8');
     if (path === '/.well-known/assetlinks.json') return response(JSON.stringify(assetLinks), request, 'application/json; charset=utf-8');
-    if (path.startsWith('/assets/') && assets.has(path.slice('/assets/'.length))) {
+    if (path.startsWith('/assets/') && (assets.has(path.slice(8)) || editionAssets.has(path.slice(8)))) {
       const result = await env.ASSETS.fetch(new Request('https://menulet.app' + path, { method: request.method }));
       const headers = new Headers(result.headers);
       for (const [key, value] of Object.entries(security)) headers.set(key, value);
@@ -65,17 +66,22 @@ export default {
     let html, status = 200;
     const match = /^\/r\/([a-z0-9_-]+)$/.exec(path);
     const recipe = match && recipeByID.get(match[1]);
+    const menu = menuFromPath(path, recipeByID);
+    const explore = path === '/explore';
     let dictionary = {};
-    if (path === '/' || recipe) {
+    if (path === '/' || recipe || explore || menu) {
       try { dictionary = await loadDictionary(lang, env); }
       catch { return response('Temporarily unavailable', request, 'text/plain; charset=utf-8', 503, { 'Retry-After': '60' }); }
     }
     if (path === '/') html = home(lang, dictionary);
+    else if (explore || menu) html = editionPage(path, lang, dictionary, menu);
     else if (['/privacy', '/terms', '/support'].includes(path)) html = infoPage(path.slice(1), lang);
     else {
       if (recipe) html = recipePage(recipe, lang, dictionary);
       else { html = notFound(lang); status = 404; }
     }
-    return response(html, request, 'text/html; charset=utf-8', status, { 'Content-Language': lang });
+    return response(html, request, 'text/html; charset=utf-8', status, { 'Content-Language': lang,
+      ...(explore ? { 'Content-Security-Policy': security['Content-Security-Policy'].replace('connect-src ', "connect-src 'self' ") } : {})
+    });
   }
 };
