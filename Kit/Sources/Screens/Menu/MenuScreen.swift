@@ -3,22 +3,9 @@ import Engine
 import Ink
 import SwiftUI
 
-/// "酒单" — the home tab: the whole catalog printed like a bar menu, made personal where it can be.
-///
-/// Top to bottom: the title and today's date; with an empty cabinet, a slim note asking what's at home; one drink drawn
-/// large (tonight's pick from the cabinet, which 换一杯 swaps, or today's suggestion before anything can be made); while
-/// the cabinet makes fewer than `fewReady` drinks, a slim note on the bottle that would add the most; the drink last
-/// logged highly, to make again; collection covers, led by "今晚能调" once the cabinet makes something and the reader's
-/// favourites once there are any; then one section per base spirit, each line ticked when it can be made tonight. A new
-/// user can browse all of it before saying what they own.
-///
-/// App wiring:
-/// - Build `Model` when the catalog or cabinet changes and keep it (it sorts and groups the whole catalog);
-///   don't construct it inline in a parent's `body`. Favourites are passed on their own, so a heart doesn't rebuild it.
-/// - `openCollection` pushes an id onto the tab's `NavigationStack` path. The destination builds
-///   `MenuCollectionScreen.Model(id:menu:favorites:)` from the same `Model` and favourites; when that returns nil the
-///   collection has left the menu, so pop instead of showing an empty page.
-/// - Buttons (sharing tonight's menu) go in the navigation bar.
+/// The illustrated front page. At home the first pick always comes from the cabinet.
+/// Before setup, a rotating set of illustrated classics lets the reader watch or mix straight away.
+/// Build the model once per catalog or cabinet change. Favorites and recent menus can change separately.
 public struct MenuScreen: View {
     public struct Model: Sendable {
         /// Every drink on the menu, summarised for the current cabinet, in menu order.
@@ -37,6 +24,13 @@ public struct MenuScreen: View {
         /// The menu's best-known drinks (`Catalog.famous`), best known first.
         private let famous: [DrinkSummary]
         private let byID: [String: DrinkSummary]
+        private let illustrated: [DrinkSummary]
+        /// A family is on the front menu even if its preferred recipe is a private variation.
+        /// The index contains only bundled cocktail IDs, never a user's own recipe or its text.
+        let albumFamilies: Set<String>
+        /// Presentation order only. The pantry, shopping suggestions and widget retain
+        /// the engine's ordering and exact set of results.
+        let readyPages: [Int]
         /// Reads the catalog on the first search and keeps that reading for the next keystroke.
         private let recipeSearch: RecipeSearch
         /// Counts and cached results for this exact menu snapshot.
@@ -52,10 +46,34 @@ public struct MenuScreen: View {
             searchBrowse = SearchBrowseIndex(drinks: ordered, catalog: catalog, cabinetMatches: cabinetMatches)
             everything = offMenu.isEmpty ? ordered : (ordered + offMenu).sorted(by: Self.menuOrder)
             byID = Dictionary(everything.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            let grouped = Dictionary(grouping: ordered) { DrinkFamily.of($0.recipe, in: catalog) }
+            illustrated = CoastArt.portraitEdition.compactMap { [byID] in byID[$0] }
+            readyPages = Self.pageOrder(cabinetMatches, on: .now)
+            var listed = Set<String>()
+            let grouped = Dictionary(grouping: ordered) { drink in
+                let id = drink.recipe.cocktailID
+                if Catalog.shared.recipe(id) != nil { listed.insert(id) }
+                return DrinkFamily.of(drink.recipe, in: catalog)
+            }
+            albumFamilies = listed
             sections = DrinkFamily.allCases.compactMap { family in grouped[family].map { SpiritSection(family: family, drinks: $0) } }
             (shelves, poses) = Self.shelves(from: ordered, everything: everything, catalog: catalog, eastAsia: eastAsia)
             famous = ordered.filter { Catalog.famousRank(of: $0.recipe.cocktailID) != nil }.sorted { MenuBuilder.familiarFirst($0.recipe, $1.recipe) }
+        }
+
+        /// One pass over the ready prefix of ready + almost, once per menu rebuild.
+        /// Keep exact matches ahead of substitutes. Whenever today's original pick
+        /// has no portrait in the leading group, rotate among those that do.
+        static func pageOrder(_ matches: [DrinkSummary], on date: Date) -> [Int] {
+            var groups = [[Int]](repeating: [], count: 4)
+            for (index, drink) in matches.enumerated() {
+                guard drink.canMake else { break }
+                let group = (drink.usesSubstitute ? 2 : 0) + (FolioDrink.isInEdition(drink.recipe) ? 0 : 1)
+                groups[group].append(index)
+            }
+            if let first = groups.firstIndex(where: { !$0.isEmpty }), groups[first].first != 0 {
+                groups[first] = MenuBuilder.featuring(groups[first], on: date)
+            }
+            return groups.flatMap { $0 }
         }
 
         /// The drink to suggest when the cabinet can't make one yet: a classic most people order by name, a different one
@@ -63,6 +81,16 @@ public struct MenuScreen: View {
         public func dailyPick(on date: Date) -> DrinkSummary? {
             let pool = famous.isEmpty ? drinks : famous
             return pool.isEmpty ? nil : pool[MenuBuilder.dayNumber(of: date) % pool.count]
+        }
+
+        /// At most twelve plates plus a classic from the wider catalog. Only featured drinks
+        /// actually present on this menu get a place in the carousel.
+        func frontPage(on date: Date) -> [DrinkSummary] {
+            guard !illustrated.isEmpty else { return dailyPick(on: date).map { [$0] } ?? [] }
+            let offset = MenuBuilder.dayNumber(of: date) % illustrated.count
+            var spread = (0..<min(12, illustrated.count)).map { illustrated[(offset + $0) % illustrated.count] }
+            if let daily = dailyPick(on: date), !spread.contains(where: { $0.id == daily.id }) { spread.append(daily) }
+            return spread
         }
 
         /// The reader's favourites (recipe ids; a favourite version stands for its drink) as a shelf of every one of them,
@@ -227,14 +255,24 @@ public struct MenuScreen: View {
         public var cabinetIsEmpty: Bool
         /// The best bottle to buy that isn't on the shopping list yet (`NextBottleAdvisor`).
         public var nextBottle: BottleSuggestion?
+        public var pantry: Pantry
 
-        public init(date: Date, ready: [DrinkSummary], almost: [DrinkSummary], cabinetIsEmpty: Bool, nextBottle: BottleSuggestion? = nil) {
+        public init(date: Date, ready: [DrinkSummary], almost: [DrinkSummary], cabinetIsEmpty: Bool,
+                    nextBottle: BottleSuggestion? = nil, pantry: Pantry = Pantry()) {
             self.date = date
             self.ready = ready
             self.almost = almost
             self.cabinetIsEmpty = cabinetIsEmpty
             self.nextBottle = nextBottle
+            self.pantry = pantry
         }
+    }
+
+    public enum Visit {
+        /// Hand control to the app after the album closes.
+        case leave(@MainActor () -> Void)
+        /// A postcard opens over the current spread and returns to it.
+        case read(AnyView)
     }
 
     public struct Actions {
@@ -248,16 +286,33 @@ public struct MenuScreen: View {
         public var replay: () -> Void
         /// Push 下一瓶买什么 (`NextBottleScreen`).
         public var openNextBottle: () -> Void
+        public var toggleFavorite: ((Recipe) -> Void)?
+        public var openMenus: (() -> Void)?
+        public var openMenu: ((DrinkMenu) -> Void)?
+        public var follow: ((Recipe) -> Void)?
+        public var makeHouseAlbum: (@MainActor () -> HouseAlbum)?
+        public var visitHouse: (@MainActor (HouseAlbum.Route) -> Visit)?
+        public var invitation: CoastLetter?
 
         public init(open: @escaping (Recipe) -> Void, openCollection: @escaping (MenuCollection.ID) -> Void,
                     openTonight: @escaping () -> Void, setUpCabinet: @escaping () -> Void, replay: @escaping () -> Void = {},
-                    openNextBottle: @escaping () -> Void = {}) {
+                    openNextBottle: @escaping () -> Void = {}, toggleFavorite: ((Recipe) -> Void)? = nil,
+                    openMenus: (() -> Void)? = nil, openMenu: ((DrinkMenu) -> Void)? = nil, follow: ((Recipe) -> Void)? = nil,
+                    makeHouseAlbum: (@MainActor () -> HouseAlbum)? = nil, visitHouse: (@MainActor (HouseAlbum.Route) -> Visit)? = nil,
+                    invitation: CoastLetter? = nil) {
             self.open = open
             self.openCollection = openCollection
             self.openTonight = openTonight
             self.setUpCabinet = setUpCabinet
             self.replay = replay
             self.openNextBottle = openNextBottle
+            self.toggleFavorite = toggleFavorite
+            self.openMenus = openMenus
+            self.openMenu = openMenu
+            self.follow = follow
+            self.makeHouseAlbum = makeHouseAlbum
+            self.visitHouse = visitHouse
+            self.invitation = invitation
         }
     }
 
@@ -269,6 +324,8 @@ public struct MenuScreen: View {
     /// The drink last logged with four stars or more, as it was made then; `Actions.replay` makes it again.
     let lastLiked: DrinkSummary?
     let lockedCollections: Set<MenuCollection.ID>
+    /// A small snapshot, already in the library's pin/recency order.
+    let menus: [DrinkMenu]
     @State private var family: DrinkFamily?
     /// Stable cover identity keeps the horizontal browsing position when returning from a collection.
     @State private var collectionPosition: String?
@@ -278,21 +335,37 @@ public struct MenuScreen: View {
     @State private var pickerRest = CGFloat.infinity
     @State private var scrollPosition = ScrollPosition()
     @State private var pickerPinned = false
-    /// The drink 换一杯 put on the card instead of tonight's pick; nil until the reader asks.
-    @State private var swapped: String?
+    @State private var selectedIndex = 0
+    @State private var selectedID: String?
+    private enum Volume: Identifiable {
+        case edition(DrinkAlbum)
+        case personal(HouseAlbum)
+        var id: Int { if case .edition = self { 0 } else { 1 } }
+    }
+
+    @State private var album: Volume?
+    private struct Insert: Identifiable {
+        let id = UUID()
+        let page: AnyView
+    }
+
+    @State private var insert: Insert?
+    @State private var afterAlbum: (@MainActor () -> Void)?
+    @Environment(\.practicedCocktails) private var practiced
     @Environment(\.inkTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isStaticRender) private var isStaticRender
 
     /// `family` only seeds the first selection (useful for previews); after that the screen owns it.
     public init(model: Model, tonight: Tonight, actions: Actions, family: DrinkFamily? = nil, favorites: Set<String> = [],
-                lastLiked: DrinkSummary? = nil, lockedCollections: Set<MenuCollection.ID> = []) {
+                lastLiked: DrinkSummary? = nil, lockedCollections: Set<MenuCollection.ID> = [], menus: [DrinkMenu] = []) {
         self.model = model
         self.tonight = tonight
         self.actions = actions
         self.favorites = favorites
         self.lastLiked = lastLiked
         self.lockedCollections = lockedCollections
+        self.menus = Array(menus.prefix(5))
         _family = State(initialValue: family)
     }
 
@@ -306,23 +379,27 @@ public struct MenuScreen: View {
         model.sections.contains { $0.family == family } ? family : nil
     }
 
-    /// Tonight's drink: the one 换一杯 last chose while the cabinet still makes it, otherwise tonight's pick.
-    private var featured: DrinkSummary? {
-        tonight.ready.first { $0.id == swapped } ?? tonight.ready.first
-    }
-
     public var body: some View {
         InkScroll {
             MenuColumn {
-                TabPageHeader(L10n.tr("配方")) { Text(Self.dateLine(tonight.date)) }
-                if tonight.cabinetIsEmpty {
-                    CabinetInvite(action: actions.setUpCabinet).padding(.top, 18)
+                TabPageHeader(L10n.tr("配方")) {
+                    FolioRule().padding(.top, 5)
                 }
-                featuredCard.padding(.top, 18)
+                featuredCard
+                if actions.visitHouse != nil, let make = actions.makeHouseAlbum {
+                    HouseNote(letter: actions.invitation) {
+                        if let letter = actions.invitation { openFromAlbum(.invite(letter)) }
+                        else { album = .personal(make()) }
+                    }
+                    .padding(.top, 16)
+                }
+                if tonight.cabinetIsEmpty {
+                    CabinetInvite(action: actions.setUpCabinet).padding(.top, actions.visitHouse == nil ? 16 : 0)
+                }
                 if !tonight.cabinetIsEmpty, tonight.ready.count < Self.fewReady,
                    let next = tonight.nextBottle, let ingredient = model.catalog[next.ingredient] {
                     NextBottleInvite(suggestion: next, ingredient: ingredient, action: actions.openNextBottle)
-                        .padding(.top, 20)
+                        .padding(.top, actions.visitHouse == nil ? 20 : 0)
                 }
                 if let lastLiked {
                     MenuSectionHeader(L10n.tr("再调上次喜欢的"), english: "Make it again")
@@ -333,11 +410,18 @@ public struct MenuScreen: View {
                         .accessibilityHint(L10n.tr("照上次再调"))
                         .accessibilityIdentifier("replay-last-liked")
                 }
+                if !tonight.ready.isEmpty { collections }
+                if let open = actions.openMenu, let seeAll = actions.openMenus, !menus.isEmpty {
+                    HomeMenuRack(menus: menus, open: open, seeAll: seeAll)
+                        .padding(.top, 20)
+                }
+                if tonight.ready.isEmpty { collections }
                 browse
                 Color.clear.frame(height: 40)
             }
-            .frame(maxWidth: 900)
-            .frame(maxWidth: .infinity)
+            .fixedSize(horizontal: false, vertical: isStaticRender)
+            .frame(minWidth: 0, maxWidth: 900, alignment: .topLeading)
+            .frame(maxWidth: .infinity, alignment: .top)
             .padding(.horizontal, 22)
             .coordinateSpace(.named(Self.column))
         }
@@ -346,28 +430,74 @@ public struct MenuScreen: View {
             geometry.contentOffset.y + geometry.contentInsets.top >= rest - 0.5
         } action: { _, pinned in pickerPinned = pinned }
         .background(PaperBackground())
-        .sensoryFeedback(.selection, trigger: swapped)
-    }
-
-    /// Tonight's drink from the cabinet, which 换一杯 swaps for the next one it makes; before it makes any, the day's
-    /// suggestion.
-    @ViewBuilder private var featuredCard: some View {
-        if let drink = featured {
-            // The frame keeps tonight's line while drinks change in it.
-            FeaturedDrinkCard(drink: drink, label: L10n.tr("今晚这一杯"), frameSeed: InkRandom.hash(tonight.ready[0].id),
-                              pours: swapped != nil, swap: tonight.ready.count > 1 ? { swap(from: drink) } : nil) {
-                actions.open(drink.recipe)
+        .sensoryFeedback(.selection, trigger: selectedID)
+        .sheet(item: $album, onDismiss: {
+            let visit = afterAlbum
+            afterAlbum = nil
+            visit?()
+        }) { volume in
+            NavigationStack {
+                switch volume {
+                case .edition(let book):
+                    AlbumReader(book: book, makeHouse: actions.makeHouseAlbum, close: { album = nil }, open: openFromAlbum)
+                case .personal(let personal):
+                    HouseAlbumScreen(album: personal, open: openFromAlbum)
+                        .sheetCloseButton({ album = nil }, identifier: "album.close")
+                }
             }
-        } else if let pick = model.dailyPick(on: tonight.date) {
-            FeaturedDrinkCard(drink: pick, label: L10n.tr("今天推荐"), frameSeed: InkRandom.hash(pick.id)) { actions.open(pick.recipe) }
+            .sheet(item: $insert) { $0.page }
+            // A sheet can fall back to the device language even when the app is in Arabic.
+            .environment(\.locale, L10n.locale)
+            .environment(\.layoutDirection, collectionDirection)
+            .presentationSizing(.page)
         }
     }
 
-    /// The next drink the cabinet makes, in tonight's order, back to the first after the last.
-    private func swap(from drink: DrinkSummary) {
-        let ready = tonight.ready
-        let next = ready[((ready.firstIndex { $0.id == drink.id } ?? 0) + 1) % ready.count]
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { swapped = next.id }
+    @ViewBuilder private var featuredCard: some View {
+        let ready = !tonight.ready.isEmpty
+        let picks = ready ? tonight.ready : model.frontPage(on: tonight.date)
+        if !picks.isEmpty {
+            // Do not scan a large cabinet on every view update. When the list changes, return
+            // to its first pick unless both the original index and drink still agree.
+            let order = ready && theme.artStyle == .riso && model.readyPages.count == picks.count ? model.readyPages : []
+            let page: (Int) -> DrinkSummary = { picks[order.isEmpty ? $0 : order[$0]] }
+            let index = picks.indices.contains(selectedIndex) && page(selectedIndex).id == selectedID ? selectedIndex : 0
+            let drink = page(index)
+            let showAlbum: (() -> Void)? = model.albumFamilies.isEmpty ? nil : { presentAlbum() }
+            FeaturedDrinkCard(drink: drink, label: ready ? L10n.tr("今晚这一杯") : L10n.tr("今天推荐"),
+                              date: Self.dateLine(tonight.date), catalog: model.catalog, pantry: tonight.pantry,
+                              actions: actions, isFavorite: favorites.contains(drink.id),
+                              openAlbum: showAlbum,
+                              swap: picks.count > 1 ? { offset in
+                                  let next = (index + picks.count + offset) % picks.count
+                                  withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.32)) {
+                                      selectedIndex = next
+                                      selectedID = page(next).id
+                                  }
+                              } : nil)
+        }
+    }
+
+    private func presentAlbum() {
+        let book = DrinkAlbum(menu: model, practiced: practiced, favorites: favorites,
+                              allowsAlcoholFreeShelf: !lockedCollections.contains(MenuCollection.alcoholFree.id))
+        if !book.topics.isEmpty { album = .edition(book) }
+    }
+
+    private func openFromAlbum(_ route: HouseAlbum.Route) {
+        let destination: Visit
+        if let visit = actions.visitHouse { destination = visit(route) }
+        else if case .recipe(let recipe) = route { destination = .leave { actions.open(recipe) } }
+        else { return }
+
+        switch destination {
+        case .read(let page):
+            insert = Insert(page: page)
+        case .leave(let visit):
+            guard album != nil else { visit(); return }
+            afterAlbum = visit
+            album = nil
+        }
     }
 
     /// "Sun, Oct 11 · Good evening", the date in the reader's own order and words.
@@ -384,10 +514,13 @@ public struct MenuScreen: View {
 
     // MARK: Browse
 
-    @ViewBuilder private var browse: some View {
+    private var collections: some View {
         shelfRow
-            .padding(.top, 24)
+            .padding(.top, 20)
             .padding(.horizontal, -22)
+    }
+
+    @ViewBuilder private var browse: some View {
         // Cache the picker's natural position; it remains usable when this lazy spacer is off screen.
         Color.clear
             .frame(height: 0)
@@ -423,7 +556,8 @@ public struct MenuScreen: View {
                 }
                 ForEach([model.favoritesShelf(favorites)].compactMap { $0 } + model.shelves, id: \.collection.id) { shelf in
                     CollectionCover(title: shelf.collection.title, count: shelf.drinks.count, wash: shelf.collection.wash,
-                                    cover: shelf.cover, seed: InkRandom.hash(shelf.collection.id), locked: lockedCollections.contains(shelf.collection.id)) {
+                                    cover: shelf.cover, seed: InkRandom.hash(shelf.collection.id), topic: shelf.collection.id,
+                                    locked: lockedCollections.contains(shelf.collection.id)) {
                         actions.openCollection(shelf.collection.id)
                     }
                     .id(shelf.collection.id)
@@ -470,7 +604,8 @@ public struct MenuScreen: View {
     /// Like the moods on 今晚能调: nothing circled until the reader picks a spirit, and picking it again clears it.
     /// The list swaps without animation; only the pen circle draws itself. Once pinned, a faint rule marks its lower edge.
     private var familyPicker: some View {
-        CircleChoiceRow(model.sections.map(\.family), selected: active, name: \.name, verticalPadding: 4, pick: selectFamily)
+        CircleChoiceRow(model.sections.map(\.family), selected: active, name: \.name, verticalPadding: 4,
+                        optionIdentifier: { "home.family." + $0.rawValue }, pick: selectFamily)
             .padding(.bottom, 6)
             .padding(.horizontal, -22)
             .background(PaperBackground())
@@ -504,7 +639,7 @@ struct FamilyHeader: View {
         MenuSectionHeader(family.name, english: family.english)
             .overlay(alignment: .bottomTrailing) {
                 if !typeSize.isAccessibilitySize {
-                    BottleIllustration(vessel: family.doodle.vessel, color: family.doodle.color, seed: InkRandom.hash(family.rawValue))
+                    FamilyBottle(family: family)
                         .frame(width: 24, height: 40)
                         // Bottles are drawn centred, their bodies about 6 pt inside the frame: this puts the body's
                         // right side on the page margin, flush with the strengths below.
@@ -525,6 +660,7 @@ struct CollectionCover: View {
     let cover: [DrinkSummary]
     let seed: UInt64
     var isOwn = false
+    var topic: MenuCollection.ID? = nil
     var locked = false
     let action: () -> Void
     @Environment(\.inkTheme) private var theme
@@ -536,19 +672,14 @@ struct CollectionCover: View {
     var body: some View {
         Button { zoom.from(sourceID) { action() } } label: {
             VStack(alignment: .leading, spacing: 8) {
-                ZStack(alignment: .leading) {
-                    ColorWash(hex: wash, seed: seed)
-                        .frame(width: 100, height: 92)
-                        .offset(x: 2, y: 8)
-                    // Flush left, so the glasses start on the same line as the title under them.
-                    MenuDrinkStack(cover.map(\.recipe), flushLeading: true)
-                }
-                .frame(width: 108, height: 112, alignment: .leading)
+                vignette.frame(width: 108, height: 112, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(InkFont.item(16))
                         .foregroundStyle(isOwn ? theme.accent : theme.ink)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                         .minimumScaleFactor(0.85)
                     HStack(spacing: 5) {
                         CountText("{0} 杯", count: count)
@@ -566,100 +697,34 @@ struct CollectionCover: View {
         .inkZoomSource(sourceID)
         .accessibilityAddTraits(.isButton)
     }
-}
 
-/// The hero of the menu: one drink drawn large inside a sketched frame, the only frame on the page. At accessibility
-/// text sizes the drawing steps up above the words, which then have the whole width.
-struct FeaturedDrinkCard: View {
-    let drink: DrinkSummary
-    /// "今晚这一杯" for a drink the cabinet makes, "今天推荐" otherwise.
-    let label: String
-    /// Keeps the frame's line when another drink takes the card.
-    let frameSeed: UInt64
-    /// Pours the drink in rather than showing it poured: for a drink 换一杯 just brought.
-    var pours = false
-    /// 换一杯: puts another drink on the card. Nil when there is no other to offer.
-    var swap: (() -> Void)?
-    let open: () -> Void
-    @Environment(\.inkTheme) private var theme
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.inkZoom) private var zoom
-    @State private var sourceID = "featured-drink-" + UUID().uuidString
-    /// The ↻ grows with the label beside it.
-    @ScaledMetric(relativeTo: .caption) private var swapSize: CGFloat = 15
+    /// Small still lifes distinguish neighboring topics even before their captions are read.
+    /// For a personal shelf the glass is always from that shelf.
+    private static let pairings: [String: (String, String)] = [
+        "starter": ("gin", "lime"), "corner-store": ("tonic_water", "lemon"), "party": ("prosecco", "orange"),
+        "house": ("rum", "mint"), "classics": ("campari", "orange"), "gentle": ("aperol", "grapefruit"),
+        "after-dinner": ("coffee_liqueur", "espresso"), "winter": ("whiskey", "honey"), "alcohol-free": ("soda_water", "mint")
+    ]
 
-    var body: some View {
-        let stacked = typeSize.isAccessibilitySize
-        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
-        layout {
-            // The leaving drink fades out while the new one fades in over it and pours.
-            ZStack {
-                Group {
-                    if pours { PouringDrink(drink.recipe) } else { DrinkIllustration(drink.recipe) }
+    @ViewBuilder private var vignette: some View {
+        if theme.artStyle == .riso, CoastArt.available {
+            if let topic, let pair = Self.pairings[topic],
+               let bottle = CoastArt.motif(pair.0), let garnish = CoastArt.motif(pair.1) {
+                ZStack(alignment: .bottomLeading) {
+                    ColorWash(hex: wash, seed: seed)
+                        .frame(width: 98, height: 82)
+                        .opacity(0.62)
+                    FolioPlate(bottle).frame(width: 57, height: 99, alignment: .bottom).offset(x: 4)
+                    FolioPlate(garnish).frame(width: 62, height: 58, alignment: .bottomLeading).offset(x: 43, y: 3)
                 }
-                .id(drink.id)
-                .transition(.opacity)
+            } else if let drink = cover.first(where: { FolioDrink.hasPlate(for: $0.recipe, theme: theme) }) ?? cover.first {
+                FolioDrink(recipe: drink.recipe)
             }
-            .frame(width: stacked ? 80 : 112, height: stacked ? 112 : 156)
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(label)
-                        .font(InkFont.caption(13))
-                        .foregroundStyle(theme.accent)
-                    Spacer(minLength: 0)
-                    if let swap {
-                        Button(action: swap) {
-                            Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: swapSize, weight: .regular))
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(theme.inkSoft)
-                        // A 44 pt target that leaves the line its own height.
-                        .padding(14)
-                        .contentShape(.rect)
-                        .padding(-14)
-                    }
-                }
-                ZStack(alignment: .topLeading) {
-                    words.id(drink.id).transition(.opacity)
-                }
+        } else {
+            ZStack(alignment: .leading) {
+                ColorWash(hex: wash, seed: seed).frame(width: 100, height: 92).offset(x: 2, y: 8)
+                MenuDrinkStack(cover.map(\.recipe), flushLeading: true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 18)
-        .background(HandFrame(seed: frameSeed, color: theme.ink.opacity(0.85)))
-        .contentShape(.rect)
-        .inkZoomSource(sourceID)
-        .onTapGesture { zoom.from(sourceID) { open() } }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.tr("{0}：{1}。{2}", label, drink.recipe.name, drink.recipe.tagline))
-        .accessibilityHint(L10n.tr("看配方"))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction(.default) { zoom.from(sourceID) { open() } }
-        .accessibilityActions {
-            if let swap { Button(L10n.tr("换一杯"), action: swap) }
-        }
-    }
-
-    private var words: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(drink.recipe.name)
-                .font(InkFont.title(26))
-                .foregroundStyle(theme.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            OriginalName(drink.recipe.name, original: drink.recipe.nameEn)
-                .font(InkFont.english(17))
-                .foregroundStyle(theme.inkSoft)
-            Text(drink.recipe.tagline)
-                .font(InkFont.body(15))
-                .foregroundStyle(theme.ink.opacity(0.85))
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 2)
-            // One run of text, so the arrow wraps with the last word.
-            Text("\(Text(L10n.tr("看配方"))) \(Image(systemName: "arrow.forward"))")
-                .font(InkFont.item(16))
-                .foregroundStyle(theme.ink)
-                .padding(.top, 6)
         }
     }
 }
@@ -671,10 +736,10 @@ struct CabinetInvite: View {
     var body: some View {
         MenuNote(title: L10n.tr("家里有哪些酒？"), detail: L10n.tr("选好酒柜，看看今晚能调什么。"), hint: L10n.tr("整理我的酒柜"),
                  action: action) {
-            HStack(alignment: .bottom, spacing: 2) {
-                BottleIllustration(vessel: .tallBottle, color: "#DCE8E4", seed: 1).frame(width: 20, height: 40)
+            if CoastArt.available {
+                FolioPlate("post3").frame(width: 74, height: 50)
+            } else {
                 BottleIllustration(vessel: .squareBottle, color: "#C7843A", seed: 2).frame(width: 24, height: 44)
-                BottleIllustration(vessel: .fruit, color: "#C5D86D", seed: 3).frame(width: 18, height: 26)
             }
         }
     }

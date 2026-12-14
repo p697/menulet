@@ -37,14 +37,22 @@ import java.util.Locale
 import java.util.UUID
 import com.ziweiliu.xiaojiudan.SaveStatus
 import com.ziweiliu.xiaojiudan.ui.art.resolveMixingPlan
+import com.ziweiliu.xiaojiudan.ui.coast.CoastImage
+import com.ziweiliu.xiaojiudan.ui.coast.LocalWatercolor
+import com.ziweiliu.xiaojiudan.ui.coast.BarScreen
+import com.ziweiliu.xiaojiudan.ui.coast.AlbumScreen
+import com.ziweiliu.xiaojiudan.ui.coast.BarMode
+import com.ziweiliu.xiaojiudan.ui.coast.HomeInvitation
+import com.ziweiliu.xiaojiudan.ui.coast.PersonalBook
+import com.ziweiliu.xiaojiudan.ui.coast.HouseOrders
 
 private data class Destination(val id: String, val title: String, val icon: ImageVector)
 private val destinations = listOf(
     Destination("menu", "配方", Icons.Outlined.LocalBar),
     Destination("cabinet", "酒柜", Icons.Outlined.Liquor),
+    Destination("coast", "调酒台", Icons.Outlined.WineBar),
     Destination("drinkMenus", "酒单", Icons.AutoMirrored.Outlined.MenuBook),
-    Destination("journal", "记录", Icons.Outlined.Book),
-    Destination("search", "搜索", Icons.Outlined.Search)
+    Destination("journal", "记录", Icons.Outlined.Book)
 )
 
 @Composable fun MenuletApp(model: MenuletViewModel, initialRoute: String?, incomingVersion: Long = 0L) {
@@ -55,8 +63,14 @@ private val destinations = listOf(
         MenuletTheme("system") { Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                if (content.error == null) CircularProgressIndicator()
-                else { Text(content.error.orEmpty()); Button(onClick = model::reload) { Text("Retry / 重试") } }
+                if (content.error == null) {
+                    val type = LocalInkType.current
+                    val ink = LocalInk.current
+                    CoastImage("obj2.webp", Modifier.size(118.dp))
+                    Text("Menulet", style = type.numeral(46f), color = ink.ink)
+                    HandRule(Modifier.padding(top = 12.dp).width(164.dp), seed = 3)
+                    HandRule(Modifier.padding(top = 3.dp).width(164.dp), seed = 5)
+                } else { Text(content.error.orEmpty()); Button(onClick = model::reload) { Text("Retry / 重试") } }
             }
         } }
         return
@@ -71,12 +85,28 @@ private val destinations = listOf(
     val words = remember(language, bundle, ounces) { L10n(language, bundle.translations, ounces) }
     val tags = remember(bundle) { JournalTags(bundle.translations.values) }
     CompositionLocalProvider(LocalWords provides words, LocalJournalTags provides tags,
+        LocalWatercolor provides (state.settings.artStyle == "watercolor"),
         LocalLayoutDirection provides if (words.isRTL) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         MenuletTheme(state.settings.theme) {
             var tab by rememberSaveable { mutableStateOf("menu") }
             var route by rememberSaveable { mutableStateOf("") }
-            var selectedRecipe by rememberSaveable { mutableStateOf("") }
             var recipeOrigin by rememberSaveable { mutableStateOf("") }
+            var coastEntry by rememberSaveable { mutableStateOf<String?>(null) }
+            var coastOrigin by rememberSaveable { mutableStateOf("") }
+            var coastMode by rememberSaveable { mutableStateOf<BarMode?>(null) }
+            var volumeOrigin by rememberSaveable { mutableStateOf("") }
+            var journalOrigin by rememberSaveable { mutableStateOf("") }
+            fun enterBar(id: String? = null, mode: BarMode? = null) {
+                coastMode = mode
+                coastEntry = id
+                if (route != "recipe" || recipeOrigin != "coast") coastOrigin = route
+                route = "coast"
+            }
+            fun switchTab(id: String) {
+                if (id == "coast") enterBar()
+                else tab = id
+            }
+            var selectedRecipe by rememberSaveable { mutableStateOf("") }
             var homeCollection by rememberSaveable { mutableStateOf("") }
             var homeRequestVersion by rememberSaveable { mutableLongStateOf(0L) }
             val snapshots = rememberNavigationSnapshots()
@@ -86,6 +116,18 @@ private val destinations = listOf(
             var selectedJournal by rememberSaveable { mutableStateOf<String?>(null) }
             val tabState = rememberSaveableStateHolder()
             val workflowState = rememberSaveableStateHolder()
+            fun openVolume() {
+                // An intentional new visit always opens the creations page, never the last private note.
+                workflowState.removeState("volume")
+                volumeOrigin = route
+                route = "volume"
+            }
+            fun showJournal(entry: JournalEntry) {
+                journalOrigin = route
+                selectedJournal = entry.id
+                route = "journalDetail"
+            }
+            var menuOrigin by rememberSaveable { mutableStateOf("") }
             var workflowID by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
             var preparationID by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
             var logSession by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
@@ -144,6 +186,19 @@ private val destinations = listOf(
                 selectedRecipe = entry.recipe.orEmpty()
                 route = "recipe"
             }
+            fun openMenu(id: String) {
+                workflowState.removeState("house-orders")
+                selectedMenu = id
+                menuOrigin = ""
+                route = if (state.drinkMenus.firstOrNull { menuId(it) == id }?.let(::menuRecipes).isNullOrEmpty()) "menuEditor" else "guest"
+            }
+            fun showMenuRecipe(saved: RecipeSnapshot) {
+                recipeOrigin = route
+                snapshots["history"] = saved
+                selectedRecipe = saved.recipe.id
+                selectedServings = saved.servings
+                route = "recipe"
+            }
             fun prepare(value: RecipeSnapshot, origin: String = "recipe") {
                 workflowOrigin = origin
                 workflowState.removeState("follow-$workflowID"); workflowState.removeState("prepare-$preparationID")
@@ -169,14 +224,14 @@ private val destinations = listOf(
             LaunchedEffect(pendingMenuID, saves) {
                 val id = pendingMenuID ?: return@LaunchedEffect
                 val key = "cabinet-menu-$id"
-                if (saves[key] == SaveStatus.SAVED) { model.consumeSave(key); selectedMenu = id; pendingMenuID = null; route = "menuEditor" }
+                if (saves[key] == SaveStatus.SAVED) { model.consumeSave(key); pendingMenuID = null; openMenu(id) }
                 else if (saves[key] == null) pendingMenuID = null
             }
             LaunchedEffect(incomingVersion) {
                 if (handledRouteVersion != incomingVersion) initialRoute?.let(AppRoute::parse)?.let { target ->
                     snapshots["history"] = null; recipeOrigin = ""
                     when (target) {
-                        is AppRoute.Tab -> { tab = target.id; route = ""; if (tab == "menu") { homeCollection = target.collection; homeRequestVersion++ } }
+                        is AppRoute.Tab -> { tab = if (target.id == "search") "menu" else target.id; route = if (target.id == "search") "search" else ""; if (tab == "menu") { homeCollection = target.collection; homeRequestVersion++ } }
                         is AppRoute.Drink -> {
                             selectedRecipe = target.id; selectedServings = 1; route = "recipe"
                             if (target.follow) findRecipe(selectedRecipe)?.let { prepare(captureFollowSnapshot(it, catalog, state)) }
@@ -195,7 +250,10 @@ private val destinations = listOf(
                     }
                 }
             }
-            BackHandler(route.isNotEmpty()) { route = when (route) {
+            BackHandler(route.isNotEmpty() && route != "volume") { route = when (route) {
+                "menuEditor" -> menuOrigin
+                "coast" -> coastOrigin
+                "journalDetail" -> journalOrigin
                 "recipe" -> recipeOrigin
                 "follow", "prepare" -> workflowOrigin
                 "batch" -> "recipe"
@@ -227,7 +285,7 @@ private val destinations = listOf(
                         if (wide && route.isEmpty()) NavigationRail(containerColor = Color.Transparent) {
                             Spacer(Modifier.height(24.dp))
                             destinations.forEach { destination -> NavigationRailItem(
-                                selected = tab == destination.id, onClick = { tab = destination.id },
+                                selected = tab == destination.id, onClick = { switchTab(destination.id) },
                                 icon = { Icon(destination.icon, null) }, label = { Text(tr(destination.title)) }, colors = inkRailColors(ink)) }
                         }
                         Scaffold(
@@ -238,7 +296,7 @@ private val destinations = listOf(
                                     HandRule(seed = 71, color = ink.inkFaint)
                                     NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
                                         destinations.forEach { destination -> NavigationBarItem(
-                                            selected = tab == destination.id, onClick = { tab = destination.id },
+                                            selected = tab == destination.id, onClick = { switchTab(destination.id) },
                                             icon = { Icon(destination.icon, null) }, label = { Text(tr(destination.title), style = LocalInkType.current.caption(12f)) },
                                             colors = NavigationBarItemDefaults.colors(selectedIconColor = ink.ink, selectedTextColor = ink.ink,
                                                 unselectedIconColor = ink.inkSoft, unselectedTextColor = ink.inkSoft, indicatorColor = ink.paperShade)) }
@@ -248,16 +306,36 @@ private val destinations = listOf(
                         ) { padding ->
                             Box(Modifier.fillMaxSize().padding(padding)) {
                                 when (route) {
+                                    "album" -> workflowState.SaveableStateProvider("album") {
+                                        AlbumScreen(bundle.catalog, state, model.plus, onBack = { route = "" },
+                                            onRecipe = ::openRecipe, onVolume = ::openVolume)
+                                    }
+                                    "volume" -> workflowState.SaveableStateProvider("volume") {
+                                        PersonalBook(catalog, bundle, state, model.repository::photoFile,
+                                            onBack = { route = volumeOrigin }, onRecipe = ::openRecipe, onJournal = ::showJournal,
+                                            onMix = { enterBar(mode = BarMode.Free) }, onTry = { enterBar(it) },
+                                            onWrite = { log(null, "volume", true) },
+                                            onLetter = { enterBar(it.id, BarMode.Letter) })
+                                    }
+                                    "coast" -> BarScreen(catalog, bundle, state, model, coastEntry, coastMode, onEntryHandled = { coastEntry = null; coastMode = null },
+                                        onBack = { route = coastOrigin }, onRecipe = { id ->
+                                            // Saving from a recipe trial replaces that recipe, without a detail → bar → detail loop.
+                                            if (coastOrigin == "recipe") coastOrigin = recipeOrigin.takeIf { it == "album" || it == "volume" }.orEmpty()
+                                            openRecipe(id)
+                                        }, onShare = { share(it) })
+                                    "search" -> tabState.SaveableStateProvider("search") {
+                                        SearchScreen(catalog, state, personal, ::openRecipe, onBack = { route = "" })
+                                    }
                                     "recipe" -> if (recipe == null) Column { PageBar(tr("配方"), { route = "" }); EmptyMessage(tr("找不到这份配方"), tr("配方可能已被删除。")) } else recipe.let { RecipeDetail(it, readingCatalog, state, model,
-                                        onBack = { route = recipeOrigin }, onFollow = { count -> prepare(snapshot?.copy(servings = count) ?: captureFollowSnapshot(it, catalog, state, count)) },
+                                        onBack = { route = recipeOrigin }, onMix = if (snapshot == null) { { enterBar(it.id) } } else null, onFollow = { count -> prepare(snapshot?.copy(servings = count) ?: captureFollowSnapshot(it, catalog, state, count)) },
                                         onLog = { count -> selectedServings = count; log(snapshot?.copy(servings = count) ?: captureFollowSnapshot(it, catalog, state, count), "recipe", false) },
                                         onEdit = { route = "editRecipe" }, onRecipe = ::openRecipe, initialServings = selectedServings, onBatch = { count -> selectedServings = count; workflowState.removeState("batch-$batchSession"); batchSession = UUID.randomUUID().toString(); route = "batch" },
                                         onDemonstration = if (resolveMixingPlan(it, bundle.catalog, bundle.programs, bundle.translations) != null) { { demonstration(snapshot ?: captureFollowSnapshot(it, catalog, state)) } } else null, historical = snapshot, availableCatalog = catalog, onShare = { count -> selectedServings = count; share(snapshot?.copy(servings = count) ?: captureFollowSnapshot(it, catalog, state, count)) }) }
                                     "prepare" -> snapshots["follow"]?.let { making -> workflowState.SaveableStateProvider("prepare-$preparationID") {
-                                        PreparationScreen(making, state, catalog, model, onBack = { route = workflowOrigin }, onStart = { actual -> snapshots["follow"] = actual; route = "follow" }, onDemonstration = ::demonstration, canDemonstrate = ::canDemonstrate)
+                                        PreparationScreen(making, state, catalog, model, program = bundle.programs[making.recipe.id], onBack = { route = workflowOrigin }, onStart = { actual -> snapshots["follow"] = actual; route = "follow" }, onDemonstration = ::demonstration, canDemonstrate = ::canDemonstrate)
                                     } }
                                     "follow" -> snapshots["follow"]?.let { making -> workflowState.SaveableStateProvider("follow-$workflowID") {
-                                        FollowWorkspace(making, state, catalog, onBack = { route = workflowOrigin }, onFinish = { actual, before -> log(actual, "recipe", false, before) }, onDemonstration = ::demonstration, canDemonstrate = ::canDemonstrate, onPrepare = { prepare(it, workflowOrigin) },
+                                        FollowWorkspace(making, state, catalog, program = bundle.programs[making.recipe.id], onBack = { route = workflowOrigin }, onFinish = { actual, before -> log(actual, "recipe", false, before) }, onDemonstration = ::demonstration, canDemonstrate = ::canDemonstrate, onPrepare = { prepare(it, workflowOrigin) },
                                             film = { made -> mixingFilm(made, catalog, bundle.catalog, bundle.programs, bundle.translations, words, followPantry(made, state)) })
                                     } }
                                     "demo" -> snapshots["demo"]?.let { demo ->
@@ -275,10 +353,14 @@ private val destinations = listOf(
                                         else Column { PageBar(tr("分享"), { route = shareOrigin }); EmptyMessage(tr("找不到这份配方"), tr("配方可能已被删除。")) }
                                     }
                                     "log" -> JournalEditor(snapshots["log"]?.recipe, model, snapshots["log"]?.servings ?: 1, catalog, state,
-                                        onDone = { snapshots["log"] = null; snapshots["beforeTasting"] = null; route = ""; tab = "journal" }, onBack = { route = logOrigin },
+                                        onDone = {
+                                            snapshots["log"] = null; snapshots["beforeTasting"] = null
+                                            if (logOrigin == "volume") route = "volume"
+                                            else { route = ""; tab = "journal" }
+                                        }, onBack = { route = logOrigin },
                                         makingSnapshot = snapshots["log"], beforeTasting = snapshots["beforeTasting"], allowRecipeSelection = logAllowsChoice,
                                         onSnapshotChange = { snapshots["log"] = it }, sessionID = logSession)
-                                    "journalDetail" -> if (journalEntry == null) LaunchedEffect(selectedJournal) { selectedJournal?.let { model.consumeSave("delete-journal-$it") }; route = "" } else journalEntry.let { entry -> JournalDetail(entry, catalog, state, model, onBack = { route = "" }, onEdit = { route = "editJournal" }, onRecipe = { openJournal(entry) }, onShare = { share(entry = entry) }) }
+                                    "journalDetail" -> if (journalEntry == null) LaunchedEffect(selectedJournal) { selectedJournal?.let { model.consumeSave("delete-journal-$it") }; route = journalOrigin } else journalEntry.let { entry -> JournalDetail(entry, catalog, state, model, onBack = { route = journalOrigin }, onEdit = { route = "editJournal" }, onRecipe = { openJournal(entry) }, onShare = { share(entry = entry) }) }
                                     "editJournal" -> if (journalEntry == null) LaunchedEffect(selectedJournal) { route = "" } else journalEntry.let { entry -> JournalEditor(entry.recipeSnapshot?.let { runCatching { StorageJson.format.decodeFromJsonElement(RecipeSnapshot.serializer(), it).recipe }.getOrNull() } ?: entry.recipe?.let(catalog::recipe), model, 1, catalog, state, onDone = { route = "journalDetail" }, onBack = { route = "journalDetail" }, existing = entry) }
                                     "ingredients" -> IngredientPicker(catalog, state, model, onBack = { route = "" })
                                     "scan" -> ScanScreen(catalog, bundle.translations["zh-Hant"].orEmpty(), model, onBack = { route = "" })
@@ -290,22 +372,35 @@ private val destinations = listOf(
                                     "batch" -> recipe?.let { workflowState.SaveableStateProvider("batch-$batchSession") { BatchScreen(it, readingCatalog, onBack = { route = "recipe" }, onFollow = ::prepareChosen, onParty = { seed, count -> workflowState.removeState("party-$partySession"); partySession = UUID.randomUUID().toString(); partyOrigin = "batch"; partySeedID = seed.id; partyServings = count; route = "party" }) } }
                                     "party" -> workflowState.SaveableStateProvider("party-$partySession") { PartyScreen(if (partySeedID != null) listOfNotNull(planningCatalog.recipe(partySeedID!!)) else state.drinkMenus.firstOrNull { menuId(it) == selectedMenu }?.let(::menuRecipes).orEmpty(), if (partySeedID != null) planningCatalog else catalog, state, model, onBack = { route = partyOrigin }, onFollow = ::prepareChosen, seedServings = partyServings) }
                                     "editRecipe" -> RecipeEditor(recipe, catalog, model, onDone = { id -> snapshots["history"] = null; selectedRecipe = id; route = "recipe" }, onBack = { route = if (recipe == null) "" else "recipe" })
+                                    "guest" -> workflowState.SaveableStateProvider("house-orders") {
+                                        val menu = state.drinkMenus.firstOrNull { menuId(it) == selectedMenu }
+                                        if (menu == null) LaunchedEffect(Unit) { route = "" }
+                                        else HouseOrders(menu, catalog, onBack = { route = "" },
+                                            onEdit = { menuOrigin = "guest"; route = "menuEditor" }, onRecipe = ::showMenuRecipe,
+                                            onMake = { saved ->
+                                                recipeOrigin = "guest"
+                                                snapshots["history"] = saved
+                                                prepare(saved, "guest")
+                                            })
+                                    }
                                     "menuEditor" -> state.drinkMenus.firstOrNull { menuId(it) == selectedMenu }?.let { menu ->
-                                        MenuEditor(menu, catalog, model, onBack = { route = "" }, onRecipe = { saved ->
-                                            recipeOrigin = "menuEditor"
-                                            snapshots["history"] = saved
-                                            selectedRecipe = saved.recipe.id; selectedServings = saved.servings; route = "recipe"
-                                        }, onParty = { workflowState.removeState("party-$partySession"); partySession = UUID.randomUUID().toString(); partyOrigin = "menuEditor"; partySeedID = null; partyServings = null; route = "party" })
+                                        MenuEditor(menu, catalog, model, onBack = { route = menuOrigin }, onRecipe = ::showMenuRecipe, onParty = { workflowState.removeState("party-$partySession"); partySession = UUID.randomUUID().toString(); partyOrigin = "menuEditor"; partySeedID = null; partyServings = null; route = "party" })
                                     }
                                     else -> tabState.SaveableStateProvider(tab) { when (tab) {
                                         "cabinet" -> CabinetScreen(catalog, state, model, onAdd = { route = "ingredients" }, onRecipe = ::openRecipe, onKitchen = { route = "kitchen" }, onNextBottle = { route = "nextBottle" }, onScan = { route = "scan" }, onCreateMenu = { ids ->
                                             val menu = DrinkMenu.create("").copy(usesIngredients = true, ingredients = (ids + Catalog.stapleIDs).sorted().mapNotNull(catalog::ingredient))
                                             pendingMenuID = menu.id; model.save("cabinet-menu-${menu.id}") { update { it.copy(drinkMenus = it.drinkMenus + MenuDocument.create(menu).encode()) } }
                                         })
-                                        "drinkMenus" -> MenusScreen(catalog, state, model) { id -> selectedMenu = id; route = "menuEditor" }
-                                        "journal" -> JournalScreen(catalog, state, model, onEntry = { entry -> selectedJournal = entry.id; route = "journalDetail" }, onNew = { log(null, "", true) })
-                                        "search" -> SearchScreen(catalog, state, personal, ::openRecipe)
-                                        else -> RecipesScreen(catalog, state, ::openRecipe, onSettings = { route = "settings" }, onWrite = { selectedRecipe = ""; recipeOrigin = ""; snapshots["history"] = null; route = "editRecipe" }, onReplay = { replay -> recipeOrigin = ""; snapshots["history"] = replay; prepare(replay) }, onSetUpCabinet = { tab = "cabinet"; route = "ingredients" }, onNextBottle = { route = "nextBottle" }, plus = model.plus, collectionRequest = homeCollection, requestVersion = homeRequestVersion)
+                                        "drinkMenus" -> MenusScreen(catalog, state, model, onCabinet = { tab = "cabinet" }, onOpen = ::openMenu)
+                                        "journal" -> JournalScreen(catalog, state, model, onEntry = ::showJournal, onNew = { log(null, "", true) })
+                                        else -> RecipesScreen(catalog, state, ::openRecipe, onSettings = { route = "settings" }, onWrite = { selectedRecipe = ""; recipeOrigin = ""; snapshots["history"] = null; route = "editRecipe" }, onReplay = { replay -> recipeOrigin = ""; snapshots["history"] = replay; prepare(replay) }, onSetUpCabinet = { tab = "cabinet"; route = "ingredients" }, onNextBottle = { route = "nextBottle" }, plus = model.plus,
+                                            onSearch = { route = "search" }, onAlbum = { route = "album" }, onMix = { enterBar(it) },
+                                            invitation = { HomeInvitation(bundle.letters, ::openVolume) { enterBar(it.id, BarMode.Letter) } },
+                                            onFavorite = { id -> model.change { toggleFavorite(id) } },
+                                            onWatch = { drink -> demonstration(captureFollowSnapshot(drink, catalog, state)) },
+                                            canWatch = { drink -> resolveMixingPlan(drink, bundle.catalog, bundle.programs, bundle.translations) != null },
+                                            onMenu = ::openMenu, onMenus = { tab = "drinkMenus" },
+                                            collectionRequest = homeCollection, requestVersion = homeRequestVersion)
                                     } }
                                 }
                             }

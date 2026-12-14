@@ -56,7 +56,7 @@ struct MenuMetadataSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(role: .confirm, action: finish)
-                        .accessibilityLabel(L10n.tr("完成")).accessibilityIdentifier("menu.metadata-done")
+                        .accessibilityLabel(L10n.tr("保存修改")).accessibilityIdentifier("menu.metadata-done")
                 }
             }
             .onChange(of: hasDate) { draft.date = hasDate ? date : nil }

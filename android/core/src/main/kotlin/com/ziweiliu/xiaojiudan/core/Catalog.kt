@@ -65,7 +65,13 @@ data class DrinkLook(
     val straw: Boolean = false,
     /** Optional bottom-to-top proportions. Old catalog data derives proportions in the renderer. */
     val layerWeights: List<Double>? = null,
+    /** Hand-positioned garnishes, keyed by raw value. -1 is screen left, +1 screen right. */
+    val garnishSides: Map<String, Int>? = null,
 )
+
+/** Optional replay annotation for a personal glass. Count distinct liquid doses, excluding solids. */
+@Serializable
+data class CoastMix(val technique: String = "", val mixedCount: Int = 0)
 
 @Serializable
 data class Recipe(
@@ -96,7 +102,20 @@ data class Recipe(
     val sourceURL: String? = null,
     val sourceNote: String? = null,
     val sourceRecipeID: String? = null,
+    val coastMix: CoastMix? = null,
 ) {
+    /** Reordering, replacing or omitting a liquid invalidates its old mixing boundary. */
+    fun retainedMix(measures: List<RecipeItem>, technique: Method = method, instructions: List<String> = steps): CoastMix? =
+        coastMix?.takeIf {
+            isPersonal && technique == method && steps == instructions && items.size == measures.size &&
+                items.indices.all { i ->
+                    val before = items[i]
+                    val after = measures[i]
+                    before.ingredient == after.ingredient && before.optional == after.optional &&
+                        (before.amount.unit == after.amount.unit || before.amount.unit.isMillilitres && after.amount.unit.isMillilitres)
+                }
+        }
+
     val isPersonal: Boolean get() = id.startsWith("personal_")
     val isNonAlcoholic: Boolean get() = nonAlcoholic == true
     val workingIce: Ice? get() {
@@ -116,6 +135,8 @@ data class RecipeSnapshot(
     val brands: Map<String, String> = emptyMap(),
     val ingredients: List<Ingredient> = emptyList(),
     val baseline: RecipeBaseline? = null,
+    /** Only needed if a skipped optional line shifted the original ingredient indices. */
+    val followSlots: List<Int>? = null,
 ) {
     fun catalog(merging: Catalog): Catalog = Catalog(ingredients + merging.ingredients.values, merging.products, listOf(recipe), merging.famous)
 }

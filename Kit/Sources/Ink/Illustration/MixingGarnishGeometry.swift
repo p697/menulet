@@ -50,8 +50,27 @@ enum MixingGarnishGeometry {
 
     /// The still illustration and the moving prop share one destination. Surface fruit and
     /// supported picks do not consume the two rim slots reserved for slit fruit/peels.
-    static func placement(_ garnish: Garnish, index: Int, garnishes: [Garnish],
+    static func placement(_ garnish: Garnish, index: Int, garnishes: [Garnish], sides: [String: Int]? = nil,
                           geometry: GlassGeometry, surface: Double) -> CGPoint {
+        // Three tapped garnishes need the same rear perch as a hand-set
+        // composition, even though no explicit side was saved.
+        if garnish.canPlaceByHand && (sides != nil || (garnishes.count == 3 && garnishes.allSatisfy(\.canPlaceByHand))) {
+            var left = false, right = false
+            var sprig = 0
+            for item in garnishes.prefix(min(index, 3)) {
+                let seat = item.rimSide(preferred: sides?[item.rawValue] ?? 0, hasLeft: left, hasRight: right)
+                if item == .mint { sprig = seat }
+                left = left || seat < 0
+                right = right || seat > 0
+            }
+            let rear = left && right
+            let preferred = sides?[garnish.rawValue] ?? (rear ? -sprig : 0)
+            let side = garnish.rimSide(preferred: preferred, hasLeft: left, hasRight: right)
+            let fraction = rear ? 0.23 : (garnish == .mint ? 0.47 : 0.8)
+            let rim = geometry.rim
+            return CGPoint(x: rim.center.x + rim.rx * fraction * CGFloat(side),
+                           y: rim.center.y + (garnish == .mint ? 2 : 0) - (rear ? rim.ry * 0.7 : 0))
+        }
         if [.mint, .basil, .coriander].contains(garnish), garnishes.contains(.pineapple) {
             return CGPoint(x: geometry.rim.center.x - geometry.rim.rx * 0.32, y: geometry.rim.center.y + 2)
         }

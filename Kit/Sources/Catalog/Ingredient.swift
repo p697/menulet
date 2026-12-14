@@ -64,7 +64,8 @@ public struct Ingredient: Codable, Sendable, Identifiable, Hashable {
     public let kind: IngredientKind
     /// More general ingredient this one specialises, e.g. `london_dry_gin` → `gin`.
     public let parent: IngredientID?
-    /// Alcohol by volume as a fraction (0.4 = 40%). Nil means non-alcoholic.
+    /// Alcohol by volume as a fraction (0.4 = 40%). Resolve missing or
+    /// inherited measurements with Catalog.alcoholFraction(of:).
     public let abv: Double?
     /// Ingredients that can stand in for this one, with a short note shown to the user.
     public let substitutes: [Substitute]

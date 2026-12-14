@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ziweiliu.xiaojiudan.MenuletViewModel
@@ -35,6 +36,11 @@ import java.util.UUID
     var percent by rememberSaveable { mutableStateOf(initialPercent) }
     var parentQuery by rememberSaveable { mutableStateOf("") }
     var choosingParent by rememberSaveable { mutableStateOf(false) }
+    val list = rememberLazyListState()
+    LaunchedEffect(choosingParent) {
+        // Reveal the chooser and the first options even when the name field was using the software keyboard.
+        if (choosingParent) list.animateScrollToItem(2)
+    }
     var discard by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     val save = rememberCabinetSave(model, onDismiss)
@@ -52,6 +58,7 @@ import java.util.UUID
     }
     val references = remember(state.customIngredients, state.personalRecipes, state.drinkMenus, state.journal, id) { state.cabinetReferences(id) }
     CabinetEditorSurface(close) {
+        val focus = LocalFocusManager.current
         BackHandler { close() }
         Column {
             PageBar(tr(if (existing == null) "自定义材料" else "编辑材料"), close) {
@@ -70,7 +77,7 @@ import java.util.UUID
                     } }
                 }) { Text(tr(if (save.saving) "保存中…" else "保存")) }
             }
-            LazyColumn(contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            LazyColumn(state = list, contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item {
                     OutlinedTextField(name, { name = it }, enabled = !busy, label = { Text(tr("名称")) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("cabinet.custom.name"),
                         isError = name.trim().codePointCount(0, name.trim().length) > 40,
@@ -93,7 +100,7 @@ import java.util.UUID
                 }
                 item {
                     Text(tr("相当于"), style = MaterialTheme.typography.titleMedium)
-                    ListItem(modifier = Modifier.testTag("cabinet.custom.parent").clickable(enabled = !busy) { choosingParent = !choosingParent },
+                    ListItem(modifier = Modifier.testTag("cabinet.custom.parent").clickable(enabled = !busy) { focus.clearFocus(); choosingParent = !choosingParent },
                         headlineContent = { Text(parent?.let(catalog::ingredient)?.let(words::ingredientName) ?: words.tr("都不是")) },
                         supportingContent = { Text(tr("选中后，需要这种材料的配方也会使用它。")) },
                         trailingContent = { Icon(if (choosingParent) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, tr("选择材料")) })

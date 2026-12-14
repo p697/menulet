@@ -138,7 +138,7 @@ public struct InkSearchBar: View {
                     }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
-                    .accessibilityLabel(L10n.tr("取消"))
+                    .accessibilityLabel(L10n.tr("结束搜索"))
                     .accessibilityIdentifier("search.cancel")
                 }
             }

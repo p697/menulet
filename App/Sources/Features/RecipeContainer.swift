@@ -64,6 +64,7 @@ struct RecipeContainer: View {
                     }
                     .sensoryFeedback(.impact(weight: .light), trigger: favoriteTaps)
                     .accessibilityLabel(isFavorite ? L10n.tr("取消收藏") : L10n.tr("收藏"))
+                    .accessibilityIdentifier("recipe.favorite")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { sharing = .drink(recipe) } label: {

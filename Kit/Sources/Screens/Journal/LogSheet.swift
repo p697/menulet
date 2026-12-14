@@ -403,12 +403,7 @@ public struct LogSheet: View {
 
     /// What changed from `base` to `made`, a line each: "糖浆 15 ml → 20 ml", or "糖浆 加了 5 ml" for a new one.
     public static func tweaks(from base: RecipeSnapshot, to made: RecipeSnapshot, catalog: Catalog) -> [String] {
-        let catalog = made.catalog(merging: catalog)
-        return TasteFix.changes(from: base.recipe.items, to: made.recipe.items).map { change in
-            let name = catalog[change.ingredient]?.name ?? change.ingredient.rawValue
-            let now = Serving.comparison(change.to, against: change.from)
-            return change.from.map { L10n.tr("{0} {1} → {2}", name, Serving.comparison($0, against: change.to), now) } ?? L10n.tr("{0} 加了 {1}", name, now)
-        }
+        TasteFix.tweaks(from: base.recipe.items, to: made.recipe.items, catalog: made.catalog(merging: catalog))
     }
 
     /// What tasting changed, and whether to make it like this from now on.
@@ -503,6 +498,16 @@ public struct LogSheet: View {
             PaperBackground()
                 .mask(LinearGradient(colors: [.clear, .black, .black], startPoint: .top, endPoint: .bottom))
                 .ignoresSafeArea()
+        }
+    }
+}
+
+extension TasteFix {
+    static func tweaks(from base: [RecipeItem], to made: [RecipeItem], catalog: Catalog) -> [String] {
+        TasteFix.changes(from: base, to: made).map { change in
+            let name = catalog[change.ingredient]?.name ?? change.ingredient.rawValue
+            let now = Serving.comparison(change.to, against: change.from)
+            return change.from.map { L10n.tr("{0} {1} → {2}", name, Serving.comparison($0, against: change.to), now) } ?? L10n.tr("{0} 加了 {1}", name, now)
         }
     }
 }

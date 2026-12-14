@@ -3,15 +3,16 @@ import Foundation
 import Observation
 
 enum AppTab: String, Hashable {
-    case menu, cabinet, drinkMenus, journal, search
+    case menu, cabinet, counter, drinkMenus, journal, search
 }
 
 /// Every screen a tab can push. One enum in one path keeps back-navigation in order.
 enum Route: Hashable {
     case collection(String, source: String? = nil)
     case tonight
+    case find
     case nextBottle
-    case drinkMenu(UUID, ingredients: Bool? = nil)
+    case drinkMenu(UUID, ingredients: Bool? = nil, guests: Bool = false)
 }
 
 /// Full-screen detail routes never enter a tab's path or change its tab-bar safe area.
@@ -42,6 +43,20 @@ final class Router {
         var snapshot: RecipeSnapshot?
         /// The drink before 尝一口 adjusted it, so the log can offer to keep the new ratio.
         var beforeTasting: RecipeSnapshot?
+    }
+
+    enum CounterEntry: Equatable {
+        case letter(CoastLetter), freestyle
+    }
+
+    struct BarTarget: Identifiable {
+        let id = UUID()
+        let recipe: Recipe?
+        let entry: CounterEntry?
+    }
+
+    var barTarget: BarTarget? {
+        didSet { if barTarget != nil { coverOnScreen = true } }
     }
 
     struct FollowTarget: Identifiable {
@@ -101,6 +116,38 @@ final class Router {
     var isPresentingChildFlow: Bool { logOnScreen || ingredientsOnScreen || coverOnScreen }
     var isPresentingFlow: Bool { detailOnScreen || isPresentingChildFlow }
 
+    // The phone's center tab owns its scene. Keep the last browsing tab
+    // (and each NavigationStack) intact for the return journey.
+    private(set) var counterTabVisible = false
+    var phoneSelection: AppTab { counterTabVisible ? .counter : tab }
+
+    func selectPhoneTab(_ selection: AppTab) {
+        guard selection == .counter else { selectTab(selection); return }
+        guard !isPresentingChildFlow else { return }
+        counterTabVisible = true
+        coverOnScreen = true
+    }
+
+    func closeCounterTab() {
+        guard counterTabVisible else { return }
+        counterTabVisible = false
+        coverDismissed()
+    }
+
+    func openBar(_ recipe: Recipe? = nil, entry: CounterEntry? = nil) {
+        guard !isPresentingChildFlow else { return }
+        barTarget = BarTarget(recipe: recipe, entry: entry)
+    }
+
+    func visitRecipeFromBar(_ id: String) {
+        afterCover = {
+            if case let .recipe(current, _) = self.detailPath.last ?? self.detailTarget?.route, current == id { return }
+            self.openDetail(.recipe(id))
+        }
+        if counterTabVisible { closeCounterTab() }
+        else { barTarget = nil }
+    }
+
     func showSettings() {
         guard !isPresentingChildFlow, !detailOnScreen || detailTarget?.inline == true else { return }
         isShowingSettings = true
@@ -139,6 +186,7 @@ final class Router {
 
     /// Tabs show their own browser, so leaving one closes the detail beside it.
     func selectTab(_ tab: AppTab) {
+        if tab == .counter { openBar(); return }
         guard !isPresentingChildFlow else { return }
         if detailTarget?.inline == true { closeInlineDetail() }
         self.tab = tab
@@ -178,6 +226,7 @@ final class Router {
 
     func show(_ tab: AppTab, at route: Route? = nil) {
         perform {
+            if tab == .counter { self.openBar(); return }
             self.tab = tab
             if let route { self.paths[tab] = [route] }
         }

@@ -92,13 +92,13 @@ import java.util.UUID
     var pages by remember { mutableStateOf<List<PreparedSharePage>?>(null) }
     var preparationFailed by remember { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
-    LaunchedEffect(content, style, paper, catalog, app, words, resolver, retry) {
+    val watercolor = state.settings.artStyle == "watercolor"
+    LaunchedEffect(content, style, paper, catalog, app, words, resolver, retry, watercolor) {
         pages = null; preparationFailed = false
-        try { pages = withContext(Dispatchers.Default) { ShareTypography(app, words, resolver).prepare(content, style, paper, catalog) } }
+        try { pages = withContext(Dispatchers.Default) { ShareTypography(app, words, resolver).prepare(content, style, paper, catalog, watercolor) } }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { preparationFailed = true }
     }
-    val watercolor = state.settings.artStyle == "watercolor"
     val key = "$session/$style/$paper/${words.language}/${words.ounces}/$watercolor/${content.hashCode()}"
     val publicURL = contentModel.bundle?.catalog?.let { ShareLinks.publicRecipe(source, it, journal != null) }
     val busy = work.phase != SharePhase.idle

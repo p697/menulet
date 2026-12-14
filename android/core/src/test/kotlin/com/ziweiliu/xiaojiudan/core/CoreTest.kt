@@ -31,7 +31,7 @@ class CoreTest {
     @Test fun fullSharedCatalogLoadsWithoutDroppingFields() {
         assertEquals(442, catalog.recipes.size)
         assertEquals(416, catalog.drinks.size)
-        assertEquals(292, catalog.ingredients.size)
+        assertEquals(293, catalog.ingredients.size)
         assertEquals(444, catalog.products.size)
         assertEquals(40, catalog.famous.size)
         catalog.recipes.forEach { recipe ->
@@ -92,6 +92,20 @@ class CoreTest {
         assertEquals("½ 个", Serving.text(Amount(0.5, AmountUnit.piece)))
         assertTrue(Serving.comparison(Amount(16.0, AmountUnit.ml), Amount(15.0, AmountUnit.ml), ounces = true).contains("16 ml"))
         assertEquals("500 ml，½ oz", Serving.inline("500 ml，15 ml", ounces = true))
+    }
+
+    @Test fun arabicKeepsLatinMeasuresTogetherAndLocalUnitsOutsideTheNumber() {
+        val ar = L10n("ar", mapOf("ar" to mapOf("{0} 茶匙" to "{0} ملعقة صغيرة")))
+        val ounce = "\u20661½ oz\u2069"
+        assertEquals(ounce, Serving.text(Amount(45.0, AmountUnit.ml), ounces = true, l10n = ar))
+        assertEquals("\u2066100 ml\u2069", Serving.volume(100.0, l10n = ar))
+        assertEquals("\u20661½\u2069 ملعقة صغيرة", Serving.text(Amount(1.5, AmountUnit.tsp), l10n = ar))
+        assertEquals("2 ملعقة صغيرة", Serving.text(Amount(2.0, AmountUnit.tsp), l10n = ar))
+        assertEquals("صبّ $ounce", Serving.inline("صبّ 45 مل", true, ar))
+        val mixed = "صبّ \u206645 ml\u2069 أو \u20662 oz\u2069"
+        assertEquals(mixed, Serving.inline("صبّ 45 ml أو 2 oz", l10n = ar))
+        assertEquals(mixed, Serving.inline(mixed, l10n = ar))
+        assertEquals("1½ oz", BarMeasure.text(45.0, L10n("ar", ounces = true)))
     }
 
     @Test fun strengthUsesDilutionAndIgnoresSpoonsOfSugarAsLiquid() {

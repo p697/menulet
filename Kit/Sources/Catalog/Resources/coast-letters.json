@@ -1,0 +1,50 @@
+[
+  {
+    "id": "petals", "guest": 0, "wish": "花市太热了，想喝一杯带气泡的无酒精茶。",
+    "title": "花市微雨", "request": "茶里冒着小气泡，能尝一口吗？",
+    "reply": "气泡轻得像沾在花瓣上的露珠。", "note": "今早第一束桔梗，给你留着。花瓣上的露珠很像你杯里的小气泡。",
+    "twist": {"key":"soda_water","line":"茶里加点气泡，给我也来一杯？"},
+    "needs": ["tea","bubbles","zero"],
+    "tray": ["jasmine_tea","soda_water","pea_tea","grapefruit_juice","mint"]
+  },
+  {
+    "id": "horizon", "guest": 1, "wish": "把果汁和晚霞分成两层，要冰的。",
+    "title": "落日航线", "request": "这两层多像海和晚霞。给我一杯？",
+    "reply": "杯子里藏着一条地平线。", "note": "靠岸时我回头看了一眼。海和晚霞，正好是你倒的那两层。",
+    "twist": {"key":"grenadine","line":"能在杯底添一层晚霞吗？"},
+    "needs": ["fruit","layers","ice"],
+    "tray": ["orange_juice","pineapple_juice","grenadine","grapefruit_juice","orangeSlice"]
+  },
+  {
+    "id": "encore", "guest": 2, "wish": "摇一杯咖啡，别忘了泡沫上的三颗豆子。",
+    "title": "午夜三音", "request": "三颗豆，三个音符。能尝尝吗？",
+    "reply": "下一首曲子，就用这杯的名字。", "note": "昨晚那三颗咖啡豆，今天成了新曲的头三个音。",
+    "twist": {"key":"coffeeBeans","line":"还差三颗豆子，像三个音符。"},
+    "needs": ["coffee","shake","beans"],
+    "tray": ["espresso","coffee_liqueur","cream","simple_syrup","coffeeBeans"]
+  },
+  {
+    "id": "indigo", "guest": 3, "wish": "用蓝茶调出紫色，配一点薄荷绿。不加酒。",
+    "title": "紫藤来信", "request": "这抹紫配薄荷绿，能让我尝尝吗？",
+    "reply": "这两个颜色正好画一片薰衣草田。", "note": "你调的那种紫，我在山上找到了。旁边还真长着薄荷。",
+    "twist": {"key":"mint","line":"这抹紫上，能添一枝薄荷吗？"},
+    "needs": ["purple","mint","zero"],
+    "tray": ["pea_tea","lime_juice","lemon_juice","mint","honey_syrup"]
+  },
+  {
+    "id": "waltz", "guest": 4, "wish": "冰块、气泡、柑橘，给我一支三拍子的舞。",
+    "title": "冰上圆舞曲", "request": "柑橘和气泡！这一杯给我好吗？",
+    "reply": "一、二、三。你也听到节拍了吧？", "note": "今晚来跳舞吧。听见冰块响三声，就轮到你了。",
+    "twist": {"key":"limeWheel","line":"冰块和气泡都有了，来片青柠？"},
+    "needs": ["ice","bubbles","citrus"],
+    "tray": ["prosecco","tonic_water","lemon_juice","limeWheel","aperol"]
+  },
+  {
+    "id": "postmark", "guest": 5, "wish": "让奶香和咖啡在杯里转几个圈吧。",
+    "title": "雨停之后", "request": "闻到奶咖香了。能给我留一口吗？",
+    "reply": "很像我想念的那间街角咖啡馆。", "note": "雨停了，街角那家咖啡馆还在。今天换我请你坐窗边。",
+    "twist": {"key":"stir","line":"把奶和咖啡轻轻搅在一起，好吗？"},
+    "needs": ["cream","coffee","stir"],
+    "tray": ["coffee","espresso","milk","cream","honey_syrup"]
+  }
+]

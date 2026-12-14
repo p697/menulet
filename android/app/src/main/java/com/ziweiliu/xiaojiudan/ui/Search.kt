@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
@@ -54,7 +55,7 @@ private sealed interface SearchFilter {
     fun includes(drink: DrinkSummary, catalog: Catalog): Boolean = when (this) {
         is Family -> DrinkFamily.of(drink.recipe, catalog) == family
         is Color -> drink.recipe.look.colors.any { SearchColor.of(it) == color }
-        is Band -> drink.strength.level == level
+        is Band -> drink.strength.isKnown && drink.strength.level == level
     }
 
     fun name(words: L10n): String = when (this) {
@@ -81,7 +82,7 @@ private sealed interface SearchFilter {
  * recent searches, the base spirits on a shelf, taste words, colour dabs, occasions and strengths, each with how many
  * drinks it finds. A taste or an occasion is searched as a word; a spirit, colour or strength narrows the results.
  */
-@Composable fun SearchScreen(catalog: Catalog, state: AppState, personal: List<Recipe>, onRecipe: (String) -> Unit) {
+@Composable fun SearchScreen(catalog: Catalog, state: AppState, personal: List<Recipe>, onRecipe: (String) -> Unit, onBack: (() -> Unit)? = null) {
     val words = LocalWords.current
     val ink = LocalInk.current
     val focus = LocalFocusManager.current
@@ -118,7 +119,8 @@ private sealed interface SearchFilter {
     val counts = remember(base, catalog) {
         buildMap<String, Int> {
             base.forEach { drink ->
-                val keys = listOf(SearchFilter.Family(DrinkFamily.of(drink.recipe, catalog)).key, SearchFilter.Band(drink.strength.level).key) +
+                val keys = listOfNotNull(SearchFilter.Family(DrinkFamily.of(drink.recipe, catalog)).key,
+                    SearchFilter.Band(drink.strength.level).key.takeIf { drink.strength.isKnown }) +
                     drink.recipe.look.colors.map { SearchFilter.Color(SearchColor.of(it)).key }.distinct()
                 keys.forEach { put(it, (get(it) ?: 0) + 1) }
             }
@@ -137,7 +139,12 @@ private sealed interface SearchFilter {
     val list = rememberLazyListState()
     LaunchedEffect(filterKey, availability) { if (list.firstVisibleItemIndex > 2) list.scrollToItem(0) }
     LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 40.dp)) {
-        item("header") { PageHeader(words.tr("找一杯"), "Find a drink", null, Modifier.padding(top = 14.dp)) }
+        item("header") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, tr("返回")) }
+                PageHeader(words.tr("找一杯"), "Find a drink", null, Modifier.padding(top = 14.dp))
+            }
+        }
         item("field") {
             SearchField(query, { query = it.take(500) }, Modifier.padding(top = 18.dp), onSearch = { record(query); adjusting = false; focus.clearFocus() }) { record(query); query = "" }
         }

@@ -20,7 +20,7 @@ final class DrinkMenuFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["加入酒柜原料"].waitForExistence(timeout: 5))
         app.buttons["加入酒柜原料"].tap()
         capture(app, "酒单_独立原料选择")
-        app.buttons["完成"].firstMatch.tap()
+        app.buttons["下一步"].firstMatch.tap()
         let gin = app.buttons["menu.pick.gin_tonic"]
         let search = app.textFields["ink.search"]
         XCTAssertTrue(search.waitForExistence(timeout: 5)); search.tap()
@@ -50,8 +50,15 @@ final class DrinkMenuFlowTests: XCTestCase {
             XCTAssertTrue(allow.exists); allow.tap()
         }
         if app.buttons["menu.design-done"].exists { app.buttons["menu.design-done"].tap() }
-        app.buttons["menu.export-actions"].tap()
-        XCTAssertTrue(app.buttons["menu.save-image"].staticTexts["已保存"].waitForExistence(timeout: 10))
+        // The first Photos prompt can close while the export is still writing.
+        let export = app.buttons["menu.export-actions"]
+        XCTAssertTrue(export.wait(for: \.isEnabled, toEqual: true, timeout: 10))
+        XCTAssertTrue(app.buttons["menu.guests"].isEnabled)
+        export.tap()
+        let saved = app.buttons["menu.save-image"]
+        XCTAssertTrue(saved.waitForExistence(timeout: 5))
+        XCTAssertEqual(saved.label, "已保存")
+        XCTAssertFalse(saved.isEnabled)
         app.buttons["menu.share-image"].tap()
         XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 10))
         capture(app, "酒单_图片系统分享")

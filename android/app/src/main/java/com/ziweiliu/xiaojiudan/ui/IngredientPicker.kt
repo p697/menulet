@@ -38,7 +38,10 @@ import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.*
 import com.ziweiliu.xiaojiudan.platform.LanguageController
 import com.ziweiliu.xiaojiudan.ui.art.BottleArtwork
-import com.ziweiliu.xiaojiudan.ui.art.DrinkStack
+import com.ziweiliu.xiaojiudan.ui.coast.FolioDrink
+import com.ziweiliu.xiaojiudan.ui.coast.CoastArt
+import com.ziweiliu.xiaojiudan.ui.coast.CoastImage
+import com.ziweiliu.xiaojiudan.ui.coast.LocalWatercolor
 import com.ziweiliu.xiaojiudan.ui.ink.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -251,7 +254,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.pickerGrid(key: Strin
         }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.size(76.dp, 94.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
             HandCircle(Modifier.size(66.dp, 90.dp), circle, if (owned) ink.inkSoft else ink.accent, InkRandom.hash(ingredient.id))
-            BottleArtwork(ingredient, Modifier.size(42.dp, 70.dp))
+            val motif = CoastArt.objectArt(ingredient.id)
+            if (motif != null && !LocalWatercolor.current) CoastImage(motif, Modifier.size(70.dp))
+            else BottleArtwork(ingredient, Modifier.size(42.dp, 70.dp))
         }
         Text(name, style = LocalInkType.current.item(15f), color = if (owned || picked) ink.ink else ink.ink.copy(alpha = .72f),
             textAlign = TextAlign.Center, maxLines = 2)
@@ -268,7 +273,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.pickerGrid(key: Strin
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.size(84.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
             HandCircle(Modifier.matchParentSize(), circle, ink.accent, InkRandom.hash(drink.id))
-            DrinkStack(listOf(drink), Modifier.size(70.dp, 66.dp))
+            FolioDrink(drink, Modifier.size(82.dp), small = true)
         }
         Text(words.recipeName(drink), style = type.item(16f), color = ink.ink, textAlign = TextAlign.Center)
         Text(ingredients.joinToString(words.listSeparator) { words.ingredientName(it) }, style = type.caption(13f), color = ink.inkSoft, textAlign = TextAlign.Center)

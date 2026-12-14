@@ -192,7 +192,7 @@ struct Journal {
         favorite = top.flatMap { $0.value.count > 1 ? $0.key : nil }
     }
 
-    func recipe(for entry: LogEntry) -> Recipe? { entry.recipeID.flatMap(catalog.recipe) }
+    func recipe(for entry: LogEntry) -> Recipe? { entry.recordedRecipe(in: catalog) }
 }
 
 /// One line of the timeline.
@@ -409,7 +409,8 @@ private struct DayCell: View {
                     if isToday { HandUnderline(color: theme.inkSoft, seed: 404).frame(width: 20).offset(y: 3) }
                 }
             if let featured {
-                DrinkSticker(spec: .journal(page.journal.recipe(for: featured)),
+                let recipe = page.journal.recipe(for: featured)
+                DrinkSticker(spec: .journal(recipe), portrait: recipe.flatMap(FolioPlate.original),
                              tilt: Double(InkRandom.hash(featured.id.uuidString) % 13) - 6)
                     .frame(width: 46, height: 46)
                     .overlay(alignment: .bottomTrailing) {
@@ -591,8 +592,10 @@ struct EntryThumbnail: View {
                 .background(theme.shine.opacity(theme.isNight ? 0.85 : 1))
                 .overlay { Rectangle().strokeBorder(theme.inkFaint.opacity(0.6), lineWidth: 0.5) }
                 .rotationEffect(.degrees(-3))
+        } else if let recipe {
+            FolioDrink(recipe: recipe, wash: false)
         } else {
-            DrinkIllustration(.journal(recipe))
+            DrinkIllustration(.journal(nil))
         }
     }
 }
@@ -608,10 +611,14 @@ struct JournalEmptyCard: View {
         VStack(spacing: 18) {
             stickers
             Text(verbatim: L10n.tr("调完一杯，拍下来记在这里。"))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .font(InkFont.headline(19))
                 .foregroundStyle(theme.ink)
                 .padding(.top, 8)
             Text(verbatim: L10n.tr("每记一杯，月历上就多一张小贴纸。写两句味道，下次就知道怎么调得更好。"))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 290)
                 .font(InkFont.body(15))
                 .foregroundStyle(theme.inkSoft)
                 .multilineTextAlignment(.center)
@@ -627,8 +634,34 @@ struct JournalEmptyCard: View {
         .padding(.horizontal, 12)
     }
 
-    /// Three stickers fanned out like a fresh sheet waiting to be used.
-    private var stickers: some View {
+    /// A handful of keepsakes. The print picks up the same recipe artwork as its journal entry.
+    @ViewBuilder private var stickers: some View {
+        if CoastArt.available {
+            HStack(spacing: -18) {
+                ForEach(Array(["mojito", "spritz", "negroni"].enumerated()), id: \.element) { index, key in
+                    VStack(spacing: 2) {
+                        FolioPlate(key).frame(width: 91, height: 91)
+                        if let name = Catalog.shared.recipe(key)?.name {
+                            Text(verbatim: name).font(InkFont.caption(13)).lineLimit(1).minimumScaleFactor(0.65)
+                                .foregroundStyle(theme.ink)
+                        }
+                    }
+                    .frame(width: 101, height: 126)
+                    .background(theme.paper)
+                    .overlay(Rectangle().strokeBorder(theme.inkFaint, lineWidth: 0.6))
+                    .rotationEffect(.degrees([-10.0, 1, 11][index]))
+                    .offset(y: index == 1 ? -16 : 0)
+                    .zIndex(index == 1 ? 1 : 0)
+                }
+            }
+            .padding(.vertical, 18)
+            .accessibilityHidden(true)
+        } else {
+            blankStickers
+        }
+    }
+
+    private var blankStickers: some View {
         let specs = [
             DrinkSpec(glass: .highball, look: DrinkLook(colors: ["#DDEBC8"], opacity: 0.55, bubbles: true), ice: .cubes,
                       garnish: [.mint, .limeWheel], seed: 12),

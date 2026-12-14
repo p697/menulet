@@ -165,6 +165,7 @@ struct MixingFilmPolishTests {
 
     @MainActor @Test func bundledFoleyCanBeDecodedWithoutTheDemoOrANetworkConnection() throws {
         let names = (1...4).map { "pour-\($0)" } + (1...5).map { "ice-\($0)" } + ["stir", "shake", "strain", "seal", "unseal"]
+            + ["drop", "crush", "sprinkle", "finish"]
         for name in names {
             let url = try #require(MixingSoundPlayer.resourceURL(name))
             let audio = try AVAudioPlayer(contentsOf: url)

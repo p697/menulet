@@ -21,7 +21,7 @@ enum class MenuCollection(val sourceTitle: String, val sourceNote: String) {
             party -> Occasion.party in recipe.occasions && recipe.difficulty == 1 && recipe.method in setOf(Method.build, Method.blend)
             house -> recipe.source == RecipeSource.original
             classics -> recipe.source == RecipeSource.iba && recipe.difficulty <= 2
-            gentle -> drink.strength.percent < 10
+            gentle -> drink.strength.isKnown && drink.strength.percent < 10
             afterDinner -> Flavor.coffee in recipe.flavors || Occasion.afterDinner in recipe.occasions
             winter -> Occasion.winter in recipe.occasions
             alcoholFree -> recipe.isNonAlcoholic

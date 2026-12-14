@@ -60,8 +60,10 @@ public enum PartyPrep {
         var seen = Set<String>()
         let unique = recipes.filter { seen.insert($0.cocktailID).inserted }
         let alcohol = Array(unique.filter { !$0.isNonAlcoholic }.prefix(3))
-        let zero = unique.first(where: \.isNonAlcoholic)
-        let zeroGuests = zero == nil ? 0 : min(max(alcoholFreeGuests, 0), guests)
+        // A saved preference may have outlived a custom ingredient edit.
+        // Never reassign these guests to alcoholic servings if their drink is missing.
+        let zero = unique.first { $0.isNonAlcoholic && catalog.isAlcoholFree($0.items) }
+        let zeroGuests = min(max(alcoholFreeGuests, 0), guests)
         let total = (guests - zeroGuests) * perGuest
         var drinks = alcohol.enumerated().compactMap { index, recipe -> Drink? in
             let servings = total / alcohol.count + (index < total % alcohol.count ? 1 : 0)
@@ -159,38 +161,44 @@ public enum PartyPrep {
                     iceKG: (ice * 2).rounded(.up) / 2, icePounds: bagged, syrupWaterML: syrupWater)
     }
 
+    /// The same fresh ingredient for a shopping list and a guide with a skipped garnish.
+    public static func garnishItem(for garnish: Garnish) -> RecipeItem? {
+        let pair: (IngredientID, Amount)? = switch garnish {
+        case .lemonWheel, .lemonWedge, .lemonTwist: ("lemon", Amount(1, .slice))
+        case .limeWheel, .limeWedge, .limeTwist: ("lime", Amount(1, .slice))
+        case .orangeWheel, .orangeSlice, .orangeTwist: ("orange", Amount(1, .slice))
+        case .grapefruitSlice, .grapefruitTwist: ("grapefruit", Amount(1, .slice))
+        case .cherry: ("cocktail_cherry", Amount(1, .piece))
+        case .olive: ("olives", Amount(1, .piece))
+        case .mint: ("mint", Amount(1, .sprig))
+        case .basil: ("basil", Amount(1, .sprig))
+        case .coriander: ("cilantro", Amount(1, .sprig))
+        case .chili: ("chili", Amount(1, .piece))
+        case .passionFruit: ("passion_fruit", Amount(0.5, .piece))
+        case .grapes: ("grapes", Amount(3, .piece))
+        case .rosemary: ("rosemary", Amount(1, .sprig))
+        case .cucumber: ("cucumber", Amount(1, .slice))
+        case .strawberry: ("strawberry", Amount(1, .piece))
+        case .pineapple: ("pineapple", Amount(1, .wedge))
+        case .appleSlice: ("apple", Amount(1, .slice))
+        case .lychee: ("lychee", Amount(1, .piece))
+        case .cinnamon: ("cinnamon", Amount(1, .piece))
+        case .nutmeg: ("nutmeg", Amount(1, .pinch))
+        case .saltRim: ("salt", Amount(1, .pinch))
+        case .sugarRim: ("sugar", Amount(1, .pinch))
+        default: nil
+        }
+        return pair.map { RecipeItem($0.0, $0.1, optional: true) }
+    }
+
     /// Explicit ingredient-list garnishes win. Decorations without a catalog ingredient remain written in the serving
     /// section; these grocery estimates add the common fruit and herbs that would otherwise be missed entirely.
     private static func garnishItems(for recipe: Recipe, catalog: Catalog) -> [RecipeItem] {
         var explicit = Set(recipe.items.map(\.ingredient))
         return recipe.garnish.compactMap { garnish in
-            let pair: (IngredientID, Amount)? = switch garnish {
-            case .lemonWheel, .lemonWedge, .lemonTwist: ("lemon", Amount(1, .slice))
-            case .limeWheel, .limeWedge, .limeTwist: ("lime", Amount(1, .slice))
-            case .orangeWheel, .orangeSlice, .orangeTwist: ("orange", Amount(1, .slice))
-            case .grapefruitSlice, .grapefruitTwist: ("grapefruit", Amount(1, .slice))
-            case .cherry: ("cocktail_cherry", Amount(1, .piece))
-            case .olive: ("olives", Amount(1, .piece))
-            case .mint: ("mint", Amount(1, .sprig))
-            case .basil: ("basil", Amount(1, .sprig))
-            case .coriander: ("cilantro", Amount(1, .sprig))
-            case .chili: ("chili", Amount(1, .piece))
-            case .passionFruit: ("passion_fruit", Amount(0.5, .piece))
-            case .grapes: ("grapes", Amount(3, .piece))
-            case .rosemary: ("rosemary", Amount(1, .sprig))
-            case .cucumber: ("cucumber", Amount(1, .slice))
-            case .strawberry: ("strawberry", Amount(1, .piece))
-            case .pineapple: ("pineapple", Amount(1, .wedge))
-            case .appleSlice: ("apple", Amount(1, .slice))
-            case .lychee: ("lychee", Amount(1, .piece))
-            case .cinnamon: ("cinnamon", Amount(1, .piece))
-            case .nutmeg: ("nutmeg", Amount(1, .pinch))
-            case .saltRim: ("salt", Amount(1, .pinch))
-            case .sugarRim: ("sugar", Amount(1, .pinch))
-            default: nil
-            }
-            guard let (id, amount) = pair, catalog[id] != nil, explicit.insert(id).inserted else { return nil }
-            return RecipeItem(id, amount, optional: true)
+            guard let item = garnishItem(for: garnish), catalog[item.ingredient] != nil,
+                  explicit.insert(item.ingredient).inserted else { return nil }
+            return item
         }
     }
 

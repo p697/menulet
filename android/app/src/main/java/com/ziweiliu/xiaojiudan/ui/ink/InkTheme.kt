@@ -36,10 +36,10 @@ data class InkColors(
     val night: Boolean,
 ) {
     companion object {
-        val day = InkColors(Color(0xFFF6F1E7), Color(0xFFEEE6D6), Color(0xFF211C18), Color(0xFF6E645A), Color(0xFFB5AA9C),
-            Color(0xFFB23A24), Color(0xFFFFFDF8), night = false)
-        val night = InkColors(Color(0xFF191715), Color(0xFF23201D), Color(0xFFEDE5D6), Color(0xFFA79D90), Color(0xFF5C554D),
-            Color(0xFFEE6A50), Color(0xFFFFFFFF), night = true)
+        val day = InkColors(Color(0xFFFBF7ED), Color(0xFFF0E9D7), Color(0xFF203E36), Color(0xFF5C6150), Color(0xFFB3AD99),
+            Color(0xFFA0391E), Color(0xFFFFFDF8), night = false)
+        val night = InkColors(Color(0xFF112A26), Color(0xFF183831), Color(0xFFF4ECDD), Color(0xFFBAB6A1), Color(0xFF67746C),
+            Color(0xFFFF9076), Color(0xFFFFFFFF), night = true)
     }
 }
 

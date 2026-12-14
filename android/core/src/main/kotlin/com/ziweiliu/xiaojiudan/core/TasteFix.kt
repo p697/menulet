@@ -43,7 +43,7 @@ object TasteFix {
 fun RecipeSnapshot.withItems(items: List<RecipeItem>, catalog: Catalog): RecipeSnapshot {
     if (items == recipe.items) return this
     val known = catalog(catalog)
-    return copy(recipe = recipe.copy(items = items, versionWasAdjusted = true), ingredients = items.mapNotNull { known[it.ingredient] })
+    return copy(recipe = recipe.copy(items = items, versionWasAdjusted = true, coastMix = recipe.retainedMix(items)), ingredients = items.mapNotNull { known[it.ingredient] })
 }
 
 fun RecipeSnapshot.tasted(remedies: List<TasteFix.Remedy>, catalog: Catalog): RecipeSnapshot {

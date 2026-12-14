@@ -7,6 +7,7 @@ public struct BottleIllustration: View {
     let color: String
     let seed: UInt64
     let uncapped: Bool
+    private var motif: String?
     @Environment(\.inkTheme) private var theme
 
     public init(vessel: VesselShape, color: String, seed: UInt64, uncapped: Bool = false) {
@@ -18,11 +19,24 @@ public struct BottleIllustration: View {
 
     public init(_ ingredient: Ingredient) {
         self.init(vessel: ingredient.vessel, color: ingredient.color, seed: InkRandom.hash(ingredient.id.rawValue))
+        motif = CoastArt.motif(ingredient.id.rawValue)
     }
 
     public var body: some View {
-        Canvas { context, size in
-            BottleRenderer(vessel: vessel, color: color, seed: seed, theme: theme).draw(in: &context, size: size, uncapped: uncapped)
+        Group {
+            if let motif, theme.artStyle == .riso {
+                // The cabinet trims each shelf to its tallest vessel. Keep that measured
+                // headroom and bottom edge so short objects still stand on the plank.
+                GeometryReader { box in
+                    FolioPlate(motif)
+                        .frame(width: box.size.width, height: box.size.height * (1 - Self.headroom(for: vessel)), alignment: .bottom)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                }
+            } else {
+                Canvas { context, size in
+                    BottleRenderer(vessel: vessel, color: color, seed: seed, theme: theme).draw(in: &context, size: size, uncapped: uncapped)
+                }
+            }
         }
         .aspectRatio(60 / 100, contentMode: .fit)
         .accessibilityHidden(true)

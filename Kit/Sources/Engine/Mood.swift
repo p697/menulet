@@ -32,8 +32,8 @@ public enum Mood: String, CaseIterable, Sendable, Identifiable {
         case .fizzy: return flavors.contains(.fizzy) || recipe.look.bubbles
         case .tea: return flavors.contains(.tea)
         // Low in alcohol, not without it.
-        case .gentle: return !recipe.isNonAlcoholic && strength.abv < 0.1
-        case .strong: return strength.abv >= 0.2
+        case .gentle: return strength.isKnown && !recipe.isNonAlcoholic && strength.abv < 0.1
+        case .strong: return strength.isKnown && strength.abv >= 0.2
         }
     }
 }

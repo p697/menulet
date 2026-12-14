@@ -14,10 +14,10 @@ extension Ingredient {
         }
     }
 
-    /// "40%" or "无酒精".
-    var strengthText: String {
-        guard let abv, abv > 0 else { return L10n.tr("无酒精") }
-        return "\(Int((abv * 100).rounded()))%"
+    func strengthText(in catalog: Catalog) -> String {
+        guard let fraction = catalog.alcoholFraction(of: id) else { return L10n.tr("酒精度待确认") }
+        if fraction == 0 { return L10n.tr("无酒精") }
+        return fraction < 0.01 ? "<1%" : "\(Int((fraction * 100).rounded()))%"
     }
 
     var whereToBuy: String {

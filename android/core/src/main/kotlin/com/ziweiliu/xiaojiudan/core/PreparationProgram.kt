@@ -17,6 +17,13 @@ data class PreparationProgram(
         chillGlass, warmGlass, doubleStrain, alongSpoon, swizzle, caramelize, taste, peel, straw, clapHerb }
     @Serializable data class Operation(val kind: Kind, val step: Int, val vessel: Vessel? = null, val ingredient: Int? = null,
         val target: Destination? = null, val portion: Double? = null, val measured: Boolean? = null, val technique: Technique? = null)
+    /** A single signature and index check for both the guided film and its playable recipe. */
+    fun matchesArtwork(recipe: Recipe): Boolean =
+        operations.isNotEmpty() && signature == Companion.signature(recipe) && operations.all {
+            it.step in recipe.steps.indices && (it.ingredient?.let { index -> index in recipe.items.indices } != false) &&
+                (it.portion?.let { portion -> portion.isFinite() && portion in 0.0..1.0 } != false)
+        }
+
     companion object {
         fun load(json: String): Map<String, PreparationProgram> = Catalog.json.decodeFromString(json)
         fun signature(recipe: Recipe): String {

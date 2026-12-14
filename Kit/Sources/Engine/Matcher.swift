@@ -121,8 +121,11 @@ public struct Matcher: Sendable {
 
     /// `alcoholFree`: the line belongs to an alcohol-free drink, so a stand-in with alcohol is never offered.
     public func status(of item: RecipeItem, index: PantryIndex, alcoholFree: Bool = false) -> LineStatus {
-        if let owned = index.covering(item.ingredient) { return .have(owned) }
-        if !item.optional, let generic = index.uncertain[item.ingredient] { return .uncertain(generic) }
+        if let owned = index.covering(item.ingredient), !alcoholFree || catalog.alcoholFraction(of: owned) == 0 {
+            return .have(owned)
+        }
+        if !item.optional, let generic = index.uncertain[item.ingredient],
+           !alcoholFree || catalog.alcoholFraction(of: generic) == 0 { return .uncertain(generic) }
         if let sub = substitute(for: item.ingredient, index: index, alcoholFree: alcoholFree) {
             return .substitute(with: sub.id, note: sub.note)
         }
@@ -133,7 +136,7 @@ public struct Matcher: Sendable {
         // Substitutions must be explicitly approved for this requirement, never inferred from a sibling category.
         for candidate in catalog[id]?.substitutes ?? [] {
             guard let owned = index.covering(candidate.id) else { continue }
-            if alcoholFree && (catalog.containsAlcohol(candidate.id) || catalog.containsAlcohol(owned)) { continue }
+            if alcoholFree && (catalog.alcoholFraction(of: candidate.id) != 0 || catalog.alcoholFraction(of: owned) != 0) { continue }
             return Substitute(id: owned, note: candidate.note)
         }
         return nil

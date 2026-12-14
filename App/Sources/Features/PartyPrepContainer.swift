@@ -59,7 +59,9 @@ struct PartyPrepContainer: View {
                 guard let recipe = model.catalog.recipe(id), !recipe.isNonAlcoholic else { return false }
                 return seen.insert(recipe.cocktailID).inserted
             }.prefix(3))
-            if let id = draft.alcoholFreeID, model.catalog.recipe(id)?.isNonAlcoholic != true { draft.alcoholFreeID = nil }
+            if let id = draft.alcoholFreeID, model.catalog.recipe(id).map({
+                $0.isNonAlcoholic && model.catalog.isAlcoholFree($0.items)
+            }) != true { draft.alcoholFreeID = nil }
             draft.guests = min(max(draft.guests, 1), 200)
             draft.perGuest = min(max(draft.perGuest, 1), 3)
             draft.alcoholFreeGuests = draft.alcoholFreeID == nil ? 0 : min(max(draft.alcoholFreeGuests, 1), draft.guests)
@@ -79,6 +81,7 @@ struct PartyPrepContainer: View {
             let excluded = Set(draft.recipeIDs.compactMap { model.catalog.recipe($0)?.cocktailID })
             let choices = (model.menu.all + model.menu.nonAlcoholic).filter {
                 $0.recipe.isNonAlcoholic == (kind == .alcoholFree) && !excluded.contains($0.recipe.cocktailID)
+                    && (kind != .alcoholFree || ($0.strength.isKnown && $0.strength.abv == 0))
             }
             PartyRecipePicker(page: .init(drinks: choices, catalog: model.catalog)) { recipe in
                 if recipe.isNonAlcoholic { draft.alcoholFreeID = recipe.id; draft.alcoholFreeGuests = max(1, draft.alcoholFreeGuests) }

@@ -1,5 +1,23 @@
 package com.ziweiliu.xiaojiudan.core
 
+class IngredientTerm(val item: Ingredient, words: L10n) {
+    val name = words.ingredientName(item)
+    private val terms = (listOf(name, item.nameEn, item.name, item.id) + item.aliases)
+        .filter(String::isNotBlank).distinct().map(L10n::searchKey)
+
+    /** Expects a normalized query. Keep a stable catalog order within each group. */
+    fun rank(query: String): Int {
+        if (query.isBlank()) return 0
+        var rank = Int.MAX_VALUE
+        for (term in terms) {
+            if (term == query) return 0
+            if (term.startsWith(query)) rank = 1
+            else if (rank > 2 && query in term) rank = 2
+        }
+        return rank
+    }
+}
+
 /** Search each version independently: two terms cannot be satisfied by two incompatible recipes. */
 class RecipeSearch(val catalog: Catalog, val l10n: L10n = L10n()) {
     class Found internal constructor(

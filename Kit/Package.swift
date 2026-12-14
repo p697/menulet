@@ -15,7 +15,15 @@ let package = Package(
     targets: [
         .target(name: "Catalog", resources: [.process("Resources")]),
         .target(name: "Engine", dependencies: ["Catalog", "Scan"]),
-        .target(name: "Ink", dependencies: ["Catalog"], resources: [.copy("Resources/Fonts"), .copy("Resources/Sounds"), .copy("Resources/Bottles")]),
+        // The iOS app owns the two full-size art folders. Its widget links Ink
+        // too, but needs only fonts and sound. macOS Gallery has its own bundle.
+        .target(name: "InkPlates", path: "Sources/Ink",
+                exclude: ["Resources/Fonts", "Resources/Sounds", "Components", "Core", "Illustration", "Watercolor",
+                          "Chime.swift", "CoastArt.swift", "Fonts.swift", "MixingSoundPlayer.swift"],
+                sources: ["InkPlates.swift"], resources: [.copy("Resources/Bottles"), .copy("Resources/Coast")]),
+        .target(name: "Ink", dependencies: ["Catalog", .target(name: "InkPlates", condition: .when(platforms: [.macOS]))],
+                exclude: ["InkPlates.swift", "Resources/Bottles", "Resources/Coast"],
+                resources: [.copy("Resources/Fonts"), .copy("Resources/Sounds")]),
         .target(name: "Screens", dependencies: ["Catalog", "Engine", "Ink"]),
         .target(name: "Scan", dependencies: ["Catalog"]),
         .executableTarget(name: "Gallery", dependencies: ["Catalog", "Engine", "Ink", "Screens"]),

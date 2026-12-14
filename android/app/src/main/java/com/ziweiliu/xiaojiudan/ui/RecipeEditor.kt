@@ -21,7 +21,8 @@ import com.ziweiliu.xiaojiudan.MenuletViewModel
 import com.ziweiliu.xiaojiudan.SaveStatus
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.*
-import com.ziweiliu.xiaojiudan.ui.art.DrinkArtwork
+import com.ziweiliu.xiaojiudan.ui.coast.CoastPrint
+import com.ziweiliu.xiaojiudan.ui.coast.FolioDrink
 import com.ziweiliu.xiaojiudan.ui.ink.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -82,8 +83,8 @@ import androidx.compose.foundation.rememberScrollState
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 24.dp)) {
             item("hero") {
                 Box(Modifier.fillMaxWidth().height(230.dp).padding(top = 8.dp), contentAlignment = Alignment.Center) {
-                    if (!watercolor) ColorWash(washColor(preview.look.colors), 31, Modifier.size(200.dp))
-                    DrinkArtwork(preview, Modifier.fillMaxSize(), animated = false, watercolor = watercolor)
+                    if (!watercolor && !CoastPrint.supports(preview)) ColorWash(washColor(preview.look.colors), 31, Modifier.size(200.dp))
+                    FolioDrink(preview, Modifier.fillMaxSize(), watercolor = watercolor)
                 }
             }
             item("name") {

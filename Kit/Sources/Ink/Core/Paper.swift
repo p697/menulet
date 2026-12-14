@@ -58,7 +58,7 @@ public struct PaperBackground: View {
                 Image(decorative: theme.isNight ? PaperGrain.dark : PaperGrain.image, scale: 2)
                     .resizable(resizingMode: .tile)
                     .blendMode(theme.isNight ? .screen : .multiply)
-                    .opacity(theme.artStyle == .watercolor ? 0.15 : (theme.isNight ? 0.25 : 0.2))
+                    .opacity(theme.isNight ? 0.15 : 0.11)
             }
             .ignoresSafeArea()
     }

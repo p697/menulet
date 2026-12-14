@@ -155,6 +155,9 @@ extension MixingPlan {
                let seconds = actionDuration(in: reference.canonicalSteps[operation.step]) {
                 caption += " " + L10n.tr("{0} 秒", seconds)
             }
+            if let slot = operation.ingredient, let portion = operation.portion {
+                detail = StepAmount(recipe.items[slot].amount, portion: portion).text()
+            }
             beats.append(
                 .init(
                     action, duration: duration, step: operation.step, caption: caption, detail: detail,
@@ -217,12 +220,7 @@ extension MixingPlan {
     static func makeIngredients(recipe: Recipe, lines: [LineMatch], catalog: Catalog) -> [MixingStoryboard.Ingredient] {
         lines.enumerated().compactMap { index, line in
             let measure = Measure(id: index, line: line, catalog: catalog, localizeRecipeNote: !recipe.isPersonal)
-            let used: IngredientID
-            if case .substitute(let id, _) = line.status, measure.makeAhead == nil {
-                used = id
-            } else {
-                used = line.item.ingredient
-            }
+            let used = measure.usedIngredient
             guard let ingredient = catalog[used] else { return nil }
             let program = PreparationProgram.bundled[recipe.sourceRecipeID ?? recipe.id]
             let liquidStandIn = used != line.item.ingredient && line.item.amount.millilitres != nil

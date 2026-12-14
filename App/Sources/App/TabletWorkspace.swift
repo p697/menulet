@@ -8,15 +8,41 @@ struct TabletWorkspace: View {
     @Binding var searchQuery: String
     @Environment(Router.self) private var router
     @Environment(\.inkTheme) private var theme
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
-        TabView(selection: Binding(get: { router.tab }, set: router.selectTab)) {
-            ForEach(tabs, id: \.0) { tab, title, image in
+        GeometryReader { window in
+            let compact = window.size.width < Self.splitThreshold || sizeClass == .compact
+            workspace(compact: compact)
+                // A floating sidebar covers the book on iPad mini in portrait.
+                // Keep the same TabView and its stacks when moving between sizes.
+                .environment(\.horizontalSizeClass, compact ? .compact : sizeClass)
+                .onChange(of: compact && router.tab == .search, initial: true) { _, moveSearch in
+                    guard moveSearch else { return }
+                    // Keep any inline recipe and the typed search when shrinking a window.
+                    if router.paths[.menu]?.last != .find { router.push(.find, in: .menu) }
+                    router.tab = .menu
+                }
+        }
+    }
+
+    static let splitThreshold: CGFloat = 820
+
+    private func workspace(compact: Bool) -> some View {
+        // UIKit selects synchronously, before onChange can move a deep link or an
+        // active search into the compact stack. Never hand it an unavailable tab.
+        let selection = Binding(
+            get: { compact && router.tab == .search ? AppTab.menu : router.tab },
+            set: router.selectTab
+        )
+        return TabView(selection: selection) {
+            ForEach(tabs.filter { !compact || $0.0 != .search }, id: \.0) { tab, title, image in
                 Tab(value: tab) { TabPane(tab: tab, searchQuery: $searchQuery) } label: {
                     Label {
                         Text(L10n.tr(title))
                     } icon: {
-                        if tab == .search { Image(systemName: "magnifyingglass") }
+                        if tab == .counter { Image(systemName: "wineglass.fill") }
+                        else if tab == .search { Image(systemName: "magnifyingglass") }
                         else { Image(image).renderingMode(.template) }
                     }
                 }
@@ -24,9 +50,11 @@ struct TabletWorkspace: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .defaultAdaptableTabBarPlacement(.sidebar)
+        .defaultAdaptableTabBarPlacement(compact ? .tabBar : .sidebar)
+        .tabBarMinimizeBehavior(.never)
         .tabViewSidebarHeader {
             Text("Menulet").font(InkFont.headline(24)).foregroundStyle(theme.ink)
+                .lineLimit(1).minimumScaleFactor(0.6)
         }
         .tabViewSidebarFooter {
             Button { router.showSettings() } label: {
@@ -42,7 +70,7 @@ struct TabletWorkspace: View {
 
     private var tabs: [(AppTab, String, String)] {
         [(.menu, "配方", "TabTonight"), (.cabinet, "酒柜", "TabCabinet"),
-         (.drinkMenus, "酒单", "TabMenus"), (.journal, "记录", "TabJournal"),
+         (.counter, "调酒台", ""), (.drinkMenus, "酒单", "TabMenus"), (.journal, "记录", "TabJournal"),
          (.search, "搜索", "TabSearch")]
     }
 }
@@ -57,7 +85,7 @@ struct TabPane: View {
     var body: some View {
         GeometryReader { geometry in
             let target = router.tab == tab ? router.detailTarget.flatMap { $0.inline ? $0 : nil } : nil
-            let alongside = geometry.size.width >= 820
+            let alongside = geometry.size.width >= TabletWorkspace.splitThreshold
             // Side by side, the panes meet at iPhone Duo's fold rather than reading across it.
             let fold = Fold.span(in: geometry, leaving: 320) ?? (geometry.size.width / 2)...(geometry.size.width / 2)
             let covered = target != nil && !alongside
@@ -85,9 +113,10 @@ struct TabPane: View {
     }
 
     private var browser: some View {
-        TabStack(tab: tab) {
+        TabStack(tab: tab, searchQuery: $searchQuery) {
             switch tab {
             case .menu: MenuContainer()
+            case .counter: Color.clear
             case .cabinet: CabinetContainer()
             case .drinkMenus: DrinkMenusContainer()
             case .journal: JournalContainer()

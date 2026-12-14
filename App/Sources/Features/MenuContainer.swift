@@ -10,19 +10,18 @@ struct MenuContainer: View {
     @Environment(PlusStore.self) private var plus
     @Environment(Router.self) private var router
     @Environment(\.openRecipe) private var openRecipe
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State private var creating = false
     /// A recipe just written: its page opens once the composer has gone.
     @State private var created: String?
-    /// How the drink last logged with four stars or more was made.
-    private var lastLiked: RecipeSnapshot? { model.logs.first { $0.rating >= 4 && $0.snapshot != nil }?.snapshot }
 
     var body: some View {
-        let lastLiked = self.lastLiked
+        let lastLiked = model.lastLikedRecipe
         MenuScreen(
             model: model.menuPage,
             tonight: .init(date: .now, ready: model.menu.ready, almost: model.menu.almost, cabinetIsEmpty: model.pantry.owned.isEmpty,
-                           nextBottle: model.suggestions.first { !model.onShoppingList.contains($0.ingredient) }),
+                           nextBottle: model.suggestions.first { !model.onShoppingList.contains($0.ingredient) }, pantry: model.pantry),
             actions: .init(
                 open: { recipe in openRecipe(recipe.id) },
                 openCollection: { id in router.push(.collection(id), in: .menu) },
@@ -31,15 +30,31 @@ struct MenuContainer: View {
                 replay: {
                     if let lastLiked { router.follow(recipeID: lastLiked.recipe.id, servings: lastLiked.servings, snapshot: lastLiked) }
                 },
-                openNextBottle: { router.push(.nextBottle, in: .menu) }
+                openNextBottle: { router.push(.nextBottle, in: .menu) },
+                toggleFavorite: { model.toggleFavorite($0.id) },
+                openMenus: { router.selectTab(.drinkMenus) },
+                openMenu: { menu in router.show(.drinkMenus, at: .drinkMenu(menu.id)) },
+                follow: { recipe in router.follow(recipeID: recipe.id, servings: 1, snapshot: model.snapshot(of: recipe)) },
+                makeHouseAlbum: {
+                    HouseAlbum(catalog: model.catalog, creations: model.creations, entries: model.logs,
+                               practiced: model.practiceBook.marks.map(\.recipe), replies: Set(model.practiceBook.replies.keys))
+                },
+                visitHouse: visit, invitation: model.practiceBook.nextLetter
             ),
             favorites: model.favorites,
             lastLiked: lastLiked.map { MenuBuilder(catalog: model.catalog).summary(for: $0.recipe, pantry: model.pantry) },
-            lockedCollections: plus.hasPlus ? [] : [MenuCollection.alcoholFree.id]
+            lockedCollections: plus.hasPlus ? [] : [MenuCollection.alcoholFree.id],
+            menus: model.homeMenus
         )
         .tabRoot()
         .tabPageHeader(L10n.tr("配方"))
         .toolbar {
+            if UIDevice.current.userInterfaceIdiom != .pad || sizeClass == .compact {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(L10n.tr("搜索"), systemImage: "magnifyingglass") { router.push(.find, in: .menu) }
+                        .accessibilityIdentifier("menu.search")
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button(L10n.tr("写配方"), systemImage: "plus") { creating = true }
             }
@@ -54,11 +69,28 @@ struct MenuContainer: View {
         }) {
             RecipeEditorContainer(original: nil, saved: { created = $0.id })
         }
+    }
 
+    private func visit(_ route: HouseAlbum.Route) -> MenuScreen.Visit {
+        switch route {
+        case .recipe(let recipe): return .leave { openRecipe(recipe.id) }
+        case .log(let id): return .leave { router.openDetail(.logEntry(id)) }
+        case .newLog: return .leave { router.log(recipeID: nil) }
+        case .trial(let recipe): return .leave { router.openBar(recipe) }
+        case .invite(let letter): return .leave { router.openBar(entry: .letter(letter)) }
+        case .freestyle: return .leave { router.openBar(entry: .freestyle) }
+        case .reply(let letter):
+            guard let cup = model.practiceBook.replies[letter.id] else {
+                return .leave { router.openBar(entry: .letter(letter)) }
+            }
+            return .read(AnyView(CoastPage(page: .reply) {
+                CoastPostcard(letter: letter, cup: cup, catalog: model.catalog)
+            }.localizedInterface()))
+        }
     }
 }
 
-/// The search tab: words to browse by, then results.
+/// Search opens from the phone masthead and has a dedicated place in the tablet sidebar.
 struct SearchContainer: View {
     @AppStorage(LocalUserData.recentSearchesKey, store: L10n.defaults) private var recentSearches = "[]"
     @Environment(AppModel.self) private var model

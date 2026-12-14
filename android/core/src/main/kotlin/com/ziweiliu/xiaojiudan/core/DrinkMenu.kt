@@ -36,12 +36,7 @@ data class DrinkMenu(
     @Serializable data class Drink(val id: String = menuUUID(), val snapshot: RecipeSnapshot) {
         fun strength(catalog: Catalog): Strength? {
             val resolved = snapshot.catalog(catalog)
-            if (snapshot.recipe.items.any { item ->
-                val ingredient = resolved[item.ingredient]
-                ingredient == null || (ingredient.kind in setOf(IngredientKind.spirit, IngredientKind.liqueur, IngredientKind.wine, IngredientKind.bitters) &&
-                    resolved.lineage(ingredient.id).none { resolved[it]?.abv != null })
-            }) return null
-            return StrengthEstimator(resolved).estimate(snapshot.recipe)
+            return StrengthEstimator(resolved).estimate(snapshot.recipe).takeIf { it.isKnown }
         }
         fun composition(catalog: Catalog, measures: Boolean = false, l10n: L10n = L10n(), separator: String = " · "): String {
             val resolved = snapshot.catalog(catalog)

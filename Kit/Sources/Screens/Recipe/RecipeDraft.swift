@@ -222,6 +222,7 @@ public struct RecipeDraft: Hashable, Sendable {
             if garnish.count >= Self.garnishLimit { garnish.removeFirst() }
             garnish.append(item)
         }
+        look.garnishSides = look.garnishSides?.filter { key, _ in garnish.contains { $0.rawValue == key } }
     }
 
     /// The source link, when there is one and it is not a web address.
@@ -247,6 +248,7 @@ public struct RecipeDraft: Hashable, Sendable {
                       aliases: original?.aliases ?? [], sourceURL: url.isEmpty ? nil : url,
                       sourceNote: sourceNote.isEmpty ? L10n.tr("用户自行记录的配方") : sourceNote,
                       sourceRecipeID: original.flatMap { id == $0.id ? $0.sourceRecipeID : ($0.sourceRecipeID ?? $0.id) })
+        made.updateComposition(from: original, in: catalog)
         if versionName.isEmpty { made.useVersionLabel(.myVersion) }
         else if let automaticVersionLabel { made.useVersionLabel(automaticVersionLabel) }
         return made
@@ -316,6 +318,8 @@ public struct LookChoice: Hashable, Sendable {
     public var fill: Double?
     public var foamRise: Double?
     public var straw: Bool?
+    var garnishSides: [String: Int]?
+    var muddled: Bool?
 
     public init() {}
 
@@ -331,10 +335,13 @@ public struct LookChoice: Hashable, Sendable {
         if look.fill != base.fill { fill = look.fill }
         if look.foamRise != base.foamRise { foamRise = look.foamRise }
         if look.straw != base.straw { straw = look.straw }
+        garnishSides = look.garnishSides
+        muddled = look.muddled
     }
 
     func applied(to base: DrinkLook) -> DrinkLook {
         DrinkLook(colors: colors ?? base.colors, layered: layered ?? base.layered, opacity: opacity ?? base.opacity,
-                  foam: foam ?? base.foam, bubbles: bubbles ?? base.bubbles, fill: fill ?? base.fill, foamRise: foamRise ?? base.foamRise, straw: straw ?? base.straw)
+                  foam: foam ?? base.foam, bubbles: bubbles ?? base.bubbles, fill: fill ?? base.fill, foamRise: foamRise ?? base.foamRise, straw: straw ?? base.straw,
+                  garnishSides: garnishSides, muddled: muddled)
     }
 }

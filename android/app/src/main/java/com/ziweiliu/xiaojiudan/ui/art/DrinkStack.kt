@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -21,6 +22,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.ziweiliu.xiaojiudan.core.Recipe
+import com.ziweiliu.xiaojiudan.ui.coast.LocalWatercolor
+import com.ziweiliu.xiaojiudan.ui.coast.CoastPrint
+import com.ziweiliu.xiaojiudan.ui.coast.fitPrint
+import com.ziweiliu.xiaojiudan.ui.coast.rememberPrint
 
 /** Front, back-left, back-right: centre as a share of the width, height and lift as shares of the height. */
 private class StackSlot(val x: Float, val height: Float, val lift: Float)
@@ -32,12 +37,15 @@ private val slots = listOf(StackSlot(.5f, .94f, 0f), StackSlot(.29f, .76f, .07f)
  * until the outermost glass outline touches the leading edge, so it starts on the same line as the text under it.
  */
 @Composable
-fun DrinkStack(recipes: List<Recipe>, modifier: Modifier = Modifier, flushLeading: Boolean = false, watercolor: Boolean = false) {
+fun DrinkStack(recipes: List<Recipe>, modifier: Modifier = Modifier, flushLeading: Boolean = false, watercolor: Boolean = LocalWatercolor.current) {
     val drinks = remember(recipes) {
         recipes.take(slots.size).map { recipe ->
             StackDrink(recipe, glassGeometry(recipe.glass.toString()), recipe.look.colors.map { artColor(it) }.ifEmpty { listOf(Color(0xFFE5C689)) },
                 artGrain(recipe.id.hashCode()))
         }
+    }
+    val plates = drinks.associateWith { drink ->
+        if (!watercolor && CoastPrint.supports(drink.recipe)) rememberPrint(drink.recipe, small = true) else null
     }
     val ink = MaterialTheme.colorScheme.onSurface
     val night = MaterialTheme.colorScheme.surface.luminance() < .2f
@@ -52,15 +60,18 @@ fun DrinkStack(recipes: List<Recipe>, modifier: Modifier = Modifier, flushLeadin
             placed = placed.map { (drink, frame) -> drink to frame.translate(shift, 0f) }
         }
         val (front, frontFrame) = placed.firstOrNull() ?: return@Canvas
-        placed.drop(1).forEach { (drink, frame) -> drink.draw(this, frame, ink, night, watercolor) }
-        front.knockOut(this, frontFrame)
-        front.draw(this, frontFrame, ink, night, watercolor)
+        placed.drop(1).forEach { (drink, frame) -> drink.draw(this, frame, ink, night, watercolor, plates[drink]) }
+        if (plates[front] == null) front.knockOut(this, frontFrame)
+        front.draw(this, frontFrame, ink, night, watercolor, plates[front])
     }
 }
 
 private class StackDrink(val recipe: Recipe, val glass: GlassGeometry, val colors: List<Color>, val grain: List<Grain>) {
-    fun draw(scope: DrawScope, frame: Rect, ink: Color, night: Boolean, watercolor: Boolean) = with(scope) {
-        translate(frame.left, frame.top) { paintDrink(recipe, glass, colors, grain, 1f, watercolor, ink, night, canvasSize = frame.size) }
+    fun draw(scope: DrawScope, frame: Rect, ink: Color, night: Boolean, watercolor: Boolean, plate: ImageBitmap?) = with(scope) {
+        translate(frame.left, frame.top) {
+            if (plate != null) fitPrint(plate, frame.size, enlarged = true)
+            else paintDrink(recipe, glass, colors, grain, 1f, watercolor, ink, night, canvasSize = frame.size)
+        }
     }
 
     /** The left edge of the glass's ink outline. */

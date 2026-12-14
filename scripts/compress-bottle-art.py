@@ -60,8 +60,6 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--encoder", default=shutil.which("cwebp"))
     parser.add_argument("--overwrite", action="store_true")
-    parser.add_argument("--widget-output-list", type=Path,
-                        help="Update Xcode's sandbox allowlist for pruning the widget copy")
     args = parser.parse_args()
     if not args.encoder:
         parser.error("cwebp is required")
@@ -69,10 +67,6 @@ def main():
         manifest = compress(args.source, args.output, args.encoder, args.overwrite)
     except (ValueError, subprocess.CalledProcessError) as error:
         parser.error(str(error))
-    if args.widget_output_list:
-        prefix = "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Kit_Ink.bundle/Bottles"
-        entries = [prefix] + [prefix + "/" + path.name for path in sorted(args.output.glob("*.webp"))]
-        args.widget_output_list.write_text("\n".join(entries) + "\n")
     print(json.dumps(manifest, indent=2))
 
 

@@ -249,6 +249,7 @@ struct Polaroid: View {
     /// Sketched small in the margin for a catalog drink. A free-form entry's photo speaks for itself,
     /// and a stand-in drawing might not match it.
     let drawing: DrinkSpec?
+    let portrait: String?
 
     @Environment(\.inkTheme) private var theme
     private static let day = InkTheme.day
@@ -266,7 +267,11 @@ struct Polaroid: View {
             HStack(alignment: .center) {
                 Text(caption).font(InkFont.hand(side * 0.13)).foregroundStyle(Self.day.ink.opacity(0.8))
                 Spacer(minLength: 0)
-                if let drawing {
+                if let portrait, theme.artStyle == .riso {
+                    FolioPlate(portrait)
+                        .frame(width: side * 0.26, height: side * 0.26)
+                        .environment(\.inkTheme, drawingTheme)
+                } else if let drawing {
                     DrinkIllustration(drawing)
                         .frame(width: side / 6, height: side * 0.24)
                         .environment(\.inkTheme, drawingTheme)

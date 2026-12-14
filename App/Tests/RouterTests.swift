@@ -8,6 +8,20 @@ import UIKit
 /// The order things are presented in: a full-screen cover hands over to the next presentation only once it has gone.
 @MainActor
 @Suite struct RouterTests {
+    @Test func anInvitationCanOnlyOpenWhenThePreviousVisitHasLeft() throws {
+        let router = Router()
+        let first = try #require(CoastLetter.all.first)
+        router.openBar(entry: .letter(first))
+        router.openBar(entry: .freestyle)
+        #expect(router.barTarget?.entry == .letter(first))
+        router.barTarget = nil
+        router.openBar(entry: .freestyle)
+        #expect(router.barTarget == nil)
+        router.coverDismissed()
+        router.openBar(entry: .freestyle)
+        #expect(router.barTarget?.entry == .freestyle && router.tab == .menu)
+    }
+
     @Test func inlineSelectionReplacesHistoryAndCloseReleasesDeferredLink() {
         let router = Router()
         router.selectDetail(.recipe("negroni"))

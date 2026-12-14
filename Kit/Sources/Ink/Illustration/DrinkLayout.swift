@@ -228,7 +228,7 @@ struct DrinkLayout {
                                      toView: toView, scale: scale, random: InkRandom(seed: seed))
         for index in MixingGarnishGeometry.paintOrder(spec.garnish) {
             let item = spec.garnish[index]
-            let anchor = MixingGarnishGeometry.placement(item, index: index, garnishes: spec.garnish, geometry: geometry, surface: surfaceY)
+            let anchor = MixingGarnishGeometry.placement(item, index: index, garnishes: spec.garnish, sides: spec.look.garnishSides, geometry: geometry, surface: surfaceY)
             garnish.draw(item, geometry: geometry, placement: anchor)
         }
     }

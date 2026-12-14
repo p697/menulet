@@ -74,6 +74,8 @@ public struct MeasureSheet: View {
         // What the user swaps in here is theirs, like the ones they swapped in before.
         let swapped = Set(draft.items.map(\.ingredient)).subtracting(recipe.items.map(\.ingredient))
         let index = Matcher(catalog: model.catalog).index(for: Pantry(owned: model.pantry.owned.union(swapped)))
+        let strength = draft.strength(in: model.catalog)
+        let protectZero = recipe.isNonAlcoholic || (strength?.isKnown == true && strength?.abv == 0)
         InkScroll {
             VStack(alignment: .leading, spacing: 0) {
                 PageHeader(model.purpose == .follow ? L10n.tr("这次换一下") : L10n.tr("核对用量"),
@@ -81,15 +83,24 @@ public struct MeasureSheet: View {
                     Text(verbatim: "\(recipe.name) · \(recipe.versionName)")
                 }
                 servings.padding(.top, 20)
+                if let strength, !strength.isKnown || strength.isTrace || (recipe.isNonAlcoholic && strength.abv > 0) {
+                    Text(verbatim: strength.isKnown ? L10n.tr("酒精度") + " · " + strength.label : strength.label)
+                        .font(InkFont.caption(14)).foregroundStyle(theme.accent)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 8)
+                        .accessibilityIdentifier("measure.strength")
+                }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(L10n.tr("材料 · 每杯用量")).font(InkFont.caption(13.5)).foregroundStyle(theme.inkSoft)
                     HandRule(seed: 74, color: theme.ink.opacity(0.7)).padding(.top, 6).padding(.bottom, 4)
                 }
                 .padding(.top, 24)
                 ForEach($draft.items) { $item in
-                    line($item, index: index)
+                    line($item, index: index, alcoholFree: protectZero)
                 }
-                InkToggle(L10n.tr("同时保存为我的常用版本"), isOn: $draft.savesVersion).padding(.top, 22)
+                InkToggle(L10n.tr("同时保存为我的常用版本"), isOn: $draft.savesVersion)
+                    .accessibilityIdentifier("measure-save-version")
+                    .padding(.top, 22)
                 Text(L10n.tr("用量和牌子只记在这一杯上，酒柜里的不会少。"))
                     .font(InkFont.caption(13))
                     .foregroundStyle(theme.inkSoft)
@@ -121,12 +132,12 @@ public struct MeasureSheet: View {
 
     // MARK: Lines
 
-    private func line(_ item: Binding<EditableMeasure>, index: PantryIndex) -> some View {
+    private func line(_ item: Binding<EditableMeasure>, index: PantryIndex, alcoholFree: Bool) -> some View {
         let measure = item.wrappedValue
         let name = model.catalog[measure.ingredient]?.name ?? measure.ingredient.rawValue
         let skipped = draft.skipped.contains(measure.id)
         let status = Matcher(catalog: model.catalog).status(of: RecipeItem(measure.ingredient, Amount(1, measure.unit), optional: measure.optional),
-                                                            index: index, alcoholFree: recipe.isNonAlcoholic)
+                                                            index: index, alcoholFree: alcoholFree)
         return VStack(alignment: .leading, spacing: 0) {
             // On one line when it fits, like the prep list; a long name keeps its own line and the amount drops below.
             let label = HStack(alignment: .firstTextBaseline, spacing: 10) {

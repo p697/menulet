@@ -44,6 +44,18 @@ struct FollowPlanTests {
         #expect(plan("pina_colada", servings: 3).steps.map(\.note) == [nil, "分倒进 3 个杯子。", nil])
     }
 
+    @Test func tastingTimerHasItsOwnPageAndDoesNotChangeThePrecedingTimer() {
+        let mixing = FollowAlongScreen.StepClock(step: 1, seconds: 12)
+        let repeatShake = FollowAlongScreen.StepClock(step: 1, seconds: 5, tasting: true)
+        let repeatStir = FollowAlongScreen.StepClock(step: 2, seconds: 10, elapsed: 10, tasting: true)
+        #expect(mixing.page == .step(1))
+        #expect(repeatShake.page == .taste && !repeatShake.rang)
+        #expect(repeatShake.ends.timeIntervalSince(repeatShake.started) == 5)
+        #expect(repeatStir.page == .taste && repeatStir.rang)
+        #expect(plan("manhattan").taste?.fixes.first { $0.verdict == .tooStrong }?.remedy == .mixLonger(seconds: 10))
+        #expect(plan("daiquiri").taste?.fixes.first { $0.verdict == .tooStrong }?.remedy == .mixLonger(seconds: 5))
+    }
+
     @Test func readsHowLongAStepTakes() {
         #expect(FollowPlan.seconds(in: "用吧勺搅拌约 20 秒，让酒体变冷变顺。") == 20)
         #expect(FollowPlan.seconds(in: "用力摇 10 到 12 秒，壶身结霜就好。") == 12)
@@ -73,5 +85,25 @@ struct FollowPlanTests {
     @Test func missingMainSpiritIsNamed() {
         #expect(plan("old_fashioned").missingBase == "波本威士忌")
         #expect(plan("old_fashioned", pantry: Pantry(owned: ["bourbon"])).missingBase == nil)
+    }
+}
+
+extension FollowPlanTests {
+    @Test func allowForExtraSyrupPerGlassAndTreatExistingAdditionsAsUsedSpace() throws {
+        let taste = FollowPlan.Taste(vessel: .glass, fixes: [], room: 5)
+        let sweeten = TasteFix.Remedy.add("simple_syrup", perGlass: 5)
+        #expect(!taste.needsRoom(for: sweeten, after: []))
+        #expect(taste.needsRoom(for: sweeten, after: [sweeten]))
+        #expect(!taste.needsRoom(for: .mixLonger(seconds: 10), after: [sweeten]))
+        let catalog = Catalog.shared
+        var cup = CoastCup(glass: .martini)
+        for action: CoastCup.Move in [.pour("pea_tea", 60), .pour("lemon_juice", 15), .pour("gin", 30),
+                                      .pour("soda_water", 75)] {
+            try cup.apply(action, in: catalog)
+        }
+        let saved = try #require(cup.recipe(id: "personal_sky", name: "Night", catalog: catalog))
+        let plan = FollowPlan(.init(recipe: saved, strength: StrengthEstimator(catalog: catalog).estimate(saved),
+                                    servings: 2, lines: Matcher(catalog: catalog).match(saved, pantry: Pantry()).lines, catalog: catalog))
+        #expect(plan.taste?.room == 0 && plan.taste?.needsRoom(for: sweeten, after: []) == true)
     }
 }

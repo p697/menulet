@@ -3,8 +3,7 @@ import Engine
 import Foundation
 import Ink
 
-// What 跟着调 shows, worked out from the recipe text: which lines each step pours, the tool it uses, how full the glass
-// is after it, and what changes when making more than one.
+// What 跟着调 shows: ingredients, tools, the glass after each step, and how to make more than one.
 
 /// One recipe line, resolved for display.
 struct Measure: Hashable, Identifiable {
@@ -15,7 +14,10 @@ struct Measure: Hashable, Identifiable {
     /// What actually goes in, as the step pages call it: the stand-in when one is used, "自制糖浆" when one has to be
     /// made first, or the step's own word for it ("方糖").
     var useName: String
-    let amount: Amount
+    var amount: Amount
+    var approximate = false
+    /// Toppers go directly into each glass even when the base was shaken together.
+    var individual = false
     let status: LineStatus
     let optional: Bool
     /// Under the line on the prep list, worded like the recipe page.
@@ -62,11 +64,22 @@ struct Measure: Hashable, Identifiable {
         self.makeAhead = makeAhead
     }
 
+    /// A prepared syrup stays a syrup. A direct substitute changes the bottle and its ink.
+    var usedIngredient: IngredientID {
+        if case .substitute(let id, _) = status, makeAhead == nil { return id }
+        return ingredient
+    }
+
+    var liquid: RecipeItem? {
+        amount.millilitres == nil ? nil : RecipeItem(usedIngredient, amount)
+    }
+
     /// What VoiceOver reads for the line, matching what the row shows.
     func spoken(onStep: Bool, servings: Int, perGlass: Bool = false) -> String {
-        let amount = perGlass
-            ? L10n.tr("每杯 {0}，共 {1} 杯", Serving.text(for: amount, servings: 1, spoken: true), servings)
-            : Serving.text(for: amount, servings: servings, spoken: true)
+        let single = perGlass || (onStep && individual && servings > 1)
+        let text = Serving.text(for: amount, servings: single ? 1 : servings, spoken: true)
+        let value = approximate ? L10n.tr("约 {0}", text) : text
+        let amount = single ? L10n.tr("每杯 {0}，共 {1} 杯", value, servings) : value
         var parts = [onStep ? useName : name, amount]
         if status == .missing, !onStep { parts.append(L10n.tr("家里没有")) }
         if let tag { parts.append(tag) }
@@ -100,7 +113,9 @@ struct FollowPlan {
         let tool: BarTool
         /// The serving glass once this step is done. Nil while it is still empty, which includes while the drink is
         /// in a shaker or blender; the finished drink on the last step.
-        let glass: DrinkSpec?
+        var glass: DrinkSpec?
+        /// Ice can already be in the serving glass before any liquid is poured.
+        let servingIce: Ice
         /// Said under the step when making more than one: side by side, or how to split the shaker.
         let note: String?
         /// "搅拌约 20 秒": how long the step wants, for its timer.
@@ -130,6 +145,8 @@ struct FollowPlan {
     let measures: [Measure]
     let tools: [BarTool]
     let steps: [Step]
+    let servedRecipe: Recipe
+    let swaps: [FollowSwap]
     /// Stand-ins to make before starting.
     let makeAhead: [String]
     /// More than one drink, each made in the glass it is served in: the steps show one glass's worth.
@@ -148,35 +165,92 @@ struct FollowPlan {
         let vessel: TasteFix.Vessel
         /// What each word on the page does, "just right" last.
         let fixes: [TasteFix.Fix]
+        /// Space in the player's saved glass, per serving. A reminder only,
+        /// since an actual glass at home may have a different capacity.
+        let room: Double?
+
+        /// Keep at most one amount per suggestion, even after many tastings.
+        /// An undo removes one actual dose from the chosen line.
+        func adjusting(_ changes: [TasteFix.Remedy], ingredient id: IngredientID, undo: Bool = false) -> [TasteFix.Remedy] {
+            guard let portion = fixes.lazy.compactMap({ fix -> Double? in
+                guard case .add(let proposed, let ml) = fix.remedy, proposed == id else { return nil }
+                return ml
+            }).first else { return changes }
+            var result = changes
+            let index = result.firstIndex { remedy in
+                if case .add(let existing, _) = remedy { return existing == id }
+                return false
+            }
+            if let index, case .add(_, let amount) = result[index] {
+                let revised = amount + (undo ? -portion : portion)
+                if revised <= 0.0001 { result.remove(at: index) }
+                else { result[index] = .add(id, perGlass: revised) }
+            } else if !undo {
+                result.append(.add(id, perGlass: portion))
+            }
+            return result
+        }
+
+        func needsRoom(for next: TasteFix.Remedy, after adjustments: [TasteFix.Remedy]) -> Bool {
+            guard let room, case .add(_, let dose) = next else { return false }
+            var total = dose
+            for case .add(_, let added) in adjustments { total += added }
+            return total > room + 0.0001
+        }
     }
 
-    init(_ model: FollowAlongScreen.Model) {
+    init(_ model: FollowAlongScreen.Model, after tasting: [TasteFix.Remedy] = []) {
         let recipe = model.recipe
         let servings = max(model.servings, 1)
         let measures = model.lines.enumerated().map { Measure(id: $0, line: $1, catalog: model.catalog, localizeRecipeNote: !recipe.isPersonal) }
-        // A personal recipe's steps are in the user's language; the basic ones read as their source.
-        let source = recipe.isPersonal ? recipe.canonicalSteps.map(RecipeDraft.sourceStep) : recipe.canonicalSteps
-        let mentions = Self.assign(source, lines: model.lines, catalog: model.catalog)
+        let score = FollowPreparation(model, measures: measures)
+        var servedRecipe = score?.servedRecipe ?? recipe
+        var pours = recipe.items
+        for measure in measures where measure.usedIngredient != measure.ingredient && pours.indices.contains(measure.id) {
+            pours[measure.id] = RecipeItem(measure.usedIngredient, measure.amount)
+        }
+        if pours != recipe.items {
+            servedRecipe.retintSwappedLiquids(from: recipe.items, to: pours, catalog: model.catalog)
+        }
+        let source = score?.source ?? (recipe.isPersonal ? recipe.canonicalSteps.map(RecipeDraft.sourceStep) : recipe.canonicalSteps)
+        let (instructions, swaps) = score.map { ($0.pages, $0.swaps) }
+            ?? Self.writtenPages(model, source: source, measures: measures)
         let readings = source.map { Reading($0, recipe: recipe) }
-        let total = measures.compactMap(\.amount.millilitres).reduce(0, +)
-        // Built, muddled and layered drinks, and stirred ones served on ice, are made in the glass they're served in.
-        let buildsInGlass = (recipe.method == .build || recipe.method == .muddle || recipe.method == .layer
+        let total = score?.pages.last?.served ?? measures.compactMap(\.amount.millilitres).reduce(0, +)
+        let buildsInGlass = score?.inGlass ?? ((recipe.method == .build || recipe.method == .muddle || recipe.method == .layer
             || (recipe.method == .stir && recipe.ice != .none))
-            && !source.contains { $0.contains("调酒杯") || $0.contains("搅拌杯") }
+            && !source.contains { $0.contains("调酒杯") || $0.contains("搅拌杯") })
         let perGlass = buildsInGlass && servings > 1
-        // Made in one shaker or blender for everyone, then shared out.
-        let serve = buildsInGlass || servings == 1 ? nil : Self.serveStep(readings)
+        let transfer = score?.transfer ?? Self.serveStep(readings)
+        let serve = buildsInGlass || servings == 1 ? nil : transfer
         var poured = 0.0
+        var liquids: [RecipeItem] = []
         var iced = false
         var steps: [Step] = []
-        for (index, (text, mentioned)) in zip(recipe.steps, mentions).enumerated() {
-            let used = mentioned.map { measures[$0.line].called(L10n.language == "zh-Hans" ? $0.word : nil) }
+        for (index, page) in instructions.enumerated() {
+            let text = page.text
+            let used = page.measures
             let millilitres = used.compactMap(\.amount.millilitres)
-            iced = iced || readings[index].ice
-            if buildsInGlass { poured += millilitres.reduce(0, +) }
-            let glass = index == recipe.steps.count - 1
-                ? DrinkSpec(recipe)
-                : poured > 0 ? Self.partial(recipe, fraction: total > 0 ? poured / total : 1, iced: iced) : nil
+            if score != nil {
+                iced = page.iced
+                poured = page.served
+                liquids = page.liquids
+            } else {
+                iced = iced || readings[index].ice
+                if buildsInGlass {
+                    poured += millilitres.reduce(0, +)
+                    liquids += used.compactMap(\.liquid)
+                }
+            }
+            let glass: DrinkSpec?
+            if index == source.count - 1 {
+                glass = DrinkSpec(servedRecipe)
+            } else if poured > 0 {
+                glass = Self.partial(servedRecipe, fraction: total > 0 ? poured / total : 1, iced: iced,
+                                     liquids: liquids, catalog: model.catalog)
+            } else {
+                glass = nil
+            }
             let note: String? = if perGlass, index == 0 {
                 L10n.tr("{0} 杯并排一起做，用量都按一杯写。", servings)
             } else if index == serve {
@@ -185,10 +259,11 @@ struct FollowPlan {
                 nil
             }
             let tool = readings[index].tool ?? (millilitres.isEmpty ? .glass(recipe.glass) : .jigger)
-            steps.append(Step(text: text, measures: used, tool: tool, glass: glass, note: note, seconds: Self.seconds(in: source[index])))
+            steps.append(Step(text: text, measures: used, tool: tool, glass: glass,
+                              servingIce: glass?.ice ?? (iced ? recipe.ice : .none),
+                              note: note, seconds: Self.seconds(in: source[index])))
         }
         self.measures = measures
-        self.steps = steps
         self.perGlass = perGlass
         makeAhead = measures.compactMap(\.makeAhead)
         tools = Self.tools(for: recipe, readings: readings)
@@ -202,24 +277,76 @@ struct FollowPlan {
         let mixing: Set<BarTool> = [.barSpoon, .muddler, .shaker]
         let tasted = fixes.isEmpty ? nil : buildsInGlass
             ? steps.lastIndex { !$0.measures.isEmpty || mixing.contains($0.tool) }
-            : Self.serveStep(readings).flatMap { $0 > 0 ? $0 - 1 : nil }
-        taste = tasted.map { _ in Taste(vessel: vessel, fixes: fixes) }
+            : transfer.flatMap { $0 > 0 ? $0 - 1 : nil }
+        let room: Double?
+        if recipe.isPersonal && CoastCup.glasses.contains(recipe.glass) {
+            let volume = recipe.items.reduce(0.0) { amount, item in
+                guard let ingredient = model.catalog[item.ingredient], CoastCup.accepts(ingredient) else { return amount }
+                return amount + (item.amount.millilitres ?? 0)
+            }
+            room = max(0, CoastCup.capacity(recipe.glass, recipe.ice) - volume)
+        } else { room = nil }
+        taste = tasted.map { _ in Taste(vessel: vessel, fixes: fixes, room: room) }
+        if !tasting.isEmpty, let tasted {
+            let finished = servedRecipe.afterTasting(tasting)
+            // A shaker's last drawing is the transfer. A drink built in its
+            // glass may already have reached its last step before tasting.
+            if tasted + 1 < steps.count { steps[steps.count - 1].glass = DrinkSpec(finished) }
+            let changes = TasteFix.tweaks(from: servedRecipe.items, to: finished.items, catalog: model.catalog)
+            self.swaps = swaps + changes.map { FollowSwap(original: nil, replacement: $0) }
+            self.servedRecipe = finished
+        } else {
+            self.swaps = swaps
+            self.servedRecipe = servedRecipe
+        }
+        self.steps = steps
         pages = steps.isEmpty ? [.prep] : [.prep] + steps.indices.flatMap { $0 == tasted ? [.step($0), .taste] : [.step($0)] } + [.done]
     }
 
-    /// Which recipe lines each step uses.
+    /// Handwritten recipes have no signed program. Locate the old words before
+    /// applying temporary substitutions, and leave unrelated personal prose alone.
+    private static func writtenPages(_ model: FollowAlongScreen.Model, source: [String],
+                                     measures: [Measure]) -> ([FollowPreparation.Page], [FollowSwap]) {
+        let recipe = model.recipe
+        var original = recipe
+        var slots = Dictionary(uniqueKeysWithValues: measures.indices.map { ($0, $0) })
+        if let opened = model.openedRecipe, opened.id == recipe.id, opened.canonicalSteps == recipe.canonicalSteps,
+           let map = FollowPreparation.slots(opened.items, matching: recipe.items) {
+            original = opened
+            slots = map
+        }
+        let wording = FollowWording(original: original, slots: slots, measures: measures, catalog: model.catalog)
+        let written = recipe.steps
+        let text = zip(source, written).map { $0 == $1 ? $0 : $0 + "\n" + $1 }
+        let mentions = assign(text, items: original.items, catalog: model.catalog)
+        let pages = written.enumerated().map { index, line in
+            let picked = mentions[index]
+            let used = picked.compactMap { mention -> Measure? in
+                guard let id = slots[mention.line] else { return nil }
+                let word = L10n.language == "zh-Hans" && original.items[mention.line].ingredient == measures[id].ingredient ? mention.word : nil
+                return measures[id].called(word)
+            }
+            let sentence = wording.step(line, at: index, slots: Set(picked.map(\.line))) {
+                used.isEmpty ? L10n.tr("这次不加") : used.map(\.useName).joined(separator: L10n.listSeparator)
+            }
+            return FollowPreparation.Page(text: sentence, measures: used)
+        }
+        return (pages, wording.swaps)
+    }
+
+    /// Unsigned, user-written instructions only. Bundled recipes use FollowPreparation.
     ///
     /// A line belongs to the first step that names it (by name, alias or a more general name, longest match first,
     /// so "咖啡利口酒" never also counts as "咖啡"). A step that says "材料" or "三种酒" takes every line,
-    /// or only the ones not yet used when it says "其余" / "剩下". A line no step names still goes somewhere, so its
+    /// but never repeats anything already added. A line no step names still goes somewhere, so its
     /// amount is never left on the prep list alone: with the step that names the fruit a juice comes from ("挤一角青柠"
     /// for 青柠汁), or else with the first step that uses anything.
-    static func assign(_ steps: [String], lines: [LineMatch], catalog: Catalog) -> [[Mention]] {
+    static func assign(_ steps: [String], items: [RecipeItem], catalog: Catalog) -> [[Mention]] {
         var terms: [(term: String, line: Int, own: Bool)] = []
-        for (index, line) in lines.enumerated() {
-            for (depth, id) in catalog.lineage(of: line.item.ingredient).enumerated() {
+        for (index, line) in items.enumerated() {
+            for (depth, id) in catalog.lineage(of: line.ingredient).enumerated() {
                 guard let ingredient = catalog[id] else { continue }
-                for term in [ingredient.canonicalName] + ingredient.aliases where term.count >= 2 { terms.append((term, index, depth == 0)) }
+                for term in [ingredient.canonicalName, ingredient.name] + ingredient.aliases where !term.isEmpty { terms.append((term, index, depth == 0)) }
             }
         }
         terms.sort { $0.term.count > $1.term.count }
@@ -228,7 +355,7 @@ struct FollowPlan {
         }
         // A top-up ("补满苏打水") belongs on the step that fills the glass, even if an earlier step adds a splash.
         var fillStep: [Int: Int] = [:]
-        for line in lines.indices where lines[line].item.amount.unit == .topUp {
+        for line in items.indices where items[line].amount.unit == .topUp {
             fillStep[line] = steps.lastIndex { $0.contains("满") && names(line, in: $0) }
         }
         var used = Set<Int>()
@@ -237,8 +364,7 @@ struct FollowPlan {
             // "所有材料倒进摇酒壶" brings everything in; "让材料混匀" only stirs what is already there.
             let addsAll = (step.contains("材料") || step.contains("种酒")) && ["倒", "放", "加", "摇"].contains { step.contains($0) }
             if addsAll {
-                let rest = ["其余", "剩下", "其他"].contains { step.contains($0) }
-                picked = lines.indices.filter { !rest || !used.contains($0) }.map { Mention(line: $0, word: nil) }
+                picked = items.indices.filter { !used.contains($0) }.map { Mention(line: $0, word: nil) }
             } else {
                 var text = step
                 var found = Set<Int>()
@@ -256,8 +382,8 @@ struct FollowPlan {
             return picked
         }
         guard !steps.isEmpty else { return assigned }
-        for line in lines.indices where !used.contains(line) {
-            let fruit = catalog[lines[line].item.ingredient].flatMap { $0.canonicalName.hasSuffix("汁") && $0.canonicalName.count > 2 ? String($0.canonicalName.dropLast()) : nil }
+        for line in items.indices where !used.contains(line) {
+            let fruit = catalog[items[line].ingredient].flatMap { $0.canonicalName.hasSuffix("汁") && $0.canonicalName.count > 2 ? String($0.canonicalName.dropLast()) : nil }
             let target = fruit.flatMap { fruit in steps.firstIndex { $0.contains(fruit) } }
                 ?? assigned.firstIndex { !$0.isEmpty } ?? 0
             assigned[target].append(Mention(line: line, word: nil))
@@ -350,12 +476,27 @@ struct FollowPlan {
         return tools
     }
 
-    /// The drink so far: part of its volume, ice once it has gone in, and no garnish, foam or fizz yet.
-    static func partial(_ recipe: Recipe, fraction: Double, iced: Bool) -> DrinkSpec {
+    /// Before the last pour, use the bottles actually in the glass. The finished
+    /// plate keeps its art direction, including the recipe's chosen gradient.
+    static func partial(_ recipe: Recipe, fraction: Double, iced: Bool, liquids: [RecipeItem], catalog: Catalog) -> DrinkSpec {
         let look = recipe.look
         let fraction = min(fraction, 1)
+        var colors = look.colors, layered = look.layered, opacity = look.opacity
+        let known = liquids.allSatisfy { item in
+            guard let color = catalog[item.ingredient]?.color else { return false }
+            let digits = color.dropFirst(color.hasPrefix("#") ? 1 : 0)
+            return digits.count == 6 && UInt32(digits, radix: 16) != nil
+        }
+        if fraction < 1 - 0.000001, known, let tint = DrinkLook.suggested(for: liquids, method: recipe.method, catalog: catalog) {
+            colors = tint.colors
+            layered = tint.layered
+            opacity = tint.opacity
+            if liquids.count == 1, let liquid = liquids.first, let ingredient = catalog[liquid.ingredient] {
+                colors = [ingredient.color]
+            }
+        }
         return DrinkSpec(glass: recipe.glass,
-                         look: DrinkLook(colors: look.colors, layered: look.layered, opacity: look.opacity, foam: false,
+                         look: DrinkLook(colors: colors, layered: layered, opacity: opacity, foam: false,
                                          bubbles: look.bubbles && fraction > 0.99, fill: look.fill * fraction),
                          ice: iced ? recipe.ice : .none, garnish: [], seed: InkRandom.hash(recipe.id))
     }

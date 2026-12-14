@@ -83,32 +83,33 @@ object PartyPrep {
     private fun garnishItems(recipe: Recipe, catalog: Catalog): List<RecipeItem> {
         val explicit = recipe.items.map { it.ingredient }.toMutableSet()
         return recipe.garnish.mapNotNull { garnish ->
-            val pair: Pair<String, Amount>? = when (garnish) {
-                Garnish.lemonWheel, Garnish.lemonWedge, Garnish.lemonTwist -> "lemon" to Amount(1.0, AmountUnit.slice)
-                Garnish.limeWheel, Garnish.limeWedge, Garnish.limeTwist -> "lime" to Amount(1.0, AmountUnit.slice)
-                Garnish.orangeWheel, Garnish.orangeSlice, Garnish.orangeTwist -> "orange" to Amount(1.0, AmountUnit.slice)
-                Garnish.grapefruitSlice, Garnish.grapefruitTwist -> "grapefruit" to Amount(1.0, AmountUnit.slice)
-                Garnish.cherry -> "cocktail_cherry" to Amount(1.0, AmountUnit.piece)
-                Garnish.olive -> "olives" to Amount(1.0, AmountUnit.piece)
-                Garnish.mint -> "mint" to Amount(1.0, AmountUnit.sprig)
-                Garnish.basil -> "basil" to Amount(1.0, AmountUnit.sprig)
-                Garnish.coriander -> "cilantro" to Amount(1.0, AmountUnit.sprig)
-                Garnish.chili -> "chili" to Amount(1.0, AmountUnit.piece)
-                Garnish.passionFruit -> "passion_fruit" to Amount(0.5, AmountUnit.piece)
-                Garnish.grapes -> "grapes" to Amount(3.0, AmountUnit.piece)
-                Garnish.rosemary -> "rosemary" to Amount(1.0, AmountUnit.sprig)
-                Garnish.cucumber -> "cucumber" to Amount(1.0, AmountUnit.slice)
-                Garnish.strawberry -> "strawberry" to Amount(1.0, AmountUnit.piece)
-                Garnish.pineapple -> "pineapple" to Amount(1.0, AmountUnit.wedge)
-                Garnish.appleSlice -> "apple" to Amount(1.0, AmountUnit.slice)
-                Garnish.lychee -> "lychee" to Amount(1.0, AmountUnit.piece)
-                Garnish.cinnamon -> "cinnamon" to Amount(1.0, AmountUnit.piece)
-                Garnish.nutmeg -> "nutmeg" to Amount(1.0, AmountUnit.pinch)
-                Garnish.saltRim -> "salt" to Amount(1.0, AmountUnit.pinch)
-                Garnish.sugarRim -> "sugar" to Amount(1.0, AmountUnit.pinch)
-                else -> null
-            }
-            pair?.takeIf { catalog[it.first] != null && explicit.add(it.first) }?.let { RecipeItem(it.first, it.second, optional = true) }
+            garnishRequirement(garnish)?.takeIf { catalog[it.first] != null && explicit.add(it.first) }?.let { RecipeItem(it.first, it.second, optional = true) }
         }
+    }
+
+    internal fun garnishRequirement(garnish: Garnish): Pair<String, Amount>? = when (garnish) {
+        Garnish.lemonWheel, Garnish.lemonWedge, Garnish.lemonTwist -> "lemon" to Amount(1.0, AmountUnit.slice)
+        Garnish.limeWheel, Garnish.limeWedge, Garnish.limeTwist -> "lime" to Amount(1.0, AmountUnit.slice)
+        Garnish.orangeWheel, Garnish.orangeSlice, Garnish.orangeTwist -> "orange" to Amount(1.0, AmountUnit.slice)
+        Garnish.grapefruitSlice, Garnish.grapefruitTwist -> "grapefruit" to Amount(1.0, AmountUnit.slice)
+        Garnish.cherry -> "cocktail_cherry" to Amount(1.0, AmountUnit.piece)
+        Garnish.olive -> "olives" to Amount(1.0, AmountUnit.piece)
+        Garnish.mint -> "mint" to Amount(1.0, AmountUnit.sprig)
+        Garnish.basil -> "basil" to Amount(1.0, AmountUnit.sprig)
+        Garnish.coriander -> "cilantro" to Amount(1.0, AmountUnit.sprig)
+        Garnish.chili -> "chili" to Amount(1.0, AmountUnit.piece)
+        Garnish.passionFruit -> "passion_fruit" to Amount(0.5, AmountUnit.piece)
+        Garnish.grapes -> "grapes" to Amount(3.0, AmountUnit.piece)
+        Garnish.rosemary -> "rosemary" to Amount(1.0, AmountUnit.sprig)
+        Garnish.cucumber -> "cucumber" to Amount(1.0, AmountUnit.slice)
+        Garnish.strawberry -> "strawberry" to Amount(1.0, AmountUnit.piece)
+        Garnish.pineapple -> "pineapple" to Amount(1.0, AmountUnit.wedge)
+        Garnish.appleSlice -> "apple" to Amount(1.0, AmountUnit.slice)
+        Garnish.lychee -> "lychee" to Amount(1.0, AmountUnit.piece)
+        Garnish.cinnamon -> "cinnamon" to Amount(1.0, AmountUnit.piece)
+        Garnish.nutmeg -> "nutmeg" to Amount(1.0, AmountUnit.pinch)
+        Garnish.saltRim -> "salt" to Amount(1.0, AmountUnit.pinch)
+        Garnish.sugarRim -> "sugar" to Amount(1.0, AmountUnit.pinch)
+        else -> null
     }
 }

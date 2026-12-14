@@ -10,6 +10,7 @@ public struct Catalog: Sendable {
     private let childrenIndex: [IngredientID: [IngredientID]]
     private let lineageIndex: [IngredientID: [IngredientID]]
     private let descendantsIndex: [IngredientID: [IngredientID]]
+    private let alcoholIndex: [IngredientID: Double]
 
     /// Things every kitchen has. Recipes may use them without the cabinet listing them.
     public static let staples: [Ingredient] = [
@@ -46,11 +47,16 @@ public struct Catalog: Sendable {
         }
         lineageIndex = lineages
         descendantsIndex = descendants.mapValues { $0.sorted() }
+        // Resolve inherited values once. Pouring and recommendation updates
+        // only need one dictionary lookup per ingredient.
+        alcoholIndex = lineages.compactMapValues { Self.alcoholFraction(in: $0, ingredients: byID) }
     }
 
     public subscript(id: IngredientID) -> Ingredient? { ingredients[id] }
 
     public func recipe(_ id: String) -> Recipe? { recipeIndex[id].map { recipes[$0] } }
+
+    public func index(ofRecipe id: String) -> Int? { recipeIndex[id] }
 
     /// Exactly one editorial default per drink. Extra versions never inflate the drink count.
     public var drinks: [Recipe] {
@@ -75,6 +81,35 @@ public struct Catalog: Sendable {
 
     /// Root category of an ingredient (top of its lineage).
     public func root(of id: IngredientID) -> IngredientID { lineage(of: id).last ?? id }
+
+    /// A missing ABV on a spirit is different from zero. Prefer an explicit
+    /// measurement, then an inherited one. Keep unknown and contradictory
+    /// values out of alcohol-free labels, filters and substitutions.
+    public func alcoholFraction(of id: IngredientID) -> Double? { alcoholIndex[id] }
+
+    private static func alcoholFraction(in chain: [IngredientID], ingredients: [IngredientID: Ingredient]) -> Double? {
+        var requiresMeasurement = false
+        for level in chain {
+            guard let ingredient = ingredients[level] else { return nil }
+            if let value = ingredient.abv {
+                guard value.isFinite, (0...1).contains(value) else { return nil }
+                if value == 0 && chain.contains(where: { id in
+                    guard let item = ingredients[id] else { return true }
+                    return (item.abv ?? 0) > 0 || item.kind == .bitters
+                }) { return nil }
+                return value
+            }
+            switch ingredient.kind {
+            case .spirit, .liqueur, .wine, .bitters: requiresMeasurement = true
+            default: break
+            }
+        }
+        return requiresMeasurement ? nil : 0
+    }
+
+    public func isAlcoholFree(_ items: [RecipeItem]) -> Bool {
+        !items.isEmpty && items.allSatisfy { alcoholFraction(of: $0.ingredient) == 0 }
+    }
 
     /// Whether `id` brings any alcohol: an ABV anywhere up its lineage, or bitters, which are alcohol-based even where
     /// no ABV is listed. Alcohol-free drinks may use none of these.

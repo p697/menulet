@@ -30,7 +30,7 @@ public struct BatchScreen: View {
                 containerPicker
                 if case .servings = container { HostingNumberStepper(title: L10n.tr("份数"), value: servings, range: 1...24) }
                 if let reason = plan.unavailable {
-                    DrinkIllustration(recipe).frame(height: 180).frame(maxWidth: .infinity)
+                    FolioDrink(recipe: recipe).frame(height: 180).frame(maxWidth: .infinity)
                     Text(Self.reason(reason)).font(InkFont.body(17)).foregroundStyle(theme.ink)
                     Button(L10n.tr("几杯并排一起做")) { follow(min(max(servings.wrappedValue, 1), 12)) }.buttonStyle(.inkSecondary)
                 } else {

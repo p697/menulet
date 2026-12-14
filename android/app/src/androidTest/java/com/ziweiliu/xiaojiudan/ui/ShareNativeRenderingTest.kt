@@ -7,6 +7,7 @@ import android.os.Build
 import android.provider.MediaStore
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.text.font.createFontFamilyResolver
@@ -16,6 +17,7 @@ import androidx.exifinterface.media.ExifInterface
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ziweiliu.xiaojiudan.core.*
+import com.ziweiliu.xiaojiudan.ui.coast.CoastArt
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
@@ -34,6 +36,50 @@ class ShareNativeRenderingTest {
     private val evidence by lazy { File(requireNotNull(context.getExternalFilesDir(null)), "native-share-evidence").apply { mkdirs() } }
     private fun typography(language: String) = ShareTypography(context, L10n(language, tables), createFontFamilyResolver(context))
     private fun content(recipe: Recipe, journal: Boolean = false) = ShareCardContent(FollowSnapshots.capture(recipe, catalog), recipe.name, "2026/10/23", "Friday", "21:40", rating = if (journal) 4 else 0, note = if (journal) "My exact note · 少一点糖，下次还调。" else "", tags = if (journal) listOf("At home", "周五") else emptyList(), journal = journal)
+
+    @Test fun preparationUsesTransparentPlatesForEveryVesselIceAndTool() {
+        val source = catalog.recipe("negroni")!!
+        val paths = Glassware.entries.map { FollowTool.glass.plate(source.copy(glass = it)) } +
+            listOf(Ice.cubes, Ice.bigCube, Ice.sphere, Ice.crushed).map { FollowTool.ice.plate(source.copy(ice = it)) } +
+            FollowTool.entries.filterNot { it == FollowTool.glass }.map { it.plate(source.copy(method = Method.build, ice = Ice.none)) }
+        assertEquals(29, paths.distinct().size)
+        paths.forEach { path ->
+            val plate = requireNotNull(CoastArt.load(context, path, 2)) { path }.asAndroidBitmap()
+            assertTrue(path, plate.hasAlpha())
+            assertTrue(path, android.graphics.Color.alpha(plate.getPixel(0, 0)) < 8)
+            assertTrue(path, minOf(plate.width, plate.height) >= 100)
+        }
+    }
+
+    @Test fun recipeCardsKeepTheWorkingToolAndIceOnBothLightAndDarkPaper() {
+        val native = typography("zh-Hans")
+        val source = catalog.recipe("negroni")!!
+        val cases = listOf(
+            Triple(Method.stir, Ice.none, FollowTool.mixingGlass), Triple(Method.stir, Ice.bigCube, FollowTool.barSpoon),
+            Triple(Method.build, Ice.cubes, FollowTool.barSpoon), Triple(Method.layer, Ice.sphere, FollowTool.barSpoon),
+            Triple(Method.muddle, Ice.crushed, FollowTool.muddler), Triple(Method.blend, Ice.crushed, FollowTool.blender),
+            Triple(Method.shake, Ice.none, FollowTool.shaker), Triple(Method.whipShake, Ice.cubes, FollowTool.shaker),
+        )
+        for ((method, ice, tool) in cases) {
+            val recipe = source.copy(method = method, ice = ice)
+            val page = native.prepare(content(recipe), ShareCardStyle.recipe, SharePaper.paper, catalog).first()
+            assertEquals(tool, recipe.workingTool)
+            assertSame(CoastArt.load(context, "Coast/tool-${tool.name}.webp", 2), requireNotNull(page.methodArt))
+            assertSame(CoastArt.load(context, "Coast/ice-${requireNotNull(recipe.workingIce).name}.webp", 2), requireNotNull(page.iceArt))
+        }
+        for (paper in SharePaper.entries) {
+            val page = native.prepare(content(source), ShareCardStyle.recipe, paper, catalog).first()
+            val print = render(page, watercolor = false)
+            val fallback = render(page.copy(methodArt = null, iceArt = null), watercolor = false)
+            try {
+                assertFalse(print.sameAs(fallback))
+                print.save(File(evidence, "negroni-tools-$paper.png"))
+            } finally { print.recycle(); fallback.recycle() }
+        }
+        val watercolor = native.prepare(content(source), ShareCardStyle.recipe, SharePaper.paper, catalog, watercolor = true).first()
+        assertNull(watercolor.methodArt)
+        assertNull(watercolor.iceArt)
+    }
 
     @Test fun allCardStylesAndPapersShapeChineseEnglishAndArabicWithoutTextClipping() {
         for (language in listOf("zh-Hans", "en", "ar")) {
@@ -108,9 +154,9 @@ class ShareNativeRenderingTest {
             assertEquals(native.size.height.toDouble(), box.bounds.height, .1)
         }
     }
-    private fun render(page: PreparedSharePage, photo: Bitmap? = null): Bitmap {
+    private fun render(page: PreparedSharePage, photo: Bitmap? = null, watercolor: Boolean = true): Bitmap {
         val image = Bitmap.createBitmap(1080, (page.layout.height * 3).roundToInt(), Bitmap.Config.ARGB_8888)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image.asImageBitmap()), Size(image.width.toFloat(), image.height.toFloat())) { paintShareCard(page, photo?.asImageBitmap(), true) }
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image.asImageBitmap()), Size(image.width.toFloat(), image.height.toFloat())) { paintShareCard(page, photo?.asImageBitmap(), watercolor) }
         return image
     }
     private fun Bitmap.save(file: File, format: Bitmap.CompressFormat = Bitmap.CompressFormat.PNG) { file.outputStream().use { check(compress(format, 100, it)) } }

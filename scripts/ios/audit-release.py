@@ -13,8 +13,28 @@ MARKERS = (
     b"XCTestConfigurationFilePath", b"XIAOJIUDAN_VISION_TOKEN", b"XIAOJIUDAN_VISION_URL",
     b"MENULET_UI_SCAN_PHOTO", b"-seed-default-menus", b"-seed-brand-bottles",
     b"-seed-all-brand-bottles", b"-seed-brand-products", b"-seed-two-recipes",
-    b"-reset-photo-consent", b"-skip-onboarding", b"UITestSeed", b"CloudKitSchemaBootstrap",
+    b"-reset-photo-consent", b"-reset-coast", b"-skip-onboarding", b"UITestSeed", b"CloudKitSchemaBootstrap",
 )
+
+def audit_artwork(app, resources):
+    """A single byte-identical edition in the host, never in its extensions."""
+    errors = []
+    for name in ("Coast", "Bottles"):
+        source = resources / name
+        if not source.is_dir():
+            errors.append(f"Missing artwork source: {name}")
+            continue
+        for path in source.rglob("*"):
+            if path.suffix.lower() not in (".jpg", ".webp"):
+                continue
+            relative = path.relative_to(resources)
+            copy = app / relative
+            if not copy.is_file() or copy.read_bytes() != path.read_bytes():
+                errors.append(f"Missing or changed artwork: {relative}")
+        if (app / "Kit_Ink.bundle" / name).exists():
+            errors.append(f"Duplicated app artwork in Ink: {name}")
+    return errors
+
 
 def audit(app, archive=None):
     errors = []
@@ -26,6 +46,10 @@ def audit(app, archive=None):
         for marker in MARKERS:
             if marker in binary:
                 errors.append(f"{bundle.name}: development marker {marker.decode()}")
+        if bundle.name == "XiaojiudanWidgets.appex":
+            for folder in ("Bottles", "Coast"):
+                if (bundle / "Kit_Ink.bundle" / folder).exists() or (bundle / folder).exists():
+                    errors.append(f"Duplicated app artwork in widget: {folder}")
         if bundle == app and info.get("VisionServiceURL") != "https://api.menulet.app/v1/recognize":
             errors.append("Unexpected recognition endpoint")
         if archive:
@@ -55,9 +79,10 @@ if __name__ == "__main__":
     parser.add_argument("--archive", type=pathlib.Path)
     args = parser.parse_args()
     failures = audit(args.app, args.archive)
+    failures += audit_artwork(args.app, pathlib.Path(__file__).resolve().parents[2] / "Kit/Sources/Ink/Resources")
     for failure in failures:
         print("FAIL:", failure)
     if not failures:
-        print("PASS: Release app has the production endpoint and no detected test resources/markers" +
+        print("PASS: Release endpoint, app artwork, widget contents and test-only exclusions checked" +
               ("; archive symbols and App Attest signing checked" if args.archive else ""))
     sys.exit(bool(failures))

@@ -53,7 +53,12 @@ public struct DrinkMenuArtPage: View {
         .frame(minHeight: minHeight, alignment: .top)
         .foregroundStyle(paper.theme.ink)
         .background { MenuPaper(paper: paper).environment(\.inkTheme, theme) }
-        .overlay { if menu.selectedPosterStyle == .gilded { GildedFrame(gold: paper.gold) } }
+        .overlay {
+            if menu.selectedPosterStyle == .gilded { GildedFrame(gold: paper.gold) }
+            if [.signature, .signatureList].contains(menu.selectedPosterStyle) {
+                PrintBorder()
+            }
+        }
         .overlay {
             if !hidesStickers {
                 MenuStickerLayer(stickers: menu.artworkStickers(in: catalog).filter { $0.page == page })
@@ -95,12 +100,12 @@ struct MenuEntry: Identifiable {
         let recipe = drink.snapshot.recipe
         id = drink.id
         self.recipe = recipe
-        name = copy?.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? recipe.name
+        name = menu.drinkName(drink)
         english = copy?.name == nil && !recipe.isPersonal && L10n.showsEnglishEcho(recipe.nameEn, title: recipe.name)
             ? recipe.nameEn : nil
         let note = copy?.note ?? recipe.tagline
         self.note = menu.showsDescriptions && !note.isEmpty ? note : nil
-        strength = drink.strength(in: catalog).map { L10n.tr("约 {0}%", $0.percent) } ?? L10n.tr("酒精度待确认")
+        strength = drink.strength(in: catalog)?.label ?? L10n.tr("酒精度待确认")
         composition = drink.composition(in: catalog, measures: menu.showsMeasures)
         personal = recipe.isPersonal
         wash = ColorWash.signature(of: recipe.look.colors)
@@ -155,6 +160,15 @@ struct MenuPageTitle: View {
         .padding(.horizontal, 44)
         .padding(.top, 64)
         .padding(.bottom, 12)
+        .overlay(alignment: .top) {
+            if CoastArt.available, [.signature, .signatureList].contains(template), menu.designOptions.stickers == nil {
+                FolioPlate(menu.frontispiece)
+                    .frame(width: 78, height: 48)
+                    .padding(.top, 14)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
     }
 
     /// Latin titles in spaced serif capitals, like a printed menu's head; other scripts in their title face.
@@ -256,5 +270,32 @@ public struct MenuStickerLayer: View {
                     .position(x: geometry.size.width * sticker.x, y: geometry.size.height * sticker.y)
             }
         }.clipped().allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+/// The thin rule is laid under manual stickers, inside the existing printing margin. It
+/// does not affect pagination, export size, the editable hit areas or the type scale.
+private struct PrintBorder: View {
+    @Environment(\.inkTheme) private var theme
+
+    var body: some View {
+        Canvas { context, size in
+            let sheet = CGRect(origin: .zero, size: size)
+            context.stroke(Path(sheet.insetBy(dx: 7, dy: 7)), with: .color(theme.ink.opacity(0.60)), lineWidth: 0.78)
+            context.stroke(Path(sheet.insetBy(dx: 10, dy: 10)), with: .color(theme.ink.opacity(0.27)), lineWidth: 0.48)
+            for x in [10.0, size.width - 10] {
+                for y in [10.0, size.height - 10] {
+                    var mark = Path()
+                    mark.move(to: CGPoint(x: x, y: y - 2.8))
+                    mark.addLine(to: CGPoint(x: x + 2.3, y: y))
+                    mark.addLine(to: CGPoint(x: x, y: y + 2.8))
+                    mark.addLine(to: CGPoint(x: x - 2.3, y: y))
+                    mark.closeSubpath()
+                    context.fill(mark, with: .color(theme.accent.opacity(0.8)))
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

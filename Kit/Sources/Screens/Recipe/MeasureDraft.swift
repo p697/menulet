@@ -1,6 +1,7 @@
 import Catalog
 import Engine
 import Foundation
+import Ink
 
 /// One drink's measures adjusted for this time only ("这次换一下", "核对用量"): how many glasses, each line's amount
 /// and unit, the bottle it comes from, something else in its place, an optional line left out. The recipe and the
@@ -33,12 +34,26 @@ public struct MeasureDraft: Hashable, Sendable {
     /// Something goes in, and every amount is a number.
     public var isValid: Bool { !kept.isEmpty && kept.allSatisfy { $0.item != nil } }
 
+    private func validMeasures(_ lines: [EditableMeasure]) -> [RecipeItem]? {
+        let result = lines.compactMap(\.item)
+        return !result.isEmpty && result.count == lines.count ? result : nil
+    }
+
+    /// Estimate the edited pour, not the source recipe. The sheet already has
+    /// the snapshot's ingredient index, so typing never rebuilds a catalog.
+    func strength(in catalog: Catalog) -> Strength? {
+        guard let items = validMeasures(kept) else { return nil }
+        var adjusted = original.recipe
+        adjusted.items = items
+        return StrengthEstimator(catalog: catalog).estimate(adjusted)
+    }
+
     /// What will be made, or nil until the draft is valid. `catalog` knows the snapshot's own ingredients.
     public func snapshot(catalog: Catalog) -> RecipeSnapshot? {
         let kept = kept
-        let measures = kept.compactMap(\.item)
-        guard !measures.isEmpty, measures.count == kept.count else { return nil }
+        guard let measures = validMeasures(kept) else { return nil }
         var made = original.with(items: measures, catalog: catalog)
+        made.recipe.retintSwappedLiquids(from: original.recipe.items, to: measures, catalog: catalog)
         made.servings = max(1, servings)
         made.brands = Dictionary(kept.compactMap { measure in
             let brand = measure.brand.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -55,6 +70,19 @@ public struct MeasureDraft: Hashable, Sendable {
 }
 
 extension Recipe {
+    /// Only an actual change of liquid calls for a new tint. A quantity edit,
+    /// a fruit left off the rim or a new brand keeps the original illustration.
+    mutating func retintSwappedLiquids(from old: [RecipeItem], to new: [RecipeItem], catalog: Catalog) {
+        func liquids(_ rows: [RecipeItem]) -> [IngredientID] {
+            rows.compactMap { $0.amount.millilitres == nil ? nil : $0.ingredient }
+        }
+        guard liquids(old) != liquids(new), let tint = DrinkLook.suggested(for: new, method: method, catalog: catalog),
+              tint.layered == look.layered else { return }
+        look = DrinkLook(colors: tint.colors, layered: tint.layered, opacity: tint.opacity,
+                         foam: look.foam, bubbles: tint.bubbles, fill: look.fill,
+                         foamRise: look.foamRise, straw: look.straw, garnishSides: look.garnishSides, muddled: look.muddled)
+    }
+
     /// This drink as the user made it, kept as their own version of `version`: under a new id, in the words they read
     /// it in, so it never changes language behind their back.
     public func personalVersion(basedOn version: String) -> Recipe {

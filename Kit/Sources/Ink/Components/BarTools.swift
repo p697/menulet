@@ -10,12 +10,40 @@ public enum BarTool: Hashable, Sendable {
     case glass(Glassware)
     /// Ice as it goes into the glass or tin. `.none` draws nothing.
     case ice(Ice)
+
+    /// Share one scale across the live guide and its paper fallback. This
+    /// is the width of a detached accessory in units of the stage height.
+    public var vignetteSize: CGFloat {
+        switch self {
+        case .jigger: 0.31
+        case .muddler, .barSpoon, .strainer: 0.39
+        case .mixingGlass, .ice: 0.47
+        case .shaker: 0.52
+        case .blender: 0.66
+        case .glass: 0
+        }
+    }
+
+    /// Small static prints for the preparation shelf and recipe cards. Never
+    /// decode these on a film frame; moving tools have their own geometry.
+    var printKey: String? {
+        switch self {
+        case .glass(let kind): "glass-" + kind.rawValue
+        case .ice(.none), .ice(.hot): nil
+        case .ice(let kind): "ice-" + kind.rawValue
+        case .shaker: "tool-shaker"
+        case .strainer: "tool-strainer"
+        case .jigger: "tool-jigger"
+        case .mixingGlass: "tool-mixingGlass"
+        case .muddler: "tool-muddler"
+        case .blender: "tool-blender"
+        case .barSpoon: "tool-barSpoon"
+        }
+    }
 }
 
-/// A hand-drawn bar tool in the same hand as `DrinkIllustration`: ink outline, off-register colour, paper grain.
-///
-/// Drawn in the same 100 × 140 design space with the same ground line, so tools and glasses set side by side
-/// at the same size keep their real proportions (a jigger is small next to a shaker).
+/// Static vignettes use the same paper cutouts in the guide and the share card.
+/// Watercolor and clients without the art bundle keep the 100 × 140 vector version.
 public struct BarToolIllustration: View {
     let tool: BarTool
     let seed: UInt64
@@ -27,11 +55,15 @@ public struct BarToolIllustration: View {
     }
 
     public var body: some View {
-        Canvas { context, size in
-            BarToolRenderer(tool: tool, seed: seed, theme: theme).draw(in: &context, size: size)
+        if theme.artStyle == .riso, CoastArt.available, let key = tool.printKey {
+            CoastArt(key).scaledToFit()
+        } else {
+            Canvas { context, size in
+                BarToolRenderer(tool: tool, seed: seed, theme: theme).draw(in: &context, size: size)
+            }
+            .aspectRatio(100 / 140, contentMode: .fit)
+            .accessibilityHidden(true)
         }
-        .aspectRatio(100 / 140, contentMode: .fit)
-        .accessibilityHidden(true)
     }
 }
 
@@ -62,8 +94,34 @@ public struct CounterScene: View {
     }
 
     public var body: some View {
-        Canvas { context, size in draw(in: &context, size: size) }
+        if theme.artStyle == .riso, CoastArt.available, drink == nil || beside != nil {
+            GeometryReader { box in
+                let width = beside?.vignetteSize ?? 0
+                let h = min(box.size.height, box.size.width / (0.72 + width))
+                HStack(alignment: .bottom, spacing: 0) {
+                    if let beside {
+                        if beside == .ice(.cubes) {
+                            CoastArt("tool-ice").scaledToFit().frame(width: h * width, height: h * width)
+                        } else {
+                            BarToolIllustration(beside).frame(width: h * width, height: h * width)
+                        }
+                    }
+                    if let drink {
+                        Canvas { context, size in
+                            DrinkRenderer(spec: drink, theme: theme).draw(in: &context, size: size)
+                        }
+                        .frame(width: h * 0.59, height: h * Self.glassShare)
+                    } else {
+                        BarToolIllustration(.glass(glass)).frame(width: h * 0.68, height: h * 0.68)
+                    }
+                }
+                .frame(width: box.size.width, height: box.size.height)
+            }
             .accessibilityHidden(true)
+        } else {
+            Canvas { context, size in draw(in: &context, size: size) }
+                .accessibilityHidden(true)
+        }
     }
 
     /// A spoon or muddler stands in a glass that has something in it; any other tool is set down beside it.

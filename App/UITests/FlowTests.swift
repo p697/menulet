@@ -125,6 +125,39 @@ final class HomeBarFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '2 杯'")).firstMatch.waitForExistence(timeout: 5))
     }
 
+    @MainActor func testTastingTimerFollowsTheReaderAndStopsWithTheAdvice() {
+        let app = launch(route: "xiaojiudan://follow/manhattan")
+        XCTAssertTrue(app.buttons["开始调"].waitForExistence(timeout: 10))
+        app.buttons["开始调"].tap()
+        let next = app.buttons["下一步"]
+        for _ in 0..<3 {
+            XCTAssertTrue(next.waitForExistence(timeout: 5))
+            next.tap()
+        }
+        let strong = app.buttons["太冲"]
+        XCTAssertTrue(strong.waitForExistence(timeout: 5))
+        strong.tap()
+        let start = app.buttons["follow.taste.timer.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertTrue(start.label.contains("10"))
+        start.tap()
+        let stop = app.buttons["follow.taste.timer.stop"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "尝一口_曼哈顿_再搅十秒"
+        shot.lifetime = .keepAlways
+        add(shot)
+        next.tap()
+        let back = app.buttons["follow.timer.return"]
+        XCTAssertTrue(back.waitForExistence(timeout: 4))
+        back.tap()
+        XCTAssertTrue(strong.waitForExistence(timeout: 5))
+        app.buttons["刚好"].tap()
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 4))
+        XCTAssertFalse(start.exists)
+        XCTAssertFalse(back.exists)
+    }
+
     /// 尝一口 on the way: too sour, the syrup goes in, then just right. The log shows what changed and keeps the ratio.
     @MainActor func testTastingChangesWhatIsLogged() {
         let app = launch(route: "xiaojiudan://follow/daiquiri")
@@ -132,13 +165,33 @@ final class HomeBarFlowTests: XCTestCase {
         let next = app.buttons["下一步"]
         for _ in 0..<2 { XCTAssertTrue(next.waitForExistence(timeout: 5)); next.tap() }
         XCTAssertTrue(app.buttons["太酸"].waitForExistence(timeout: 5)); app.buttons["太酸"].tap()
-        XCTAssertTrue(app.buttons["再尝一口"].waitForExistence(timeout: 5))
+        let added = app.buttons["follow.taste.add"]
+        XCTAssertTrue(added.waitForExistence(timeout: 5))
+        XCTAssertEqual(added.label, "我加好了")
         let taste = XCTAttachment(screenshot: app.screenshot()); taste.name = "尝一口_太酸"; taste.lifetime = .keepAlways; add(taste)
-        app.buttons["再尝一口"].tap()
+        added.tap()
+        let sugar = app.staticTexts["follow.taste.amount.simple_syrup"]
+        XCTAssertTrue(sugar.waitForExistence(timeout: 5))
+        XCTAssertTrue(sugar.label.contains("5 ml"))
+        app.buttons["太酸"].tap()
+        added.tap()
+        XCTAssertTrue(sugar.label.contains("10 ml"))
+        let correction = app.buttons["follow.taste.undo.simple_syrup"]
+        XCTAssertTrue(correction.waitForExistence(timeout: 5))
+        let twice = XCTAttachment(screenshot: app.screenshot())
+        twice.name = "尝一口_撤回一份"; twice.lifetime = .keepAlways; add(twice)
+        correction.tap()
+        XCTAssertTrue(sugar.label.contains("5 ml"))
         app.buttons["刚好"].tap()
         next.tap()
         XCTAssertTrue(app.buttons["调好了"].waitForExistence(timeout: 5)); app.buttons["调好了"].tap()
-        XCTAssertTrue(app.buttons["记一杯"].waitForExistence(timeout: 5)); app.buttons["记一杯"].tap()
+        XCTAssertTrue(app.buttons["记一杯"].waitForExistence(timeout: 5))
+        let changes = app.staticTexts["follow.swaps"]
+        XCTAssertTrue(changes.waitForExistence(timeout: 4))
+        XCTAssertTrue(changes.label.contains("糖浆 15 ml → 20 ml"))
+        let glass = XCTAttachment(screenshot: app.screenshot())
+        glass.name = "尝一口_调成"; glass.lifetime = .keepAlways; add(glass)
+        app.buttons["记一杯"].tap()
         let keep = app.switches["log-keep-tweaks"]
         XCTAssertTrue(keep.waitForExistence(timeout: 8))
         XCTAssertTrue(app.staticTexts["糖浆 15 ml → 20 ml"].exists)
@@ -250,7 +303,7 @@ final class HomeBarFlowTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == '已在清单'")).firstMatch.waitForExistence(timeout: 5))
         let goesInto = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '能用它调的酒'")).firstMatch
         XCTAssertFalse(goesInto.exists, "the cart button doesn't open the page")
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH '金巴利'")).firstMatch.tap()
+        app.buttons["recipe.ingredient.campari"].tap()
         XCTAssertTrue(goesInto.waitForExistence(timeout: 5))
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "配方页打开材料"; shot.lifetime = .keepAlways; add(shot)
     }
@@ -261,11 +314,13 @@ final class HomeBarFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-hasKeptAFavorite", "NO", "-route", "xiaojiudan://recipe/negroni"]
         app.launch()
-        let keep = app.buttons["收藏"]
-        XCTAssertTrue(keep.waitForExistence(timeout: 10)); keep.tap()
+        let keep = app.buttons["recipe.favorite"]
+        XCTAssertTrue(keep.waitForExistence(timeout: 10))
+        XCTAssertEqual(keep.label, "收藏")
+        keep.tap()
         let hint = app.staticTexts["收进了 配方 › 我的收藏"]
         XCTAssertTrue(hint.waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["取消收藏"].exists)
+        XCTAssertEqual(keep.label, "取消收藏")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "第一次收藏"; shot.lifetime = .keepAlways; add(shot)
         XCTAssertTrue(hint.waitForNonExistence(timeout: 5))
         app.buttons["还差甜味美思"].tap()

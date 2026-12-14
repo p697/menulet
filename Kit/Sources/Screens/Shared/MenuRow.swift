@@ -16,7 +16,7 @@ public struct MenuRow: View {
 
     public var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            DrinkIllustration(drink.recipe)
+            FolioDrink(recipe: drink.recipe, wash: false)
                 .frame(width: 48, height: 66)
                 .padding(.top, -4)
             VStack(alignment: .leading, spacing: 5) {
@@ -33,7 +33,7 @@ public struct MenuRow: View {
                     LeaderDots()
                         .alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 2 }
                         .frame(minWidth: 12)
-                    Text("\(drink.strength.percent)%")
+                    Text(verbatim: drink.strength.compactLabel)
                         .font(InkFont.hand(20))
                         .foregroundStyle(theme.ink)
                         .monospacedDigit()
@@ -61,13 +61,31 @@ public struct MenuRow: View {
 
     /// The name, then what stands between it and the glass, as `MenuLine` reads its own; then strength and menu line.
     private var accessibilityText: String {
-        let recipe = drink.recipe, percent = drink.strength.percent
         let status: String? = if !drink.needsConfirmation.isEmpty { L10n.tr("需确认材料品类") }
             else if !drink.missing.isEmpty { L10n.tr("还差{0}", drink.missing.map(\.name).joined(separator: L10n.listSeparator)) }
             else if drink.usesSubstitute { L10n.tr("替代后可调") }
             else { nil }
-        guard let status else { return L10n.tr("{0}，约 {1}% 酒精度，{2}", recipe.name, percent, recipe.tagline) }
-        return L10n.tr("{0}，{1}，约 {2}% 酒精度，{3}", recipe.name, status, percent, recipe.tagline)
+        return drink.menuDescription(status: status)
+    }
+}
+
+extension DrinkSummary {
+    /// The existing localized sentences expect an integer followed by a percent
+    /// sign. Keep their wording for normal estimates, and never pass a fake zero.
+    func menuDescription(status: String? = nil) -> String {
+        if !strength.isKnown || strength.isTrace {
+            return [recipe.name, status, strength.spokenLabel, recipe.tagline]
+                .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: L10n.listSeparator)
+        }
+        guard let status else { return L10n.tr("{0}，约 {1}% 酒精度，{2}", recipe.name, strength.percent, recipe.tagline) }
+        return L10n.tr("{0}，{1}，约 {2}% 酒精度，{3}", recipe.name, status, strength.percent, recipe.tagline)
+    }
+}
+
+extension Strength {
+    /// A stored label may predate a change of ingredients or measurements.
+    func confirmsAlcoholFree(_ recipe: Recipe) -> Bool {
+        recipe.isNonAlcoholic && isKnown && abv == 0
     }
 }
 

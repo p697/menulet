@@ -191,7 +191,7 @@ extension DrinkIllustration {
         let surface = geometry.liquidBottom - (geometry.liquidBottom - geometry.liquidTop) * recipe.look.fill
         var top = geometry.strokes.reduce(CGRect.null) { $0.union($1.boundingRect) }.minY
         for (index, garnish) in recipe.garnish.enumerated() {
-            let anchor = MixingGarnishGeometry.placement(garnish, index: index, garnishes: recipe.garnish,
+            let anchor = MixingGarnishGeometry.placement(garnish, index: index, garnishes: recipe.garnish, sides: recipe.look.garnishSides,
                                                          geometry: geometry, surface: surface)
             let bounds = MixingGarnishDish.footprint(garnish, geometry: geometry,
                 onLeft: anchor.x < geometry.rim.center.x, progress: 1)
@@ -362,7 +362,7 @@ public struct DrinkRenderer {
         if pour >= 0.999, spec.garnishDrop > 0 {
             for index in MixingGarnishGeometry.paintOrder(spec.garnish) {
                 let item = spec.garnish[index]
-                let anchor = MixingGarnishGeometry.placement(item, index: index, garnishes: spec.garnish,
+                let anchor = MixingGarnishGeometry.placement(item, index: index, garnishes: spec.garnish, sides: spec.look.garnishSides,
                                                              geometry: geometry, surface: surfaceY)
                 garnish.draw(item, geometry: geometry, placement: anchor)
             }

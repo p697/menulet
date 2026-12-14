@@ -1,0 +1,372 @@
+import Catalog
+import Engine
+import Ink
+import SwiftUI
+
+struct CoastResult: View {
+    let game: CoastSession
+    @Environment(Router.self) private var router
+    @Environment(AppModel.self) private var model
+
+    /// A personal trial has a page of its own. The classic passport only
+    /// knows the fixed edition, so returning there would show a different drink.
+    private var creationPage: Int? {
+        guard game.isTrial || (game.isFree && game.admirer == nil),
+              let id = game.draft.savedID ?? game.draft.template else { return nil }
+        return model.creationPage(id)
+    }
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Button {
+                if creationPage != nil { game.present(.creations) }
+                else if game.variation != nil { game.makeVariation() }
+                else if game.admirer != nil { game.offerTaste() }
+                else if game.postcard != nil { game.present(.reply) }
+                else { game.present(game.isTrial ? .passport : .guests) }
+            } label: {
+                HStack(spacing: 6) {
+                    if creationPage != nil {
+                        Image(systemName: "book.pages")
+                        Text(CoastOrder.tr("我的创作"))
+                    } else if game.isTrial {
+                        Image(systemName: game.completedPractice ? "checkmark.seal.fill" : "book.closed")
+                        Text(CoastOrder.tr("试调册") + "  " + CoastVolume.isolated("\(game.book.marks.count)/\(CoastPassport.size)"))
+                    } else if let order = game.order, game.ready {
+                        Text(CoastOrder.tr(game.award.contains(.served) ? "新杯垫" : "杯垫册"))
+                        CoastStamps(stamp: game.collection.stamp(for: order), large: true)
+                    } else if let letter = game.postcard {
+                        CoastArt("reply" + String(letter.guest)).scaledToFit()
+                            .frame(width: 41, height: 28)
+                            .padding(2).background(BarInk.chalk)
+                            .shadow(color: BarInk.brown.opacity(0.15), radius: 1, y: 2)
+                            .rotationEffect(.degrees(-7))
+                        Text(CoastOrder.tr("打开回信"))
+                    } else if let admirer = game.admirer {
+                        CoastArt("guest" + String(admirer.guest)).scaledToFit().frame(width: 34, height: 34)
+                        Text(CoastOrder.tr(CoastOrder.guests[admirer.guest]) + " · " + CoastOrder.tr("请客"))
+                    } else if let guest = game.variation {
+                        CoastArt("guest" + String(guest.guest)).scaledToFit()
+                            .frame(width: 30, height: 30).accessibilityHidden(true)
+                        Text(CoastOrder.tr(CoastOrder.guests[guest.guest]) + " · " + CoastOrder.tr("照这杯调"))
+                            .lineLimit(1).minimumScaleFactor(0.77)
+                    } else if game.letter != nil || game.isFree {
+                        Text(CoastOrder.tr("酒馆来信") + "  \(game.fulfilled.count)/\(CoastLetter.all.count)")
+                    } else {
+                        Text(CoastOrder.tr("杯垫册") + "  \(game.collection.servedCount)/\(CoastOrder.all.count)")
+                    }
+                    Image(systemName: "chevron.forward").font(.caption2)
+                }
+                .font(InkFont.item(15))
+                .foregroundStyle(BarInk.red)
+                .frame(minHeight: 36)
+            }
+            .accessibilityIdentifier("bar.album")
+            .symbolEffect(.bounce, value: game.newMark && !game.reduced)
+            HStack(spacing: 5) {
+                Button(CoastOrder.tr("继续调"), action: game.resume)
+                    .buttonStyle(CoastButton(prominent: false))
+                    .accessibilityIdentifier("bar.resume")
+                Button {
+                    if let id = game.linkedRecipe { router.visitRecipeFromBar(id) }
+                    else { game.present(.save) }
+                } label: {
+                    Text(CoastOrder.tr(game.linkedRecipe == nil ? "收进酒谱" : "看配方"))
+                }
+                .buttonStyle(CoastButton())
+                .accessibilityIdentifier("bar.save")
+                Button(CoastOrder.tr("分享酒卡")) { game.present(.share) }
+                    .buttonStyle(CoastButton(prominent: false))
+                    .accessibilityIdentifier("bar.share")
+            }
+            Button {
+                if game.finishedSet { game.present(.guests) }
+                else if let order = game.order, !game.ready { game.choose(order, blind: game.draft.blind) }
+                else if let letter = game.letter, !game.ready { game.read(letter, restart: true) }
+                else { game.goOn() }
+            } label: {
+                HStack(spacing: 5) {
+                    if game.finishedSet {
+                        Label(CoastOrder.tr("已完成"), systemImage: "rosette")
+                    } else if let next = game.nextPractice {
+                        Text(CoastOrder.tr("下一杯") + " · " + next.name)
+                            .lineLimit(1).minimumScaleFactor(0.65)
+                    } else if let order = game.order, game.ready, let next = game.collection.after(order) {
+                        CoastArt("guest\(next.guest)").scaledToFit().frame(width: 34, height: 34)
+                        Text(CoastOrder.tr("下一位") + " · " + CoastOrder.tr(CoastOrder.guests[next.guest]))
+                    } else if game.letter != nil {
+                        Text(CoastOrder.tr(game.ready ? "下一封" : "再试一次"))
+                    } else {
+                        Text(CoastOrder.tr(game.visiting ? "再试一次" : game.isTrial ? "随心调" : "再来一杯"))
+                    }
+                    Image(systemName: "arrow.forward")
+                }
+                .font(InkFont.headline(17))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("bar.continue")
+        }
+        .frame(maxWidth: 490)
+        .transition(.opacity.combined(with: .move(edge: .bottom)))
+        .padding(.horizontal, 14)
+        .background(LinearGradient(colors: [.clear, BarInk.chalk.opacity(0.92)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+    }
+}
+
+struct CoastSave: View {
+    let game: CoastSession
+    @Environment(AppModel.self) private var model
+    @Environment(PlusStore.self) private var plus
+    @Environment(\.dismiss) private var dismiss
+    @State private var name: String
+    @FocusState private var editing: Bool
+    @State private var paywall = false
+    @State private var failed = false
+    @State private var id = "personal_" + UUID().uuidString.lowercased()
+
+    init(game: CoastSession) {
+        self.game = game
+        _name = State(initialValue: game.draft.pendingTitle ?? "")
+    }
+
+    private var isClassic: Bool {
+        game.isFree && game.discovery?.sameRatio == true && game.draft.name.isEmpty
+    }
+
+    private var suggestedTitle: String {
+        let variant = game.isTrial || isClassic ? " · " + L10n.tr("我的版本") : ""
+        return String((game.title + variant).prefix(60))
+    }
+
+    private var resolvedTitle: String {
+        let entered = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return entered.isEmpty ? suggestedTitle : entered
+    }
+
+    private func portrait(height: CGFloat) -> some View {
+        let cup = game.cup
+        return AtelierGlass(frame: CoastMotion.still(cup, catalog: game.catalog, bloom: 2.65))
+            .aspectRatio(0.75, contentMode: .fit)
+            .frame(height: height)
+            .scaleEffect(cup.crown == nil ? 1.32 : 1.07)
+            .offset(y: height * (cup.crown == nil ? -0.14 : -0.03))
+            .frame(maxWidth: .infinity)
+            .clipped()
+            .accessibilityHidden(true)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                portrait(height: 143)
+                Text(CoastOrder.tr("这一杯叫什么？"))
+                    .font(InkFont.body(16)).foregroundStyle(BarInk.brown)
+                    .accessibilityHidden(true)
+                HStack(spacing: 0) {
+                    Color.clear.frame(width: 44, height: 1)
+                    TextField(CoastOrder.tr("这一杯叫什么？"), text: $name,
+                              prompt: Text(verbatim: suggestedTitle).foregroundStyle(BarInk.forest.opacity(0.78)))
+                        .focused($editing)
+                        .multilineTextAlignment(.center)
+                        .font(InkFont.title(26)).submitLabel(.done)
+                        .frame(minHeight: 46)
+                        .onSubmit(save)
+                        .accessibilityIdentifier("bar.name")
+                    Button { editing = true } label: {
+                        Image(systemName: "pencil.line").foregroundStyle(BarInk.red)
+                            .frame(width: 44, height: 44).contentShape(.rect)
+                    }
+                    .accessibilityLabel(L10n.tr("编辑"))
+                    .accessibilityIdentifier("bar.rename")
+                }
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(editing ? BarInk.red : BarInk.brass).frame(height: editing ? 1.4 : 0.65)
+                }
+                Text(game.cup.measures.compactMap { game.catalog[$0.id]?.name }.joined(separator: " · "))
+                    .font(InkFont.body(15)).foregroundStyle(BarInk.brown)
+                    .multilineTextAlignment(.center)
+                if failed { Text(CoastOrder.tr("保存失败，请重试。")).foregroundStyle(BarInk.red) }
+                Button(isClassic ? L10n.tr("存为我的版本") : CoastOrder.tr("收进酒谱"), action: save)
+                    .buttonStyle(CoastButton())
+                    .accessibilityIdentifier("bar.confirmSave")
+            }
+            .padding(.horizontal, 25)
+            .padding(.bottom, 18)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .onChange(of: name) { _, value in if value.count > 60 { name = String(value.prefix(60)) } }
+        .sheet(isPresented: $paywall, onDismiss: { if plus.hasPlus { save() } }) {
+            PlusPaywallSheet(reason: .recipes, creation: .init(resolvedTitle) { portrait(height: 178) })
+        }
+    }
+
+    private func save() {
+        guard !paywall, game.linkedRecipe == nil else { return }
+        guard let recipe = game.personalRecipe(id: id, name: resolvedTitle, in: model.catalog) else { failed = true; return }
+        do {
+            try model.savePersonalRecipe(recipe, prefer: !game.isTrial, hasPlus: plus.hasPlus)
+            game.didSave(recipe)
+            dismiss()
+        } catch is AppModel.PersonalRecipeLimit {
+            editing = false
+            game.keepTitle(name)
+            paywall = true
+        } catch {
+            game.keepTitle(name)
+            failed = true
+        }
+    }
+}
+
+struct CoastShare: View {
+    let game: CoastSession
+    @State private var card: UIImage?
+    @State private var sharing = false
+    @State private var failed = false
+
+    var body: some View {
+        VStack(spacing: 18) {
+            if let card {
+                Image(uiImage: card).resizable().scaledToFit()
+                    .shadow(color: BarInk.brown.opacity(0.16), radius: 11, y: 6)
+                Button { sharing = true } label: {
+                    Label(CoastOrder.tr("分享酒卡"), systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(CoastButton())
+                .accessibilityIdentifier("bar.export")
+                .sheet(isPresented: $sharing) {
+                    ActivitySheet(items: [card]) { sharing = false }
+                }
+            } else if failed {
+                Text(CoastOrder.tr("保存失败，请重试。"))
+            } else {
+                ProgressView()
+            }
+        }
+        .padding(22)
+        .task {
+            guard card == nil else { return }
+            let frame = CoastMotion.still(game.cup, catalog: game.catalog, bloom: 2.65)
+            let print = await AtelierGlass.snapshot(frame)
+            guard !Task.isCancelled else { return }
+            card = CoastCard(cup: game.cup, catalog: game.catalog, title: game.title,
+                             guest: game.ready ? game.guestIndex : nil, print: print).postcardImage()
+            failed = card == nil
+        }
+    }
+}
+
+extension View {
+    @MainActor func postcardImage() -> UIImage? {
+        let artwork = self
+            .environment(\.inkTheme, .day)
+            .environment(\.layoutDirection, L10n.isRTL ? .rightToLeft : .leftToRight)
+            .dynamicTypeSize(.medium)
+        let renderer = ImageRenderer(content: artwork)
+        renderer.scale = 3
+        renderer.isOpaque = true
+        return renderer.uiImage
+    }
+}
+
+/// Reprint the live scene at a fixed size. All measures are real, not inferred from
+/// a cocktail title, so a card can be used to repeat an experiment at home.
+struct CoastCard: View {
+    let cup: CoastCup
+    let catalog: Catalog
+    let title: String
+    let guest: Int?
+    let print: UIImage?
+
+    var body: some View {
+        let rows = cup.measures
+        let count = cup.ingredientCount
+        let height = 550.0 + Double(max(0, count - 3)) * 23 + (cup.layer == nil ? 0 : 42)
+        let proof = CoastPigment(cup, catalog: catalog).strength
+        VStack(spacing: 0) {
+            HStack {
+                Text("Menulet").font(InkFont.numeral(30))
+                Spacer()
+                Text(CoastOrder.tr("海岸酒馆")).font(InkFont.item(14))
+            }
+            .padding(.horizontal, 20)
+            .frame(height: 46).padding(.top, 6)
+            .overlay(alignment: .bottom) { rule }
+            Text(title).font(InkFont.display(31)).lineLimit(1).minimumScaleFactor(0.48)
+                .padding(.top, 15)
+            ZStack(alignment: .bottomTrailing) {
+                Group {
+                    if let print {
+                        Image(uiImage: print).resizable().scaledToFit()
+                            .scaleEffect(cup.crown == nil ? 1.30 : 1.06)
+                            .offset(y: cup.crown == nil ? -35 : -8)
+                    } else if let recipe = cup.recipe(id: "personal_preview", name: title, catalog: catalog) {
+                        DrinkIllustration(recipe)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
+                if let guest {
+                    CoastArt("seal\(guest)").scaledToFit().frame(width: 59, height: 59)
+                        .rotationEffect(.degrees(12)).padding(10)
+                }
+            }
+            .frame(height: 244)
+            HStack(spacing: 7) {
+                Text(cup.glass.name)
+                Text("·")
+                Text(cup.ice.name)
+                if let method = cup.technique { Text("·"); Text(method.name) }
+                Text("·")
+                Text(verbatim: proof.isKnown ? CoastVolume.isolated(proof.reading) : proof.reading)
+            }
+            .font(InkFont.item(14)).foregroundStyle(BarInk.red).lineLimit(1)
+            .minimumScaleFactor(0.65)
+            .padding(.vertical, 7)
+            rule
+            Spacer(minLength: 6)
+            if let mint = cup.mint {
+                line(CoastOrder.tr("薄荷叶"), value: Serving.text(for: Amount(Double(mint.leaves), .leaf)), pressed: mint.pressed)
+            }
+            if let sugar = cup.sugar, let item = CoastPalette.Item.solid(sugar.key) {
+                line(item.label(catalog), value: Serving.text(for: sugar.amount), pressed: sugar.pressed)
+            }
+            ForEach(rows) { row in
+                line(catalog[row.id]?.name ?? "", value: CoastVolume.label(row.ml, id: row.id))
+            }
+            if !cup.garnishes.isEmpty {
+                Text(cup.garnishes.map(\.name).joined(separator: " · "))
+                    .font(InkFont.body(14)).foregroundStyle(BarInk.brown)
+                    .lineLimit(1).padding(.top, 8)
+            }
+            if let note = cup.layerNote {
+                Text(note).font(InkFont.body(14)).multilineTextAlignment(.center)
+                    .foregroundStyle(BarInk.brown).lineLimit(2).minimumScaleFactor(0.79)
+                    .padding(.top, 7)
+            }
+            Spacer(minLength: 7)
+            rule
+            Text("M E N U L E T    ✦    H O M E   B A R")
+                .font(.system(size: 9, weight: .medium, design: .serif)).padding(.vertical, 10)
+        }
+        .padding(.horizontal, 18)
+        .frame(width: 360, height: height)
+        .foregroundStyle(BarInk.dark)
+        .background { PaperBackground() }
+        .overlay { Rectangle().inset(by: 6).stroke(BarInk.brass.opacity(0.7), lineWidth: 0.8) }
+    }
+
+    private func line(_ name: String, value: String, pressed: Bool = false) -> some View {
+        HStack {
+            Text(name + (pressed ? " · " + L10n.tr("捣压") : ""))
+            Spacer()
+            Text(value)
+        }
+        .font(InkFont.item(16)).frame(height: 23).lineLimit(1).minimumScaleFactor(0.55)
+    }
+
+    private var rule: some View {
+        Rectangle().fill(BarInk.brass.opacity(0.68)).frame(height: 0.65)
+    }
+}

@@ -19,9 +19,10 @@ struct MenuIngredientsPicker: View {
     }
     private var catalog: Catalog { menu.catalog(merging: model.catalog) }
     var body: some View {
+        let confirm = menu.drinks.isEmpty ? L10n.tr("下一步") : L10n.tr("保存修改")
         NavigationStack {
             IngredientPickerScreen(model: .init(title: L10n.tr("本次原料"), groups: groups, catalog: catalog,
-                                                confirmTitle: L10n.tr("完成"), emptyConfirmTitle: L10n.tr("完成")),
+                                                confirmTitle: confirm, emptyConfirmTitle: confirm),
                 selection: $selection,
                 preview: { ids in
                     let matcher = Matcher(catalog: catalog), index = matcher.index(for: Pantry(owned: ids, includesStaples: false))

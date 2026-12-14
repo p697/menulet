@@ -83,7 +83,7 @@ class LocalRepository internal constructor(context: Context, private val databas
     private val editorDrafts = File(context.applicationContext.noBackupFilesDir, "recipe-editor-drafts")
     private val followDrafts = File(context.applicationContext.noBackupFilesDir, "follow-drafts")
     private val navigationSnapshots = File(context.applicationContext.noBackupFilesDir, "navigation-snapshots")
-    private val resetPreferences = listOf("recipe-search-history", "party_planning", "menulet_analytics")
+    private val resetPreferences = listOf("recipe-search-history", "party_planning", "menulet_analytics", "coast_bar")
         .map { context.applicationContext.getSharedPreferences(it, Context.MODE_PRIVATE) }
     private val bundledParents by lazy {
         context.applicationContext.assets.open("ingredients.json").bufferedReader().use { reader ->

@@ -4988,11 +4988,13 @@
     "method": "shake",
     "glass": "highball",
     "ice": "cubes",
-    "garnish": [],
+    "garnish": [
+      "mint"
+    ],
     "steps": [
-      "在调酒杯中放入青柠汁、糖浆和薄荷，捣压。",
-      "加入杜松子酒、姜汁啤酒和冰，充分摇和。",
-      "滤入装有冰块的海波杯。",
+      "留几片薄荷装饰，其余和青柠汁、糖浆一起放进摇壶轻捣。",
+      "加入金酒和冰，摇至冰凉。",
+      "滤入装满冰块的海波杯，最后倒入姜汁啤酒。",
       "以薄荷叶装饰。"
     ],
     "tips": [],
@@ -5008,7 +5010,7 @@
         "#DDDCB4"
       ],
       "foam": false,
-      "bubbles": false
+      "bubbles": true
     },
     "source": "classic",
     "versionName": "收录版",
@@ -6120,17 +6122,40 @@
           "value": 1,
           "unit": "sprig"
         }
+      },
+      {
+        "ingredient": "salt",
+        "amount": {
+          "value": 1,
+          "unit": "pinch"
+        }
+      },
+      {
+        "ingredient": "rose_water",
+        "amount": {
+          "value": 1,
+          "unit": "dash"
+        }
+      },
+      {
+        "ingredient": "angostura_bitters",
+        "amount": {
+          "value": 3,
+          "unit": "dash"
+        }
       }
     ],
     "method": "muddle",
     "glass": "coupe",
     "ice": "none",
-    "garnish": [],
+    "garnish": [
+      "mint"
+    ],
     "steps": [
-      "将黄瓜和盐放入调酒杯中捣压。",
-      "加入其余原料和冰块，摇匀。",
+      "在摇壶里轻捣黄瓜和盐。",
+      "留一片薄荷，其余和金酒、青柠汁、糖浆一起加冰摇匀。",
       "滤入冰镇的碟形杯。",
-      "以薄荷叶装饰，在薄荷叶上滴入玫瑰水，并加入3滴安格仕苦精。"
+      "放上薄荷叶，在叶上洒玫瑰花水，最后点入安格斯特拉苦精。"
     ],
     "tips": [],
     "flavors": [
@@ -9949,7 +9974,7 @@
       {
         "ingredient": "rhum_agricole",
         "amount": {
-          "value": 45,
+          "value": 60,
           "unit": "ml"
         }
       },
@@ -9963,19 +9988,19 @@
       {
         "ingredient": "lime",
         "amount": {
-          "value": 1,
+          "value": 0.5,
           "unit": "piece"
         }
       }
     ],
     "method": "muddle",
     "glass": "rocks",
-    "ice": "cubes",
+    "ice": "none",
     "garnish": [],
     "steps": [
       "将半个青柠切成角。",
-      "在古典杯中捣压青柠角和糖浆。",
-      "加入2至3块冰，搅拌至冰融化。"
+      "在搅拌杯中轻捣青柠角和糖浆。",
+      "倒入农业朗姆酒，加两三块冰搅拌 20 秒，滤入冰镇的古典杯。"
     ],
     "tips": [],
     "flavors": [

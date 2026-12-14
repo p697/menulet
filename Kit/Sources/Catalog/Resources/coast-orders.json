@@ -1,0 +1,76 @@
+[
+  {
+    "id": "violet", "guest": 0, "name": "花影", "glass": "highball", "ice": "cubes",
+    "wish": "花店打烊了。能把这杯蓝茶变成紫色吗？",
+    "reply": "是桔梗的颜色！明天我带一束来。",
+    "start": {"key":"pea_tea","ml":90},
+    "steps": [{"key":"lemon_juice","ml":15},{"key":"soda_water","ml":60},{"key":"mint"}]
+  },
+  {
+    "id": "dawn", "guest": 1, "name": "初航", "glass": "highball", "ice": "cubes",
+    "wish": "出海前想看日出。红在底下，金色留在天上。",
+    "reply": "像极了船头看到的第一缕光。",
+    "start": {"key":"orange_juice","ml":120},
+    "steps": [{"key":"grenadine","ml":15},{"key":"orangeSlice"}]
+  },
+  {
+    "id": "gin_tonic", "guest": 2, "name": "金汤力", "glass": "highball", "ice": "cubes",
+    "wish": "下一场还有十分钟。要气泡，也要一角青柠。",
+    "reply": "听！杯子里也有一支小乐队。",
+    "steps": [{"key":"ice"},{"key":"gin","ml":45},{"key":"tonic_water","ml":120},{"key":"limeWedge"},{"key":"stir"}]
+  },
+  {
+    "id": "negroni", "guest": 3, "name": "尼格罗尼", "glass": "rocks", "ice": "bigCube",
+    "wish": "三种酒，各一份。我喜欢大冰块慢慢融化。",
+    "reply": "苦与甜的分寸，和调色一样微妙。",
+    "steps": [{"key":"ice"},{"key":"gin","ml":30},{"key":"campari","ml":30},{"key":"sweet_vermouth","ml":30},{"key":"stir"},{"key":"orangeSlice"}]
+  },
+  {
+    "id": "spritz", "guest": 4, "name": "阿佩罗气泡", "glass": "wine", "ice": "cubes",
+    "wish": "还记得三、二、一吗？先给我倒起泡酒。",
+    "reply": "碰杯吧。敬我们在海边的第一个夏天。",
+    "steps": [{"key":"ice"},{"key":"prosecco","ml":90},{"key":"aperol","ml":60},{"key":"soda_water","ml":30},{"key":"stir"},{"key":"orangeSlice"}]
+  },
+  {
+    "id": "daiquiri", "guest": 5, "name": "代基里", "glass": "coupe", "ice": "none",
+    "wish": "来杯清爽的酸酒。摇到冰凉，滤掉冰块。",
+    "reply": "青柠的香气，一下把旅行的倦意摇散了。",
+    "steps": [{"key":"white_rum","ml":60},{"key":"lime_juice","ml":20},{"key":"simple_syrup","ml":15},{"key":"shake"}]
+  },
+  {
+    "id": "orchard", "guest": 0, "name": "晚风茉莉", "glass": "wine", "ice": "cubes",
+    "wish": "我带花来了。今天想尝尝茉莉和西柚。",
+    "reply": "一口果香，最后才是花香。真好。",
+    "steps": [{"key":"ice"},{"key":"jasmine_tea","ml":90},{"key":"grapefruit_juice","ml":45},{"key":"honey_syrup","ml":10},{"key":"stir"},{"key":"soda_water","ml":45},{"key":"mint"}]
+  },
+  {
+    "id": "tequila_sunrise", "guest": 1, "name": "龙舌兰日出", "glass": "highball", "ice": "cubes",
+    "wish": "这回用龙舌兰。先搅匀，再让太阳升起来。",
+    "reply": "从港口望过去，今天的海也是这个颜色。",
+    "steps": [{"key":"ice"},{"key":"tequila","ml":45},{"key":"orange_juice","ml":90},{"key":"stir"},{"key":"grenadine","ml":15},{"key":"orangeSlice"}]
+  },
+  {
+    "id": "espresso_martini", "guest": 2, "name": "浓缩咖啡马天尼", "glass": "coupe", "ice": "none",
+    "wish": "安可曲结束了。给我一杯带绵密泡沫的咖啡。",
+    "reply": "三颗豆子，敬健康、富足和幸福。",
+    "steps": [{"key":"vodka","ml":50},{"key":"coffee_liqueur","ml":30},{"key":"simple_syrup","ml":10},{"key":"espresso","ml":30},{"key":"shake"},{"key":"coffeeBeans"}]
+  },
+  {
+    "id": "white_russian", "guest": 3, "name": "白色俄罗斯", "glass": "rocks", "ice": "cubes",
+    "wish": "留一抹奶油在深色的咖啡上，像云。",
+    "reply": "把这朵云也画进我的速写本吧。",
+    "steps": [{"key":"ice"},{"key":"vodka","ml":50},{"key":"coffee_liqueur","ml":20},{"key":"cream","ml":30}]
+  },
+  {
+    "id": "cuba_libre", "guest": 4, "name": "自由古巴", "glass": "highball", "ice": "cubes",
+    "wish": "一杯朗姆可乐。别忘了那一点青柠。",
+    "reply": "就像年轻时在码头边跳舞的晚上。",
+    "steps": [{"key":"ice"},{"key":"white_rum","ml":50},{"key":"lime_juice","ml":10},{"key":"cola","ml":120},{"key":"stir"},{"key":"limeWedge"}]
+  },
+  {
+    "id": "lagoon", "guest": 5, "name": "潮汐", "glass": "highball", "ice": "cubes",
+    "wish": "明天就走了。想把海和落日一起装进杯里。",
+    "reply": "等下一次涨潮，我会带着照片回来看你。",
+    "steps": [{"key":"ice"},{"key":"pea_tea","ml":90},{"key":"lime_juice","ml":10},{"key":"soda_water","ml":60},{"key":"grenadine","ml":10},{"key":"limeWheel"}]
+  }
+]

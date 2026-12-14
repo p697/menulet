@@ -75,6 +75,22 @@ public enum Garnish: String, Codable, Sendable, CaseIterable {
 }
 
 extension Garnish {
+    /// These have a free perch. A salt crust, a floating bean or a skewer doesn't.
+    public var canPlaceByHand: Bool {
+        switch self {
+        case .limeWheel, .lemonWheel, .orangeWheel, .orangeSlice, .grapefruitSlice, .cherry, .mint, .pineapple: true
+        default: false
+        }
+    }
+
+    /// Both the interactive glass and printed card use the same free side.
+    public func rimSide(preferred: Int, hasLeft: Bool, hasRight: Bool) -> Int {
+        guard canPlaceByHand else { return 0 }
+        if hasLeft != hasRight { return hasLeft ? 1 : -1 }
+        if preferred != 0 { return preferred < 0 ? -1 : 1 }
+        return self == .mint || self == .cherry || self == .orangeSlice || self == .grapefruitSlice ? -1 : 1
+    }
+
     /// What to have ready, in the words a bartender would use.
     public var name: String {
         switch self {
@@ -246,8 +262,12 @@ public struct DrinkLook: Codable, Sendable, Hashable {
     public let straw: Bool
     /// Fraction of the glass bowl filled (0–1).
     public let fill: Double
+    /// Only fruit placed by hand overrides the default drawing. Left is −1 in all locales.
+    public let garnishSides: [String: Int]?
+    /// Pressed leaves and crushed sugar remain visible after a later stir or shake.
+    public let muddled: Bool?
 
-    public init(colors: [String], layered: Bool = false, opacity: Double = 0.85, foam: Bool = false, bubbles: Bool = false, fill: Double = 0.8, foamRise: Double = 0, straw: Bool = false) {
+    public init(colors: [String], layered: Bool = false, opacity: Double = 0.85, foam: Bool = false, bubbles: Bool = false, fill: Double = 0.8, foamRise: Double = 0, straw: Bool = false, garnishSides: [String: Int]? = nil, muddled: Bool? = nil) {
         self.colors = colors
         self.layered = layered
         self.opacity = opacity
@@ -256,9 +276,18 @@ public struct DrinkLook: Codable, Sendable, Hashable {
         self.fill = fill
         self.foamRise = foamRise
         self.straw = straw
+        self.garnishSides = Self.validSides(garnishSides)
+        self.muddled = muddled
     }
 
-    enum CodingKeys: String, CodingKey { case colors, layered, opacity, foam, bubbles, fill, foamRise, straw }
+    private static func validSides(_ sides: [String: Int]?) -> [String: Int]? {
+        guard let sides, (1...3).contains(sides.count),
+              sides.allSatisfy({ ($0.value == -1 || $0.value == 1) && Garnish(rawValue: $0.key)?.canPlaceByHand == true })
+        else { return nil }
+        return sides
+    }
+
+    enum CodingKeys: String, CodingKey { case colors, layered, opacity, foam, bubbles, fill, foamRise, straw, garnishSides, muddled }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -269,6 +298,8 @@ public struct DrinkLook: Codable, Sendable, Hashable {
         bubbles = try c.decodeIfPresent(Bool.self, forKey: .bubbles) ?? false
         foamRise = try c.decodeIfPresent(Double.self, forKey: .foamRise) ?? 0
         straw = try c.decodeIfPresent(Bool.self, forKey: .straw) ?? false
+        muddled = try c.decodeIfPresent(Bool.self, forKey: .muddled)
+        garnishSides = Self.validSides(try c.decodeIfPresent([String: Int].self, forKey: .garnishSides))
         fill = try c.decodeIfPresent(Double.self, forKey: .fill) ?? 0.8
     }
 }
@@ -298,6 +329,22 @@ public struct Recipe: Codable, Sendable, Identifiable, Hashable {
     /// Ingredients in the order they go into the glass/shaker.
     public var items: [RecipeItem]
     public var method: Method
+    /// The action at the counter and the number of liquid additions before it.
+    /// A built drink can still be stirred before its final float or top-up.
+    public struct CoastMix: Codable, Sendable, Hashable {
+        public let technique: Method
+        public let mixedCount: Int
+
+        public init?(technique: Method, mixedCount: Int) {
+            guard technique == .stir || technique == .shake, mixedCount > 0 else { return nil }
+            self.technique = technique
+            self.mixedCount = mixedCount
+        }
+    }
+
+    /// Present only on a saved personal interpretation. Older recipes need
+    /// no migration. The recipe's method still determines dilution.
+    public var coastMix: CoastMix?
     public var glass: Glassware
     public var ice: Ice
     public var garnish: [Garnish]
@@ -361,6 +408,16 @@ public struct Recipe: Codable, Sendable, Identifiable, Hashable {
     public var canonicalName: String { _name }
     public var canonicalSteps: [String] { _steps }
     public var isPersonal: Bool { id.hasPrefix("personal_") }
+    /// Changing a dose, name or glass keeps the same cue. Editing the
+    /// instructions or the sequence of ingredients invalidates it.
+    public func retainedMix(for edited: Recipe) -> CoastMix? {
+        guard isPersonal, let coastMix, method == edited.method, canonicalSteps == edited.canonicalSteps,
+              items.elementsEqual(edited.items, by: {
+                  $0.ingredient == $1.ingredient && $0.amount.unit == $1.amount.unit && $0.optional == $1.optional
+              }) else { return nil }
+        return coastMix
+    }
+
     /// The ice the drink is made with, nil when none: shaken and stirred drinks chill over cubes even when served up.
     public var workingIce: Ice? {
         let ice = ice == .none && (method == .shake || method == .stir) ? Ice.cubes : ice
@@ -420,6 +477,7 @@ public struct Recipe: Codable, Sendable, Identifiable, Hashable {
         case base
         case items
         case method
+        case coastMix
         case glass
         case ice
         case garnish
@@ -442,6 +500,10 @@ public struct Recipe: Codable, Sendable, Identifiable, Hashable {
         base = try c.decodeIfPresent(IngredientID.self, forKey: .base)
         items = try c.decode([RecipeItem].self, forKey: .items)
         method = try c.decode(Method.self, forKey: .method)
+        if id.hasPrefix("personal_"), let mix = try? c.decode(CoastMix.self, forKey: .coastMix),
+           mix.mixedCount <= items.count {
+            coastMix = CoastMix(technique: mix.technique, mixedCount: mix.mixedCount)
+        }
         glass = try c.decode(Glassware.self, forKey: .glass)
         ice = try c.decode(Ice.self, forKey: .ice)
         garnish = try c.decodeIfPresent([Garnish].self, forKey: .garnish) ?? []

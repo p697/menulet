@@ -2,7 +2,7 @@ import SwiftUI
 
 extension ColorWash {
     /// The most characterful colour of a drink: the most saturated of its liquid colours.
-    public static func signature(of colors: [String]) -> String {
+    public nonisolated static func signature(of colors: [String]) -> String {
         colors.max { RGB(hex: $0).saturation < RGB(hex: $1).saturation } ?? "#E8D5A8"
     }
 }
@@ -53,7 +53,7 @@ public struct ColorWash: View {
 
     /// The wash's colour laid `strength` of the way over the paper.
     private func paint(_ strength: Double) -> Color {
-        let paper = theme.isNight ? RGB(hex: "#191715") : RGB(hex: "#F6F1E7")
+        let paper = RGB(hex: theme.isNight ? InkTheme.boardHex : InkTheme.ivoryHex)
         return paper.mix(RGB(hex: hex).vivid, strength).color
     }
 

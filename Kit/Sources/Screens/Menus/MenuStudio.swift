@@ -20,6 +20,7 @@ public struct MenuStudio: View {
     @Binding private var designing: Bool
     @Binding private var draft: DrinkMenu
     @Environment(\.inkTheme) private var theme
+    @Environment(\.layoutDirection) private var direction
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var section: Section?
@@ -407,7 +408,7 @@ public struct MenuStudio: View {
                 stickerAdjustment(L10n.tr("大小"), id: id, value: selected.size, range: 0.08...0.5, step: 0.03, keyPath: \.size)
                 stickerAdjustment(L10n.tr("角度"), id: id, value: selected.rotation, range: -180...180, step: 15, keyPath: \.rotation)
                 HStack {
-                    ForEach([("arrow.left", -0.03, 0.0), ("arrow.right", 0.03, 0.0), ("arrow.up", 0.0, -0.03), ("arrow.down", 0.0, 0.03)], id: \.0) { icon, dx, dy in
+                    ForEach([("arrow.backward", -0.03, 0.0), ("arrow.forward", 0.03, 0.0), ("arrow.up", 0.0, -0.03), ("arrow.down", 0.0, 0.03)], id: \.0) { icon, dx, dy in
                         Button {
                             changeSticker(id) { $0.x = min(0.96, max(0.04, $0.x + dx)); $0.y = min(0.96, max(0.04, $0.y + dy)) }
                         } label: { Image(systemName: icon).frame(width: 44, height: 44) }
@@ -448,8 +449,8 @@ public struct MenuStudio: View {
     }
     private func directionName(_ icon: String) -> String {
         switch icon {
-        case "arrow.left": L10n.tr("向左")
-        case "arrow.right": L10n.tr("向右")
+        case "arrow.backward": direction == .rightToLeft ? L10n.tr("向右") : L10n.tr("向左")
+        case "arrow.forward": direction == .rightToLeft ? L10n.tr("向左") : L10n.tr("向右")
         case "arrow.up": L10n.tr("向上")
         default: L10n.tr("向下")
         }

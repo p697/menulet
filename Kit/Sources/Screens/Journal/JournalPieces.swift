@@ -105,10 +105,11 @@ extension DrinkSpec {
     }
 }
 
-/// A drink drawn on a watercolour disc, slightly askew, like a sticker pressed into a planner.
+/// A miniature from the album, or a custom glass over a wash of its colour.
 struct DrinkSticker: View {
     /// Nil draws an empty glass on a blank sticker: nothing has been named yet.
     let spec: DrinkSpec?
+    var portrait: String?
     var tilt: Double = 0
     /// A paper edge around the colour, for stickers pressed onto a photo rather than the page.
     var backed = false
@@ -125,13 +126,17 @@ struct DrinkSticker: View {
                         .overlay { Circle().strokeBorder(theme.inkFaint, lineWidth: 0.75) }
                         .frame(width: side + 8, height: side + 8)
                 }
-                ColorWash(hex: spec?.washHex ?? "#CFC6B8", seed: spec?.seed ?? 7)
-                    .frame(width: side, height: side)
-                Group {
-                    if let spec { DrinkIllustration(spec) } else { JournalEmptyGlass() }
+                if let portrait, theme.artStyle == .riso {
+                    FolioPlate(portrait).frame(width: side * 1.08, height: side * 1.08)
+                } else {
+                    ColorWash(hex: spec?.washHex ?? "#CFC6B8", seed: spec?.seed ?? 7)
+                        .frame(width: side, height: side)
+                    Group {
+                        if let spec { DrinkIllustration(spec) } else { JournalEmptyGlass() }
+                    }
+                    .frame(height: side * 0.94)
+                    .offset(y: -side * 0.02)
                 }
-                .frame(height: side * 0.94)
-                .offset(y: -side * 0.02)
             }
             .rotationEffect(.degrees(tilt))
             .frame(width: proxy.size.width, height: proxy.size.height)

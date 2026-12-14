@@ -68,7 +68,7 @@ public struct MenuCollectionScreen: View {
             ColorWash(hex: collection.wash, seed: InkRandom.hash(collection.id))
                 .frame(width: 236, height: 206)
                 .offset(x: 12, y: 14)
-            MenuDrinkStack(model.shelf.cover.map(\.recipe))
+            DrinkPortraits(model.shelf.cover.map(\.recipe))
                 .frame(width: 280, height: 230)
         }
         .frame(maxWidth: .infinity)

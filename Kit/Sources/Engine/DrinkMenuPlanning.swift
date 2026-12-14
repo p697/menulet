@@ -26,12 +26,8 @@ public extension DrinkMenu.Drink {
     /// Custom alcoholic ingredients without an ABV are unknown, not a promise of an alcohol-free drink.
     func strength(in catalog: Catalog) -> Strength? {
         let catalog = snapshot.catalog(merging: catalog)
-        for item in snapshot.recipe.items {
-            guard let ingredient = catalog[item.ingredient] else { return nil }
-            if [.spirit, .liqueur, .wine, .bitters].contains(ingredient.kind),
-               !catalog.lineage(of: ingredient.id).contains(where: { catalog[$0]?.abv != nil }) { return nil }
-        }
-        return StrengthEstimator(catalog: catalog).estimate(snapshot.recipe)
+        let estimate = StrengthEstimator(catalog: catalog).estimate(snapshot.recipe)
+        return estimate.isKnown ? estimate : nil
     }
 
     func composition(in catalog: Catalog, measures: Bool = false) -> String {

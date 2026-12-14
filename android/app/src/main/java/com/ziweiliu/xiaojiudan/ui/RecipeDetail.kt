@@ -3,6 +3,7 @@ package com.ziweiliu.xiaojiudan.ui
 
 import com.ziweiliu.xiaojiudan.ProductAnalytics
 import com.ziweiliu.xiaojiudan.ProductEvent
+import com.ziweiliu.xiaojiudan.ui.coast.triedRecipe
 
 import android.content.Intent
 import android.net.Uri
@@ -29,6 +30,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -46,6 +48,8 @@ import com.ziweiliu.xiaojiudan.MenuletViewModel
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.*
 import com.ziweiliu.xiaojiudan.ui.art.DrinkArtwork
+import com.ziweiliu.xiaojiudan.ui.coast.CoastPrint
+import com.ziweiliu.xiaojiudan.ui.coast.FolioDrink
 import com.ziweiliu.xiaojiudan.ui.ink.*
 import kotlinx.coroutines.launch
 
@@ -56,7 +60,8 @@ import kotlinx.coroutines.launch
  */
 @Composable fun RecipeDetail(recipe: Recipe, catalog: Catalog, state: AppState, model: MenuletViewModel,
     onBack: () -> Unit, onFollow: (Int) -> Unit, onLog: (Int) -> Unit, onEdit: () -> Unit, onRecipe: (String) -> Unit, initialServings: Int = 1, onBatch: (Int) -> Unit,
-    onDemonstration: (() -> Unit)? = null, onShare: (Int) -> Unit = {}, historical: RecipeSnapshot? = null, availableCatalog: Catalog = catalog) {
+    onDemonstration: (() -> Unit)? = null, onShare: (Int) -> Unit = {}, historical: RecipeSnapshot? = null, availableCatalog: Catalog = catalog,
+    onMix: (() -> Unit)? = null) {
     LaunchedEffect(Unit) { ProductAnalytics.capture(ProductEvent.RECIPE) }
     val words = LocalWords.current
     val ink = LocalInk.current
@@ -102,6 +107,19 @@ import kotlinx.coroutines.launch
             IconButton(onClick = { model.change { toggleFavorite(recipe.id) } }) {
                 Icon(if (favorite) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder, tr(if (favorite) "取消收藏" else "收藏"), tint = if (favorite) ink.accent else ink.ink)
             }
+            onMix?.let {
+                val tried = triedRecipe(recipe)
+                val cue = if (tried) ink.accent else ink.ink
+                val limit = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() - 206.dp }
+                Row(Modifier.testTag("recipe.mix").widthIn(max = limit.coerceIn(86.dp, 155.dp))
+                    .heightIn(min = 48.dp).clickable(role = Role.Button, onClick = it).padding(horizontal = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(if (tried) Icons.Outlined.Verified else Icons.Outlined.WineBar,
+                        if (tried) tr("已试调") else null, tint = cue, modifier = Modifier.size(21.dp))
+                    Text(tr("去试调"), style = LocalInkType.current.item(15f), color = cue,
+                        maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            }
             IconButton(onClick = { onShare(servings) }) { Icon(Icons.Outlined.Share, tr("分享"), tint = ink.ink) }
             Box {
                 IconButton(onClick = { more = true }) { Icon(Icons.Outlined.MoreVert, tr("更多"), tint = ink.ink) }
@@ -117,9 +135,10 @@ import kotlinx.coroutines.launch
             val watercolor = state.settings.artStyle == "watercolor"
             Box(Modifier.fillMaxWidth().height(hero).padding(top = 4.dp), contentAlignment = Alignment.Center) {
                 // The hand-drawn style stands the drink on a wash of its own colour; watercolour brings its own bloom.
-                if (!watercolor) ColorWash(washColor(recipe.look.colors), InkRandom.hash(recipe.id),
+                if (!watercolor && !CoastPrint.supports(recipe)) ColorWash(washColor(recipe.look.colors), InkRandom.hash(recipe.id),
                     Modifier.size(hero * 230 / 270).offset(x = hero * 18 / 270, y = hero * 6 / 270))
-                DrinkArtwork(recipe, Modifier.fillMaxSize(), animated = true, watercolor = watercolor)
+                if (!watercolor && CoastPrint.supports(recipe)) FolioDrink(recipe, Modifier.fillMaxSize())
+                else DrinkArtwork(recipe, Modifier.fillMaxSize(), animated = true, watercolor = watercolor)
             }
             TitleBlock(recipe, match, catalog, servings, onLog, ::point, Modifier.padding(top = 6.dp))
             if (versions.size > 1) VersionPicker(recipe, versions, onRecipe, Modifier.padding(top = 14.dp))
@@ -128,6 +147,7 @@ import kotlinx.coroutines.launch
             MenuSectionHeader(words.tr("材料"), "Ingredients", Modifier.padding(top = 30.dp, bottom = 6.dp), trailing = {
                 ServingsStepper(servings) { servings = it }
             }, below = { InkButton(words.tr("整瓶预调"), { onBatch(servings) }, Modifier.offset(x = (-12).dp), InkButtonKind.Quiet) })
+            PerDrinkNote(servings) { recipe.items.any { !it.note.isNullOrBlank() } }
             match.lines.forEachIndexed { index, line ->
                 IngredientLine(recipe, line, catalog, servings, historical?.brands?.get(line.item.ingredient), line.item.ingredient in onList, pulses[index].value,
                     Modifier.bringIntoViewRequester(lineRequests[index])) {
@@ -251,9 +271,11 @@ import kotlinx.coroutines.launch
     val words = LocalWords.current
     val ink = LocalInk.current
     val type = LocalInkType.current
-    val free = recipe.isNonAlcoholic
+    val free = recipe.isNonAlcoholic && strength.isKnown && strength.abv == 0.0
+    val strengthLabel = words.tr("酒精度")
+    val estimate = if (free) words.tr("无酒精") else strength.text(words)
     val specs = listOf(words.tr("做法") to words.label(recipe.method), words.tr("杯子") to words.label(recipe.glass), words.tr("冰") to words.label(recipe.ice),
-        words.tr("酒精度") to if (free) words.tr("无酒精") else words.tr("约 {0}%", strength.percent))
+        strengthLabel to if (!strength.isKnown && words.isChinese) estimate.removePrefix(strengthLabel) else estimate)
     Column(modifier.fillMaxWidth().semantics(mergeDescendants = true) {
         contentDescription = specs.joinToString(words.listSeparator) { "${it.first} ${it.second}" }
     }) {
@@ -270,7 +292,7 @@ import kotlinx.coroutines.launch
                     }
                 }
             } else {
-                val values = specs.take(3).map { it.second } + if (free) specs[3].second else words.tr("约 {0}% 酒精度", strength.percent)
+                val values = specs.take(3).map { it.second } + if (free) specs[3].second else strength.text(words, labeled = true)
                 val style = type.item(16f)
                 val measurer = rememberTextMeasurer()
                 BoxWithConstraints(Modifier.fillMaxWidth()) {

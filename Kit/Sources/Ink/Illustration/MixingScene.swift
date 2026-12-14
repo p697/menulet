@@ -760,7 +760,7 @@ private struct MixingRenderer {
             guard resting == (progress == 0) else { continue }
             if progress == 0 {
                 let home = pose("garnish.\(i)")
-                let destination = MixingGarnishGeometry.placement(garnish, index: i, garnishes: storyboard.drink.garnish,
+                let destination = MixingGarnishGeometry.placement(garnish, index: i, garnishes: storyboard.drink.garnish, sides: storyboard.drink.look.garnishSides,
                     geometry: geometry, surface: geometry.rim.center.y)
                 let footprint = MixingGarnishDish.footprint(garnish, geometry: geometry,
                     onLeft: destination.x < geometry.rim.center.x)
@@ -783,7 +783,7 @@ private struct MixingRenderer {
             local.concatenate(MixingGarnishDish.presentation(garnish, progress: progress))
             let contact = MixingGarnishGeometry.contact(garnish, geometry: geometry, surface: surface)
             local.translateBy(x: -contact.x, y: -contact.y)
-            let destination = MixingGarnishGeometry.placement(garnish, index: i, garnishes: storyboard.drink.garnish,
+            let destination = MixingGarnishGeometry.placement(garnish, index: i, garnishes: storyboard.drink.garnish, sides: storyboard.drink.look.garnishSides,
                                                               geometry: geometry, surface: surface)
             var painter = GarnishPainter(
                 context: local, theme: theme, rim: geometry.rim, surfaceY: surface, toView: .identity,

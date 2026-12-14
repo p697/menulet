@@ -288,8 +288,7 @@ public struct SearchScreen: View {
                 HStack(alignment: .top, spacing: 20) {
                     ForEach(model.sections, id: \.family) { section in
                         browseChoice(.family(section.family)) {
-                            BottleIllustration(vessel: section.family.doodle.vessel, color: section.family.doodle.color,
-                                               seed: InkRandom.hash(section.family.rawValue))
+                            FamilyBottle(family: section.family)
                                 .frame(width: 36, height: 66)
                         }
                     }
@@ -460,7 +459,7 @@ struct SearchEmptyNote: View {
     /// Nothing in the glass but a big cube of ice. The liquid is the renderer's own paper tone by day and as dark as it
     /// goes at night, so the glass reads as empty rather than holding grey water.
     private var glass: DrinkSpec {
-        DrinkSpec(glass: .rocks, look: DrinkLook(colors: [theme.isNight ? "#000000" : "#F6F1E7"], opacity: 0, fill: 0.7),
+        DrinkSpec(glass: .rocks, look: DrinkLook(colors: [theme.isNight ? "#000000" : InkTheme.ivoryHex], opacity: 0, fill: 0.7),
                   ice: .bigCube, garnish: [], seed: 5)
     }
 

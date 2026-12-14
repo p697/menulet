@@ -63,8 +63,8 @@ enum class Mood {
         creamy -> recipe.flavors.any { it in setOf(Flavor.creamy, Flavor.coffee, Flavor.chocolate) }
         fizzy -> Flavor.fizzy in recipe.flavors || recipe.look.bubbles
         tea -> Flavor.tea in recipe.flavors
-        gentle -> !recipe.isNonAlcoholic && strength.abv < 0.1
-        strong -> strength.abv >= 0.2
+        gentle -> strength.isKnown && !recipe.isNonAlcoholic && strength.abv < 0.1
+        strong -> strength.isKnown && strength.abv >= 0.2
     }
 }
 

@@ -49,14 +49,14 @@ import kotlinx.serialization.Serializable
 /** Completion hands the actual historical snapshot to logging; it never writes the journal or changes stock. */
 @Composable fun FollowWorkspace(snapshot: RecipeSnapshot, state: AppState, catalog: Catalog, onBack: () -> Unit,
     onFinish: (RecipeSnapshot, RecipeSnapshot?) -> Unit, onDemonstration: ((RecipeSnapshot) -> Unit)? = null, canDemonstrate: (RecipeSnapshot) -> Boolean = { true },
-    initialStep: Int = 0, onPrepare: ((RecipeSnapshot) -> Unit)? = null, film: (RecipeSnapshot) -> StepFilm? = { null }) {
+    initialStep: Int = 0, onPrepare: ((RecipeSnapshot) -> Unit)? = null, program: PreparationProgram? = null, film: (RecipeSnapshot) -> StepFilm? = { null }) {
     val words = LocalWords.current
-    val initialPlan = remember(snapshot, catalog, words) { FollowPlan(snapshot, catalog, followPantry(snapshot, state), words) }
+    val initialPlan = remember(snapshot, catalog, words, program) { FollowPlan(snapshot, catalog, followPantry(snapshot, state), words, program) }
     val saved = rememberFollowSavedState("follow-${snapshot.recipe.id}", FollowProgress.serializer()) {
         FollowProgress(snapshot, initialPlan.pages.indexOfFirst { it.kind == FollowPage.Kind.step && it.step == initialStep }.coerceAtLeast(0))
     }
     val progress = saved.value
-    val plan = remember(progress.snapshot, catalog, state.cabinetIngredientIDs, words) { FollowPlan(progress.snapshot, catalog, followPantry(progress.snapshot, state), words) }
+    val plan = remember(progress.snapshot, catalog, state.cabinetIngredientIDs, words, program) { FollowPlan(progress.snapshot, catalog, followPantry(progress.snapshot, state), words, program) }
     val pager = rememberPagerState(initialPage = progress.page.coerceIn(0, plan.pages.lastIndex), pageCount = { plan.pages.size })
     val page = plan.pages[pager.currentPage]
     val scope = rememberCoroutineScope()
@@ -69,7 +69,6 @@ import kotlinx.serialization.Serializable
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val chime = remember(context) { FollowChime(context) }
-    val latest by rememberUpdatedState(saved.value)
     DisposableEffect(view, lifecycle) {
         val previous = view.keepScreenOn; view.keepScreenOn = true
         val observer = LifecycleEventObserver { _, _ -> foreground = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) }
@@ -82,17 +81,21 @@ import kotlinx.serialization.Serializable
     }
     fun go(target: Int) { scope.launch { pager.animateScrollToPage(target.coerceIn(0, plan.pages.lastIndex)) } }
     fun finish() {
-        val additions = latest.additions.map { it.remedy() }
-        val made = FollowSnapshots.tasted(latest.snapshot, additions, catalog)
-        saved.finish(); onFinish(made, latest.snapshot.takeIf { additions.isNotEmpty() })
+        val additions = saved.value.additions.map { it.remedy() }
+        val made = FollowSnapshots.tasted(saved.value.snapshot, additions, catalog)
+        saved.finish(); onFinish(made, saved.value.snapshot.takeIf { additions.isNotEmpty() })
+    }
+    fun startClock(step: Int, seconds: Int) {
+        now = SystemClock.elapsedRealtime()
+        saved.update(saved.value.copy(clock = FollowClock.start(step, seconds, now)))
     }
     fun primary() { if (page.kind == FollowPage.Kind.done) finish() else if (plan.steps.isEmpty()) close() else go(pager.currentPage + 1) }
     BackHandler { close() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     LaunchedEffect(pager.currentPage) {
         val current = plan.pages[pager.currentPage]
-        val clock = latest.clock?.takeUnless { it.rang && !(current.kind == FollowPage.Kind.step && current.step == it.step) && !(current.kind == FollowPage.Kind.taste && it.step == -1) }
-        saved.update(latest.copy(page = pager.currentPage, clock = clock))
+        val clock = saved.value.clock?.takeUnless { it.rang && !(current.kind == FollowPage.Kind.step && current.step == it.step) && !(current.kind == FollowPage.Kind.taste && it.step == -1) }
+        saved.update(saved.value.copy(page = pager.currentPage, clock = clock))
         view.performHapticFeedback(if (current.kind == FollowPage.Kind.done) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.CLOCK_TICK)
         @Suppress("DEPRECATION")
         view.announceForAccessibility(when (current.kind) {
@@ -103,16 +106,16 @@ import kotlinx.serialization.Serializable
         })
     }
     LaunchedEffect(progress.clock?.deadlineMillis, foreground) {
-        val clock = latest.clock ?: return@LaunchedEffect
+        val clock = saved.value.clock ?: return@LaunchedEffect
         if (!foreground || clock.rang) return@LaunchedEffect
         while (true) {
             now = SystemClock.elapsedRealtime()
             if (clock.remainingSeconds(now) == 0) break
             delay(100)
         }
-        if (latest.clock?.deadlineMillis == clock.deadlineMillis && latest.clock?.rang == false) {
-            saved.update(latest.copy(clock = clock.copy(rang = true)))
-            if (latest.sound) chime.play()
+        if (saved.value.clock?.deadlineMillis == clock.deadlineMillis && saved.value.clock?.rang == false) {
+            saved.update(saved.value.copy(clock = clock.copy(rang = true)))
+            if (saved.value.sound) chime.play()
             view.performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS)
             @Suppress("DEPRECATION")
             view.announceForAccessibility(if (clock.step >= 0) words.tr("第 {0} 步的计时到了", clock.step + 1) else followText(words, "时间到"))
@@ -138,7 +141,7 @@ import kotlinx.serialization.Serializable
             InkProgress(pager.currentPage.toFloat() / plan.pages.lastIndex.coerceAtLeast(1), Modifier.weight(1f).padding(horizontal = 8.dp))
             if (onDemonstration != null && progress.snapshot.servings == 1 && progress.additions.isEmpty() && canDemonstrate(progress.snapshot) && page.kind != FollowPage.Kind.done)
                 InkButton(words.tr("完整演示"), { onDemonstration(progress.snapshot) }, kind = InkButtonKind.Quiet, icon = Icons.Outlined.PlayCircleOutline)
-            IconButton(onClick = { saved.update(latest.copy(sound = !latest.sound)) }) {
+            IconButton(onClick = { saved.update(saved.value.copy(sound = !saved.value.sound)) }) {
                 Icon(if (progress.sound) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff, followText(words, if (progress.sound) "关闭声音" else "开启声音"), tint = ink.ink)
             }
         }
@@ -148,20 +151,33 @@ import kotlinx.serialization.Serializable
                 val target = plan.pages.indexOfFirst { if (clock.step == -1) it.kind == FollowPage.Kind.taste else it.kind == FollowPage.Kind.step && it.step == clock.step }
                 if (target >= 0) go(target)
             }, kind = InkButtonKind.Quiet, icon = Icons.Outlined.Timer)
-            RingIconButton(tr("结束"), Icons.Outlined.Close, { saved.update(latest.copy(clock = null)) })
+            RingIconButton(tr("结束"), Icons.Outlined.Close, { saved.update(saved.value.copy(clock = null)) })
         }
         HorizontalPager(pager, Modifier.weight(1f), key = { plan.pages[it].kind.name + plan.pages[it].step }) { index ->
             val shown = plan.pages[index]
             when (shown.kind) {
-                FollowPage.Kind.prep -> FollowReadinessPage(plan, onPrepare?.let { callback -> { val actual = FollowSnapshots.tasted(latest.snapshot, latest.additions.map { it.remedy() }, catalog); saved.finish(); callback(actual) } }, watercolor)
+                FollowPage.Kind.prep -> FollowReadinessPage(plan, onPrepare?.let { callback ->
+                    // Changing the recipe starts a new guide. An old suggestion must not alter the new measures.
+                    { saved.finish(); callback(saved.value.snapshot) }
+                }, watercolor)
                 FollowPage.Kind.step -> FollowStepPage(plan, shown.step, progress.clock, now, watercolor, stepFilm, active = index == pager.currentPage && foreground,
-                    startTimer = { seconds -> saved.update(latest.copy(clock = FollowClock.start(shown.step, seconds, SystemClock.elapsedRealtime()))) }, stopTimer = { saved.update(latest.copy(clock = null)) })
+                    startTimer = { seconds -> startClock(shown.step, seconds) }, stopTimer = { saved.update(saved.value.copy(clock = null)) })
                 FollowPage.Kind.taste -> plan.taste?.let { taste -> FollowTastePage(taste, plan, progress.additions, progress.verdict,
-                    choose = { saved.update(latest.copy(verdict = it?.name)) }, apply = { remedy ->
-                        if (remedy is TasteFix.Remedy.Add && latest.additions.size < 200) saved.update(latest.copy(additions = latest.additions + FollowTasteAddition(remedy.ingredient, remedy.perGlass), verdict = null))
-                        else if (remedy is TasteFix.Remedy.MixLonger) saved.update(latest.copy(verdict = null, clock = FollowClock.start(-1, remedy.seconds, SystemClock.elapsedRealtime())))
-                    }) }
-                FollowPage.Kind.done -> FollowDonePage(FollowSnapshots.tasted(progress.snapshot, progress.additions.map { it.remedy() }, catalog), catalog, watercolor)
+                    choose = { saved.update(saved.value.copy(verdict = it?.name)) }, apply = { remedy ->
+                        val current = saved.value
+                        if (remedy is TasteFix.Remedy.Add) {
+                            val added = taste.confirm(current.additions, current.verdict, remedy)
+                            if (added !== current.additions) saved.update(current.copy(additions = added, verdict = null))
+                        } else if (remedy is TasteFix.Remedy.MixLonger && current.clock?.rang != false) {
+                            startClock(-1, remedy.seconds)
+                        }
+                    }, undo = { ingredient ->
+                        val current = saved.value
+                        val remaining = taste.undo(current.additions, ingredient)
+                        if (remaining !== current.additions) saved.update(current.copy(additions = remaining))
+                    }, timing = clock != null && !clock.rang) }
+                FollowPage.Kind.done -> FollowDonePage(FollowSnapshots.tasted(progress.snapshot, progress.additions.map { it.remedy() }, catalog),
+                    catalog, watercolor, active = index == pager.settledPage && foreground, additions = progress.additions)
             }
         }
         Column(Modifier.fillMaxWidth().paperFade(ink).navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 10.dp, bottom = 8.dp),

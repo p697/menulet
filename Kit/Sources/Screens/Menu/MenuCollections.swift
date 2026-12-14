@@ -94,7 +94,7 @@ public struct MenuCollection: Identifiable, Sendable {
         withAlcoholOnly: true
     ) { drink, _ in
         // The rounded figure printed on the menu, so a drink shown as "10%" is never called "under 10%".
-        drink.strength.percent < 10
+        drink.strength.isKnown && drink.strength.percent < 10
     }
 
     public static let party = MenuCollection(
@@ -115,7 +115,7 @@ public struct MenuCollection: Identifiable, Sendable {
         id: "alcohol-free", title: "无酒精也好喝", english: "Zero-proof", note: "一滴酒都不放，味道一点不少。", wash: "#4DB88A",
         listsEveryDrink: true
     ) { drink, _ in
-        drink.recipe.isNonAlcoholic
+        drink.strength.confirmsAlcoholFree(drink.recipe)
     }
 
     // Not called "热饮": the catalog has no notion of a hot serve, and most winter drinks are on ice.

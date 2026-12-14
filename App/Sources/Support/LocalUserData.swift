@@ -12,5 +12,6 @@ enum LocalUserData {
         UserDefaults.standard.removeObject(forKey: partyDraftKey)
         L10n.defaults.removeObject(forKey: recentSearchesKey)
         L10n.defaults.removeObject(forKey: recentRecipeIngredientsKey)
+        L10n.defaults.removeObject(forKey: CoastSession.saveKey)
     }
 }

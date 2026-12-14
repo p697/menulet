@@ -105,6 +105,11 @@ public struct LogEntry: Identifiable, Hashable, Sendable {
         self.photo = photo
         self.snapshot = snapshot
     }
+
+    /// The drink as poured, even if the editable recipe has changed or disappeared.
+    func recordedRecipe(in catalog: Catalog) -> Recipe? {
+        snapshot?.recipe ?? recipeID.flatMap(catalog.recipe)
+    }
 }
 
 /// Editable fields while logging a drink.

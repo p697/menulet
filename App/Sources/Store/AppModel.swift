@@ -19,6 +19,7 @@ private let signposter = OSSignposter(subsystem: "com.ziweiliu.xiaojiudan", cate
 @Observable
 final class AppModel {
     let baseCatalog: Catalog
+    let practiceBook = CoastPassport()
     /// Retained so the context stays valid for the model's whole lifetime.
     let container: ModelContainer
     private let context: ModelContext
@@ -35,8 +36,14 @@ final class AppModel {
     private(set) var preferredVersions: [String: String] = [:]
     private(set) var favorites: Set<String> = []
     /// Journal entries, newest first. `photo` holds the small list thumbnail; see `fullPhoto(for:)`.
-    private(set) var logs: [LogEntry] = []
+    private(set) var logs: [LogEntry] = [] {
+        didSet { lastLikedRecipe = logs.first { $0.rating >= 4 && $0.snapshot != nil }?.snapshot }
+    }
+    /// Journal writes already rebuild the date-ordered entries. Avoid searching
+    /// them again on each home update, including while a postcard arrives.
+    private(set) var lastLikedRecipe: RecipeSnapshot?
     private(set) var drinkMenus: [DrinkMenu] = []
+    private(set) var homeMenus: [DrinkMenu] = []
     private(set) var menu: MenuBuilder.Menu
     /// The whole catalog sorted and grouped for 配方, plus off-menu drinks for search, rebuilt with `menu`.
     private(set) var menuPage: MenuScreen.Model
@@ -53,7 +60,11 @@ final class AppModel {
     }
     static let includesNonAlcoholicKey = "menuIncludesNonAlcoholic"
     /// True when there is anything the user made, here or synced from another device.
-    var hasUserData: Bool { drinkMenus.contains { !DefaultDrinkMenus.isUnedited($0) } || !cabinet.isEmpty || !unknownCabinetIDs.isEmpty || !logs.isEmpty || !shopping.isEmpty || catalog.recipes.contains(where: \.isPersonal) }
+    var hasUserData: Bool {
+        !practiceBook.seen.isEmpty || L10n.defaults.object(forKey: CoastSession.saveKey) != nil ||
+            drinkMenus.contains { !DefaultDrinkMenus.isUnedited($0) } || !cabinet.isEmpty ||
+            !unknownCabinetIDs.isEmpty || !logs.isEmpty || !shopping.isEmpty || catalog.recipes.contains(where: \.isPersonal)
+    }
 
     /// The latest next-bottle ranking, running or done.
     @ObservationIgnored private(set) var ranking: Task<Void, Never>?
@@ -63,6 +74,16 @@ final class AppModel {
     @ObservationIgnored private var writes = 0
     /// The user's own ingredients and recipes as last read; `catalog` is rebuilt only when they change.
     @ObservationIgnored private var additions = Additions()
+    /// Already in descending edit order. Only requested when opening the private volume.
+    var creations: [Recipe] { additions.recipes }
+
+    /// readCatalog appends the private volume in publication order. Reuse
+    /// its index when returning to a particular page from the counter.
+    func creationPage(_ id: String) -> Int? {
+        guard let offset = catalog.index(ofRecipe: id) else { return nil }
+        let page = offset - baseCatalog.recipes.count
+        return creations.indices.contains(page) && creations[page].id == id ? page : nil
+    }
     /// What `menu` and `suggestions` were last derived from; see `derive()`.
     @ObservationIgnored private var menuInputs: MenuInputs?
     @ObservationIgnored private var suggestionInputs: SuggestionInputs?
@@ -79,6 +100,7 @@ final class AppModel {
         menuPage = MenuScreen.Model(drinks: [], catalog: catalog)
         includesNonAlcoholic = L10n.defaults.bool(forKey: Self.includesNonAlcoholicKey)
         reload()
+        if additions == Additions() { practiceBook.readLetters(in: catalog) }
         observeRemoteChanges()
     }
 
@@ -124,6 +146,7 @@ final class AppModel {
         additions = read
         catalog = Catalog(ingredients: Array(baseCatalog.ingredients.values) + ingredients, products: baseCatalog.products,
                           recipes: baseCatalog.recipes + recipes)
+        practiceBook.readLetters(in: catalog)
     }
 
     private func readPreferences() {
@@ -706,6 +729,7 @@ final class AppModel {
             menu.modifiedAt = row.modifiedAt
             return menu
         })
+        update(\.homeMenus, to: Array(DrinkMenu.sorted(drinkMenus).prefix(5)))
     }
 
     /// A failed write restores only this menu, leaving other pending user work untouched.
@@ -763,6 +787,7 @@ final class AppModel {
     /// Deletes object by object (not a batch delete) so CloudKit mirrors the deletions to other devices.
     func deleteEverything() {
         LocalUserData.clear()
+        practiceBook.clear()
         fetch(StoredItem.self).forEach(context.delete)
         fetch(StoredShoppingItem.self).forEach(context.delete)
         fetch(StoredFavorite.self).forEach(context.delete)

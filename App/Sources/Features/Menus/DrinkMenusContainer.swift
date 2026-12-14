@@ -12,14 +12,30 @@ struct DrinkMenusContainer: View {
     @State private var pendingCreation: Bool?
     @State private var error: String?
 
-    var body: some View {
-        DrinkMenuLibrary(menus: model.drinkMenus, archived: archived, actions: .init(
-            open: { open($0.id) }, create: { creating = true },
-            duplicate: { menu in perform { let copy = menu.duplicate(); try model.saveDrinkMenu(copy); open(copy.id) } },
+    private var libraryActions: DrinkMenuLibrary.Actions {
+        var actions = DrinkMenuLibrary.Actions(
+            open: { open($0.id) },
+            create: { creating = true },
+            duplicate: { menu in
+                perform {
+                    let copy = menu.duplicate()
+                    try model.saveDrinkMenu(copy)
+                    open(copy.id)
+                }
+            },
             pin: { menu in change(menu) { $0.isPinned.toggle() } },
             archive: { menu in change(menu) { $0.isArchived.toggle() } },
             delete: { menu in perform { try model.deleteDrinkMenu(menu.id) } }
-        ))
+        )
+        actions.order = { menu in
+            router.push(.drinkMenu(menu.id, guests: true), in: .drinkMenus)
+        }
+        if !cabinetDrinks.isEmpty { actions.fromBar = { buildFromBar() } }
+        return actions
+    }
+
+    var body: some View {
+        DrinkMenuLibrary(menus: model.drinkMenus, archived: archived, actions: libraryActions)
         .tabRoot()
         .tabPageHeader(archived ? L10n.tr("已归档") : L10n.tr("酒单"))
         .toolbar {
@@ -44,6 +60,25 @@ struct DrinkMenusContainer: View {
         .menuSaveError($error)
     }
 
+    /// Ready is exact-first except for the daily pick moved to the front. Inspecting seven
+    /// entries is therefore sufficient for six exact pours, even with a very large cabinet.
+    private var cabinetDrinks: [DrinkSummary] {
+        Array(model.menu.ready.prefix(7).filter { !$0.usesSubstitute }.prefix(6))
+    }
+
+    private func buildFromBar() {
+        var menu = DrinkMenu(title: L10n.tr("今晚的酒单"))
+        for drink in cabinetDrinks { menu.add(drink.recipe, catalog: model.catalog) }
+        guard !menu.drinks.isEmpty else { return }
+        menu.selectedPosterStyle = .signatureList
+        menu.designOptions.layout = .alternating
+        menu.designOptions.showsStrength = true
+        perform {
+            try model.saveDrinkMenu(menu)
+            open(menu.id)
+        }
+    }
+
     private func open(_ id: UUID, ingredients: Bool? = nil) { router.push(.drinkMenu(id, ingredients: ingredients), in: .drinkMenus) }
     private func create(ingredients: Bool) {
         perform { let menu = DrinkMenu(); try model.saveDrinkMenu(menu); archived = false; open(menu.id, ingredients: ingredients) }
@@ -55,6 +90,8 @@ struct DrinkMenusContainer: View {
 struct DrinkMenuContainer: View {
     let id: UUID
     var startsWithIngredients: Bool?
+    var startsWithGuests = false
+    @State private var ordering = false
     @Environment(AppModel.self) private var model
     @Environment(PlusStore.self) private var plus
     @Environment(\.dismiss) private var dismiss
@@ -74,7 +111,7 @@ struct DrinkMenuContainer: View {
         Group {
             if let menu {
                 DrinkMenuWorkspace(menu: Binding(get: { self.menu ?? menu }, set: { save($0) }),
-                                   designing: $designing, exporting: $exporting, isSaved: unsavedMenu == nil,
+                                   designing: $designing, exporting: $exporting, ordering: $ordering, isSaved: unsavedMenu == nil,
                                    actions: .init(ingredients: { sheet = .ingredients }, add: { sheet = .drinks },
                                                   open: { sheet = .drink($0) }, rename: { sheet = .metadata(focusName: true) }))
                 .navigationBarBackButtonHidden(designing || exporting || unsavedMenu != nil)
@@ -111,6 +148,7 @@ struct DrinkMenuContainer: View {
         .task {
             guard !started else { return }; started = true
             if let startsWithIngredients { sheet = startsWithIngredients ? .ingredients : .drinks }
+            else if startsWithGuests, menu?.drinks.isEmpty == false { ordering = true }
         }
         .sheet(item: $sheet, onDismiss: {
             let next = pending; pending = nil
