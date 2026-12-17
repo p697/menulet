@@ -39,6 +39,16 @@ extension View {
     public func paperScrollEdge() -> some View { modifier(PaperScrollEdge(clipsTop: true)) }
 }
 
+private extension View {
+    @ViewBuilder func withoutTopBlur() -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            scrollEdgeEffectHidden(true, for: .top)
+        } else {
+            self
+        }
+    }
+}
+
 private struct PaperScrollEdge: ViewModifier {
     var clipsTop: Bool
 
@@ -46,7 +56,7 @@ private struct PaperScrollEdge: ViewModifier {
         if clipsTop {
             content
                 // The system blur washes out the grain even with a transparent navigation bar.
-                .scrollEdgeEffectHidden(true, for: .top)
+                .withoutTopBlur()
                 // Keep scrolling text below the bar; the page's full-bleed paper remains visible behind it.
                 // Other edges retain their existing overflow and bottom-bar behavior.
                 .mask { Rectangle().ignoresSafeArea(.container, edges: [.horizontal, .bottom]) }
@@ -54,7 +64,7 @@ private struct PaperScrollEdge: ViewModifier {
             content
                 // A horizontal picker in a top safe-area inset can supply its own navigation-bar blur on iOS 27.
                 // Suppress that effect too, without clipping the hand-drawn circles or horizontal scrolling.
-                .scrollEdgeEffectHidden(true, for: .top)
+                .withoutTopBlur()
         }
     }
 }

@@ -17,6 +17,7 @@ struct RootView: View {
     @AppStorage(Preferences.onboarded) private var onboarded = false
     @AppStorage(ArtStyle.preferenceKey, store: L10n.defaults) private var artStyle = ArtStyle.riso
     @State private var searchQuery = ""
+    @State private var visitedChapters: Set<AppTab> = []
     @Namespace private var zoomNamespace
 
     private var theme: InkTheme {
@@ -112,27 +113,24 @@ struct RootView: View {
 
     @ViewBuilder private var phoneTabs: some View {
         VStack(spacing: 0) {
-            TabView(selection: Binding(get: { router.phoneSelection == .cabinet ? .menu : router.phoneSelection },
-                                       set: router.selectPhoneTab)) {
-                Tab(L10n.tr("酒谱"), image: "TabTonight", value: AppTab.menu) {
-                    // A saved widget link can still open its original cabinet.
-                    TabPane(tab: router.tab == .cabinet ? .cabinet : .menu, searchQuery: $searchQuery)
-                        .toolbarVisibility(.hidden, for: .tabBar)
-                }
-                Tab(L10n.tr("调酒台"), systemImage: "wineglass.fill", value: AppTab.counter) {
-                    if router.counterTabVisible {
-                        CoastRoom(recipe: nil, closeTab: router.closeCounterTab)
-                            .toolbarVisibility(.hidden, for: .tabBar)
-                            .localizedInterface()
+            // A native TabView can restore its own bar during navigation. Keep only
+            // the paper bar and lazily retain each visited stack for the return trip.
+            ZStack {
+                ForEach([AppTab.menu, .drinkMenus, .journal], id: \.self) { chapter in
+                    let selected = router.tab == .cabinet ? AppTab.menu : router.tab
+                    let visible = selected == chapter && !router.counterTabVisible
+                    if selected == chapter || visitedChapters.contains(chapter) {
+                        TabPane(tab: chapter == .menu && router.tab == .cabinet ? .cabinet : chapter,
+                                searchQuery: $searchQuery)
+                            .opacity(visible ? 1 : 0)
+                            .allowsHitTesting(visible)
+                            .accessibilityHidden(!visible)
+                            .onAppear { visitedChapters.insert(chapter) }
                     }
                 }
-                Tab(L10n.tr("酒单"), image: "TabMenus", value: AppTab.drinkMenus) {
-                    TabPane(tab: .drinkMenus, searchQuery: $searchQuery)
-                        .toolbarVisibility(.hidden, for: .tabBar)
-                }
-                Tab(L10n.tr("收藏"), systemImage: "heart", value: AppTab.journal) {
-                    TabPane(tab: .journal, searchQuery: $searchQuery)
-                        .toolbarVisibility(.hidden, for: .tabBar)
+                if router.counterTabVisible {
+                    CoastRoom(recipe: nil, closeTab: router.closeCounterTab)
+                        .localizedInterface()
                 }
             }
             if !router.counterTabVisible && router.paths[router.tab, default: []].isEmpty {
@@ -213,16 +211,19 @@ struct TabStack<Content: View>: View {
 
     var body: some View {
         NavigationStack(path: Binding(get: { router.paths[tab] ?? [] }, set: { router.paths[tab] = $0 })) {
-            content.navigationDestination(for: Route.self) { route in
-                switch route {
-                case .collection(let id, let source): MenuCollectionContainer(collectionID: id).inkZoomDestination(source)
-                case .tonight: TonightContainer()
-                case .find: SearchContainer(query: $searchQuery)
-                case .nextBottle: NextBottleContainer()
-                case .drinkMenu(let id, let ingredients, let guests):
-                    DrinkMenuContainer(id: id, startsWithIngredients: ingredients, startsWithGuests: guests)
+            // NavigationStack hosts its root in a separate accessibility tree.
+            // Hide inactive controls here too, including when a sheet covers another chapter.
+            content.accessibilityHidden(router.phoneSelection != tab)
+                .navigationDestination(for: Route.self) { route in
+                    switch route {
+                    case .collection(let id, let source): MenuCollectionContainer(collectionID: id).inkZoomDestination(source)
+                    case .tonight: TonightContainer()
+                    case .find: SearchContainer(query: $searchQuery)
+                    case .nextBottle: NextBottleContainer()
+                    case .drinkMenu(let id, let ingredients, let guests):
+                        DrinkMenuContainer(id: id, startsWithIngredients: ingredients, startsWithGuests: guests)
+                    }
                 }
-            }
         }
         .localizedInterface()
         .environment(\.openRecipe, OpenRecipeAction { id in

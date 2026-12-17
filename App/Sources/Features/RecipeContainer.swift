@@ -61,11 +61,11 @@ struct RecipeContainer: View {
             .onAppear { ProductAnalytics.capture(.recipe) }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
-            .toolbar {
+            .inkToolbar(.hidden) {
                 ToolbarItem(placement: .principal) {
                     Text(recipe.isPersonal ? CoastOrder.tr("我的创作") : L10n.tr("配方"))
                         .font(InkFont.body(18)).foregroundStyle(theme.ink)
-                }.sharedBackgroundVisibility(.hidden)
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { toggleFavorite(recipe) } label: {
                         Image(systemName: isFavorite ? "heart.fill" : "heart")
@@ -76,14 +76,14 @@ struct RecipeContainer: View {
                     .sensoryFeedback(.impact(weight: .light), trigger: favoriteTaps)
                     .accessibilityLabel(isFavorite ? L10n.tr("取消收藏") : L10n.tr("收藏"))
                     .accessibilityIdentifier("recipe.favorite")
-                }.sharedBackgroundVisibility(.hidden)
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { sharing = .drink(recipe) } label: {
                         Image(systemName: "square.and.arrow.up").foregroundStyle(theme.ink)
                     }
                     .accessibilityLabel(L10n.tr("分享"))
                     .accessibilityIdentifier("recipe.share")
-                }.sharedBackgroundVisibility(.hidden)
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button(L10n.tr("加入酒单"), systemImage: "menucard") { choosingMenu = true }
@@ -94,7 +94,7 @@ struct RecipeContainer: View {
                     }
                     .accessibilityLabel(L10n.tr("更多"))
                     .accessibilityIdentifier("recipe-more")
-                }.sharedBackgroundVisibility(.hidden)
+                }
             }
             .task(id: showsFavoriteHint) {
                 guard showsFavoriteHint else { return }

@@ -75,7 +75,7 @@ struct SettingsPresentation: View {
             SettingsContainer()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button(role: .close) { dismiss() }
+                        InkCloseButton { dismiss() }
                             .accessibilityIdentifier("settings.close")
                     }
                 }

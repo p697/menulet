@@ -70,7 +70,7 @@ private struct TabNavigationHeader: ViewModifier {
                 } action: { _, scrolled in collapsed = scrolled }
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
+                .inkToolbar(.hidden) {
                     if !actionsOwnTitle {
                         ToolbarItem(placement: .topBarLeading) {
                             if !collapsed {
@@ -82,7 +82,10 @@ private struct TabNavigationHeader: ViewModifier {
                                     .accessibilityIdentifier("tab-header-expanded")
                             }
                         }
-                        .sharedBackgroundVisibility(.hidden)
+                    }
+                }
+                .toolbar {
+                    if !actionsOwnTitle {
                         ToolbarItem(placement: .principal) {
                             if collapsed {
                                 Text(title)

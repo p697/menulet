@@ -2,7 +2,7 @@ name: Xiaojiudan
 options:
   bundleIdPrefix: com.ziweiliu
   deploymentTarget:
-    iOS: "26.0"
+    iOS: "18.0"
   xcodeVersion: "26.0"
   createIntermediateGroups: true
   developmentLanguage: en

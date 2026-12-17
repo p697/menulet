@@ -6,7 +6,7 @@ extension View {
     public func sheetCloseButton(_ close: @escaping () -> Void, identifier: String = "sheet.close") -> some View {
         toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button(role: .close, action: close)
+                InkCloseButton(action: close)
                     .accessibilityIdentifier(identifier)
             }
         }
@@ -18,7 +18,7 @@ extension View {
             @ViewBuilder actions: () -> Actions, @ViewBuilder message: () -> Message) -> some View {
         toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button(role: .close, action: close)
+                InkCloseButton(action: close)
                     .accessibilityIdentifier("sheet.close")
                     .confirmationDialog(title, isPresented: isPresented, titleVisibility: .visible,
                                         actions: actions, message: message)
@@ -31,7 +31,7 @@ extension View {
     public func sheetConfirmButton(_ confirm: @escaping () -> Void) -> some View {
         toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button(role: .confirm, action: confirm)
+                InkConfirmButton(action: confirm)
             }
         }
     }
@@ -44,10 +44,10 @@ public struct GlassCloseButton: View {
     public init(action: @escaping () -> Void) { self.action = action }
 
     public var body: some View {
-        Button(role: .close, action: action)
+        InkCloseButton(action: action)
             // Out of a toolbar the system writes its title beside the ×; the × alone is the close button.
             .labelStyle(.iconOnly)
-            .buttonStyle(.glass)
+            .inkGlassButton()
             .buttonBorderShape(.circle)
             .controlSize(.large)
     }

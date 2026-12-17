@@ -87,21 +87,11 @@ struct CabinetContainer: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(L10n.tr("完成")) { withAnimation(.easeOut(duration: 0.25)) { self.selection = nil } }
                 }
-            } else {
-                if !model.cabinet.isEmpty {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button(L10n.tr("选择")) { withAnimation(.easeOut(duration: 0.25)) { self.selection = [] } }
-                    }
-                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { router.isAddingIngredients = true } label: {
-                        Image(systemName: "plus").foregroundStyle(theme.ink)
-                    }
-                    .accessibilityLabel(L10n.tr("添加材料"))
-                }
             }
         }
+        .cabinetActions(active: selection == nil, canSelect: !model.cabinet.isEmpty,
+                        select: { withAnimation(.easeOut(duration: 0.25)) { selection = [] } },
+                        add: { router.isAddingIngredients = true })
         .menuSaveError($menuError)
         .onDisappear { selection = nil }
         .sheet(item: $detail, onDismiss: {
@@ -266,5 +256,36 @@ private struct BottleManager: View {
             }
         }
         dismiss()
+    }
+}
+
+private extension View {
+    @ViewBuilder func cabinetActions(active: Bool, canSelect: Bool,
+                                     select: @escaping () -> Void, add: @escaping () -> Void) -> some View {
+        let choose = ToolbarItem(placement: .topBarTrailing) {
+            Button(L10n.tr("选择"), action: select)
+        }
+        let create = ToolbarItem(placement: .topBarTrailing) {
+            Button(action: add) { Image(systemName: "plus") }
+                .accessibilityLabel(L10n.tr("添加材料"))
+        }
+        if #available(iOS 26, *) {
+            toolbar {
+                if active {
+                    if canSelect {
+                        choose
+                        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                    }
+                    create
+                }
+            }
+        } else {
+            toolbar {
+                if active {
+                    if canSelect { choose }
+                    create
+                }
+            }
+        }
     }
 }

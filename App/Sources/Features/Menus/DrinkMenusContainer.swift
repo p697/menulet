@@ -86,13 +86,15 @@ struct DrinkMenusContainer: View {
                     Button(L10n.tr("新建酒单"), systemImage: "plus") { creating = true }.accessibilityIdentifier("menus.create")
                 }
             }
+        }
+        .inkToolbar(.hidden) {
             if managing && current != nil {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(L10n.tr("完成"), systemImage: "checkmark") {
                         archived = false
                         managing.toggle()
                     }.accessibilityIdentifier("menus.manage")
-                }.sharedBackgroundVisibility(.hidden)
+                }
             }
         }
         .sheet(isPresented: $creating, onDismiss: {

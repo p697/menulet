@@ -80,7 +80,7 @@ public struct PersonalFolio: View {
                             Button(L10n.tr("写配方"), systemImage: "plus", action: write)
                                 .foregroundStyle(theme.accent).frame(minHeight: 44)
                         }.padding(.vertical, 10)
-                        ForEach(creations.enumerated(), id: \.element.id) { index, recipe in
+                        ForEach(creations.indices.lazy.map { ($0, creations[$0]) }, id: \.1.id) { index, recipe in
                             Button { open(recipe) } label: {
                                 HStack(spacing: 16) {
                                     FolioDrink(recipe: recipe).frame(width: 96, height: 120)

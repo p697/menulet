@@ -213,7 +213,7 @@ public struct IngredientPickerScreen: View {
         // This page's footer stays at the screen edge while the keyboard covers it.
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .sheetCloseButton(actions.cancel)
-        .toolbar {
+        .inkToolbar(.visible) {
             if actions.takePhoto != nil || actions.choosePhoto != nil {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
@@ -229,7 +229,6 @@ public struct IngredientPickerScreen: View {
                     .accessibilityLabel(L10n.tr("拍照识别"))
                     .accessibilityIdentifier("ingredient-picker-scan")
                 }
-                .sharedBackgroundVisibility(.visible)
             }
         }
         .background(PaperBackground())
