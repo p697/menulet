@@ -9,11 +9,7 @@ extension View {
         environment(\.atelierFilm) { board in
             guard let sequence = AtelierSequence(board) else { return nil }
             return AtelierFilm { seconds in
-                AnyView(
-                    AtelierSurface(scene: sequence.frame(at: seconds)) {
-                        MixingScene(storyboard: board, time: seconds)
-                    }
-                )
+                AnyView(AtelierSurface(scene: sequence.frame(at: seconds)))
             }
         }
         .environment(\.atelierCounter) { glass, ice, drink, picture in

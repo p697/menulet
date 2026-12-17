@@ -193,8 +193,8 @@ extension DrinkIllustration {
         for (index, garnish) in recipe.garnish.enumerated() {
             let anchor = MixingGarnishGeometry.placement(garnish, index: index, garnishes: recipe.garnish, sides: recipe.look.garnishSides,
                                                          geometry: geometry, surface: surface)
-            let bounds = MixingGarnishDish.footprint(garnish, geometry: geometry,
-                onLeft: anchor.x < geometry.rim.center.x, progress: 1)
+            let bounds = MixingGarnishGeometry.footprint(garnish, geometry: geometry,
+                onLeft: anchor.x < geometry.rim.center.x)
             top = min(top, anchor.y + bounds.minY)
         }
         if recipe.ice == .hot { top = min(top, surface - 28) }

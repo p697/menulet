@@ -6,24 +6,20 @@ public struct MixingStoryboard: Sendable, Hashable {
     public struct Ingredient: Sendable, Hashable {
         public let name: String
         public let measure: String
-        public let vessel: VesselShape
         public let color: String
         public let isSolid: Bool
         public let identity: String
-        public let pieceCount: Int?
         public let millilitres: Double
         public let amount: Amount?
 
         public init(
-            name: String, measure: String, vessel: VesselShape, color: String, millilitres: Double,
-            isSolid: Bool = false, identity: String = "", pieceCount: Int? = nil, amount: Amount? = nil
+            name: String, measure: String, color: String, millilitres: Double,
+            isSolid: Bool = false, identity: String = "", amount: Amount? = nil
         ) {
             self.isSolid = isSolid
             self.identity = identity
-            self.pieceCount = pieceCount
             self.name = name
             self.measure = measure
-            self.vessel = vessel
             self.color = color
             self.millilitres = millilitres
             self.amount = amount
@@ -136,7 +132,7 @@ public struct MixingStoryboard: Sendable, Hashable {
 
     /// Demonstration timing, including the lift and controlled finish (not the recipe's full shake time).
     public static let shakeDuration = 5.4
-    /// The renderer uses these exact windows for both the visible stream and the vessel's pose.
+    /// Transfer windows shared by the liquid ledger and the sound score.
     public static let measuredFill: ClosedRange<Double> = 0.22...0.43
     public static let measuredEmpty: ClosedRange<Double> = 0.56...0.78
     public static let directPour: ClosedRange<Double> = 0.30...0.78
@@ -348,10 +344,6 @@ public struct MixingStoryboard: Sendable, Hashable {
             beat: index, progress: progress, amounts: amounts, liquids: liquids, ice: ice,
             sealed: sealed, strained: strained, garnished: garnished, presented: presented, additions: additions,
             mixingIce: mixingIce, servingIce: servingIce, rimmed: rimmed)
-    }
-
-    public static func rollingPortion(_ progress: Double) -> Double {
-        transfer(progress, during: 0.16...0.39) * (1 - transfer(progress, during: 0.66...0.89))
     }
 
     private static func transfer(_ progress: Double, during window: ClosedRange<Double>) -> Double {

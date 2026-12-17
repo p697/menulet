@@ -17,13 +17,7 @@ struct AtelierGlass: View {
 
     var body: some View {
         let scene = AtelierUniforms(frame)
-        AtelierSurface(scene: scene) {
-            if frame == Self.blueTea, let plate = UIImage(named: "AtelierBlue") {
-                Image(uiImage: plate).resizable().scaledToFit()
-            } else {
-                lowPowerIllustration(scene)
-            }
-        }
+        AtelierSurface(scene: scene, blueTea: frame == Self.blueTea)
     }
 
     /// The same camera and optics as the live scene, with no controls or backdrop.
@@ -40,147 +34,6 @@ struct AtelierGlass: View {
         return UIImage(cgImage: image)
     }
 
-    func paperSpec(_ scene: AtelierUniforms) -> DrinkSpec {
-        let colors = (frame.lowerColor.map { [$0] } ?? []) + [frame.color]
-        var fill = scene.head.map { Double($0.line) } ?? (frame.usesIllustratedLevel ? 1 : 0.94)
-        // This lighter renderer leaves the glass in place while shaking.
-        // Keep its initial level until the aerated return overtakes it.
-        if case .shake = frame.action, scene.head != nil {
-            fill = max(fill, 0.94 * Double(Float.unit(frame.fill)))
-        }
-        let look = DrinkLook(
-            colors: colors, layered: colors.count > 1, opacity: scene.head == nil ? 0.78 : 0.9,
-            foam: scene.foam > 0, bubbles: frame.fizz > 0, fill: fill,
-            foamRise: scene.head.map { Double($0.rise) * 22.5 } ?? 0, straw: scene.straw,
-            garnishSides: frame.garnishSides)
-        var drink = DrinkSpec(
-            glass: frame.glass, look: look, ice: frame.ice,
-            garnish: Array(frame.garnishes.prefix(12)), seed: 18)
-        drink.pour = scene.head == nil ? Double(Float.unit(frame.fill)) : 1
-        if case .ice(let fraction) = frame.action { drink.iceArrival = fraction }
-        if case .garnish(let fraction) = frame.action {
-            // For a direct placement the object has already travelled
-            // from the shelf. Only settle the final few points of the fall.
-            drink.garnishDrop = frame.garnishOrigin == nil ? fraction : 0.68 + 0.32 * fraction
-        }
-        if scene.straw, let head = scene.head, drink.garnish.isEmpty {
-            drink.garnishDrop = Double(head.depth)
-        }
-        if colors.count == 2 {
-            drink.layerWeights = [frame.lowerFraction, 1 - frame.lowerFraction]
-        }
-        return drink
-    }
-
-    private func lowPowerIllustration(_ scene: AtelierUniforms) -> some View {
-        let drink = paperSpec(scene)
-        return GeometryReader { proxy in
-            if scene.head != nil {
-                CrownSketch(drink: drink)
-            } else {
-                DrinkIllustration(drink)
-                    .frame(width: proxy.size.width * 0.67, height: proxy.size.height * 0.58)
-                    .position(x: proxy.size.width / 2, y: proxy.size.height * 0.63)
-            }
-            if scene.mint > 0 || scene.sugar > 0 { IngredientSketch(scene: scene) }
-        }
-    }
-}
-
-/// Reserve the whole paper for the straw. Automatic illustration framing
-/// would shrink the glass whenever the dome or the straw changed height.
-private struct CrownSketch: View {
-    let drink: DrinkSpec
-    @Environment(\.inkTheme) private var theme
-
-    var body: some View {
-        Canvas { context, size in
-            let scale = min(size.width * 0.67 / 100, size.height * 0.58 / 140)
-            let sheet = CGSize(width: scale * 100, height: scale * 140)
-            context.translateBy(x: (size.width - sheet.width) / 2, y: size.height * 0.63 - sheet.height / 2)
-            DrinkRenderer(spec: drink, theme: theme).draw(in: &context, size: sheet)
-        }
-    }
-}
-
-/// Preserve dry ingredients and pressure even if Metal is unavailable.
-private struct IngredientSketch: View {
-    let scene: AtelierUniforms
-
-    var body: some View {
-        Canvas { context, size in
-            let foot: CGFloat = scene.vessel == .flute ? 0.67 : scene.vessel == .rocks ? 0.78 : 0.84
-            context.translateBy(x: size.width / 2, y: size.height * foot)
-            context.scaleBy(x: size.width / 240, y: size.height / 320)
-            let ink = Color(red: 0.14, green: 0.26, blue: 0.16)
-            let green = Color(red: 0.39, green: 0.58, blue: 0.23)
-            let pressure = Double(scene.mintPressure)
-            var blade = Path()
-            blade.move(to: CGPoint(x: -13, y: 0))
-            blade.addQuadCurve(to: CGPoint(x: 13, y: 1), control: CGPoint(x: -2, y: -11))
-            blade.addQuadCurve(to: CGPoint(x: -13, y: 0), control: CGPoint(x: 4, y: 10))
-            let delay = 0.42 / Float(max(1, scene.mintCount - 1))
-            for i in 0..<(scene.mint > 0 ? scene.mintCount : 0) {
-                let k = Double(i)
-                let fall = (scene.mint - delay * Float(k)).ease(0, 0.49)
-                let angle = k * 2.4 + 0.34 * pressure
-                var leaf = context
-                leaf.translateBy(x: cos(angle) * (11 + 6 * pressure), y: sin(angle) * 4 - 277 * Double(1 - fall))
-                leaf.rotate(by: .radians(0.5 * sin(angle) + 2.6 * Double(1 - fall)))
-                leaf.fill(blade, with: .color(green.opacity(0.88)))
-                leaf.fill(blade, with: .color(ink.opacity(0.48 * pressure)))
-                leaf.stroke(blade, with: .color(ink), lineWidth: 0.6)
-                leaf.stroke(Path(CGRect(x: -12, y: 0, width: 21, height: 0.2)), with: .color(ink), lineWidth: 0.3)
-            }
-            if scene.sugar > 0.001, let solid = scene.sweetener { crystals(solid, in: &context) }
-            guard scene.cue == .muddle else { return }
-            let t = scene.progress
-            let rise = t.ease(0.025, 0.227) - t.ease(0.745, 0.934)
-            let automatic = rise * (0.8 + 0.2 * cos(33.6 * t - 9.87))
-            let depth = scene.handMint < 0 ? automatic : scene.handMint
-            let dy = 279 * (1 - depth.ease(0, 0.68)) + 17 * (1 - depth.ease(0.59, 1))
-            context.translateBy(x: 0, y: -Double(dy))
-            context.rotate(by: .degrees(3 - 5 * Double(depth)))
-            let grain = Color(red: 0.44, green: 0.28, blue: 0.14)
-            var tool = Path(roundedRect: CGRect(x: -7, y: -183, width: 14, height: 168), cornerRadius: 7)
-            tool.addRoundedRect(in: CGRect(x: -11, y: -24, width: 22, height: 24),
-                                cornerSize: CGSize(width: 5, height: 5))
-            context.fill(tool, with: .color(Color(red: 0.78, green: 0.62, blue: 0.41)))
-            context.stroke(tool, with: .color(grain), lineWidth: 1)
-        }
-    }
-
-    private func crystals(_ solid: AtelierSugar, in context: inout GraphicsContext) {
-        let t = scene.cue == .sugarCube ? scene.progress : 1
-        let press = CGFloat(solid.pressure)
-        let ink = Color(red: 0.31, green: 0.22, blue: 0.14)
-        let caramel = Color(red: 0.76, green: 0.33, blue: 0.07)
-        let size = CGFloat(sqrt(solid.remaining))
-        if solid.teaspoons == 0 && press < 0.93 {
-            var chip = context
-            chip.translateBy(x: -2, y: -223 * CGFloat(1 - t.ease(0, 0.66)))
-            chip.scaleBy(x: size * (1 - 0.67 * press), y: size * (1 - 0.79 * press))
-            chip.rotate(by: .radians(-0.12 + 2.7 * Double(1 - t.ease(0, 0.66))))
-            let cube = Path(roundedRect: CGRect(x: -6, y: -11, width: 12, height: 12), cornerRadius: 1.7)
-            chip.fill(cube, with: .linearGradient(
-                Gradient(colors: [.white, Color(red: 0.96, green: 0.84, blue: 0.65), .gray]),
-                startPoint: CGPoint(x: 4, y: -11), endPoint: CGPoint(x: -4, y: 1)))
-            chip.fill(cube, with: .color(caramel.opacity(Double(solid.stained) * 0.77)))
-            chip.stroke(cube, with: .color(ink.opacity(0.61)), lineWidth: 0.61)
-        }
-        if solid.teaspoons > 0 || press > 0 {
-            for i in 0..<24 {
-                let angle = CGFloat(i) * 2.399
-                let delay = Float(i) / 43
-                let flight = CGFloat((t - delay).ease(0.04, 0.42))
-                let radius = (3 + CGFloat(i % 6)) * size + 8 * press
-                let center = CGPoint(x: radius * cos(angle), y: -224 * (1 - flight) + 0.42 * radius * sin(angle))
-                let speck = Path(ellipseIn: CGRect(x: center.x - 1, y: center.y - 1, width: 3 * size, height: 2.4 * size))
-                context.fill(speck, with: .color(solid.stained > 0 ? caramel : .white))
-                context.stroke(speck, with: .color(ink.opacity(0.44)), lineWidth: 0.3)
-            }
-        }
-    }
 }
 
 /// At most one four-sample readback at a time, even on repeated saves.
@@ -216,9 +69,10 @@ private actor AtelierPress {
     }
 }
 
-struct AtelierSurface<Backup: View>: View {
+struct AtelierSurface: View {
     let scene: AtelierUniforms
-    @ViewBuilder let fallback: () -> Backup
+    var blueTea = false
+    @State private var unavailable = false
     @Environment(\.scenePhase) private var phase
     @Environment(\.inkTheme) private var theme
     @State private var studio: AtelierStudio?
@@ -234,16 +88,28 @@ struct AtelierSurface<Backup: View>: View {
         ZStack {
             if let studio {
                 AtelierCanvas(studio: studio, scene: onPaper, active: phase == .active) {
-                    if ready != $0 { ready = $0 }
+                    if $0 { ready = true }
+                    unavailable = !$0
                 }
                 .opacity(ready ? 1 : 0)
             }
-            if !ready { fallback().aspectRatio(3 / 4, contentMode: .fit) }
+            if !ready {
+                if blueTea, let plate = UIImage(named: "AtelierBlue") {
+                    Image(uiImage: plate).resizable().scaledToFit()
+                } else if unavailable {
+                    Image(systemName: "cube.transparent")
+                } else {
+                    ProgressView()
+                }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task {
             let result = await AtelierStudio.loading.value
-            if !Task.isCancelled { studio = result }
+            if !Task.isCancelled {
+                studio = result
+                unavailable = result == nil
+            }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -302,6 +168,13 @@ private final class AtelierCanvasView: UIView {
         metal.pixelFormat = .bgra8Unorm
         metal.maximumDrawableCount = 3
         metal.allowsNextDrawableTimeout = true
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(requestAfterCooling),
+            name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
+    }
+
+    @objc private nonisolated func requestAfterCooling() {
+        Task { @MainActor [weak self] in self?.request() }
     }
 
     @available(*, unavailable)
@@ -386,7 +259,7 @@ private final class AtelierCanvasView: UIView {
         let limit: (width: Int, rate: Double)
         switch process.thermalState {
         case .critical:
-            // Under critical pressure leave further rendering to the 2D view.
+            // Suspend GPU work and keep the last successfully presented frame.
             pending = false
             DispatchQueue.main.async { [weak self] in self?.ready?(false) }
             return

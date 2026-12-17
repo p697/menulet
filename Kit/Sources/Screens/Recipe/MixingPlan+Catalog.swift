@@ -228,16 +228,10 @@ extension MixingPlan {
             let solid = !liquidStandIn && (
                 program?.operations.contains { $0.ingredient == index && [.add, .rim, .prep].contains($0.kind) } == true
                 || line.item.amount.millilitres == nil)
-            let liquid = !solid
-            let vessel: VesselShape =
-                liquid && [.fruit, .leaf, .jar, .egg].contains(ingredient.vessel) ? .smallBottle : ingredient.vessel
-            let counted: [AmountUnit] = [.leaf, .sprig, .slice, .wedge, .cube, .scoop]
-            let isCounted = counted.contains(line.item.amount.unit) || ingredient.vessel == .egg
             return .init(
-                name: measure.useName, measure: Serving.text(for: line.item.amount, servings: 1), vessel: vessel,
+                name: measure.useName, measure: Serving.text(for: line.item.amount, servings: 1),
                 color: ingredient.color, millilitres: line.item.amount.millilitres ?? 0, isSolid: solid,
                 identity: used.rawValue,
-                pieceCount: isCounted ? Int(max(1, min(12, line.item.amount.value.rounded(.up)))) : nil,
                 amount: line.item.amount)
         }
     }

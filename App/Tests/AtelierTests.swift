@@ -17,6 +17,40 @@ final class AtelierTests: XCTestCase {
         return try XCTUnwrap(MixingPlan(recipe: recipe, lines: lines, catalog: catalog)).storyboard
     }
 
+    func testEveryCatalogFilmCompilesAndSeeksInMetal() throws {
+        let ice = try XCTUnwrap(AtelierIce.load())
+        for recipe in Catalog.shared.recipes {
+            let board = try storyboard(recipe.id)
+            guard let film = AtelierSequence(board) else {
+                XCTFail("Missing Metal timeline: \(recipe.id)")
+                continue
+            }
+            let end = film.frame(at: board.duration)
+            XCTAssertEqual(end.volume, 1, accuracy: 0.001, recipe.id)
+            for (i, beat) in board.beats.enumerated().reversed() {
+                let frame = film.frame(at: board.start(of: i) + beat.duration * 0.5)
+                XCTAssertTrue(frame.packed(width: 540, samples: 1, iceBook: ice).allSatisfy(\.isFinite), recipe.id)
+            }
+            XCTAssertEqual(film.frame(at: board.duration), end, recipe.id)
+        }
+    }
+
+    func testLayeredFilmKeepsTheCreamAboveTheFruitAndSidecarsHaveTheirOwnGlass() throws {
+        let lava = try storyboard("lava_flow")
+        let end = try XCTUnwrap(AtelierSequence(lava)).frame(at: lava.duration)
+        XCTAssertEqual(end.layer, 0.5, accuracy: 0.001)
+        XCTAssertEqual(end.lower, SIMD3<Float>(atelierHex: "#C8283A"))
+        XCTAssertEqual(end.color, SIMD3<Float>(atelierHex: "#F3E6CF"))
+
+        let board = try storyboard("pickleback")
+        let film = try XCTUnwrap(AtelierSequence(board))
+        let index = try XCTUnwrap(board.beats.firstIndex { $0.target == .sidecar })
+        let side = film.frame(at: board.start(of: index + 1) - 0.001)
+        XCTAssertEqual(side.vessel, .shot)
+        XCTAssertEqual(side.volume, 1, accuracy: 0.001)
+        XCTAssertNotEqual(side.color, film.frame(at: board.duration).color)
+    }
+
     func testSignatureFilmsSeekAcrossEveryBeatWithoutCarryingState() throws {
         let ice = try XCTUnwrap(AtelierIce.load())
         let titles = [
@@ -257,10 +291,7 @@ final class AtelierTests: XCTestCase {
         XCTAssertNil(scene.handoff)
         XCTAssertEqual(scene.placement.left, Garnish.limeWheel.atelierBit)
         XCTAssertEqual(scene.placement.right, Garnish.mint.atelierBit)
-        let paper = AtelierGlass(frame: served).paperSpec(scene)
-        XCTAssertEqual(paper.look.garnishSides, cup.garnishSides)
-        let film = try XCTUnwrap(AtelierUniforms(presentation: paper))
-        XCTAssertEqual(film.placement, scene.placement)
+        XCTAssertEqual(served.garnishSides, cup.garnishSides)
         try cup.place(.cherry, side: 1, in: catalog)
         let third = AtelierUniforms(CoastMotion.still(cup, catalog: catalog))
         XCTAssertEqual(third.placement.rear, Garnish.cherry.atelierBit)
@@ -686,24 +717,6 @@ final class AtelierTests: XCTestCase {
         }
     }
 
-    func testPaperFallbackFollowsTheLiveHeadAndStraw() throws {
-        var frame = AtelierFrame(glass: .highball, fill: 198.0 / 360, foam: 0.72, crown: 0)
-        let base = AtelierGlass(frame: frame).paperSpec(AtelierUniforms(frame))
-        XCTAssertEqual(base.look.fill, 0.867, accuracy: 0.003)
-        XCTAssertEqual(base.look.foamRise, 0)
-        XCTAssertFalse(base.look.straw)
-        frame.fill = 228.0 / 360
-        frame.crown = 1
-        for depth in [0.0, 0.125, 0.5, 1] {
-            frame.strawDepth = depth
-            let drink = AtelierGlass(frame: frame).paperSpec(AtelierUniforms(frame))
-            XCTAssertGreaterThan(drink.look.fill, 0.99)
-            XCTAssertGreaterThan(drink.look.foamRise, 22)
-            XCTAssertEqual(drink.look.straw, depth > 0)
-            if depth > 0 { XCTAssertEqual(drink.garnishDrop, depth) }
-        }
-    }
-
     func testAHeadRequiresTheStrainedBaseAndNoIce() throws {
         var frame = AtelierFrame(glass: .highball, fill: 198.0 / 360, foam: 0.72)
         XCTAssertNil(AtelierUniforms(frame).head)
@@ -734,10 +747,10 @@ final class AtelierTests: XCTestCase {
         XCTAssertEqual(salt.salt, 0.5, accuracy: 0.001)
     }
 
-    func testUnsupportedAmountsAndReferencesFallBackBeforeSolving() throws {
+    func testInvalidAmountsAndReferencesAreRejectedBeforeSolving() throws {
         let sample = try storyboard("negroni")
         for action in [
-            MixingStoryboard.Action.dose(0, count: 7), .add(-1),
+            MixingStoryboard.Action.dose(0, count: 13), .add(-1),
             .pour(0, portion: .nan, measured: false),
         ] {
             let board = MixingStoryboard(
