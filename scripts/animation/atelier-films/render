@@ -1,0 +1,32 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+mkdir -p "$1"
+stage="$(cd "$1" && pwd -P)"
+kit="$(cd Kit/.build/debug && pwd -P)"
+source="$PWD/App/Sources/Atelier"
+export CLANG_MODULE_CACHE_PATH="$stage/modules"
+export PACKAGE_RESOURCE_BUNDLE_PATH="$kit"
+
+xcrun -sdk macosx metal -std=metal3.2 -c "$source/Atelier.metal" -o "$stage/scene.air"
+xcrun -sdk macosx metallib "$stage/scene.air" -o "$stage/default.metallib"
+cp "$source/AtelierIce.plist" "$stage/"
+xcrun swiftc -parse-as-library -swift-version 6 \
+  -I "$kit" "$kit"/{Catalog,Scan,Engine,InkPlates,Ink,Screens}.o \
+  "$source"/{AtelierUniforms,AtelierIce,AtelierFrame,AtelierLabels,AtelierStudio,AtelierSequence}.swift \
+  scripts/animation/atelier-films/main.swift -o "$stage/film"
+
+# The last frame doubles as the poster for static and reduced-motion visits.
+for id in tequila_sunrise negroni margarita; do
+  frames=450
+  if [[ "$id" = margarita ]]; then frames=540; fi
+  "$stage/film" "$id" "$frames" "$stage/$id.json" | ffmpeg -v error -y \
+    -f rawvideo -pixel_format bgra -video_size 720x960 -framerate 30 -i - \
+    -c:v libx264 -pix_fmt yuv420p -crf 22 -preset slow -threads 3 -g 60 \
+    -movflags +faststart -an "$stage/$id.mp4"
+  ffmpeg -v error -y -i "$stage/$id.mp4" -frames:v 1 "$stage/$id-start.png"
+  cwebp -quiet -q 86 "$stage/$id-start.png" -o "$stage/$id-start.webp"
+  ffmpeg -v error -y -i "$stage/$id.mp4" -vf "select=eq(n\\,$((frames-1)))" \
+    -frames:v 1 "$stage/$id.png"
+  cwebp -quiet -q 86 "$stage/$id.png" -o "$stage/$id.webp"
+done

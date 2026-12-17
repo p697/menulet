@@ -1,3 +1,5 @@
+import { filmSizes } from '../.generated/assets.mjs';
+import { filmFiles } from './films.mjs';
 import { editionAssets, menuFromPath } from './edition.mjs';
 import { editionPage, home, infoPage, recipePage, recipeByID, recipes, notFound } from './pages.mjs';
 import { showcaseFiles } from './showcase.mjs';
@@ -14,7 +16,7 @@ const security = {
   'Strict-Transport-Security': 'max-age=31536000'
 };
 const catalogFiles = locales.filter(l => !['en', 'zh-Hans'].includes(l.id)).map(l => `catalog/${l.id}.json`);
-const assets = new Set([...showcaseFiles.map(file => 'showcase/' + file), ...catalogFiles, 'analytics.js', 'lang.js', 'motion.js', 'showcase.css', 'style.css', 'favicon.svg', 'grain.svg', 'app-icon.webp', 'appstore.webp', 'googleplay.webp', 'qr-invite.svg', 'qr-testflight.svg', 'InstrumentSerif-Regular.ttf', 'InstrumentSerif-Italic.ttf', 'InstrumentSans-Regular.ttf', 'InstrumentSans-Bold.ttf', 'fonts/wenkai-400.woff2', 'fonts/wenkai-500.woff2', 'fonts/caveat.woff2', 'OFL.txt', 'BarAssistant-LICENSE.txt']);
+const assets = new Set([...filmFiles, ...showcaseFiles.map(file => 'showcase/' + file), ...catalogFiles, 'analytics.js', 'lang.js', 'motion.js', 'showcase.css', 'style.css', 'favicon.svg', 'grain.svg', 'app-icon.webp', 'appstore.webp', 'googleplay.webp', 'qr-invite.svg', 'qr-testflight.svg', 'InstrumentSerif-Regular.ttf', 'InstrumentSerif-Italic.ttf', 'InstrumentSans-Regular.ttf', 'InstrumentSans-Bold.ttf', 'fonts/wenkai-400.woff2', 'fonts/wenkai-500.woff2', 'fonts/caveat.woff2', 'OFL.txt', 'BarAssistant-LICENSE.txt']);
 // Keep dictionaries in the asset binding, outside the Worker bundle. This cache
 // is bounded by the supported locales, and failed loads are never retained.
 const dictionaries = new Map();
@@ -38,6 +40,28 @@ export function sitemap(lang) {
 function response(body, request, type, status = 200, extra = {}) {
   return new Response(request.method === 'HEAD' ? null : body, { status, headers: { ...security, 'Content-Type': type, 'Cache-Control': status === 200 ? 'public, max-age=300' : 'no-store', ...extra } });
 }
+// Some static bindings ignore Range, including local dev. Honor single byte
+// ranges for the three short films, especially the two-byte Safari probe.
+// Only partial slices need a buffer. Build checks cap each film at 4 MiB.
+async function filmResponse(result, headers, range, size) {
+  headers.set('Accept-Ranges', 'bytes');
+  const match = range && /^bytes=(\d*)-(\d*)$/.exec(range);
+  if (result.status !== 200 || !size || !match || !(match[1] || match[2])) {
+    return new Response(result.body, { status: result.status, headers });
+  }
+  const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+  const end = match[1] && match[2] ? Math.min(size - 1, Number(match[2])) : size - 1;
+  if (start > end) {
+    await result.body.cancel();
+    headers.set('Content-Range', `bytes */${size}`);
+    headers.delete('Content-Length');
+    return new Response(null, { status: 416, headers });
+  }
+  headers.set('Content-Range', `bytes ${start}-${end}/${size}`);
+  headers.set('Content-Length', end - start + 1);
+  const body = start === 0 && end === size - 1 ? result.body : (await result.arrayBuffer()).slice(start, end + 1);
+  return new Response(body, { status: 206, headers });
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -46,10 +70,15 @@ export default {
     if (['/.well-known/apple-app-site-association', '/apple-app-site-association'].includes(path)) return response(JSON.stringify(association), request, 'application/json; charset=utf-8');
     if (path === '/.well-known/assetlinks.json') return response(JSON.stringify(assetLinks), request, 'application/json; charset=utf-8');
     if (path.startsWith('/assets/') && (assets.has(path.slice(8)) || editionAssets.has(path.slice(8)))) {
-      const result = await env.ASSETS.fetch(new Request('https://menulet.app' + path, { method: request.method }));
+      const film = path.endsWith('.mp4') && request.method === 'GET';
+      const range = film && request.headers.get('Range');
+      const result = await env.ASSETS.fetch(new Request('https://menulet.app' + path, {
+        method: request.method, headers: range ? { Range: range } : {}
+      }));
       const headers = new Headers(result.headers);
       for (const [key, value] of Object.entries(security)) headers.set(key, value);
       headers.set('Cache-Control', 'public, max-age=3600');
+      if (film) return filmResponse(result, headers, range, filmSizes[path.slice(8)]);
       return new Response(result.body, { status: result.status, headers });
     }
     if (path === '/robots.txt') return response('User-agent: *\nAllow: /\nSitemap: https://menulet.app/sitemap.xml\n', request, 'text/plain; charset=utf-8');
@@ -81,6 +110,7 @@ export default {
       else { html = notFound(lang); status = 404; }
     }
     return response(html, request, 'text/html; charset=utf-8', status, { 'Content-Language': lang,
+      ...(path === '/' ? { 'Content-Security-Policy': security['Content-Security-Policy'] + "; media-src 'self'" } : {}),
       ...(explore ? { 'Content-Security-Policy': security['Content-Security-Policy'].replace('connect-src ', "connect-src 'self' ") } : {})
     });
   }

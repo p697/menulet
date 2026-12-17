@@ -1,0 +1,50 @@
+[
+  {
+    "at" : 0,
+    "label" : "看调酒"
+  },
+  {
+    "at" : 406,
+    "label" : "冰镇杯子"
+  },
+  {
+    "at" : 1045,
+    "ingredient" : "salt"
+  },
+  {
+    "at" : 2148,
+    "ingredient" : "tequila"
+  },
+  {
+    "at" : 4238,
+    "ingredient" : "triple_sec"
+  },
+  {
+    "at" : 6328,
+    "ingredient" : "lime_juice"
+  },
+  {
+    "at" : 8417,
+    "label" : "冰块"
+  },
+  {
+    "at" : 10275,
+    "label" : "摇和"
+  },
+  {
+    "at" : 10768,
+    "label" : "摇和"
+  },
+  {
+    "at" : 13903,
+    "label" : "过滤"
+  },
+  {
+    "at" : 14832,
+    "label" : "过滤"
+  },
+  {
+    "at" : 17038,
+    "label" : "上桌"
+  }
+]

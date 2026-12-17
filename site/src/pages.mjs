@@ -1,3 +1,4 @@
+import { films } from './films.mjs';
 import { titles } from '../.generated/plates.mjs';
 import { editionBody, plate } from './edition.mjs';
 import { recipes, ingredients, translations } from '../.generated/catalog.mjs';
@@ -51,6 +52,52 @@ function card(r, lang, index, dictionary = {}) {
   return `<a class="drink-card" href="${href('/r/' + r.id, lang)}" data-reveal data-d="${index}"><div class="card-art"><span class="number">${String(index + 1).padStart(2, '0')}</span>${img}</div><div class="card-heading"><h3>${escape(title)}</h3>${showSub ? `<em>${escape(r.nameEn)}</em>` : ''}</div><p>${escape(tr(r.tagline, lang))}</p><span class="drink-go">${escape(goLabel)} <i aria-hidden="true">↗</i></span>${r.nonAlcoholic ? `<span class="tag">${c.zero}</span>` : ''}</a>`;
 }
 
+function tasting(lang, dictionary) {
+  const tr = key => escape(translated(key, lang, dictionary));
+  const src = file => `/assets/${file}?v=${assetHashes[file]}`;
+  const drinks = Object.entries(films).map(([id, cues]) => {
+    const recipe = recipeByID.get(id);
+    const title = escape(recipeName(recipe, lang, dictionary));
+    const ingredient = key => {
+      const item = ingredientByID.get(key);
+      return lang === 'en' ? escape(item.nameEn) : tr(item.name);
+    };
+    const rows = recipe.items.map(({ ingredient: key, amount: measure, optional }) =>
+      `<li data-pour="${key}"><span>${ingredient(key)}${optional ? ` <small>${escape(siteCopy(lang, dictionary).optional)}</small>` : ''}</span>
+        <bdi>${measure.unit === 'ml' ? measure.value + ' ml' : escape(amount(measure, lang))}</bdi></li>`).join('');
+    const steps = cues.map(({ at, ingredient: key, label }) =>
+      `<span hidden data-at="${at}" data-key="${key ?? ''}">${key ? ingredient(key) : tr(label)}</span>`).join('');
+    return { title, id, rows, steps, recipe, poster: src(`films/${id}.webp`), url: href('/r/' + id, lang) };
+  });
+  return `<section class="tasting" id="mix" aria-label="${tr('看调酒')}">
+    <div class="tasting-inner">
+      <div class="flight" role="group" aria-label="${tr('看调酒')}">
+        ${drinks.map(({ title, poster, url }, i) => `<a href="${url}" aria-current="${i === 0}">
+          <img width="720" height="960" loading="lazy" decoding="async" src="${poster}" alt="">${title}</a>`).join('')}
+      </div>
+      ${drinks.map(({ title, rows, recipe, url }, i) => `
+        <div class="tasting-notes" aria-hidden="${i !== 0}">
+          <div class="mix-index" aria-hidden="true"><span>✳</span> ${tr('看调酒')} <bdi>0${i + 1} / 03</bdi></div>
+          <h2>${title}</h2>
+          <p>${tr(recipe.tagline)}</p>
+          <ul>${rows}</ul>
+          <a class="ink-link" href="${url}">${tr('查看配方')} <span aria-hidden="true">↗</span></a>
+        </div>`).join('')}
+      <div class="pour-stage">
+        ${drinks.map(({ id, poster, steps }, i) => `<div class="pour" aria-hidden="${i !== 0}">
+          <img width="720" height="960" loading="lazy" decoding="async" src="${poster}" data-start="${src(`films/${id}-start.webp`)}" alt="">
+          <video width="720" height="960" preload="none" muted playsinline disablepictureinpicture disableremoteplayback aria-hidden="true" data-src="${src(`films/${id}.mp4`)}"></video>
+          ${steps}
+        </div>`).join('')}
+        <button hidden class="pour-switch" type="button" data-play="${tr('播放')}" data-pause="${tr('暂停')}" aria-label="${tr('播放')}">
+          <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" pathLength="1"/><path class="play" d="M18 14L30 22L18 30Z"/><path class="pause" d="M16 15h4v14h-4zM24 15h4v14h-4z"/></svg>
+          <span>${tr('看调酒')}</span>
+        </button>
+      </div>
+    </div>
+  </section>`;
+}
+
 export function home(lang, dictionary = {}) {
   const c = siteCopy(lang, dictionary);
   const name = r => recipeName(r, lang, dictionary);
@@ -60,7 +107,7 @@ export function home(lang, dictionary = {}) {
   const regular = drinks.filter(r => !r.nonAlcoholic).sort((a, b) => name(a, lang).localeCompare(name(b, lang), lang));
   const zero = drinks.filter(r => r.nonAlcoholic).sort((a, b) => name(a, lang).localeCompare(name(b, lang), lang));
   const rows = list => list.map(r => `<li data-q="${escape(name(r, lang) + ' ' + r.nameEn)}">${link('/r/' + r.id, lang, name(r, lang))}</li>`).join('');
-  const story = showcase(lang, escape, href, drinks.length);
+  const story = showcase(lang, escape, href, drinks.length, tasting(lang, dictionary));
 
   const searchPlaceholder = lang === 'zh-Hans'
     ? `在 ${drinks.length} 款配方里找一杯…`
