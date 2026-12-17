@@ -98,16 +98,14 @@ public struct LogEntryScreen: View {
             .padding(.horizontal, 24)
         }
         .background(PaperBackground())
-        .toolbar {
+        .inkToolbar(.hidden) {
             // Separate items with the shared glass hidden, so they read as ink on paper like the rest of the app.
             ToolbarItem(placement: .primaryAction) {
                 Button(L10n.tr("分享这一杯"), systemImage: "square.and.arrow.up", action: actions.share)
             }
-            .inkToolbarBackground(.hidden)
             ToolbarItem(placement: .primaryAction) {
                 Button(L10n.tr("编辑"), systemImage: "pencil", action: actions.edit)
             }
-            .inkToolbarBackground(.hidden)
         }
         .tint(theme.ink)
         .photoViewer(isPresented: $viewingPhoto, photo: photo, id: entry.id.uuidString, title: entry.title)

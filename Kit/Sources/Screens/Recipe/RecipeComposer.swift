@@ -113,7 +113,7 @@ public struct RecipeComposer: View {
         .sheetCloseButton(cancel, confirmation: L10n.tr("放弃这次编辑？"), isPresented: $confirmingCancel) {
             Button(L10n.tr("放弃编辑"), role: .destructive, action: actions.cancel)
         } message: { EmptyView() }
-        .toolbar {
+        .inkToolbar(.visible) {
             if let paste = actions.paste {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
@@ -133,7 +133,6 @@ public struct RecipeComposer: View {
                         Button(L10n.tr("先不了"), role: .cancel, action: actions.cancelPaste)
                     }
                 }
-                .inkToolbarBackground(.visible)
             }
         }
         .interactiveDismissDisabled(hasChanges)

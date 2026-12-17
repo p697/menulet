@@ -1,18 +1,19 @@
 import Catalog
 import SwiftUI
 
-extension ToolbarContent {
-    @ToolbarContentBuilder
-    public func inkToolbarBackground(_ visibility: Visibility) -> some ToolbarContent {
+extension View {
+    // Branch at the view level. Availability checks inside ToolbarContentBuilder
+    // can leave unresolved SwiftUI symbols when linking optimized device builds.
+    @ViewBuilder public func inkToolbar<Items: ToolbarContent>(
+        _ visibility: Visibility, @ToolbarContentBuilder items: () -> Items
+    ) -> some View {
         if #available(iOS 26, macOS 26, *) {
-            self.sharedBackgroundVisibility(visibility)
+            toolbar { items().sharedBackgroundVisibility(visibility) }
         } else {
-            self
+            toolbar { items() }
         }
     }
-}
 
-extension View {
     @ViewBuilder public func inkGlassButton() -> some View {
         if #available(iOS 26, macOS 26, *) {
             buttonStyle(.glass)
