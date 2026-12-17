@@ -67,25 +67,21 @@ function tasting(lang, dictionary) {
         <bdi>${measure.unit === 'ml' ? measure.value + ' ml' : escape(amount(measure, lang))}</bdi></li>`).join('');
     const steps = cues.map(({ at, ingredient: key, label }) =>
       `<span hidden data-at="${at}" data-key="${key ?? ''}">${key ? ingredient(key) : tr(label)}</span>`).join('');
-    return { title, id, rows, steps, recipe, poster: src(`films/${id}.webp`), url: href('/r/' + id, lang) };
+    return { title, id, rows, steps, poster: src(`films/${id}.webp`), url: href('/r/' + id, lang) };
   });
-  return `<section class="tasting" id="mix" aria-label="${tr('看调酒')}">
-    <div class="tasting-inner">
+  return `<div class="tasting">
       <div class="flight" role="group" aria-label="${tr('看调酒')}">
         ${drinks.map(({ title, poster, url }, i) => `<a href="${url}" aria-current="${i === 0}">
           <img width="720" height="960" loading="lazy" decoding="async" src="${poster}" alt="">${title}</a>`).join('')}
       </div>
-      ${drinks.map(({ title, rows, recipe, url }, i) => `
+      ${drinks.map(({ title, rows, url }, i) => `
         <div class="tasting-notes" aria-hidden="${i !== 0}">
-          <div class="mix-index" aria-hidden="true"><span>✳</span> ${tr('看调酒')} <bdi>0${i + 1} / 03</bdi></div>
-          <h2>${title}</h2>
-          <p>${tr(recipe.tagline)}</p>
+          <h2><a href="${url}" aria-label="${title} · ${tr('查看配方')}"><span class="drink-title">${title}</span><span class="recipe-label">${tr('查看配方')}</span> <span class="arrow" aria-hidden="true">↗</span></a></h2>
           <ul>${rows}</ul>
-          <a class="ink-link" href="${url}">${tr('查看配方')} <span aria-hidden="true">↗</span></a>
         </div>`).join('')}
       <div class="pour-stage">
         ${drinks.map(({ id, poster, steps }, i) => `<div class="pour" aria-hidden="${i !== 0}">
-          <img width="720" height="960" loading="lazy" decoding="async" src="${poster}" data-start="${src(`films/${id}-start.webp`)}" alt="">
+          <img width="720" height="960" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" src="${poster}" data-start="${src(`films/${id}-start.webp`)}" alt="">
           <video width="720" height="960" preload="none" muted playsinline disablepictureinpicture disableremoteplayback aria-hidden="true" data-src="${src(`films/${id}.mp4`)}"></video>
           ${steps}
         </div>`).join('')}
@@ -94,8 +90,7 @@ function tasting(lang, dictionary) {
           <span>${tr('看调酒')}</span>
         </button>
       </div>
-    </div>
-  </section>`;
+  </div>`;
 }
 
 export function home(lang, dictionary = {}) {

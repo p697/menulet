@@ -10,22 +10,10 @@ export const showcaseFiles = [
     ['home', 'cabinet', 'menu', 'mixing', 'journal', 'create', 'ipad'].map(name => `${name}-${locale.image ?? locale.id}.webp`))
 ];
 
-// Coordinates follow the 1774 × 887 cover. Keep the light and fizz registered
-// to the painted glass even when the phone crops out most of the coast.
-const reflections = [[880,472],[948,488],[1020,453],[825,517],[985,529],[933,394]];
-const highlights = [[1084,253],[1284,449],[1120,676],[1529,327],[1404,645],[1005,731]];
-const sunlight = `<svg class="sunlight" viewBox="0 0 1774 887" fill="white" aria-hidden="true">
-  ${reflections.map(([x,y]) => `<g transform="translate(${x} ${y})"><path class="ripple" d="M-30 0Q-3 -4 28 0Q-4 3 -30 0M-9 7L13 6L3 9Z"/></g>`).join('')}
-  ${highlights.map(([x,y]) => `<g transform="translate(${x} ${y})"><path class="glint" d="M0 -24Q2 -2 17 0Q2 2 0 24Q-2 2 -17 0Q-2 -2 0 -24"/></g>`).join('')}
-  ${[1111,1174,1220,1260,1383,1435,1486,1512].map((x,i) =>
-    `<g transform="translate(${x} ${i < 4 ? 610 : 592})"><circle class="fizz" r="4"/><circle class="fizz" cx="10" cy="-38" r="2.6"/></g>`).join('')}
-</svg>`;
-
 const editorial = {
   en: {
-    label: 'MENULET · IPHONE, IPAD & ANDROID',
     title: ['A little bar.', 'A lot of you.'],
-    intro: 'Find a cocktail with the bottles you have. Watch the pour in 3D, then share a menu with friends.',
+    intro: 'Watch the pour. Mix along at home.',
     explore: 'Step inside', browse: 'Find a recipe', available: 'iOS Beta · Google Play',
     qrLabel: 'Scan',
     strip: ['For iPhone, iPad & Android', '19 app languages', 'Free to start. No ads.'],
@@ -57,9 +45,8 @@ const editorial = {
     }
   },
   'zh-Hans': {
-    label: '一本给家里的小酒单 · IPHONE · IPAD · ANDROID',
     title: ['把日子，', '调成喜欢的味道。'],
-    intro: '看看手边的材料能调什么，跟着 3D 手绘动画调一杯，再给朋友做张今晚的酒单。',
+    intro: '跟着动画，在家调一杯。',
     explore: '走进小酒馆', browse: '先挑一杯', available: 'iOS 公测中 · Google Play 已上架',
     qrLabel: '扫码',
     strip: ['支持 iPhone、iPad 与 Android', 'App 支持 19 种语言', '免费开始，没有广告'],
@@ -96,11 +83,10 @@ export function showcase(lang, escape, href, drinkCount, tasting) {
   const c = editorial[lang] ?? localizedStory(lang);
   const locale = localeByID.get(lang).image ?? lang;
   const lines = value => value.split('\n').map(escape).join('<br>');
-  const picture = (name, css = '', eager = false) => {
+  const picture = (name, css = '') => {
     const file = name in c.alt ? `${name}-${locale}.webp` : `${name}.webp`;
     const { width, height, bytes } = imageSizes.get(file);
-    const attrs = eager ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"';
-    return `<img class="${css}" src="/assets/showcase/${file}?v=${bytes}" width="${width}" height="${height}" alt="${escape(c.alt[name] ?? '')}" ${attrs}>`;
+    return `<img class="${css}" src="/assets/showcase/${file}?v=${bytes}" width="${width}" height="${height}" alt="${escape(c.alt[name] ?? '')}" loading="lazy" decoding="async">`;
   };
   const phone = name => `<div class="phone">${picture(name)}</div>`;
 
@@ -135,27 +121,28 @@ export function showcase(lang, escape, href, drinkCount, tasting) {
     title: lang === 'en' ? 'Cocktail recipes, your home bar & personal menus' : lang === 'zh-Hans' ? '鸡尾酒配方、私人酒柜与个性化酒单' : `${c.ui.all} · iPhone, iPad & Android`,
     description: c.intro,
     opening: `
-      <section class="hero" aria-labelledby="welcome-title">
-        <div class="hero-copy">
-          <p class="kicker" data-reveal><span class="pulse" aria-hidden="true"></span>${escape(c.label)}</p>
-          <h1 class="hero-title" id="welcome-title">
-            <span class="line"><span data-d="1">${escape(c.title[0])}</span></span>
-            <span class="line"><span data-d="2"><em>${escape(c.title[1])}<svg class="flourish" aria-hidden="true" viewBox="0 0 400 18" preserveAspectRatio="none"><path d="M2 14Q142 -7 396 9Q402 10 394 12Q178 1 6 17Z"/></svg></em></span></span>
-          </h1>
-          <p class="lede" data-reveal data-d="3">${escape(c.intro)}</p>
-          <div class="cta" data-reveal data-d="4">
-            ${storeBadges(c.download, escape)}
-            ${heroScan(c.download, escape, c.qrLabel ?? 'QR')}
+      <section class="hero" id="mix" aria-labelledby="welcome-title">
+        <div class="hero-inner">
+          <div class="hero-copy">
+            <h1 class="hero-title" id="welcome-title">
+              <span class="line"><span data-d="1">${escape(c.title[0])}</span></span>
+              <span class="line"><span data-d="2"><em>${escape(c.title[1])}<svg class="flourish" aria-hidden="true" viewBox="0 0 400 18" preserveAspectRatio="none"><path d="M2 14Q142 -7 396 9Q402 10 394 12Q178 1 6 17Z"/></svg></em></span></span>
+            </h1>
+            <p class="lede" data-reveal data-d="3">${escape(c.intro)}</p>
           </div>
-          <a class="ink-link" href="${href('/explore', lang)}">${escape(c.browse)} <span aria-hidden="true">↗</span></a>
-          ${heroMobileGuide(c.download, escape)}
-        </div>
-        <div class="coast" aria-hidden="true">
-          <div class="coast-scene">${picture('bar', 'stage-art', true)}${sunlight}</div>
+          <div class="hero-actions">
+            <div class="cta" data-reveal data-d="4">
+              ${storeBadges(c.download, escape)}
+              ${heroScan(c.download, escape, c.qrLabel ?? 'QR')}
+            </div>
+            <div class="hero-links">
+              <a class="ink-link" href="${href('/explore', lang)}">${escape(c.browse)} <span aria-hidden="true">↗</span></a>
+              ${heroMobileGuide(c.download, escape)}
+            </div>
+          </div>
+          ${tasting}
         </div>
       </section>
-
-      ${tasting}
 
       <section class="facts" aria-label="${escape(c.explore)}">
         ${facts.map(([num, desc], i) => `<div class="fact" data-reveal data-d="${i}"><b${Number(num) > 0 ? ` data-count="${escape(num)}"` : ''}>${escape(num)}</b><span>${lines(desc)}</span></div>`).join('')}
