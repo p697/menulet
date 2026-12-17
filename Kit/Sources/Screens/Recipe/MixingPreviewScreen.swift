@@ -141,6 +141,7 @@ struct MixingFilm: View {
     private let captions: MixingCaptions
     @Environment(\.atelierFilm) private var makeFilm
     @State private var film: AtelierFilm?
+    @State private var unavailable = false
     @State private var playback: MixingPlayback
     @State private var audio = MixingSoundPlayer()
     @State private var scrubbing = false
@@ -177,14 +178,16 @@ struct MixingFilm: View {
                 : AnyLayout(
                     MixingFilmLayout(
                         allowsColumns: !typeSize.isAccessibilitySize,
-                        sceneAspectRatio: film == nil ? MixingScene.aspectRatio : 0.75,
+                        sceneAspectRatio: 0.75,
                         availableHeight: availableHeight))
             layout {
                 Group {
                     if let film {
                         film.frame(time)
+                    } else if unavailable || isStatic {
+                        Image(systemName: "cube.transparent").accessibilityHidden(true)
                     } else {
-                        MixingScene(storyboard: plan.storyboard, time: time)
+                        ProgressView()
                     }
                 }
                 // In the tablet guide, let the scene take the space left by
@@ -223,6 +226,7 @@ struct MixingFilm: View {
         .task(id: active) {
             guard active, !isStatic else { return }
             film = makeFilm?(plan.storyboard)
+            unavailable = film == nil
             guard !reduceMotion else {
                 playback.seek(playback.bounds.upperBound, at: .now)
                 return

@@ -41,7 +41,7 @@ private struct Plates {
             let board = MixingPlan(recipe: recipe, lines: lines, catalog: catalog)?.storyboard
             let frame: AtelierUniforms
             let source: String
-            if let board, let sequence = AtelierSequence(board) {
+            if let board, AtelierUniforms(presentation: board.drink) != nil, let sequence = AtelierSequence(board) {
                 frame = sequence.frame(at: board.duration)
                 source = "film"
             } else if let portrait = portrait(of: recipe, garnishes: board?.drink.garnish) {
@@ -66,7 +66,7 @@ private struct Plates {
         print("\(count) plates, \(bytes) bytes")
     }
 
-    /// For recipes with unsupported prep steps, require an exact glass, ice
+    /// For static portraits, require an exact glass, ice
     /// and garnish match. Retain the illustrated fallback for everything else.
     static func portrait(of recipe: Recipe, garnishes: [Garnish]?) -> AtelierUniforms? {
         var drink = DrinkSpec(recipe)

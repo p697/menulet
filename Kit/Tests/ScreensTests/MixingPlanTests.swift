@@ -235,7 +235,7 @@ struct MixingPlanTests {
         let pantry = Pantry(owned: ["white_rum", "lime", "simple_syrup"])
         let board = try #require(plan(recipe, pantry: pantry)).storyboard
         #expect(board.ingredients[lime].millilitres == 20)
-        #expect(board.ingredients[lime].vessel != .fruit)
+        #expect(!board.ingredients[lime].isSolid)
         #expect(board.ingredients[lime].name == catalog["lime_juice"]?.name)
     }
 }

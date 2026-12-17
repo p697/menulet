@@ -10,7 +10,7 @@ enum DrinkFraming {
         let surface = g.liquidBottom - (g.liquidBottom - g.liquidTop) * spec.look.fill
         for (i, garnish) in spec.garnish.enumerated() {
             let anchor = MixingGarnishGeometry.placement(garnish, index: i, garnishes: spec.garnish, sides: spec.look.garnishSides, geometry: g, surface: surface)
-            let local = MixingGarnishDish.footprint(garnish, geometry: g, onLeft: anchor.x < g.rim.center.x, progress: 1)
+            let local = MixingGarnishGeometry.footprint(garnish, geometry: g, onLeft: anchor.x < g.rim.center.x)
             // A small margin also holds the visible tail of the garnish's entry motion.
             bounds = bounds.union(local.offsetBy(dx: anchor.x, dy: anchor.y).insetBy(dx: -3, dy: -16))
         }

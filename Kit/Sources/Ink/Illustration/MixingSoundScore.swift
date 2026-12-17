@@ -1,6 +1,6 @@
 import Foundation
 
-/// Small, seekable Foley cues taken from the same visible streams and ice contacts as the renderer.
+/// Small, seekable Foley cues timed to the transfer windows of each beat.
 /// Built once off the main actor; the frame loop only looks up the current cues.
 public struct MixingSoundScore: Sendable {
     public struct Cue: Sendable, Equatable, Identifiable {
@@ -19,39 +19,30 @@ public struct MixingSoundScore: Sendable {
             cues.append(.init(id: cues.count, asset: asset, start: max(0, start), duration: min(duration, board.duration - start)))
         }
         var pour = 0, ice = 0
-        let rate = 30.0
         for (index, beat) in board.beats.enumerated() {
             if Task.isCancelled { break }
             let start = board.start(of: index), duration = beat.duration
             switch beat.action {
-            case .pour, .float, .rinse, .strain, .dump, .decant, .returnToMixing, .roll, .prep(.discardMeltwater):
-                var opened: Double?
-                let samples = Int(ceil(duration * rate))
-                for tick in 0...samples {
-                    let offset = min(duration, Double(tick) / rate)
-                    let flowing = tick < samples && MixingMotion.sample(board, at: start + offset).streams.contains { $0.strength > 0.035 }
-                    if flowing && opened == nil { opened = offset }
-                    if !flowing, let from = opened {
-                        let asset: String
-                        if [.strain, .dump].contains(beat.action) { asset = "strain" }
-                        else { asset = "pour-\(pour % 4 + 1)"; pour += 1 }
-                        append(asset, start + from, offset - from + 0.025)
-                        opened = nil
-                    }
-                }
             case .ice:
-                func landed(at time: Double) -> Set<String> {
-                    Set(MixingMotion.sample(board, at: time).ice.filter(\.landed).map { "\($0.target):\($0.id)" })
+                let single = board.target(for: beat) == .serving && board.drink.ice.isSinglePiece
+                for phase in single ? [0.4] : [0.4, 0.55, 0.7] {
+                    append("ice-\(ice % 5 + 1)", start + phase * duration, min(0.17, duration * (1 - phase)))
+                    ice += 1
                 }
-                var previous = landed(at: start)
-                for tick in 1...Int(ceil(duration * rate)) {
-                    let offset = min(duration - 0.000001, Double(tick) / rate)
-                    let now = landed(at: start + offset)
-                    for _ in now.subtracting(previous).sorted() {
-                        append("ice-\(ice % 5 + 1)", start + offset - 0.012, 0.17)
-                        ice += 1
-                    }
-                    previous = now
+            case .pour, .float, .rinse, .strain, .dump, .decant, .returnToMixing, .roll, .prep(.discardMeltwater):
+                let windows: [ClosedRange<Double>]
+                switch beat.action {
+                case .pour(_, _, true): windows = [MixingStoryboard.measuredFill, MixingStoryboard.measuredEmpty]
+                case .rinse: windows = [MixingStoryboard.rinseFill, MixingStoryboard.rinseDrain]
+                case .strain, .dump, .returnToMixing: windows = [MixingStoryboard.strainPour]
+                case .roll: windows = [0.16...0.39, 0.66...0.89]
+                default: windows = [MixingStoryboard.directPour]
+                }
+                for window in windows {
+                    let strain = [.strain, .dump].contains(beat.action)
+                    append(strain ? "strain" : "pour-\(pour % 4 + 1)", start + duration * window.lowerBound,
+                           duration * (window.upperBound - window.lowerBound))
+                    if !strain { pour += 1 }
                 }
             case .shake:
                 // A dry shake must not play an ice-filled shaker recording.

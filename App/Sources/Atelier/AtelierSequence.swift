@@ -4,9 +4,8 @@ import Foundation
 import Ink
 import simd
 
-/// Compile the same recipe-bound ledger used by the existing step player.
-/// Only supported vessels, techniques and garnish sets opt in. This also
-/// keeps a substituted ingredient or a changed ratio honest when seeking.
+/// Compile one bounded Metal timeline. Special equipment without a dedicated
+/// mesh uses a working glass, with quantities and captions from the original score.
 struct AtelierSequence: Sendable {
     private struct Liquid: Sendable {
         var level: Float = 0
@@ -37,30 +36,32 @@ struct AtelierSequence: Sendable {
         let spec = board.drink
         let look = spec.look
         guard (1...48).contains(board.beats.count), (1...16).contains(board.ingredients.count),
-            [.serving, .mixingGlass, .shaker].contains(board.vessel),
-            !board.hasSidecar, board.duration <= 3600,
-            board.ingredients.allSatisfy({ $0.millilitres <= 700 }),
+            board.duration <= 3600,
+            board.ingredients.allSatisfy({ (0...700).contains($0.millilitres) }),
             board.beats.allSatisfy({ beat in
                 // MixingStoryboard.frame walks individual drops. Reject an
                 // excessive count before asking it for even the first state.
                 if let i = beat.action.ingredient, !board.ingredients.indices.contains(i) { return false }
-                if case .dose(_, let count) = beat.action { return (1...6).contains(count) }
+                if case .dose(_, let count) = beat.action { return (1...12).contains(count) }
                 if case .pour(_, let part, _) = beat.action { return (0...1).contains(part) }
                 return beat.quantity.isFinite
             }),
-            var composition = AtelierUniforms(presentation: spec),
+            var composition = AtelierUniforms(presentation: spec, live: true),
             board.beats.last?.action == .serve
         else { return nil }
         let serving = composition.vessel
-        let source: AtelierVessel = board.shaken ? .shaker : board.vessel == .mixingGlass ? .mixingGlass : serving
+        let source: AtelierVessel = board.shaken ? .shaker : board.usesMixingVessel ? .mixingGlass : serving
         let ids = Set(board.ingredients.map(\.identity))
-        let pigment = Self.material(ids, vessel: serving, rise: look.foamRise)
-        if pigment == .mixture { composition.develop(ids) }
-        guard !look.layered || pigment == .sunrise else { return nil }
+        let material = Self.material(ids, vessel: serving, rise: look.foamRise)
+        let layered = look.layered && material != .sunrise && look.colors.count > 1
+        let pigment: AtelierPigment = layered ? .mixture : material
+        if layered, let base = look.colors.first { composition.lower = .init(atelierHex: base) }
+        if pigment == .mixture && !layered { composition.develop(ids) }
         let decor = composition.decoration
         let states = (0...board.beats.count).map { board.frame(at: board.start(of: $0)) }
         let total = states.last?.liquids.reduce(0) { $0 + $1.serving } ?? 0
-        guard total > 0, total <= 700 else { return nil }
+        guard total > 0 else { return nil }
+        let sideVolume = states.last?.liquids.reduce(0) { $0 + $1.sidecar } ?? 0
         let targetColor = composition.color
         let returning = board.beats.firstIndex { $0.action == .returnToMixing }
         var foamy = false
@@ -77,11 +78,11 @@ struct AtelierSequence: Sendable {
                     sparkling: CoastCup.fizzy(id, in: .shared))
         }
 
-        func liquid(_ state: MixingStoryboard.Frame, serving: Bool, vessel: AtelierVessel) -> Liquid {
+        func liquid(_ state: MixingStoryboard.Frame, serving: Bool, vessel: AtelierVessel, sidecar: Bool) -> Liquid {
             var out = Liquid()
             var tint = SIMD3<Float>.zero
             for (i, amounts) in state.liquids.enumerated() {
-                let value = Float(serving ? amounts.serving : amounts.mixing)
+                let value = Float(sidecar ? amounts.sidecar : serving ? amounts.serving : amounts.mixing)
                 if value <= 0 { continue }
                 let ingredient = board.ingredients[i]
                 let id = ingredient.identity
@@ -91,15 +92,24 @@ struct AtelierSequence: Sendable {
                 if ["campari", "aperol", "cola", "espresso", "coffee_liqueur"].contains(id) { out.bitter += value }
                 if ["orange_juice", "bourbon", "lime_juice", "cream"].contains(id) { out.juice += value }
                 if pigment == .sunrise && id == "grenadine" { out.layer += value }
-                if pigment == .mixture { tint += value * colors[i] }
+                if sidecar || pigment == .mixture { tint += value * colors[i] }
             }
-            if pigment == .mixture && out.level > 0 {
+            if sidecar && out.level > 0 {
+                out.tint = tint / out.level
+            } else if pigment == .mixture && out.level > 0 {
                 let mix = tint / out.level
                 out.tint = mix + (targetColor - mix) * (out.level / Float(total)).ease(0.20, 0.99)
             } else {
                 out.tint = targetColor
             }
-            let full: Float = vessel == .shaker ? 188 : vessel == .mixingGlass ? 250 : Float(total)
+            if layered && serving && !sidecar && out.level > 0 {
+                // The shader has two colour bands. Keep the bottom pour in place
+                // while the subsequent ingredients build up above it.
+                out.layer = min(1, Float(total) / Float(look.colors.count) / out.level)
+                out.tint = targetColor
+            }
+            let capacity: Float = vessel == .shaker ? 188 : vessel == .mixingGlass ? 250 : Float(total)
+            let full = sidecar ? Float(max(1, sideVolume)) : capacity
             out.millilitres = out.level
             out.level = min(1.14, out.level / full)
             return out
@@ -107,6 +117,7 @@ struct AtelierSequence: Sendable {
 
         for (i, beat) in board.beats.enumerated() {
             let start = board.start(of: i)
+            let sidecar = board.target(for: beat) == .sidecar
             var target = board.target(for: beat) == .serving
             var frame = composition
             frame.pigment = pigment
@@ -126,7 +137,7 @@ struct AtelierSequence: Sendable {
                     target = [.chill, .rim].contains(board.beats[1].action)
                 }
             case .prep(.coffeeFilter), .rest:
-                guard ids.contains("espresso") else { return nil }
+                guard ids.contains("espresso") else { break }
                 frame.cue = beat.action == .rest ? .restCoffee : .extractCoffee
                 target = true
             case .chill:
@@ -137,20 +148,23 @@ struct AtelierSequence: Sendable {
                 target = true
             case .pour(let index, let part, let measured):
                 let item = board.ingredients[index]
-                let direct = !measured || item.identity == "espresso"
+                let direct = !measured || item.identity == "espresso" || item.millilitres * part > 120
                 frame.cue = direct ? .bottle : .measure
                 // The original three-ingredient G&T describes the spoon in
                 // its directions, predating the structured technique field.
                 let guidedTonic = item.identity == "tonic_water" && ids == ["gin", "tonic_water", "lime"]
                 frame.alongSpoon = direct && (beat.technique == .alongSpoon || guidedTonic)
                 frame.amount = Float(item.millilitres * part)
-                guard frame.amount > 0, frame.amount <= (direct ? 350 : 120) else { return nil }
+                if frame.amount == 0 {
+                    frame.cue = .still
+                    break
+                }
                 let charge = !direct && frame.amount > 60 ? frame.amount / 2 : frame.amount
                 frame.jetDuration = direct ? 1 + charge * 0.012 : 0.75 + charge * 0.014
                 if item.identity == "espresso" { frame.jetDuration = 1.61 }
                 if item.identity == "soda_water" && look.foamRise > 0 { frame.jetDuration = 2.54 }
             case .float(let index):
-                guard board.ingredients[index].identity == "grenadine", pigment == .sunrise else { return nil }
+                frame.alongSpoon = pigment != .sunrise
                 frame.cue = .bottle
                 frame.amount = Float(board.ingredients[index].millilitres)
                 frame.jetDuration = 2.19
@@ -164,7 +178,7 @@ struct AtelierSequence: Sendable {
                 case "sugar":
                     guard let amount = board.ingredients[index].amount, let portion = AtelierSugar(amount),
                           portion.teaspoons == 0 || (serving.acceptsMint && ids.contains("mint"))
-                    else { return nil }
+                    else { break }
                     frame.cue = .sugarCube
                     frame.sweetener = portion
                     sweetener = portion
@@ -172,10 +186,9 @@ struct AtelierSequence: Sendable {
                     frame.cue = .garnish
                     frame.squeeze = true
                     placed = 1
-                default: return nil
+                default: break
                 }
             case .muddle:
-                guard (pigment == .mint && serving == .highball) || sweetener != nil else { return nil }
                 sweetener?.pressure = 1
                 frame.cue = .muddle
             case .ice:
@@ -189,9 +202,9 @@ struct AtelierSequence: Sendable {
                 frame.cue = .shake
                 foamy = look.foam
             case .unseal: frame.cue = .open
-            case .strain:
+            case .strain, .dump:
                 frame.cue = .strain
-                frame.strainFromGlass = board.vessel == .mixingGlass
+                frame.strainFromGlass = source == .mixingGlass
                 frame.jetDuration = 3.18
                 target = true
             case .returnToMixing:
@@ -200,9 +213,8 @@ struct AtelierSequence: Sendable {
                 frame.jetDuration = 1.78
                 target = false
             case .discardIce:
-                guard returning != nil else { return nil }
                 frame.cue = .discardIce
-                target = true
+                target = returning != nil
             case .garnish:
                 target = true
                 if placed == 0 && decor & ~Garnish.saltRim.atelierBit != 0 {
@@ -212,10 +224,26 @@ struct AtelierSequence: Sendable {
             case .serve:
                 target = true
                 if look.straw && look.foamRise > 0 { frame.cue = .straw }
-            default:
-                return nil
+            case .blend, .whisk, .roll:
+                frame.cue = .stir
+            case .rinse(let index):
+                target = true
+                frame.cue = .bottle
+                frame.amount = Float(board.ingredients[index].millilitres)
+            case .heat, .prep, .decant:
+                break
             }
             frame.vessel = target ? serving : source
+            if sidecar {
+                frame = AtelierUniforms(vessel: .shot)
+                frame.pigment = .mixture
+                frame.cue = .bottle
+                if let index = beat.action.ingredient {
+                    frame.amount = Float(board.ingredients[index].millilitres)
+                    frame.flow = colors[index]
+                    frame.label = AtelierLabels.index(board.ingredients[index].identity)
+                }
+            }
             if frame.cue == .extractCoffee || frame.cue == .restCoffee
                 || (beat.action == .prepare && board.beats.count > 1 && board.beats[1].action == .prep(.coffeeFilter))
             {
@@ -232,14 +260,13 @@ struct AtelierSequence: Sendable {
             }
             if foamy && frame.cue != .shake { frame.foam = 1 }
             let state = frame.cue == .ice ? states[i + 1] : states[i]
-            if target && state.servingIce > 0 {
-                guard serving.acceptsIce else { return nil }
+            if target && state.servingIce > 0 && serving.acceptsIce {
                 frame.ice = spec.ice
-            } else if !target && state.mixingIce > 0 {
+            } else if !target && !sidecar && state.mixingIce > 0 {
                 frame.ice = .cubes
             }
-            let before = liquid(states[i], serving: target, vessel: frame.vessel)
-            let after = liquid(states[i + 1], serving: target, vessel: frame.vessel)
+            let before = liquid(states[i], serving: target, vessel: frame.vessel, sidecar: sidecar)
+            let after = liquid(states[i + 1], serving: target, vessel: frame.vessel, sidecar: sidecar)
             if target && look.foam && !board.shaken && frame.cap == 1 {
                 frame.foam = before.level.ease(0.64, 0.96)
             }
@@ -329,14 +356,13 @@ struct AtelierSequence: Sendable {
             if split { flow = (flow + (second ? 1 : 0)) * 0.5 }
         case .sugarCube: break
         case .dose:
-            // Match each release and impact in MixingMotion and the
-            // 0.045 beat absorption window in MixingStoryboard.frame.
-            // At six drops the closest spacing is 0.08 of a beat. A
-            // hanging drop, flight and splash span under three slots.
+            // Keep the three GPU slots distinct even for twelve drops.
+            // Shorten flight for dense bursts while retaining the ledger's impact times.
+            let flight = min(0.13, 0.78 / amount)
             var dose = AtelierDose()
             for i in 0..<Int(amount) {
-                let release: Float = 0.24 + Float(i) * 0.48 / amount
-                dose.release(i, age: (t - release) / 0.13, share: 1 / amount)
+                let release: Float = 0.37 - flight + Float(i) * 0.48 / amount
+                dose.release(i, age: (t - release) / flight, share: 1 / amount)
             }
             scene.droplets = dose.beads
             flow = dose.delivered
@@ -403,17 +429,19 @@ struct AtelierSequence: Sendable {
 }
 
 extension AtelierUniforms {
-    /// Shared presentation constraints. A drink may be painted as a still
-    /// even when a prep step needs the original illustrated step player.
-    init?(presentation spec: DrinkSpec) {
+    /// Static plate generation requires an exact match. Live playback maps
+    /// unusual glassware to the closest rig and seats supported decorations.
+    init?(presentation spec: DrinkSpec, live: Bool = false) {
         let look = spec.look
-        guard [.rocks, .highball, .collins, .coupe, .wine, .margarita, .martini, .nickAndNora, .flute, .shot]
-                .contains(spec.glass),
-            ![.hot, .sphere].contains(spec.ice),
-            spec.garnish.count <= 2, spec.garnish.allSatisfy({ $0.atelierBit != 0 }),
-            !look.straw || look.foamRise > 0,
-            look.fill.isFinite, let tint = look.colors.last
-        else { return nil }
+        guard look.fill.isFinite, let tint = look.colors.last else { return nil }
+        if !live {
+            guard [.rocks, .highball, .collins, .coupe, .wine, .margarita, .martini, .nickAndNora, .flute, .shot]
+                    .contains(spec.glass),
+                ![.hot, .sphere].contains(spec.ice),
+                spec.garnish.count <= 2, spec.garnish.allSatisfy({ $0.atelierBit != 0 }),
+                !look.straw || look.foamRise > 0
+            else { return nil }
+        }
         self.init(vessel: AtelierVessel(spec.glass))
         variation = Float(spec.seed & 65535) / 65536
         fill = .unit(look.fill)
@@ -425,7 +453,7 @@ extension AtelierUniforms {
         straw = look.straw
         decoration = spec.garnish.reduce(0) { $0 | $1.atelierBit }
         // These pairs have independently modelled, non-intersecting seats.
-        if spec.garnish.count == 2 {
+        if !live && spec.garnish.count == 2 {
             let twist = Garnish.orangeTwist.atelierBit
             let rim = Garnish.saltRim.atelierBit
             let mint = Garnish.mint.atelierBit

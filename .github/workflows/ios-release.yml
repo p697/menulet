@@ -56,6 +56,7 @@ jobs:
         run: >-
           xcodebuild test-without-building -project Xiaojiudan.xcodeproj -scheme XiaojiudanStoreKit
           -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest' -derivedDataPath .build/catalog-tests
+          -only-testing:XiaojiudanTests/AtelierTests/testEveryCatalogFilmCompilesAndSeeksInMetal
           -only-testing:XiaojiudanTests/CoastSessionTests
           -only-testing:XiaojiudanUITests/CoastFlowTests/testPaperLessonKeepsTheGlassWhenPaused
           -parallel-testing-enabled NO

@@ -27,7 +27,7 @@ struct GallerySheet {
     /// Every sheet the gallery can render. Each feature contributes its own list.
     @MainActor static var all: [GallerySheet] {
         CoreSheets.all + TonightSheets.all + RecipeSheets.all + CabinetSheets.all + MenuSheets.all
-            + JournalSheets.all + OnboardingSheets.all + ShareSheets.all + WidgetSheets.all + ComposerSheets.all + FollowSheets.all + SearchSheets.all + PartySheets.all + TweaksSheets.all + MixingSheets.all + PlusSheets.all + DrinkMenuSheets.all
+            + JournalSheets.all + OnboardingSheets.all + ShareSheets.all + WidgetSheets.all + ComposerSheets.all + FollowSheets.all + SearchSheets.all + PartySheets.all + TweaksSheets.all + PlusSheets.all + DrinkMenuSheets.all
     }
 }
 

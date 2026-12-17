@@ -2,8 +2,7 @@ import Catalog
 import Ink
 import SwiftUI
 
-/// The application can supply a device renderer for supported storyboards.
-/// Gallery, widget, unsupported programs and static exports keep MixingScene.
+/// The application supplies the Metal renderer.
 /// The screen continues to own transport, captions, audio and accessibility.
 public struct AtelierFilm: Sendable {
     public typealias Factory = @MainActor @Sendable (MixingStoryboard) -> AtelierFilm?

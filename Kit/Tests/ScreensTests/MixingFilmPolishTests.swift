@@ -110,34 +110,14 @@ struct MixingFilmPolishTests {
         }
     }
 
-    @Test func completeBarNeverDisappearsAndLabelsHandOffContinuously() throws {
-        let b = try board("daiquiri")
-        let keys = ["glass", "shaker", "lid", "jigger", "spoon", "strainer", "bottle.0", "rack.0", "ice.bucket"]
-        for t in stride(from: 0.0, through: b.duration, by: 0.07) {
-            let emphasis = MixingEmphasis(board: b, time: t)
-            #expect(keys.allSatisfy { (0.64...1.00001).contains(emphasis.opacity($0)) })
-        }
-        for i in b.beats.indices.dropFirst() {
-            let before = MixingEmphasis(board: b, time: b.start(of: i) - 0.00001)
-            let after = MixingEmphasis(board: b, time: b.start(of: i) + 0.00001)
-            #expect(keys.allSatisfy { abs(before.opacity($0) - after.opacity($0)) < 0.001 })
-        }
-        let finish = MixingEmphasis(board: b, time: b.duration)
-        #expect(finish.opacity("glass") == 1)
-        #expect(finish.opacity("bottle.0") == 0.64)
-    }
-
-    @Test func foleyFollowsVisibleStreamsAndContactRatherThanTheStartOfTheAction() throws {
+    @Test func foleyStaysInsideItsBeatWhenSeeking() throws {
         let b = try board("daiquiri"), score = MixingSoundScore(b)
-        #expect(!score.cues.isEmpty)
-        for cue in score.cues where cue.asset.hasPrefix("pour-") || cue.asset == "strain" {
-            let motion = MixingMotion.sample(b, at: cue.start + 0.01)
-            #expect(motion.streams.contains { $0.strength > 0.02 })
-        }
-        for cue in score.cues where cue.asset.hasPrefix("ice-") {
-            let before = MixingMotion.sample(b, at: cue.start - 1.0 / 30).ice.filter(\.landed).count
-            let after = MixingMotion.sample(b, at: cue.start + 1.0 / 30).ice.filter(\.landed).count
-            #expect(after > before)
+        #expect(score.cues.contains { $0.asset.hasPrefix("pour-") })
+        #expect(score.cues.contains { $0.asset.hasPrefix("ice-") })
+        for cue in score.cues {
+            let index = b.frame(at: cue.start).beat
+            #expect(cue.start > b.start(of: index))
+            #expect(cue.end <= b.start(of: index + 1) + 0.000001)
         }
         let finish = b.duration
         #expect(score.active(at: finish).isEmpty)
