@@ -255,7 +255,7 @@ public struct LogSheet: View {
                 .font(.system(size: 17, weight: .medium))
                 .frame(width: 44, height: 44)
         }
-        .buttonStyle(.glass)
+        .inkGlassButton()
         .buttonBorderShape(.circle)
         .accessibilityLabel(L10n.tr("更换照片"))
     }

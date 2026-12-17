@@ -133,7 +133,7 @@ public struct RecipeComposer: View {
                         Button(L10n.tr("先不了"), role: .cancel, action: actions.cancelPaste)
                     }
                 }
-                .sharedBackgroundVisibility(.visible)
+                .inkToolbarBackground(.visible)
             }
         }
         .interactiveDismissDisabled(hasChanges)
@@ -271,7 +271,7 @@ public struct RecipeComposer: View {
                             .textFieldStyle(.plain)
                             .frame(maxWidth: 100)
                             .accessibilityLabel(L10n.tr("一份等于多少 ml？"))
-                        Button(role: .confirm) {
+                        InkConfirmButton {
                             if let ml = validPartSize { draft.resolveParts(millilitres: ml) }
                         }
                         .frame(minWidth: 44, minHeight: 44)

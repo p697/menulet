@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
     name: "Kit",
     defaultLocalization: "zh-Hans",
-    platforms: [.iOS(.v26), .macOS(.v26)],
+    platforms: [.iOS(.v18), .macOS(.v26)],
     products: [
         .library(name: "Catalog", targets: ["Catalog"]),
         .library(name: "Engine", targets: ["Engine"]),

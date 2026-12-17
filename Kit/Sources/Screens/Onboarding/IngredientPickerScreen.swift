@@ -229,7 +229,7 @@ public struct IngredientPickerScreen: View {
                     .accessibilityLabel(L10n.tr("拍照识别"))
                     .accessibilityIdentifier("ingredient-picker-scan")
                 }
-                .sharedBackgroundVisibility(.visible)
+                .inkToolbarBackground(.visible)
             }
         }
         .background(PaperBackground())

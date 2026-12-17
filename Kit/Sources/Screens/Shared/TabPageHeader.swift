@@ -82,7 +82,7 @@ private struct TabNavigationHeader: ViewModifier {
                                     .accessibilityIdentifier("tab-header-expanded")
                             }
                         }
-                        .sharedBackgroundVisibility(.hidden)
+                        .inkToolbarBackground(.hidden)
                         ToolbarItem(placement: .principal) {
                             if collapsed {
                                 Text(title)

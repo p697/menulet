@@ -58,7 +58,7 @@ enum CloudKitSchemaBootstrap {
     }
 
     static func managedObjectModel() throws -> NSManagedObjectModel {
-        guard let model = NSManagedObjectModel.makeManagedObjectModel(for: Store.schema) else {
+        guard #available(iOS 26, *), let model = NSManagedObjectModel.makeManagedObjectModel(for: Store.schema) else {
             throw Failure("managed-object-model-unavailable")
         }
         return model

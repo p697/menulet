@@ -31,7 +31,7 @@ struct DetailPresentation: View {
                         } label: {
                             Image("StudioBack").resizable().frame(width: 22, height: 22)
                         }.accessibilityLabel(L10n.tr("返回")).accessibilityIdentifier("detail.close")
-                    }.sharedBackgroundVisibility(.hidden)
+                    }.inkToolbarBackground(.hidden)
                 }
                 .navigationDestination(for: DetailRoute.self) { route in
                     DetailDestination(route: route).inkZoomDestination(route.source)

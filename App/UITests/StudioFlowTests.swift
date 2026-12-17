@@ -15,6 +15,37 @@ import XCTest
         add(shot)
     }
 
+    func testPhoneKeepsOnlyPaperTabs() {
+        continueAfterFailure = false
+        let app = launch(["-reset-coast"])
+        func checkTabs(_ selected: String) {
+            let button = app.buttons["studio.tab." + selected]
+            XCTAssertTrue(button.waitForExistence(timeout: 10))
+            XCTAssertTrue(button.isSelected)
+            XCTAssertTrue(button.isHittable)
+            XCTAssertEqual(app.tabBars.count, 0)
+            XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'studio.tab.'")).count, 4)
+        }
+
+        checkTabs("menu")
+        app.buttons["studio.tab.drinkMenus"].tap()
+        checkTabs("drinkMenus")
+        app.buttons["studio.tab.journal"].tap()
+        checkTabs("journal")
+        app.buttons["studio.tab.counter"].tap()
+        XCTAssertTrue(app.buttons["bar.close"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["studio.tab.menu"].exists)
+        XCTAssertEqual(app.tabBars.count, 0)
+        app.buttons["bar.close"].tap()
+        checkTabs("journal")
+        app.buttons["studio.tab.menu"].tap()
+        app.buttons["home.recipe"].tap()
+        XCTAssertTrue(app.buttons["detail.close"].waitForExistence(timeout: 8))
+        app.buttons["detail.close"].tap()
+        checkTabs("menu")
+        capture("phone-after-detail")
+    }
+
     func testHandBasketAndNearMiss() {
         let app = launch()
         XCTAssertTrue(app.buttons["menu.search"].waitForExistence(timeout: 10))

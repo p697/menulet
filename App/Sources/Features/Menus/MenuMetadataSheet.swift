@@ -55,7 +55,7 @@ struct MenuMetadataSheet: View {
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(role: .confirm, action: finish)
+                    InkConfirmButton(action: finish)
                         .accessibilityLabel(L10n.tr("保存修改")).accessibilityIdentifier("menu.metadata-done")
                 }
             }

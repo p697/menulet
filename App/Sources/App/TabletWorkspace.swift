@@ -2,6 +2,13 @@ import Catalog
 import Ink
 import SwiftUI
 
+private extension View {
+    @ViewBuilder func keepTabletTabsVisible() -> some View {
+        if #available(iOS 26, *) { tabBarMinimizeBehavior(.never) }
+        else { self }
+    }
+}
+
 /// A tab sidebar hosts two independent navigation stacks. A NavigationSplitView detail column
 /// would merge sibling stacks and route browser destinations into the recipe's stack.
 struct TabletWorkspace: View {
@@ -51,7 +58,7 @@ struct TabletWorkspace: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .defaultAdaptableTabBarPlacement(compact ? .tabBar : .sidebar)
-        .tabBarMinimizeBehavior(.never)
+        .keepTabletTabsVisible()
         .tabViewSidebarHeader {
             Text("Menulet").font(InkFont.headline(24)).foregroundStyle(theme.ink)
                 .lineLimit(1).minimumScaleFactor(0.6)

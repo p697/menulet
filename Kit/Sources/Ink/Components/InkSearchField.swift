@@ -106,7 +106,11 @@ private struct InkSearchSurface: ViewModifier {
                 .background(theme.paperShade, in: Capsule())
                 .overlay { Capsule().strokeBorder(theme.inkSoft.opacity(0.65), lineWidth: 1.5) }
         case .glass:
-            content.glassEffect(.regular, in: .capsule)
+            if #available(iOS 26, macOS 26, *) {
+                content.glassEffect(.regular, in: .capsule)
+            } else {
+                content.background(.regularMaterial, in: Capsule())
+            }
         }
     }
 }
@@ -125,22 +129,28 @@ public struct InkSearchBar: View {
     private var activeFocus: FocusState<Bool>.Binding { focus ?? $localFocus }
 
     public var body: some View {
-        GlassEffectContainer(spacing: 12) {
-            HStack(spacing: 12) {
-                InkSearchField(prompt, text: $text, label: label, focus: activeFocus, surface: .glass)
-                if activeFocus.wrappedValue {
-                    Button {
-                        text = ""
-                        activeFocus.wrappedValue = false
-                    } label: {
-                        Image(systemName: "xmark")
-                            .frame(width: 44, height: 44)
-                    }
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
-                    .accessibilityLabel(L10n.tr("结束搜索"))
-                    .accessibilityIdentifier("search.cancel")
+        if #available(iOS 26, macOS 26, *) {
+            GlassEffectContainer(spacing: 12) { controls }
+        } else {
+            controls
+        }
+    }
+
+    private var controls: some View {
+        HStack(spacing: 12) {
+            InkSearchField(prompt, text: $text, label: label, focus: activeFocus, surface: .glass)
+            if activeFocus.wrappedValue {
+                Button {
+                    text = ""
+                    activeFocus.wrappedValue = false
+                } label: {
+                    Image(systemName: "xmark")
+                        .frame(width: 44, height: 44)
                 }
+                .inkGlassButton()
+                .buttonBorderShape(.circle)
+                .accessibilityLabel(L10n.tr("结束搜索"))
+                .accessibilityIdentifier("search.cancel")
             }
         }
     }

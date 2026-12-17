@@ -92,7 +92,9 @@ struct CabinetContainer: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(L10n.tr("选择")) { withAnimation(.easeOut(duration: 0.25)) { self.selection = [] } }
                     }
-                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                    if #available(iOS 26, *) {
+                        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                    }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { router.isAddingIngredients = true } label: {

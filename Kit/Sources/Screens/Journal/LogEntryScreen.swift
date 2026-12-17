@@ -103,11 +103,11 @@ public struct LogEntryScreen: View {
             ToolbarItem(placement: .primaryAction) {
                 Button(L10n.tr("分享这一杯"), systemImage: "square.and.arrow.up", action: actions.share)
             }
-            .sharedBackgroundVisibility(.hidden)
+            .inkToolbarBackground(.hidden)
             ToolbarItem(placement: .primaryAction) {
                 Button(L10n.tr("编辑"), systemImage: "pencil", action: actions.edit)
             }
-            .sharedBackgroundVisibility(.hidden)
+            .inkToolbarBackground(.hidden)
         }
         .tint(theme.ink)
         .photoViewer(isPresented: $viewingPhoto, photo: photo, id: entry.id.uuidString, title: entry.title)

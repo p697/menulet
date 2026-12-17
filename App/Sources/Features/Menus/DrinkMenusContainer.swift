@@ -92,7 +92,7 @@ struct DrinkMenusContainer: View {
                         archived = false
                         managing.toggle()
                     }.accessibilityIdentifier("menus.manage")
-                }.sharedBackgroundVisibility(.hidden)
+                }.inkToolbarBackground(.hidden)
             }
         }
         .sheet(isPresented: $creating, onDismiss: {

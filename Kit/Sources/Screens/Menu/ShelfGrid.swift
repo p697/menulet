@@ -32,7 +32,7 @@ struct ShelfGrid: View {
     var body: some View {
         let count = type.isAccessibilitySize ? 1 : 2
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: count), spacing: 0) {
-            ForEach(recipes.enumerated(), id: \.element.id) { index, recipe in
+            ForEach(recipes.indices.lazy.map { ($0, recipes[$0]) }, id: \.1.id) { index, recipe in
                 VStack(spacing: 0) {
                     ZStack(alignment: .topTrailing) {
                         Button { open(recipe) } label: {

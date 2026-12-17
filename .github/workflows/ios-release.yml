@@ -59,6 +59,7 @@ jobs:
           -only-testing:XiaojiudanTests/AtelierTests/testEveryCatalogFilmCompilesAndSeeksInMetal
           -only-testing:XiaojiudanTests/CoastSessionTests
           -only-testing:XiaojiudanUITests/CoastFlowTests/testPaperLessonKeepsTheGlassWhenPaused
+          -only-testing:XiaojiudanUITests/StudioFlowTests/testPhoneKeepsOnlyPaperTabs
           -parallel-testing-enabled NO
       - name: Verify Plus catalog and transaction handling on the configured simulator
         run: >-
