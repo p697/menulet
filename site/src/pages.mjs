@@ -17,35 +17,151 @@ const translated = (value, lang, dictionary = {}) => lang === 'zh-Hans' ? value 
 export function href(path, lang) { return localizedHref(path, isLegalPath(path) ? legalLocale(lang) : lang); }
 const recipeName = (r, lang, dictionary = {}) => lang === 'en' ? r.nameEn : translated(r.name, lang, dictionary);
 const link = (path, lang, text, cls = '') => `<a${cls ? ` class="${cls}"` : ''} href="${escape(href(path, lang))}">${escape(text)}</a>`;
-function frame({ title, description, path, lang, body, status = 200 }) {
+const globeIcon = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>';
+const searchIcon = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
+
+const drinkArt = {
+  negroni: { file: 'd-negroni.webp', width: 220, height: 200 },
+  margarita: { file: 'd-margarita.webp', width: 215, height: 245 },
+  gin_tonic: { file: 'd-gintonic.webp', width: 200, height: 270 },
+  daiquiri: { file: 'd-daiquiri.webp', width: 200, height: 245 }
+};
+
+function frame({ title, description, path, lang, body, status = 200, dictionary }) {
   const c = siteCopy(lang);
   const menu = path.startsWith('/m/');
+  const isHome = path === '/' && status === 200;
   const canonical = `https://menulet.app${href(path, lang)}`;
   const alternatives = status === 200 ? languagesForPath(path).map(l => `<link rel="alternate" hreflang="${l.id}" href="https://menulet.app${href(path, l.id)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="https://menulet.app${path}">` : '';
-  const languageMenu = `<details class="language-menu"><summary aria-label="${escape(c.languages)}"><span aria-hidden="true">◎</span> ${localeByID.get(lang).label}</summary><nav class="language-options" aria-label="${escape(c.languages)}">${languagesForPath(path).map(l => `<a href="${href(path, l.id)}" lang="${l.id}" hreflang="${l.id}" data-lang="${l.id}" dir="${l.dir ?? 'ltr'}"${l.id === lang ? ' aria-current="page"' : ''}>${l.label}</a>`).join('')}</nav></details>`;
+  const languageMenu = `<details class="language-menu"><summary aria-label="${escape(c.languages)}">${globeIcon}<span class="lang-label">${localeByID.get(lang).label}</span></summary><nav class="language-options" aria-label="${escape(c.languages)}">${languagesForPath(path).map(l => `<a href="${href(path, l.id)}" lang="${l.id}" hreflang="${l.id}" data-lang="${l.id}" dir="${l.dir ?? 'ltr'}"${l.id === lang ? ' aria-current="page"' : ''}>${l.label}</a>`).join('')}</nav></details>`;
   const legalNote = !['en', 'zh-Hans'].includes(lang) ? `<span class="legal-language" lang="${legalLocale(lang)}"> (${legalLocale(lang) === 'en' ? 'English' : '简体中文'})</span>` : '';
+  const ctaLabel = {
+    en: 'Download', 'zh-Hans': '下载', 'zh-Hant': '下載', ja: 'ダウンロード', ko: '다운로드',
+    de: 'Download', es: 'Descargar', 'es-MX': 'Descargar', tr: 'İndir', fr: 'Télécharger',
+    'pt-BR': 'Baixar', 'pt-PT': 'Transferir', ru: 'Скачать', uk: 'Завантажити', vi: 'Tải về',
+    th: 'ดาวน์โหลด', hi: 'डाउनलोड', it: 'Scarica', ar: 'تنزيل'
+  }[lang];
   return `<!doctype html><html lang="${lang}"${localeByID.get(lang).dir === 'rtl' ? ' dir="rtl"' : ''}><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${status === 200 ? `<script src="/assets/lang.js?v=${assetHashes['lang.js']}"></script>` : ''}
-<title>${escape(title)} — Menulet</title><meta name="description" content="${escape(description)}"><meta name="theme-color" content="#f6f1e6">
+<title>${escape(title)} — Menulet</title><meta name="description" content="${escape(description)}"><meta name="theme-color" content="#F6F1E7">
 ${status !== 200 || menu ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${escape(canonical)}">`}${alternatives}
-<meta property="og:title" content="${escape(title)} — Menulet"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${escape(canonical)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Menulet"><meta property="og:locale" content="${localeByID.get(lang).og}">${languagesForPath(path).filter(l => l.id !== lang).map(l => `<meta property="og:locale:alternate" content="${l.og}">`).join('')}<meta property="og:image" content="https://menulet.app/assets/showcase/bar.webp"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/style.css?v=${assetHashes['style.css']}">${path === '/' && status === 200 ? `<link rel="stylesheet" href="/assets/showcase.css?v=${assetHashes['showcase.css']}">` : ''}${status === 200 ? '<script defer src="/assets/analytics.js"></script>' : ''}${status === 200 ? `<link rel="stylesheet" href="/assets/edition.css?v=${assetHashes['edition.css']}">` : ''}</head>
-<body${path === '/' && status === 200 ? ' class="home-page"' : ''}><a class="skip" href="#main">${c.skip}</a><div class="page"><header><a class="brand" href="${href('/', lang)}" aria-label="${c.brand} ${c.home}"><span><bdi>Menulet</bdi>${lang.startsWith('zh') ? `<span class="brand-local" aria-hidden="true">${lang === 'zh-Hant' ? '小酒單' : '小酒单'}</span>` : ''}<span class="brand-note">${escape(c.brandNote)}</span></span></a><nav class="primary-nav" aria-label="${escape(c.home)}"><a class="nav-explore" href="${href('/', lang)}#your-bar">${c.explore}</a>${link('/explore', lang, titles[lang].title)}${link('/support', lang, c.support)}${languageMenu}</nav></header><main id="main">${body}</main><footer><div><a class="footer-brand" href="${href('/', lang)}"><bdi>Menulet</bdi><span aria-hidden="true"> · 小酒单</span></a><p>${c.footer}</p></div><div class="footer-links"><span>${link('/privacy', lang, c.privacy)}${legalNote}</span><span>${link('/terms', lang, c.terms)}${legalNote}</span>${link('/support', lang, c.support)}<a href="mailto:hello@menulet.app" dir="ltr">hello@menulet.app</a></div><p class="age">${c.age}</p></footer></div></body></html>`;
+<meta property="og:title" content="${escape(title)} — Menulet"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${escape(canonical)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Menulet"><meta property="og:locale" content="${localeByID.get(lang).og}">${languagesForPath(path).filter(l => l.id !== lang).map(l => `<meta property="og:locale:alternate" content="${l.og}">`).join('')}<meta property="og:image" content="https://menulet.app/assets/showcase/bar.webp"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/style.css?v=${assetHashes['style.css']}">${isHome ? `<link rel="stylesheet" href="/assets/showcase.css?v=${assetHashes['showcase.css']}">` : ''}${status === 200 ? `<script defer src="/assets/motion.js?v=${assetHashes['motion.js']}"></script><script defer src="/assets/analytics.js"></script>` : ''}${status === 200 && (menu || path === '/explore' || path.startsWith('/r/')) ? `<link rel="stylesheet" href="/assets/edition.css?v=${assetHashes['edition.css']}">` : ''}</head>
+<body${isHome ? ' class="home-page"' : ''}><a class="skip" href="#main">${c.skip}</a><header class="nav" id="nav"><div class="nav-inner"><a class="brand" href="${href('/', lang)}" aria-label="${c.brand} ${c.home}"><img src="/assets/app-icon.webp" width="30" height="30" alt="" decoding="sync"><span class="logo-en"><bdi>Menulet</bdi></span>${lang.startsWith('zh') ? `<span class="brand-local" aria-hidden="true">${lang === 'zh-Hant' ? '小酒單' : '小酒单'}</span>` : ''}</a><nav class="primary-nav" aria-label="${escape(c.home)}"><a class="nav-link" href="${href('/', lang)}#your-bar">${c.explore}</a>${isHome ? `<a class="nav-link" href="#your-menu">${escape(translated('酒单', lang, dictionary))}</a><a class="nav-link" href="#menu">${escape(translated('配方', lang, dictionary))}</a>` : ''}${link('/explore', lang, titles[lang].title, 'nav-link')}${link('/support', lang, c.support, 'nav-link')}</nav><div class="nav-end">${languageMenu}<a class="nav-cta" href="${isHome ? '#download' : href('/', lang) + '#download'}">${escape(ctaLabel)}</a></div></div></header><div class="page"><main id="main">${body}</main></div><footer class="site-footer"><div class="foot-inner"><div class="foot-brand"><a class="footer-brand" href="${href('/', lang)}"><bdi>Menulet</bdi>${lang.startsWith('zh') ? `<span class="brand-local" aria-hidden="true">${lang === 'zh-Hant' ? '小酒單' : '小酒单'}</span>` : '<span aria-hidden="true"> · 小酒单</span>'}</a><p>${c.footer}</p></div><div class="footer-links"><span>${link('/privacy', lang, c.privacy)}${legalNote}</span><span>${link('/terms', lang, c.terms)}${legalNote}</span>${link('/support', lang, c.support)}<a href="mailto:hello@menulet.app" dir="ltr">hello@menulet.app</a></div><p class="age">${c.age}</p></div></footer></body></html>`;
 }
+
 function card(r, lang, index, dictionary = {}) {
   const c = siteCopy(lang, dictionary);
-  const tr = (value) => translated(value, lang, dictionary);
-  const name = r => recipeName(r, lang, dictionary);
-  return `<a class="drink-card" href="${href('/r/' + r.id, lang)}"><div class="card-art"><span class="number">${String(index + 1).padStart(2, '0')}</span>${glass(r)}</div><div class="card-heading"><h3>${escape(name(r, lang))}</h3><span aria-hidden="true">↗</span></div><p>${escape(tr(r.tagline, lang))}</p>${r.nonAlcoholic ? `<span class="tag">${c.zero}</span>` : ''}</a>`;
+  const tr = value => translated(value, lang, dictionary);
+  const title = recipeName(r, lang, dictionary);
+  const art = drinkArt[r.id];
+  const img = art
+    ? `<img src="/assets/drinks/${art.file}" width="${art.width}" height="${art.height}" alt="" loading="lazy" decoding="async">`
+    : glass(r);
+  const showSub = lang !== 'en' && title !== r.nameEn;
+  const goLabel = lang.startsWith('zh') ? '看配方' : c.recipeLabel;
+  return `<a class="drink-card" href="${href('/r/' + r.id, lang)}" data-reveal data-d="${index}"><div class="card-art"><span class="number">${String(index + 1).padStart(2, '0')}</span>${img}</div><div class="card-heading"><h3>${escape(title)}</h3>${showSub ? `<em>${escape(r.nameEn)}</em>` : ''}</div><p>${escape(tr(r.tagline, lang))}</p><span class="drink-go">${escape(goLabel)} <i aria-hidden="true">↗</i></span>${r.nonAlcoholic ? `<span class="tag">${c.zero}</span>` : ''}</a>`;
 }
+
 export function home(lang, dictionary = {}) {
   const c = siteCopy(lang, dictionary);
   const name = r => recipeName(r, lang, dictionary);
-  const featured = ['negroni', 'margarita', 'old_fashioned'].map(id => recipeByID.get(id)).filter(Boolean);
+  const featured = ['negroni', 'margarita', 'gin_tonic', 'daiquiri'].map(id => recipeByID.get(id)).filter(Boolean);
+  const shelfIds = ['old_fashioned', 'mojito', 'garibaldi', 'whiskey_sour', 'white_lady', 'aviation', 'manhattan', 'moscow_mule', 'tom_collins', 'bloody_mary'];
+  const shelfDrinks = shelfIds.map(id => recipeByID.get(id)).filter(Boolean);
   const regular = drinks.filter(r => !r.nonAlcoholic).sort((a, b) => name(a, lang).localeCompare(name(b, lang), lang));
   const zero = drinks.filter(r => r.nonAlcoholic).sort((a, b) => name(a, lang).localeCompare(name(b, lang), lang));
-  const rows = list => list.map(r => `<li>${link('/r/' + r.id, lang, name(r, lang))}</li>`).join('');
-  const story = showcase(lang, escape, href);
-  return frame({ title: story.title, description: story.description, path: '/', lang, body: `${story.opening}<section id="menu" class="menu-section"><div class="section-title"><div><p class="eyebrow">${c.taste}</p><h2>${c.recipes}</h2></div><p>${c.recipeIntro}</p></div><div class="cards">${featured.map((r, i) => card(r, lang, i, dictionary)).join('')}</div><a class="text-link" href="${href('/explore', lang)}">${c.all}<span aria-hidden="true"> ↓</span></a></section><section class="promise"><span class="promise-mark" aria-hidden="true">✳</span><div><h2>${c.promise}</h2><p>${c.promiseText}</p>${link('/terms', lang, c.plusLink + ' ↗', 'text-link')}</div></section><section class="directory" id="all-drinks"><div class="section-title"><div><p class="eyebrow">${drinks.length} ${c.count}</p><h2>${c.full}</h2></div></div><details><summary>${c.all} <span>${regular.length}</span></summary><ul class="directory-list">${rows(regular)}</ul></details><details><summary>${c.zero} <span>${zero.length}</span></summary><ul class="directory-list">${rows(zero)}</ul></details></section>${story.closing}` });
+  const rows = list => list.map(r => `<li data-q="${escape(name(r, lang) + ' ' + r.nameEn)}">${link('/r/' + r.id, lang, name(r, lang))}</li>`).join('');
+  const story = showcase(lang, escape, href, drinks.length);
+
+  const searchPlaceholder = lang === 'zh-Hans'
+    ? `在 ${drinks.length} 款配方里找一杯…`
+    : lang === 'en'
+      ? `Search ${drinks.length} cocktail recipes…`
+      : `${c.all} (${drinks.length})…`;
+  const shelfLabel = lang === 'zh-Hans' ? '大家常翻' : lang === 'en' ? 'Popular' : c.recipes;
+
+  const receipt = lang === 'zh-Hans'
+    ? {
+        eyebrow: '价格',
+        sub: `今晚的账单 · No.0${drinks.length}`,
+        lines: [
+          ['下载与基础功能', '', '免费'],
+          ['广告', '', '没有'],
+          [`${drinks.length} 款配方 · 19 种语言`, '', '都在'],
+          ['Menulet Plus', '一次买断', '↗', true]
+        ],
+        total: '合计 · 今晚的好心情',
+        thanks: '谢谢光临，下次再来'
+      }
+    : lang === 'en' ? {
+        eyebrow: 'PRICING',
+        sub: `TONIGHT’S TAB · No.0${drinks.length}`,
+        lines: [
+          ['Download & core app', '', 'Free'],
+          ['Ads', '', 'None'],
+          [`${drinks.length} recipes · 19 languages`, '', 'Included'],
+          ['Menulet Plus', 'One-time purchase', '↗', true]
+        ],
+        total: 'Total · Good evenings',
+        thanks: 'Thank you, come again'
+      } : {
+        eyebrow: 'Menulet', sub: c.full,
+        lines: [[c.all, '', regular.length], [c.zero, '', zero.length]],
+        total: c.count, value: drinks.length, thanks: c.footer
+      };
+
+  return frame({
+    title: story.title,
+    description: story.description,
+    path: '/',
+    lang, dictionary,
+    body: `${story.opening}
+      <section id="menu" class="menu-section">
+        <div class="section-title">
+          <div><p class="kicker" data-reveal>${c.taste}</p><h2 data-reveal data-d="1">${c.recipes}</h2></div>
+          <div class="recipes-aside" data-reveal data-d="2">
+            <p>${c.recipeIntro}</p>
+            <label class="search-box" for="recipe-search">${searchIcon}<input id="recipe-search" type="search" aria-label="${escape(searchPlaceholder)}" placeholder="${escape(searchPlaceholder)}" autocomplete="off" spellcheck="false"><kbd aria-hidden="true">/</kbd></label>
+          </div>
+        </div>
+        <div class="cards">${featured.map((r, i) => card(r, lang, i, dictionary)).join('')}</div>
+        <div class="shelf" data-reveal>
+          <span class="shelf-label">${escape(shelfLabel)}</span>
+          ${shelfDrinks.map(r => link('/r/' + r.id, lang, name(r, lang))).join('')}
+          <a class="shelf-zero" href="#zero-proof">${escape(c.zero)} · ${zero.length}</a>
+          <a class="shelf-all" href="${href('/explore', lang)}">${escape(c.all)} →</a>
+        </div>
+      </section>
+
+      <section class="directory" id="all-drinks">
+        <div class="section-title"><div><p class="kicker">${drinks.length} ${c.count}</p><h2>${c.full}</h2></div></div>
+        <details><summary>${c.all} <span class="dir-count">${regular.length}</span></summary><ul class="directory-list">${rows(regular)}</ul></details>
+        <details id="zero-proof"><summary>${c.zero} <span class="dir-count">${zero.length}</span></summary><ul class="directory-list">${rows(zero)}</ul></details>
+      </section>
+
+      <section class="promise">
+        <div class="promise-inner">
+          <div class="promise-copy">
+            <p class="kicker red" data-reveal>${escape(receipt.eyebrow)}</p>
+            <h2 data-reveal data-d="1">${c.promise}</h2>
+            <p class="body" data-reveal data-d="2">${c.promiseText}</p>
+            ${link('/terms', lang, c.plusLink + ' ↗', 'ink-link')}
+          </div>
+          <div class="receipt-wrap" data-reveal data-d="2">
+            <div class="receipt" aria-hidden="true">
+              <p class="r-head">MENULET · 小酒单</p>
+              <p class="r-sub">${escape(receipt.sub)}</p>
+              <ul class="r-lines">
+                ${receipt.lines.map(([label, note, val, isPlus]) => `<li${isPlus ? ' class="r-plus"' : ''}><span>${escape(label)}${note ? `<small>${escape(note)}</small>` : ''}</span><i></i><b>${escape(val)}</b></li>`).join('')}
+              </ul>
+              <p class="r-total"><span>${escape(receipt.total)}</span><b>${receipt.value ?? '∞'}</b></p>
+              <p class="r-thanks">${escape(receipt.thanks)}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      ${story.closing}`
+  });
 }
 
 export function garnishNames(recipe, lang, dictionary = {}) { return (recipe.garnish ?? []).map(key => { if (!garnishes[key]) throw new Error(`Unknown garnish: ${key}`); return lang === 'en' ? garnishes[key][0] : translated(garnishes[key][1], lang, dictionary); }).join(lang.startsWith('zh') || lang === 'ja' ? '、' : ', '); }

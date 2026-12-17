@@ -76,7 +76,7 @@ function mount(data) {
     }
   }
   const find = button('', toggleFind, { class:'find', 'aria-label':t.find, 'aria-controls':'finder', 'aria-expanded':false });
-  const findTop = button(t.find, toggleFind, { class:'find', 'aria-controls':'finder', 'aria-expanded':false });
+  const findTop = button(t.find, toggleFind, { class:'find', 'aria-label':t.find, 'aria-controls':'finder', 'aria-expanded':false });
   const closeFind = button(t.cancel, toggleFind);
   panel.append(node('div', { class:'search-bar' }, query, closeFind), hand);
   likes.setAttribute('aria-label', t.favorites);
@@ -276,8 +276,7 @@ function mount(data) {
   const reader = root.querySelector('#reader');
   const total = node('small');
   root.querySelector('h1').append(total);
-  const header = document.querySelector('.page > header');
-  header.insertBefore(findTop, header.querySelector('nav'));
+  document.querySelector('.nav-end')?.prepend(findTop);
   reader.append(panel, tools, basket, subtitle, result, more, ticket, dialog);
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver(([entry]) => {
@@ -294,7 +293,7 @@ fetch('/assets/edition/' + lang + '.json').then(response => {
   if (!response.ok) throw Error('Unavailable');
   return response.json();
 }).then(mount).catch(() => {
-  document.querySelector('header > .find')?.remove();
+  document.querySelector('.nav-end > .find')?.remove();
   root.querySelector('#reader').replaceChildren();
   root.querySelector('#plain-index').hidden = false;
 });

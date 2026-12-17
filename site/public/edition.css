@@ -23,7 +23,7 @@
 .edition input::placeholder { color: var(--muted); }
 .shelf-tools, .families, .match-tabs { display: flex; align-items: stretch; gap: 12px; }
 .shelf-tools {
-  position: sticky; top: 0; z-index: 2; border-block: 1px solid var(--line); gap: 10px;
+  position: sticky; top: 72px; z-index: 2; border-block: 1px solid var(--line); gap: 10px;
   background: var(--paper) url('/assets/grain.svg');
 }
 .shelf-tools button, .families button, .match-tabs button { padding-inline: 2px; border-bottom: 2px solid transparent; }
@@ -124,9 +124,6 @@
   .edition h1 { font-size: 21px; margin-bottom: 12px; }
   .light-picks i { display: none; }
   .light-picks a { font-size: 16px; }
-  .page:has(:is(.edition,.shared,.recipe)) > header { flex-wrap: wrap; }
-  .page:has(:is(.edition,.shared,.recipe)) > header .primary-nav { font-size: 14px; flex-wrap: wrap; gap: 12px; }
-  .page:has(:is(.edition,.shared,.recipe)) > header .brand-note { display: none; }
 }
 @font-face {
   font-family: 'WenKai'; font-display: swap;
@@ -155,10 +152,6 @@
 .plates.single i { align-self: center; }
 @media(max-width: 700px) {
   .page:has(:is(.edition,.shared,.recipe)) { padding-inline: 19px; }
-  .page:has(:is(.edition,.shared,.recipe)) header { padding: 10px 0; border-bottom: 3px double var(--line); }
-  .page:has(:is(.edition,.shared,.recipe)) .primary-nav > a { display: none; }
-  .page:has(:is(.edition,.shared,.recipe)) .brand { font: 42px/1.1 var(--serif); }
-  .page:has(:is(.edition,.shared,.recipe)) .brand-local { font: 15px 'WenKai',serif; }
   .lead-drink div { gap: 4px; }
   .lead-drink small { margin-bottom: 8px; }
   #cover .light-picks .taste { font-size: 13px; }
@@ -166,9 +159,9 @@
   .plates i { font-size: 19px; }
   .quick img { width: 100%; max-width: 66px; }
 }
-.page:has(.edition) header .brand-local { display: none; }
-.page:has(.edition) header bdi::after {
-  content: ''; display: inline-block; width: 42px; height: 42px; margin-inline-start: 6px;
+.nav:has(.find) .brand-local { display: none; }
+.nav:has(.find) .brand bdi::after {
+  content: ''; display: inline-block; width: 28px; height: 28px; margin-inline-start: 6px;
   vertical-align: middle; background: center / contain no-repeat url('/assets/edition/mint.webp'); transform: rotate(-16deg);
 }
 header .find, .search-bar, .edition .hand-link, .edition h1 { display: flex; align-items: center; gap: 9px; }
@@ -194,11 +187,8 @@ header .find {
 .still img { object-fit: contain; mix-blend-mode: multiply; margin-inline-end: -12px; }
 .still img:last-child { margin: 0; align-self: end; height: 35px; }
 @media(max-width: 700px) {
-  .page:has(.edition) header:has(.find) .primary-nav { width: 28px; justify-content: flex-end; }
-  .page:has(.edition) header:has(.find) .language-menu summary { font-size: 0; list-style: none; padding: 10px 0; }
-  .page:has(.edition) header:has(.find) .language-menu summary span { font: 19px/1 var(--sans); }
-  .page:has(.edition) header:has(.find) .language-menu summary::after { display: none; }
-  header .find { margin-inline-end: 10px; }
+  header .find { margin: 0; font-size: 0; gap: 0; }
+  .nav-end:has(.find) .nav-cta { display: none; }
   .shelf-tools > button:last-child { font-size: 0; }
   .shelf-tools > button:last-child::before { content: '♡'; font-size: 21px; }
   .shelf-tools > button:last-child[aria-pressed=true]::before { content: '♥'; }

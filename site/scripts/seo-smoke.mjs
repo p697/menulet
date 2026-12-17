@@ -12,7 +12,7 @@ for (const { id } of locales) {
     assert.ok(html.includes(`rel="canonical" href="https://menulet.app${route}"`), route);
     assert.equal((html.match(/rel="alternate" hreflang=/g) ?? []).length, 20, route);
     assert.ok(!html.includes('undefined'), route);
-    assert.ok(!html.includes('<script'), route);
+    assert.match((html.match(/<script[^>]*>/g) ?? []).join(''), /^<script src="\/assets\/lang\.js\?v=[a-f0-9]{8}"><script defer src="\/assets\/motion\.js\?v=[a-f0-9]{8}"><script defer src="\/assets\/analytics\.js">$/, route);
   });
   checks.push(async () => {
     const response = await fetch(new URL(`/sitemaps/${id}.xml`, origin), { signal: AbortSignal.timeout(20_000) });

@@ -21,7 +21,7 @@ test('every App recipe ID has a page in all 19 languages, including alternative 
     assert.ok(html.includes(`<html lang="${lang}"`));
     assert.ok(html.includes(`<h1>${escape(lang === 'en' ? recipe.nameEn : lang === 'zh-Hans' ? recipe.name : dictionaries[lang][recipe.name])}</h1>`), recipe.id);
     assert.ok(!html.includes('undefined'), recipe.id);
-    assert.match((html.match(/<script[^>]*>/g) ?? []).join(''), /^<script src="\/assets\/lang\.js\?v=[a-f0-9]{8}"><script defer src="\/assets\/analytics\.js">$/, recipe.id);
+    assert.match((html.match(/<script[^>]*>/g) ?? []).join(''), /^<script src="\/assets\/lang\.js\?v=[a-f0-9]{8}"><script defer src="\/assets\/motion\.js\?v=[a-f0-9]{8}"><script defer src="\/assets\/analytics\.js">$/, recipe.id);
     assert.ok(!html.includes('apple-itunes-app'), 'Do not invent an App Store ID');
     assert.ok(!html.includes('apps.apple.com'), 'Recipe pages link to TestFlight and Google Play, not an invented App Store page');
     assert.ok(html.includes('https://testflight.apple.com/join/C57sk5zc'), recipe.id);
@@ -143,7 +143,8 @@ test('all localized homepage links, native screenshots and static assets stay co
     const query=language.id==='en'?'':'?lang='+language.id;
     const html = await (await fetchPage('/' + query)).text();
     assert.ok(!html.includes('undefined'));
-    assert.match((html.match(/<script[^>]*>/g) ?? []).join(''), /^<script src="\/assets\/lang\.js\?v=[a-f0-9]{8}"><script defer src="\/assets\/analytics\.js">$/);
+    assert.match((html.match(/<script[^>]*>/g) ?? []).join(''), /^<script src="\/assets\/lang\.js\?v=[a-f0-9]{8}"><script defer src="\/assets\/motion\.js\?v=[a-f0-9]{8}"><script defer src="\/assets\/analytics\.js">$/);
+    assert.ok(!html.includes(' style="'), 'Strict CSP forbids inline style attributes');
     assert.ok(!html.includes('apple-itunes-app'), 'Do not invent an App Store ID');
     assert.ok(html.includes('https://testflight.apple.com/join/C57sk5zc'), 'Homepage links to TestFlight public beta');
     assert.ok(html.includes('https://apps.apple.com/app/testflight/id899247664'), 'Homepage 3-step guide links to TestFlight on App Store');
@@ -164,9 +165,14 @@ test('all localized homepage links, native screenshots and static assets stay co
     }
     const images = [...html.matchAll(/<img\b[^>]+>/g)].map(m => m[0]);
     const showcaseImgs = images.filter(tag => tag.includes('/assets/showcase/'));
-    const qrImgs = images.filter(tag => !tag.includes('/assets/showcase/'));
-    assert.equal(showcaseImgs.length, 10);
-    assert.equal(qrImgs.length, 8);
+    const otherImgs = images.filter(tag => !tag.includes('/assets/showcase/'));
+    assert.equal(showcaseImgs.length, 14);
+    assert.equal(otherImgs.filter(tag => tag.includes('/assets/drinks/')).length, 4);
+    assert.equal(otherImgs.filter(tag => tag.includes('/assets/qr-invite.svg')).length, 2);
+    assert.ok(html.includes(`href="/explore${query}"`));
+    assert.ok(html.includes(`data-count="${drinks.length}"`));
+    assert.equal((html.match(/<li data-q="/g) ?? []).length, drinks.length);
+    assert.ok(html.includes('id="recipe-search"'));
     for (const tag of images) {
       assert.match(tag, /width="\d+"/);
       assert.match(tag, /height="\d+"/);
