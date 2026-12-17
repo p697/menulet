@@ -167,7 +167,9 @@ test('all localized homepage links, native screenshots and static assets stay co
     const images = [...html.matchAll(/<img\b[^>]+>/g)].map(m => m[0]);
     const showcaseImgs = images.filter(tag => tag.includes('/assets/showcase/'));
     const otherImgs = images.filter(tag => !tag.includes('/assets/showcase/'));
-    assert.equal(showcaseImgs.length, 10);
+    assert.equal(showcaseImgs.length, 9);
+    assert.ok(!showcaseImgs.some(tag => tag.includes('/bar.webp')));
+    assert.ok(html.includes('property="og:image" content="https://menulet.app/assets/showcase/bar.webp"'));
     for (const name of ['home','cabinet','menu','mixing','create','journal','ipad']) {
       const file = name + '-' + locale + '.webp';
       const { width, height, bytes } = sources.assets.find(asset => asset.file === file);
@@ -184,8 +186,8 @@ test('all localized homepage links, native screenshots and static assets stay co
       assert.match(tag, /height="\d+"/);
     }
     for (const tag of showcaseImgs) {
-      if (!tag.includes('/bar.webp') && !tag.includes('/coast.webp') && !tag.includes('/dusk.webp')) assert.ok(tag.includes(`-${locale}.webp`), tag);
-      if (!tag.includes('/bar.webp')) assert.ok(tag.includes('loading="lazy"'));
+      if (!tag.includes('/coast.webp') && !tag.includes('/dusk.webp')) assert.ok(tag.includes(`-${locale}.webp`), tag);
+      assert.ok(tag.includes('loading="lazy"'));
     }
   }
   let total = 0;

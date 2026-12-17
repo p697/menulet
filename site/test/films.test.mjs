@@ -16,8 +16,15 @@ test('every edition starts with static artwork and the three localized, inline, 
     const response = await fetchPage(localizedHref('/', id));
     assert.match(response.headers.get('Content-Security-Policy'), /media-src 'self'/);
     const html = await response.text();
-    const section = html.match(/<section class="tasting".*?<\/section>/s)[0];
+    const section = html.match(/<section class="hero" id="mix".*?<\/section>/s)[0];
     assert.ok(html.indexOf(section) < html.indexOf('<section class="facts"'));
+    assert.match(section, /<h1 class="hero-title"/);
+    assert.doesNotMatch(section, /class="kicker"|stage-art|bar\.webp/);
+    assert.equal((html.match(/class="tasting"/g) ?? []).length, 1);
+    if (id === 'zh-Hans') {
+      assert.match(section, /跟着动画，在家调一杯。/);
+      assert.doesNotMatch(html, /一本给家里的小酒单|看看手边的材料/);
+    }
     const videos = section.match(/<video [^>]+>/g);
     assert.equal(videos.length, 3);
     for (const video of videos) {

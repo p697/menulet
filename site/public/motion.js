@@ -58,30 +58,6 @@
   const menuCard = $('#menu-card');
   const tablet = $('#tablet');
   const night = $('#download');
-  const coast = $('.coast');
-  const scene = $('.coast-scene');
-  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-  if (scene && coast) {
-    if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(([entry]) => {
-        coast.classList.toggle('is-away', !entry.isIntersecting);
-      });
-      observer.observe(coast);
-    }
-    const hero = coast.closest('.hero');
-    // Move the painting and its reflections as one plane. Touch scroll remains native.
-    hero.addEventListener('pointermove', event => {
-      if (event.pointerType !== 'mouse' || !motion.matches) return;
-      const box = hero.getBoundingClientRect();
-      scene.style.setProperty('--dx', (0.5 - (event.clientX - box.left) / box.width) * 18 + 'px');
-      scene.style.setProperty('--dy', (0.5 - (event.clientY - box.top) / box.height) * 10 + 'px');
-    }, { passive: true });
-    hero.addEventListener('pointerleave', () => {
-      scene.style.removeProperty('--dx');
-      scene.style.removeProperty('--dy');
-    });
-  }
-
   const progress = (el, start = 1, end = 0) => {
     const r = el.getBoundingClientRect();
     const vh = innerHeight || 800;
@@ -97,9 +73,6 @@
       if (night) nav.classList.toggle('dark', night.getBoundingClientRect().top < 64);
     }
     if (reduce) return;
-    if (scene && motion.matches && !coast.classList.contains('is-away')) {
-      scene.style.setProperty('--drift', Math.min(y * .055, 26) + 'px');
-    }
     if (menuTable) menuTable.style.setProperty('--p', progress(menuTable, 1, 0.25).toFixed(3));
     if (tablet) tablet.style.setProperty('--p', progress(tablet, 1, 0.3).toFixed(3));
   };
@@ -296,7 +269,7 @@
   }
 
   pours.forEach(({ video, art, poster }, i) => {
-    if (requested) poster.src = poster.dataset.start;
+    if (requested && i === active) poster.src = poster.dataset.start;
     video.addEventListener('playing', () => {
       if (active !== i) return;
       art.classList.add('drawing');

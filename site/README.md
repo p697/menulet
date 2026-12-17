@@ -16,13 +16,13 @@ The standalone mainland introduction is rendered to `.generated/mainland.html` w
 
 ## Homepage artwork
 
-The cover is an AI-generated coastal illustration. The two scenic backgrounds are compressed copies of the app’s Coast artwork. The seven localized views per language come from the iOS simulator with sample data, including a freestyle Garibaldi and the Margarita film paused during straining. Capture the iPad view upright and let the Metal frames finish drawing before saving the phone views.
+Link previews use the AI-generated coastal illustration. The homepage itself opens on a native cocktail pour. The two scenic backgrounds are compressed copies of the app’s Coast artwork. The seven localized views per language come from the iOS simulator with sample data, including a freestyle Garibaldi and the Margarita film paused during straining. Capture the iPad view upright and let the Metal frames finish drawing before saving the phone views.
 
 Keep WebP dimensions and byte lengths in `showcase-sources.json` in sync with the assets. The homepage uses them for layout and cache versioning. Featured drinks use the same catalog plates as the reader.
 
-## Second-screen pours
+## Homepage pours
 
-The tasting section uses the app’s Metal film renderer, without simulator chrome or baked-in captions. It loads a muted H.264 clip when the glass comes into view, pauses offscreen and holds the finished drink for 2.1 seconds. The browser uses localized catalog text and exported millisecond cues. Reduced motion and data saver start on a still. With JavaScript disabled the illustrations link to recipes.
+The hero uses the app’s Metal film renderer, without simulator chrome or baked-in captions. It loads a muted H.264 clip when the glass comes into view, pauses offscreen and holds the finished drink for 2.1 seconds. The browser uses localized catalog text and exported millisecond cues. Reduced motion and data saver start on a still. With JavaScript disabled the illustrations link to recipes.
 
 To refresh from the repository root on macOS with Xcode, Metal, ffmpeg with libx264 and cwebp, build the macOS Kit target and run the offline exporter in an empty scratch directory.
 

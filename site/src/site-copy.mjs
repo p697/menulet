@@ -66,7 +66,6 @@ export function localizedStory(lang) {
   if (!c) return null;
   return {
     ...c,
-    label: c.strip[0],
     mixingLink: c.browse,
     alt: {
       home: `Menulet · ${c.title.join(' ')} · ${c.cabinet[2]}`,
