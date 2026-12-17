@@ -67,10 +67,7 @@ export function localizedStory(lang) {
   return {
     ...c,
     label: c.strip[0],
-    menuCaption: c.menu[1].replace('\n', ' '),
     mixingLink: c.browse,
-    createCaption: c.create[1].replace('\n', ' '),
-    journalCaption: c.journal[1].replace('\n', ' '),
     alt: {
       home: `Menulet · ${c.title.join(' ')} · ${c.cabinet[2]}`,
       cabinet: c.cabinet[2], menu: c.menu[2], mixing: c.mixing[2],

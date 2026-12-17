@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import worker, { association, assetLinks } from '../src/worker.mjs';
 import { recipes, recipeByID, drinks, escape, amount, recipePage, garnishNames } from '../src/pages.mjs';
+import sources from '../showcase-sources.json' with { type: 'json' };
 import { showcaseFiles } from '../src/showcase.mjs';
 import { locales, localizedHref } from '../src/locales.mjs';
 const request = (path, method = 'GET') => new Request('https://menulet.app' + path, { method });
@@ -166,8 +167,13 @@ test('all localized homepage links, native screenshots and static assets stay co
     const images = [...html.matchAll(/<img\b[^>]+>/g)].map(m => m[0]);
     const showcaseImgs = images.filter(tag => tag.includes('/assets/showcase/'));
     const otherImgs = images.filter(tag => !tag.includes('/assets/showcase/'));
-    assert.equal(showcaseImgs.length, 14);
-    assert.equal(otherImgs.filter(tag => tag.includes('/assets/drinks/')).length, 4);
+    assert.equal(showcaseImgs.length, 10);
+    for (const name of ['home','cabinet','menu','mixing','create','journal','ipad']) {
+      const file = name + '-' + locale + '.webp';
+      const { width, height, bytes } = sources.assets.find(asset => asset.file === file);
+      assert.ok(showcaseImgs.some(tag => tag.includes(`${file}?v=${bytes}" width="${width}" height="${height}"`)), file);
+    }
+    assert.equal(otherImgs.filter(tag => tag.includes('/assets/edition/')).length, 4);
     assert.equal(otherImgs.filter(tag => tag.includes('/assets/qr-invite.svg')).length, 2);
     assert.ok(html.includes(`href="/explore${query}"`));
     assert.ok(html.includes(`data-count="${drinks.length}"`));
@@ -178,8 +184,8 @@ test('all localized homepage links, native screenshots and static assets stay co
       assert.match(tag, /height="\d+"/);
     }
     for (const tag of showcaseImgs) {
-      if (!tag.includes('/bar.webp') && !tag.includes('/garden.webp') && !tag.includes('/mixing-art.webp')) assert.ok(tag.includes(`-${locale}.webp`), tag);
-      if (!tag.includes('home-') && !tag.includes('/bar.webp')) assert.ok(tag.includes('loading="lazy"'));
+      if (!tag.includes('/bar.webp') && !tag.includes('/coast.webp') && !tag.includes('/dusk.webp')) assert.ok(tag.includes(`-${locale}.webp`), tag);
+      if (!tag.includes('/bar.webp')) assert.ok(tag.includes('loading="lazy"'));
     }
   }
   let total = 0;
@@ -187,11 +193,12 @@ test('all localized homepage links, native screenshots and static assets stay co
     const data = await readFile(new URL('../public/showcase/' + file, import.meta.url));
     assert.equal(data.toString('ascii', 0, 4), 'RIFF', file);
     assert.equal(data.toString('ascii', 8, 12), 'WEBP', file);
+    assert.equal(data.length, sources.assets.find(asset => asset.file === file).bytes, file);
     total += data.length;
   }
   assert.ok(total < 15_000_000, 'Keep all 19 editions below 15 MB');
   for (const locale of locales) {
-    const files=showcaseFiles.filter(f => ['bar.webp','garden.webp','mixing-art.webp'].includes(f) || f.endsWith('-'+(locale.image ?? locale.id)+'.webp'));
+    const files=showcaseFiles.filter(f => ['bar.webp','coast.webp','dusk.webp'].includes(f) || f.endsWith('-'+(locale.image ?? locale.id)+'.webp'));
     const sizes=await Promise.all(files.map(async f => (await readFile(new URL('../public/showcase/'+f,import.meta.url))).length));
     assert.ok(sizes.reduce((a,b)=>a+b,0)<1_500_000,locale.id+' per-page images must stay below 1.5 MB');
   }

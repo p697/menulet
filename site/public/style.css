@@ -8,17 +8,17 @@
 @font-face{font-family:'Caveat';src:url('/assets/fonts/caveat.woff2') format('woff2');font-weight:400 700;font-display:swap}
 
 :root{
-  --paper:#F6F1E7;
+  --paper:#fcf8ee;
   --shade:#EEE6D6;
-  --ink:#211C18;
-  --muted:#6E645A;
-  --soft:#6E645A;
+  --ink:#193c33;
+  --muted:#555f54;
+  --soft:#555f54;
   --faint:#B5AA9C;
   --line:#DCD2C0;
-  --red:#B23A24;
+  --red:#ae4028;
   --shine:#FFFDF8;
-  --night:#191715;
-  --night-2:#23201D;
+  --night:#102d2a;
+  --night-2:#183e37;
   --n-ink:#EDE5D6;
   --n-soft:#A79D90;
   --n-red:#EE6A50;
@@ -50,10 +50,10 @@ h1,h2,h3{font-family:var(--serif);font-weight:400}
 .skip:focus{top:12px}
 
 /* ── Floating Glass Navigation ── */
-.nav{position:fixed;inset:0 0 auto;z-index:60;padding-top:env(safe-area-inset-top);transition:background-color .45s,box-shadow .45s,color .45s}
+.nav{background:var(--paper);position:fixed;inset:0 0 auto;z-index:60;padding-top:env(safe-area-inset-top);transition:background-color .45s,box-shadow .45s,color .45s}
 .nav-inner{max-width:calc(var(--max) + 2*var(--gutter));margin:auto;padding:14px var(--gutter);display:flex;align-items:center;gap:28px}
-.nav.scrolled{background:rgba(246,241,231,.82);backdrop-filter:saturate(1.4) blur(18px);-webkit-backdrop-filter:saturate(1.4) blur(18px);box-shadow:0 1px 0 rgba(33,28,24,.07)}
-.nav.dark{background:rgba(25,23,21,.76);color:var(--n-ink);box-shadow:0 1px 0 rgba(237,229,214,.08)}
+.nav.scrolled{background:rgba(252,248,238,.92);backdrop-filter:saturate(1.4) blur(18px);-webkit-backdrop-filter:saturate(1.4) blur(18px);box-shadow:0 1px 0 rgba(33,28,24,.07)}
+.nav.dark{background:rgba(16,45,42,.9);color:var(--n-ink);box-shadow:0 1px 0 rgba(237,229,214,.08)}
 .brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;flex-shrink:0}
 .brand:hover{color:inherit}
 .brand img{width:30px;height:30px;border-radius:8px;box-shadow:0 0 0 1px rgba(33,28,24,.1)}
@@ -136,8 +136,6 @@ h3{font-size:26px;line-height:1.25}
 .recipe-head h1{font-size:clamp(42px,5.6vw,74px);overflow-wrap:anywhere;margin-top:12px}
 .recipe-head .intro{max-width:500px;margin:18px 0 16px}
 .recipe-art{height:310px;position:relative;display:flex;justify-content:center;align-items:center}
-.recipe-art::before{content:'';position:absolute;inset:36px 32px 16px;background:var(--shade);border-radius:49% 51% 52% 48%;transform:rotate(-10deg)}
-.recipe-art svg{height:300px;position:relative;z-index:1}
 .version{font:500 12px/1.5 var(--sans);color:var(--soft)}
 .recipe-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(36px,6vw,84px);padding:46px 0}
 .recipe-body h2{font-size:clamp(28px,3vw,36px)}
@@ -231,7 +229,7 @@ html[lang="th"] h1,html[lang="th"] h2,html[lang="hi"] h1,html[lang="hi"] h2{lett
   .page{padding-top:76px}
   .recipe{padding:20px 0 60px}
   .recipe-head{grid-template-columns:1fr;gap:16px;padding-bottom:28px}
-  .recipe-art{height:230px}.recipe-art svg{height:220px}
+  .recipe-art{height:230px}
   .recipe-body{grid-template-columns:1fr;gap:36px;padding:30px 0 18px}
   .app-note{grid-template-columns:1fr;gap:18px;padding-top:26px}
   .app-note-downloads{justify-self:stretch}
