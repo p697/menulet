@@ -10,7 +10,6 @@
   if (!reduce) {
     root.classList.add('js');
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('loaded')));
-    setTimeout(() => root.classList.add('settled'), 2400);
   }
 
   // Reveal elements as they enter the viewport.
@@ -53,31 +52,8 @@
     counters.forEach(el => countIO.observe(el));
   }
 
-  // Sticky "One Evening" story transitions.
-  const evening = $('#your-bar');
-  const moments = $$('.moment');
-  if (evening && moments.length) {
-    const tints = ['#F6F1E7', '#EEEBDD', '#EFE8EC', '#F1E6D8'];
-    const setStep = i => {
-      evening.dataset.step = String(i);
-      evening.style.setProperty('--bg', tints[i] || tints[0]);
-      moments.forEach((m, j) => m.classList.toggle('active', i === j));
-    };
-    setStep(0);
-    if ('IntersectionObserver' in window) {
-      const stepIO = new IntersectionObserver(entries => {
-        for (const e of entries) {
-          if (e.isIntersecting) setStep(+e.target.dataset.step);
-        }
-      }, { rootMargin: '-42% 0px -42% 0px' });
-      moments.forEach(m => stepIO.observe(m));
-    }
-  }
-
   // Scroll-linked navbar glass/night state & subtle parallax.
   const nav = $('#nav');
-  const stage = $('#stage');
-  const scene = $('.stage-scene');
   const menuTable = $('#menu-table');
   const menuCard = $('#menu-card');
   const tablet = $('#tablet');
@@ -93,24 +69,11 @@
   const onScroll = () => {
     ticking = false;
     const y = scrollY;
-    const vh = innerHeight || 800;
     if (nav) {
       nav.classList.toggle('scrolled', y > 20);
       if (night) nav.classList.toggle('dark', night.getBoundingClientRect().top < 64);
     }
     if (reduce) return;
-    if (stage && scene) {
-      const sp = clamp(y / (vh * 0.55));
-      stage.style.setProperty('--p', sp.toFixed(3));
-      const gutter = parseFloat(getComputedStyle(root).getPropertyValue('--gutter')) || 64;
-      if (innerWidth > 860) {
-        scene.style.setProperty('--inset', `${(gutter * (1 - sp)).toFixed(1)}px`);
-        scene.style.setProperty('--r', `${(32 * (1 - sp)).toFixed(1)}px`);
-      } else {
-        scene.style.setProperty('--inset', '0px');
-        scene.style.setProperty('--r', '0px');
-      }
-    }
     if (menuTable) menuTable.style.setProperty('--p', progress(menuTable, 1, 0.25).toFixed(3));
     if (tablet) tablet.style.setProperty('--p', progress(tablet, 1, 0.3).toFixed(3));
   };
@@ -124,7 +87,7 @@
   addEventListener('resize', onScroll, { passive: true });
   onScroll();
 
-  // Desktop pointer 3D tilt + specular sheen on the exported watercolor menu.
+  // Desktop pointer 3D tilt + specular sheen on the menu screen.
   if (menuTable && menuCard && !reduce && matchMedia('(hover: hover) and (pointer: fine)').matches) {
     menuTable.addEventListener('pointermove', e => {
       const r = menuCard.getBoundingClientRect();

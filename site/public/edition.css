@@ -139,7 +139,6 @@
   filter: brightness(1.045) contrast(1.025);
   mask-image: radial-gradient(ellipse closest-side, black 77%, #000d 90%, transparent 109%);
 }
-.recipe-art:has(.edition-image)::before, .recipe-art:has(.edition-image)::after { display: none; }
 .recipe-art:has(.edition-image) { height: auto; max-height: none; }
 .recipe-art .edition-image { width: 100%; height: auto; }
 #cover .taste { display: block; font-size: 14px; line-height: 1.5; margin-top: 4px; color: var(--muted); }
