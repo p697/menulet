@@ -10,6 +10,17 @@ export const showcaseFiles = [
     ['home', 'cabinet', 'menu', 'mixing', 'journal', 'create', 'ipad'].map(name => `${name}-${locale.image ?? locale.id}.webp`))
 ];
 
+// Coordinates follow the 1774 × 887 cover. Keep the light and fizz registered
+// to the painted glass even when the phone crops out most of the coast.
+const reflections = [[880,472],[948,488],[1020,453],[825,517],[985,529],[933,394]];
+const highlights = [[1084,253],[1284,449],[1120,676],[1529,327],[1404,645],[1005,731]];
+const sunlight = `<svg class="sunlight" viewBox="0 0 1774 887" fill="white" aria-hidden="true">
+  ${reflections.map(([x,y]) => `<g transform="translate(${x} ${y})"><path class="ripple" d="M-30 0Q-3 -4 28 0Q-4 3 -30 0M-9 7L13 6L3 9Z"/></g>`).join('')}
+  ${highlights.map(([x,y]) => `<g transform="translate(${x} ${y})"><path class="glint" d="M0 -24Q2 -2 17 0Q2 2 0 24Q-2 2 -17 0Q-2 -2 0 -24"/></g>`).join('')}
+  ${[1111,1174,1220,1260,1383,1435,1486,1512].map((x,i) =>
+    `<g transform="translate(${x} ${i < 4 ? 610 : 592})"><circle class="fizz" r="4"/><circle class="fizz" cx="10" cy="-38" r="2.6"/></g>`).join('')}
+</svg>`;
+
 const editorial = {
   en: {
     label: 'MENULET · IPHONE, IPAD & ANDROID',
@@ -116,7 +127,7 @@ export function showcase(lang, escape, href, drinkCount) {
       <p class="body">${escape(item[2])}</p>
       ${item[3] ? `<ul class="ticks">${item[3].map(li => `<li>${escape(li)}</li>`).join('')}</ul>` : ''}
       ${extra}
-      <div class="moment-phone">${phone(key)}</div>
+      <div class="moment-phone" data-reveal>${phone(key)}</div>
     </article>`;
   };
 
@@ -129,7 +140,7 @@ export function showcase(lang, escape, href, drinkCount) {
           <p class="kicker" data-reveal><span class="pulse" aria-hidden="true"></span>${escape(c.label)}</p>
           <h1 class="hero-title" id="welcome-title">
             <span class="line"><span data-d="1">${escape(c.title[0])}</span></span>
-            <span class="line"><span data-d="2"><em>${escape(c.title[1])}</em></span></span>
+            <span class="line"><span data-d="2"><em>${escape(c.title[1])}<svg class="flourish" aria-hidden="true" viewBox="0 0 400 18" preserveAspectRatio="none"><path d="M2 14Q142 -7 396 9Q402 10 394 12Q178 1 6 17Z"/></svg></em></span></span>
           </h1>
           <p class="lede" data-reveal data-d="3">${escape(c.intro)}</p>
           <div class="cta" data-reveal data-d="4">
@@ -139,7 +150,9 @@ export function showcase(lang, escape, href, drinkCount) {
           <a class="ink-link" href="${href('/explore', lang)}">${escape(c.browse)} <span aria-hidden="true">↗</span></a>
           ${heroMobileGuide(c.download, escape)}
         </div>
-        ${picture('bar', 'stage-art', true)}
+        <div class="coast" aria-hidden="true">
+          <div class="coast-scene">${picture('bar', 'stage-art', true)}${sunlight}</div>
+        </div>
       </section>
 
       <section class="facts" aria-label="${escape(c.explore)}">
