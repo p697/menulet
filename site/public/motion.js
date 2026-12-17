@@ -204,3 +204,167 @@
     });
   }
 })();
+
+// Only the active pour gets a source, and only when the drawing comes into view.
+(() => {
+  const tasting = document.querySelector('.tasting');
+  if (!tasting) return;
+  const stage = tasting.querySelector('.pour-stage');
+  const choices = [...tasting.querySelectorAll('.flight a')];
+  const toggle = stage.querySelector('.pour-switch');
+  const caption = toggle.querySelector('span');
+  const intro = caption.textContent;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const notes = tasting.querySelectorAll('.tasting-notes');
+  const pours = [...stage.querySelectorAll('.pour')].map((art, i) => ({
+    art, video: art.querySelector('video'), cues: [...art.querySelectorAll('[data-at]')],
+    notes: notes[i], poster: art.querySelector('img')
+  }));
+  let active = 0;
+  let visible = false;
+  const saveData = navigator.connection?.saveData;
+  let requested = !reduce.matches && !saveData && 'IntersectionObserver' in window;
+  let timer;
+  let attempt = 0;
+  toggle.hidden = false;
+
+  function intent(play) {
+    requested = play;
+    toggle.setAttribute('aria-label', play ? toggle.dataset.pause : toggle.dataset.play);
+    toggle.classList.toggle('running', play);
+  }
+
+  function sync() {
+    const { video, cues, notes } = pours[active];
+    const ms = video.currentTime * 1000;
+    const cue = cues.findLast(step => +step.dataset.at <= ms);
+    const text = cue?.textContent || intro;
+    if (caption.textContent !== text) caption.textContent = text;
+    for (const row of notes.querySelectorAll('[data-pour]')) {
+      row.classList.toggle('pouring', row.dataset.pour === cue?.dataset.key);
+    }
+    const progress = video.duration ? video.currentTime / video.duration : 0;
+    toggle.style.setProperty('--p', progress.toFixed(4));
+  }
+
+  function advance() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (pours[active].notes.contains(document.activeElement)) return intent(false);
+      if (requested && visible && !document.hidden && !reduce.matches) select(active + 1, false);
+    }, 2100);
+  }
+
+  function update() {
+    clearTimeout(timer);
+    const token = ++attempt;
+    const { video, poster } = pours[active];
+    if (!visible || document.hidden || !requested) {
+      video.pause();
+      return;
+    }
+    if (video.ended) return advance();
+    if (!video.src || video.error) {
+      video.src = video.dataset.src;
+      poster.src = poster.dataset.start;
+    }
+    video.muted = true;
+    intent(true);
+    video.play().catch(() => {
+      if (token !== attempt) return;
+      poster.src = choices[active].querySelector('img').src;
+      intent(false);
+    });
+  }
+
+  function select(index, manual) {
+    pours[active].video.pause();
+    active = (index + pours.length) % pours.length;
+    const { video, art, poster } = pours[active];
+    art.classList.remove('drawing');
+    // Keep the first painted frame visible while the decoder starts.
+    poster.src = poster.dataset.start;
+    if (video.readyState) video.currentTime = 0;
+    pours.forEach(({ art, notes }, i) => {
+      art.setAttribute('aria-hidden', i !== active);
+      notes.setAttribute('aria-hidden', i !== active);
+      choices[i].setAttribute('aria-pressed', i === active);
+    });
+    if (manual) intent(true);
+    sync();
+    update();
+  }
+
+  pours.forEach(({ video, art, poster }, i) => {
+    if (requested) poster.src = poster.dataset.start;
+    video.addEventListener('playing', () => {
+      if (active !== i) return;
+      art.classList.add('drawing');
+      sync();
+    });
+    video.addEventListener('timeupdate', () => {
+      if (active === i) sync();
+    });
+    video.addEventListener('ended', () => {
+      if (active !== i) return;
+      if (reduce.matches || saveData || !requested) intent(false);
+      else advance();
+    });
+    video.addEventListener('error', () => {
+      art.classList.remove('drawing');
+      poster.src = choices[i].querySelector('img').src;
+      if (active === i) {
+        intent(false);
+        caption.textContent = intro;
+      }
+    });
+    const choice = choices[i];
+    choice.setAttribute('role', 'button');
+    choice.removeAttribute('aria-current');
+    choice.setAttribute('aria-pressed', i === active);
+    choice.addEventListener('click', event => {
+      event.preventDefault();
+      select(i, true);
+    });
+    choice.addEventListener('keydown', event => {
+      if (event.key === ' ') {
+        event.preventDefault();
+        select(i, true);
+      }
+    });
+  });
+
+  toggle.addEventListener('click', () => {
+    const video = pours[active].video;
+    if (!requested && video.ended) video.currentTime = 0;
+    intent(!requested);
+    update();
+  });
+  let start;
+  stage.addEventListener('touchstart', event => {
+    start = event.touches.length === 1 ? event.touches[0] : null;
+  }, { passive: true });
+  stage.addEventListener('touchend', event => {
+    if (!start) return;
+    const end = event.changedTouches[0];
+    const dx = start.clientX - end.clientX;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(start.clientY - end.clientY) * 1.5) {
+      select(active + Math.sign(dx) * (document.dir === 'rtl' ? -1 : 1), true);
+    }
+    start = null;
+  }, { passive: true });
+  reduce.addEventListener('change', () => {
+    if (reduce.matches) { intent(false); update(); }
+  });
+  document.addEventListener('visibilitychange', update);
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= .42;
+      update();
+    }, { threshold: [0, .42] });
+    observer.observe(stage);
+  } else {
+    visible = true;
+    intent(false);
+  }
+})();

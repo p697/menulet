@@ -1,3 +1,4 @@
+import { filmFiles, filmWords } from '../src/films.mjs';
 import { buildEdition } from './edition.mjs';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile, readdir, mkdir, cp, rm } from 'node:fs/promises';
@@ -41,6 +42,7 @@ for (const recipe of recipes) {
     translate(item.note);
   }
 }
+for (const key of filmWords) translate(key);
 for (const ingredient of ingredients) translate(ingredient.name);
 for (const [, chinese] of Object.values(garnishes)) translate(chinese);
 for (const text of ['无酒精', '配方', '装饰', '酒谱', '酒单', '手边有什么？', '酒名、材料或口味']) translate(text);
@@ -68,11 +70,16 @@ const translations = Object.fromEntries([...needed].sort().map(key => [key, loca
 await writeFile(resolve(site, '.generated/catalog.mjs'), `// Generated from the app catalog; do not edit.\nexport const recipes = ${JSON.stringify(recipes)};\nexport const ingredients = ${JSON.stringify(ingredients.map(({ id, name, nameEn }) => ({ id, name, nameEn })))};\nexport const translations = ${JSON.stringify(translations)};\n`);
 await cp(resolve(site, 'public'), resolve(site, 'dist/assets'), { recursive: true });
 const assetHashes = {};
-for (const file of ['style.css', 'showcase.css', 'lang.js', 'motion.js', 'edition.css', 'edition.js']) {
+const filmSizes = {};
+for (const file of [...filmFiles, 'style.css', 'showcase.css', 'lang.js', 'motion.js', 'edition.css', 'edition.js']) {
   const bytes = await readFile(resolve(site, 'public', file));
+  if (file.endsWith('.mp4')) {
+    if (bytes.length > 4 * 1024 * 1024) throw Error('Film exceeds 4 MiB: ' + file);
+    filmSizes[file] = bytes.length;
+  }
   assetHashes[file] = createHash('sha256').update(bytes).digest('hex').slice(0, 8);
 }
-await writeFile(resolve(site, '.generated/assets.mjs'), `// Generated at build time for cache busting.\nexport const assetHashes = ${JSON.stringify(assetHashes)};\n`);
+await writeFile(resolve(site, '.generated/assets.mjs'), `// Generated at build time for cache busting.\nexport const assetHashes = ${JSON.stringify(assetHashes)};\nexport const filmSizes = ${JSON.stringify(filmSizes)};\n`);
 const script = await readFile(resolve(site, 'public/analytics.js'), 'utf8');
 await writeFile(resolve(site, 'dist/assets/analytics.js'), script.replace('__MENUlet_PROJECT_TOKEN__', token));
 await writeFile(resolve(site, '.generated/operator.mjs'), 'export default ' + JSON.stringify(setting('MENULET_SITE_OPERATOR') || 'Menulet') + ';\n');

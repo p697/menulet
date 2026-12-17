@@ -92,7 +92,7 @@ const editorial = {
   }
 };
 
-export function showcase(lang, escape, href, drinkCount) {
+export function showcase(lang, escape, href, drinkCount, tasting) {
   const c = editorial[lang] ?? localizedStory(lang);
   const locale = localeByID.get(lang).image ?? lang;
   const lines = value => value.split('\n').map(escape).join('<br>');
@@ -154,6 +154,8 @@ export function showcase(lang, escape, href, drinkCount) {
           <div class="coast-scene">${picture('bar', 'stage-art', true)}${sunlight}</div>
         </div>
       </section>
+
+      ${tasting}
 
       <section class="facts" aria-label="${escape(c.explore)}">
         ${facts.map(([num, desc], i) => `<div class="fact" data-reveal data-d="${i}"><b${Number(num) > 0 ? ` data-count="${escape(num)}"` : ''}>${escape(num)}</b><span>${lines(desc)}</span></div>`).join('')}

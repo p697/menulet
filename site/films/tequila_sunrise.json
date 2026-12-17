@@ -1,0 +1,34 @@
+[
+  {
+    "at" : 0,
+    "label" : "看调酒"
+  },
+  {
+    "at" : 563,
+    "label" : "冰块"
+  },
+  {
+    "at" : 3138,
+    "ingredient" : "tequila"
+  },
+  {
+    "at" : 6035,
+    "ingredient" : "orange_juice"
+  },
+  {
+    "at" : 8932,
+    "label" : "搅拌"
+  },
+  {
+    "at" : 10863,
+    "ingredient" : "grenadine"
+  },
+  {
+    "at" : 12714,
+    "label" : "装饰"
+  },
+  {
+    "at" : 13679,
+    "label" : "上桌"
+  }
+]
