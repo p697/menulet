@@ -32,6 +32,8 @@ import XCTest
         checkTabs("drinkMenus")
         app.buttons["studio.tab.journal"].tap()
         checkTabs("journal")
+        XCTAssertFalse(app.buttons["home.recipe"].exists)
+        XCTAssertFalse(app.buttons["home.family.gin"].exists)
         app.buttons["studio.tab.counter"].tap()
         XCTAssertTrue(app.buttons["bar.close"].waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["studio.tab.menu"].exists)

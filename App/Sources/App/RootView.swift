@@ -211,16 +211,19 @@ struct TabStack<Content: View>: View {
 
     var body: some View {
         NavigationStack(path: Binding(get: { router.paths[tab] ?? [] }, set: { router.paths[tab] = $0 })) {
-            content.navigationDestination(for: Route.self) { route in
-                switch route {
-                case .collection(let id, let source): MenuCollectionContainer(collectionID: id).inkZoomDestination(source)
-                case .tonight: TonightContainer()
-                case .find: SearchContainer(query: $searchQuery)
-                case .nextBottle: NextBottleContainer()
-                case .drinkMenu(let id, let ingredients, let guests):
-                    DrinkMenuContainer(id: id, startsWithIngredients: ingredients, startsWithGuests: guests)
+            // NavigationStack hosts its root in a separate accessibility tree.
+            // Hide inactive controls here too, including when a sheet covers another chapter.
+            content.accessibilityHidden(router.phoneSelection != tab)
+                .navigationDestination(for: Route.self) { route in
+                    switch route {
+                    case .collection(let id, let source): MenuCollectionContainer(collectionID: id).inkZoomDestination(source)
+                    case .tonight: TonightContainer()
+                    case .find: SearchContainer(query: $searchQuery)
+                    case .nextBottle: NextBottleContainer()
+                    case .drinkMenu(let id, let ingredients, let guests):
+                        DrinkMenuContainer(id: id, startsWithIngredients: ingredients, startsWithGuests: guests)
+                    }
                 }
-            }
         }
         .localizedInterface()
         .environment(\.openRecipe, OpenRecipeAction { id in
