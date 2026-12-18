@@ -17,7 +17,6 @@ struct DrinkMenuWorkspace: View {
     let actions: MenuStudio.Actions
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
-    @State private var order = HouseOrder()
     @State private var selectedRound: RecipeSnapshot?
     @Environment(\.inkTheme) private var interfaceTheme
     @State private var exportedCount = 0
@@ -29,6 +28,11 @@ struct DrinkMenuWorkspace: View {
     @State private var exportTask: Task<Void, Never>?
 
     private var pageCount: Int { menu.artworkPages(in: model.catalog).count }
+    /// The round lives in the app model so the shelf can show it and coming back to this poster keeps it.
+    private var order: Binding<HouseOrder> {
+        Binding(get: { [model, id = menu.id] in model.guestOrders[id] ?? HouseOrder() },
+                set: { [model, id = menu.id] in model.guestOrders[id] = $0.total > 0 ? $0 : nil })
+    }
     var body: some View {
         MenuStudio(menu: $menu, catalog: model.catalog, designing: $designing, actions: actions)
             .disabled(exporting)
@@ -57,7 +61,7 @@ struct DrinkMenuWorkspace: View {
                                 ViewThatFits(in: .horizontal) {
                                     HStack(spacing: 6) {
                                         Image(systemName: "menucard")
-                                        Text(order.total > 0 ? L10n.count("{0} 杯", order.total) : L10n.tr("给朋友点酒"))
+                                        Text(order.wrappedValue.total > 0 ? L10n.count("{0} 杯", order.wrappedValue.total) : L10n.tr("给朋友点酒"))
                                     }.fixedSize()
                                     Image(systemName: "menucard")
                                 }
@@ -67,7 +71,7 @@ struct DrinkMenuWorkspace: View {
                                 .contentShape(.rect)
                             }
                             .accessibilityLabel(L10n.tr("给朋友点酒"))
-                            .accessibilityValue(order.total > 0 ? L10n.count("{0} 杯", order.total) : "")
+                            .accessibilityValue(order.wrappedValue.total > 0 ? L10n.count("{0} 杯", order.wrappedValue.total) : "")
                             .accessibilityIdentifier("menu.guests")
                             .disabled(exporting || !isSaved)
                         }
@@ -88,7 +92,7 @@ struct DrinkMenuWorkspace: View {
             }
             .onChange(of: menu) { _, changed in
                 saved = false
-                order.reconcile(with: changed)
+                if order.wrappedValue.total > 0 { order.wrappedValue.reconcile(with: changed) }
             }
             .fullScreenCover(isPresented: $ordering, onDismiss: {
                 guard let snapshot = selectedRound else { return }
@@ -96,7 +100,7 @@ struct DrinkMenuWorkspace: View {
                 router.follow(recipeID: snapshot.recipe.id, servings: snapshot.servings, snapshot: snapshot)
             }) {
                 let paper = menu.selectedPaper.theme
-                GuestMenuScreen(menu: menu, catalog: model.catalog, order: $order, close: { ordering = false }) { snapshot in
+                GuestMenuScreen(menu: menu, catalog: model.catalog, order: order, close: { ordering = false }) { snapshot in
                     selectedRound = snapshot
                     ordering = false
                 }

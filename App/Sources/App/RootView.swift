@@ -219,8 +219,8 @@ struct TabStack<Content: View>: View {
                     case .tonight: TonightContainer().paperBack()
                     case .find: SearchContainer(query: $searchQuery)
                     case .nextBottle: NextBottleContainer().paperBack()
-                    case .drinkMenu(let id, let ingredients, let guests):
-                        DrinkMenuContainer(id: id, startsWithIngredients: ingredients, startsWithGuests: guests)
+                    case .drinkMenu(let id, let ingredients, let guests, let source):
+                        DrinkMenuContainer(id: id, startsWithIngredients: ingredients, startsWithGuests: guests).inkZoomDestination(source)
                     }
                 }
         }

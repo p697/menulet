@@ -38,16 +38,27 @@ final class GuestMenuFlowTests: XCTestCase {
         XCTAssertTrue(guest.isHittable)
         capture(app, "酒单书架")
         guest.tap()
-        let order = app.descendants(matching: .any)["guest.count.gin_tonic"]
-        XCTAssertTrue(order.waitForExistence(timeout: 10))
+        // The stepper appears with the first glass; until then a drink is poured from its picture.
+        let pour = app.buttons["guest.pour.gin_tonic"]
+        XCTAssertTrue(pour.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["guest.close"].wait(for: \.isHittable, toEqual: true, timeout: 6))
         let edit = app.buttons["menu.manage"]
         XCTAssertFalse(edit.exists && edit.isHittable)
-        app.buttons["guest.pour.gin_tonic"].tap()
+        for _ in 0..<4 where !pour.isHittable { app.swipeUp() }
+        pour.tap()
+        let order = app.descendants(matching: .any)["guest.count.gin_tonic"]
+        XCTAssertTrue(order.waitForExistence(timeout: 5))
         XCTAssertEqual(order.value as? String, "1 杯")
         capture(app, "从书架直接点酒")
         app.buttons["guest.close"].tap()
         let resume = app.buttons["menu.guests"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 8))
+        // Back on the shelf the round is still waiting, and it is there again in the poster.
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(guest.waitForExistence(timeout: 8))
+        XCTAssertEqual(guest.value as? String, "1 杯")
+        capture(app, "酒单架_待调一杯")
+        app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"].tap()
         XCTAssertTrue(resume.waitForExistence(timeout: 8))
         resume.tap()
         XCTAssertTrue(order.waitForExistence(timeout: 6))

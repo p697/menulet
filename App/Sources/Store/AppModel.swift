@@ -44,7 +44,9 @@ final class AppModel {
     /// them again on each home update, including while a postcard arrives.
     private(set) var lastLikedRecipe: RecipeSnapshot?
     private(set) var drinkMenus: [DrinkMenu] = []
-    private(set) var homeMenus: [DrinkMenu] = []
+    /// Guests' rounds by menu, kept while the app runs: leaving a poster or the shelf keeps the order.
+    /// Never saved, and pruned whenever menus change so a deleted drink can't stay on a ticket.
+    var guestOrders: [UUID: HouseOrder] = [:]
     private(set) var menu: MenuBuilder.Menu
     /// The whole catalog sorted and grouped for 配方, plus off-menu drinks for search, rebuilt with `menu`.
     private(set) var menuPage: MenuScreen.Model
@@ -737,7 +739,14 @@ final class AppModel {
             menu.modifiedAt = row.modifiedAt
             return menu
         })
-        update(\.homeMenus, to: Array(DrinkMenu.sorted(drinkMenus).prefix(5)))
+        guard !guestOrders.isEmpty else { return }
+        var orders: [UUID: HouseOrder] = [:]
+        for menu in drinkMenus {
+            guard var order = guestOrders[menu.id] else { continue }
+            order.reconcile(with: menu)
+            if order.total > 0 { orders[menu.id] = order }
+        }
+        update(\.guestOrders, to: orders)
     }
 
     /// A failed write restores only this menu, leaving other pending user work untouched.

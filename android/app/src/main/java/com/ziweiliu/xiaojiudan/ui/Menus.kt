@@ -16,6 +16,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -28,7 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ziweiliu.xiaojiudan.MenuletViewModel
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.*
-import com.ziweiliu.xiaojiudan.ui.coast.FolioDrink
+import com.ziweiliu.xiaojiudan.ui.art.artColor
 import com.ziweiliu.xiaojiudan.ui.ink.*
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -73,10 +76,10 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
 }
 
 /**
- * "酒单" (iOS `DrinkMenuLibrary`): each menu as a little printed card beside its title and how many drinks it holds,
- * its actions behind "…"; the archived ones behind the archive box; "新建酒单" at the foot.
+ * "酒单" (iOS `DrinkMenuLibrary`): the menus as printed posters on a shelf. The menu in use (pinned, else the latest
+ * edited) leads beside its cover with "给朋友点酒"; every cover opens its poster in one tap; archived menus wait at the foot.
  */
-@Composable fun MenusScreen(catalog: Catalog, state: AppState, model: MenuletViewModel, onCabinet: () -> Unit, onOpen: (String) -> Unit) {
+@Composable fun MenusScreen(catalog: Catalog, state: AppState, model: MenuletViewModel, onCabinet: () -> Unit, onOpen: (String) -> Unit, onOrder: (String) -> Unit) {
     var archived by rememberSaveable { mutableStateOf(false) }
     var create by remember { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
@@ -84,6 +87,8 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
     val words = LocalWords.current
     val ink = LocalInk.current
     val type = LocalInkType.current
+    val content by model.content.collectAsStateWithLifecycle()
+    val programs = content.bundle?.programs.orEmpty()
     var generating by rememberSaveable { mutableStateOf<String?>(null) }
     val saves by model.saves.collectAsStateWithLifecycle()
     LaunchedEffect(generating, saves, state.drinkMenus) {
@@ -107,111 +112,228 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
                 .filterNot { it.usesSubstitute }.take(6).map { it.recipe }.toList()
         }
     }
-    val documents = remember(state.drinkMenus) { state.drinkMenus.map { it to MenuDocument.decode(it).menu } }
+    val documents = remember(state.drinkMenus, words) { state.drinkMenus.map { raw -> MenuDocument.decode(raw).menu.let { raw to displayedMenu(it, raw, words) } } }
+    val archivedCount = documents.count { it.second.isArchived }
     val menus = documents.filter { it.second.isArchived == archived }.sortedWith(compareByDescending<Pair<JsonObject, DrinkMenu>> { it.second.isPinned }.thenByDescending { DrinkMenu.instant(it.second.modifiedAt) })
+    LaunchedEffect(archivedCount) { if (archivedCount == 0) archived = false }
     fun change(id: String, transform: (DrinkMenu) -> DrinkMenu) = model.change { update { old -> old.copy(drinkMenus = old.drinkMenus.map { raw ->
         if (menuId(raw) != id) raw else MenuDocument.decode(raw).let { it.withMenu(transform(it.menu).copy(modifiedAt = JsonPrimitive(nowISO()))).encode() }
     }) } }
+    @Composable fun actions(raw: JsonObject, menu: DrinkMenu) = MenuDocumentActions(menu, order = { onOrder(menu.id) },
+        duplicate = { model.change { upsertDrinkMenu(MenuDocument.decode(raw).duplicate(l10n = words).encode()) } },
+        pin = { change(menu.id) { it.copy(isPinned = !it.isPinned) } }, archive = { change(menu.id) { it.copy(isArchived = !it.isArchived) } },
+        delete = { deleting = menu })
+    val large = LocalDensity.current.fontScale >= 1.6f
     androidx.activity.compose.BackHandler(archived) { archived = false }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 32.dp)) {
-        item("header") {
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Top) {
-                if (archived) IconButton(onClick = { archived = false }, Modifier.offset(x = (-12).dp)) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, tr("返回"), tint = ink.ink) }
-                PageHeader(words.tr(if (archived) "已归档" else "酒单"), if (archived) null else "Menus", null, Modifier.weight(1f).padding(top = 6.dp))
-                if (!archived) {
-                    IconButton(onClick = { archived = true }) { Icon(Icons.Outlined.Inventory2, tr("已归档"), tint = ink.ink) }
-                    IconButton(onClick = { create = true }, Modifier.offset(x = 12.dp)) { Icon(Icons.Outlined.Add, tr("新建酒单"), tint = ink.ink) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val columns = if (large) 1 else ((maxWidth - 44.dp) / 170.dp).toInt().coerceIn(2, 4)
+        val lead = if (archived) null else menus.firstOrNull()
+        val cells: List<Pair<JsonObject, DrinkMenu>?> = menus.drop(if (lead == null) 0 else 1) + if (archived) emptyList() else listOf(null)
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 32.dp)) {
+            item("header") {
+                if (archived) Column(Modifier.padding(top = 4.dp)) {
+                    TextButton(onClick = { archived = false }, Modifier.offset(x = (-12).dp)) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, null, Modifier.size(18.dp), tint = ink.accent)
+                        Text(words.tr("酒单"), Modifier.padding(start = 6.dp), style = type.body(16f), color = ink.accent)
+                    }
+                    PageHeader(words.tr("已归档"), null, null)
+                } else Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Menus", Modifier.semantics { heading() }, style = type.numeral(44f), color = ink.ink, maxLines = 1)
+                    com.ziweiliu.xiaojiudan.ui.coast.CoastImage("tool-mintLeaves.webp", Modifier.size(40.dp).graphicsLayer { rotationZ = -16f }.offset(y = 4.dp))
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { create = true }, Modifier.offset(x = 10.dp)) {
+                        Icon(Icons.Outlined.Add, null, Modifier.size(20.dp), tint = ink.ink)
+                        Text(words.tr("新建酒单"), Modifier.padding(start = 6.dp), style = type.body(17f), color = ink.ink, maxLines = 1)
+                    }
+                }
+                HandRule(Modifier.padding(top = 6.dp), seed = 730, color = ink.inkFaint)
+            }
+            if (menus.isEmpty()) item("empty") {
+                Column(Modifier.fillMaxWidth().padding(vertical = 60.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Icon(Icons.AutoMirrored.Outlined.MenuBook, null, Modifier.size(44.dp), tint = ink.inkSoft)
+                    Text(words.tr(if (archived) "还没有归档的酒单" else "为下一次相聚，写一份酒单"), style = type.title(23f), color = ink.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    if (!archived) {
+                        Text(words.tr("从手边的原料开始，或直接加入喜欢的酒和自己的特调。"), style = type.body(15f), color = ink.inkSoft,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        InkButton(words.tr("新建酒单"), { create = true }, icon = Icons.Outlined.Add)
+                    }
+                }
+            } else {
+                lead?.let { (raw, menu) -> item("lead") {
+                    LeadMenu(menu, catalog, programs, large, open = { onOpen(menu.id) }, order = { onOrder(menu.id) }) { actions(raw, menu) }
+                    HandRule(Modifier.padding(top = 26.dp), seed = 731, color = ink.inkFaint)
+                } }
+                items(cells.chunked(columns), key = { row -> row.joinToString { it?.second?.id ?: "create" } }) { row ->
+                    Row(Modifier.fillMaxWidth().padding(top = 28.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        row.forEach { cell ->
+                            Box(Modifier.weight(1f)) {
+                                if (cell == null) CreateCover { create = true }
+                                else ShelfMenu(cell.second, catalog, programs, open = { onOpen(cell.second.id) }) { actions(cell.first, cell.second) }
+                            }
+                        }
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
             }
-        }
-        if (!archived && ready != null) item("from-cabinet") {
-            val chosen = ready.orEmpty()
-            InkButton(words.tr(if (chosen.isNotEmpty()) "用酒柜生成" else "我的酒柜"), {
-                if (chosen.isEmpty()) onCabinet()
-                else {
-                    val selected = chosen.fold(DrinkMenu.create(words.tr("今晚的酒单"))) { menu, recipe -> menu.adding(recipe, catalog) }
-                    val saved = MenuDocument.create(selected).encode()
-                    generating = selected.id
-                    model.save("menu-from-bar-${selected.id}") { upsertDrinkMenu(saved) }
-                }
-            }, Modifier.fillMaxWidth().padding(top = 17.dp), InkButtonKind.Secondary, icon = Icons.Outlined.Liquor, enabled = generating == null)
-        }
-        if (menus.isEmpty()) item("empty") {
-            Column(Modifier.fillMaxWidth().padding(vertical = 70.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Icon(Icons.AutoMirrored.Outlined.MenuBook, null, Modifier.size(44.dp), tint = ink.inkSoft)
-                Text(words.tr(if (archived) "还没有归档的酒单" else "为下一次相聚，写一份酒单"), style = type.title(23f), color = ink.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                if (!archived) Text(words.tr("从手边的原料开始，或直接加入喜欢的酒和自己的特调。"), style = type.body(15f), color = ink.inkSoft,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            if (!archived && ready != null) item("from-cabinet") {
+                val chosen = ready.orEmpty()
+                InkButton(words.tr(if (chosen.isNotEmpty()) "用酒柜生成" else "我的酒柜"), {
+                    if (chosen.isEmpty()) onCabinet()
+                    else {
+                        val selected = chosen.fold(DrinkMenu.create(words.tr("今晚的酒单"))) { menu, recipe -> menu.adding(recipe, catalog) }
+                        val saved = MenuDocument.create(selected).encode()
+                        generating = selected.id
+                        model.save("menu-from-bar-${selected.id}") { upsertDrinkMenu(saved) }
+                    }
+                }, Modifier.fillMaxWidth().padding(top = 32.dp), InkButtonKind.Secondary, icon = Icons.Outlined.Liquor, enabled = generating == null)
             }
-        }
-        items(menus, key = { it.second.id }) { (raw, menu) ->
-            Column(Modifier.padding(top = 24.dp)) {
-                Row(verticalAlignment = Alignment.Top) {
-                    MenuDocumentRow(displayedMenu(menu, raw, words), Modifier.weight(1f)) { onOpen(menu.id) }
-                    MenuDocumentActions(menu, duplicate = { model.change { upsertDrinkMenu(MenuDocument.decode(raw).duplicate(l10n = words).encode()) } },
-                        pin = { change(menu.id) { it.copy(isPinned = !it.isPinned) } }, archive = { change(menu.id) { it.copy(isArchived = !it.isArchived) } },
-                        delete = { deleting = menu })
+            if (!archived && archivedCount > 0) item("archive") {
+                HandRule(Modifier.padding(top = 30.dp), seed = 733, color = ink.inkFaint)
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button) { archived = true },
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Inventory2, null, Modifier.size(16.dp), tint = ink.inkSoft)
+                    Text(words.tr("已归档") + " · " + archivedCount, Modifier.padding(start = 6.dp), style = type.body(15f), color = ink.inkSoft)
                 }
-                HandRule(Modifier.padding(top = 24.dp), seed = InkRandom.hash(menu.id), color = ink.inkFaint)
             }
-        }
-        if (!archived) item("create") {
-            InkButton(words.tr("新建酒单"), { create = true }, Modifier.fillMaxWidth().padding(top = if (menus.isEmpty()) 0.dp else 32.dp), icon = Icons.Outlined.Add)
         }
     }
     if (create) AlertDialog(onDismissRequest = { create = false }, title = { Text(tr("新建酒单")) }, text = {
         OutlinedTextField(name, { name = it.take(120) }, label = { Text(tr("酒单名称")) }, singleLine = true)
     }, confirmButton = { TextButton(onClick = {
         val menu = MenuDocument.create(DrinkMenu.create(name.trim(), Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS))).encode()
-        model.change { upsertDrinkMenu(menu); onOpen(menuId(menu)) }; create = false; name = ""
+        model.change { upsertDrinkMenu(menu); onOpen(menuId(menu)) }; create = false; name = ""; archived = false
     }) { Text(tr("创建")) } }, dismissButton = { TextButton(onClick = { create = false }) { Text(tr("取消")) } })
     deleting?.let { menu -> AlertDialog(onDismissRequest = { deleting = null }, title = { Text(tr("删除这份酒单？")) }, text = { Text(tr("酒单中的原配方会保留。")) },
         confirmButton = { TextButton(onClick = { model.change { deleteDrinkMenu(menu.id) }; deleting = null }) { Text(tr("删除"), color = ink.accent) } },
         dismissButton = { TextButton(onClick = { deleting = null }) { Text(tr("取消")) } }) }
 }
 
-/** A menu as a little printed card, tilted on the page, then its title, how many drinks, and a date or its note. */
-@Composable private fun MenuDocumentRow(menu: DrinkMenu, modifier: Modifier, open: () -> Unit) {
+/** How many drinks, and when: an untouched starter menu has no date of its own. */
+@Composable private fun menuCaption(menu: DrinkMenu): String {
+    val words = LocalWords.current
+    val count = if (menu.isDraft) words.tr("草稿") else words.tr("酒款：{0}", menu.drinks.size)
+    if (starterMenus.any { it.id == menu.id && it.initialRevision == DrinkMenu.instant(menu.modifiedAt) }) return count
+    val day = DrinkMenu.instant(menu.date ?: menu.modifiedAt).atZone(java.time.ZoneId.systemDefault())
+        .format(java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(words.locale, "MMMd"), words.locale))
+    return "$count · $day"
+}
+
+/** The leading menu: its name large beside its cover, and the evening's first action. */
+@Composable private fun LeadMenu(menu: DrinkMenu, catalog: Catalog, programs: Map<String, PreparationProgram>, large: Boolean,
+    open: () -> Unit, order: () -> Unit, actions: @Composable () -> Unit) {
     val words = LocalWords.current
     val ink = LocalInk.current
     val type = LocalInkType.current
-    val chalk = menu.selectedPaper == DrinkMenu.Paper.chalkboard
-    val card = if (chalk) InkColors.night else InkColors.day
-    Row(modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = open), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        Column(Modifier.graphicsLayer { rotationZ = if (chalk) 2f else -3f }.paper(card).handFrame(48, card.inkFaint).padding(12.dp)
-            .clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("MENU", style = type.caption(9f).copy(letterSpacing = androidx.compose.ui.unit.TextUnit(2f, androidx.compose.ui.unit.TextUnitType.Sp)), color = card.ink)
-            Box(Modifier.size(48.dp, 64.dp), contentAlignment = Alignment.Center) {
-                // The drawing reads its ink and paper from the theme: give it the card's, day or chalkboard.
-                menu.drinks.firstOrNull()?.snapshot?.recipe?.let { recipe ->
-                    MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(onSurface = card.ink, surface = card.paper)) { FolioDrink(recipe, Modifier.fillMaxSize(), small = true) }
+    val text: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier) {
+            if (menu.isPinned) Text("✳︎ " + words.tr("常用"), Modifier.padding(bottom = 8.dp), style = type.body(14f), color = ink.accent)
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f).clickable(role = Role.Button, onClick = open), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(menu.displayTitle(words), style = type.title(27f), color = ink.ink)
+                    if (menu.subtitle.isNotBlank() && menu.subtitle != menu.displayTitle(words)) {
+                        val latin = menu.subtitle.all { it.code < 128 }
+                        Text(menu.subtitle, style = if (latin) type.english(18f) else type.body(15f), color = if (latin) ink.accent else ink.inkSoft)
+                    }
+                    Text(menuCaption(menu), Modifier.padding(top = 4.dp), style = type.caption(13f), color = ink.inkSoft)
                 }
-                    ?: Icon(Icons.Outlined.Edit, null, Modifier.size(25.dp), tint = card.inkSoft)
+                Box(Modifier.offset(x = 10.dp, y = (-8).dp)) { actions() }
             }
-            HandRule(Modifier.width(34.dp), seed = 87, color = card.inkFaint)
+            if (menu.drinks.isNotEmpty()) InkButton(words.tr("给朋友点酒"), order, Modifier.padding(top = 18.dp), icon = Icons.AutoMirrored.Outlined.MenuBook)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (menu.isPinned) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(Icons.Outlined.PushPin, null, Modifier.size(12.dp), tint = ink.inkSoft)
-                Text(words.tr("常用"), style = type.caption(11f), color = ink.inkSoft)
+    }
+    val cover: @Composable (Modifier) -> Unit = { modifier ->
+        MenuCover(menu, catalog, programs, modifier.graphicsLayer { rotationZ = 1.5f }.clickable(role = Role.Button, onClickLabel = menu.displayTitle(words), onClick = open)
+            .clearAndSetSemantics { })
+    }
+    if (large) Column(Modifier.fillMaxWidth().padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        text(Modifier.fillMaxWidth()); cover(Modifier.width(230.dp))
+    } else Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        text(Modifier.weight(1f)); cover(Modifier.width(150.dp))
+    }
+}
+
+/** A cover on the shelf, its name beneath and its actions behind "…". */
+@Composable private fun ShelfMenu(menu: DrinkMenu, catalog: Catalog, programs: Map<String, PreparationProgram>, open: () -> Unit, actions: @Composable () -> Unit) {
+    val words = LocalWords.current
+    val ink = LocalInk.current
+    val type = LocalInkType.current
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        MenuCover(menu, catalog, programs, Modifier.fillMaxWidth().graphicsLayer { rotationZ = (InkRandom.hash(menu.id).mod(5L).toInt() - 2) * .6f }
+            .clickable(role = Role.Button, onClick = open).clearAndSetSemantics { })
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f).heightIn(min = 44.dp).clickable(role = Role.Button, onClick = open), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    if (menu.isPinned) Icon(Icons.Outlined.PushPin, words.tr("常用"), Modifier.size(12.dp), tint = ink.inkSoft)
+                    Text(menu.displayTitle(words), style = type.item(17f), color = ink.ink, maxLines = 3)
+                }
+                Text(menuCaption(menu), style = type.caption(12f), color = ink.inkSoft)
             }
-            Text(menu.displayTitle(words), style = type.title(22f), color = ink.ink)
-            Text(if (menu.isDraft) words.tr("草稿") else words.tr("酒款：{0}", menu.drinks.size), style = type.caption(13f), color = ink.inkSoft)
-            val day = DrinkMenu.instant(menu.date ?: menu.modifiedAt).atZone(java.time.ZoneId.systemDefault())
-                .format(java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(words.locale, "MMMd"), words.locale))
-            if (menu.subtitle.isNotBlank()) Text(menu.subtitle, style = type.caption(13f), color = ink.inkSoft)
-            else Text(day, style = type.caption(12f), color = if (menu.date != null) ink.inkSoft else ink.inkFaint)
+            Box(Modifier.offset(x = 12.dp, y = (-10).dp)) { actions() }
         }
     }
 }
 
-/** Duplicate, pin, archive and delete, behind "…". */
-@Composable private fun MenuDocumentActions(menu: DrinkMenu, duplicate: () -> Unit, pin: () -> Unit, archive: () -> Unit, delete: () -> Unit) {
+/** The last place on the shelf: a dashed outline the size of a cover. */
+@Composable private fun CreateCover(onClick: () -> Unit) {
+    val ink = LocalInk.current
+    val words = LocalWords.current
+    Column(Modifier.fillMaxWidth().aspectRatio(1f / 1.3f).background(ink.ink.copy(alpha = .025f))
+        .drawBehind {
+            drawRect(ink.ink.copy(alpha = .3f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx(),
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))))
+        }
+        .clickable(role = Role.Button, onClick = onClick).padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Icon(Icons.Outlined.Add, null, Modifier.size(30.dp), tint = ink.accent)
+        Text(words.tr("新建酒单"), Modifier.padding(top = 10.dp), style = LocalInkType.current.body(16f), color = ink.ink,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+internal const val COVER_DRINKS = 6
+
+/** The first page as printed, or its first drinks on a single page when that page is long, so a cover costs the same for any menu. */
+internal fun coverMenu(menu: DrinkMenu, catalog: Catalog, words: L10n): DrinkMenu {
+    val first = MenuArtworkPlanning.pages(menu, catalog, words).firstOrNull() ?: return menu
+    val cut = first.size > COVER_DRINKS
+    val stickers = menu.designOptions.stickers?.let { if (cut) emptyList() else MenuArtworkPlanning.stickers(menu, catalog, words).filter { it.page == 0 } }
+    return menu.copy(drinks = first.take(COVER_DRINKS), design = menu.designOptions.copy(longImage = false, pageCount = 1, stickers = stickers))
+}
+
+/** The top of a menu's first page, drawn by the same planner and painter as the editor and export. */
+@Composable private fun MenuCover(menu: DrinkMenu, catalog: Catalog, programs: Map<String, PreparationProgram>, modifier: Modifier) {
+    val words = LocalWords.current
+    val ink = LocalInk.current
+    val cover = remember(menu, catalog, words) { coverMenu(menu, catalog, words) }
+    val page = rememberMenuPages(cover, catalog, programs).firstOrNull()
+    val chalk = menu.selectedPaper == DrinkMenu.Paper.chalkboard
+    val paper = page?.let { artColor(it.layout.palette.paper) } ?: (if (chalk) InkColors.night else InkColors.day).paper
+    BoxWithConstraints(modifier.aspectRatio(1f / 1.3f).shadow(4.dp, RectangleShape).background(paper).clipToBounds()
+        .border(.5.dp, ink.ink.copy(alpha = .18f))) {
+        if (page != null) {
+            val height = maxWidth * (page.layout.height / page.layout.width).toFloat()
+            MenuArtwork(page, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).size(maxWidth, height))
+        } else {
+            // A draft has no page yet: its name on the sheet it will be printed on.
+            val card = if (chalk) InkColors.night else InkColors.day
+            Column(Modifier.fillMaxSize().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(menu.displayTitle(words), Modifier.padding(top = 18.dp), style = LocalInkType.current.title(17f), color = card.ink,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 3)
+                HandRule(Modifier.width(40.dp).padding(top = 10.dp), seed = 87, color = card.inkFaint)
+            }
+        }
+    }
+}
+
+/** Hand to guests, duplicate, pin, archive and delete, behind "…". */
+@Composable private fun MenuDocumentActions(menu: DrinkMenu, order: () -> Unit, duplicate: () -> Unit, pin: () -> Unit, archive: () -> Unit, delete: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     val ink = LocalInk.current
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Outlined.MoreHoriz, tr("管理酒单"), tint = ink.ink) }
         DropdownMenu(open, onDismissRequest = { open = false }) {
+            if (menu.drinks.isNotEmpty() && !menu.isArchived) DropdownMenuItem(text = { Text(tr("给朋友点酒")) }, onClick = { open = false; order() },
+                leadingIcon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, null) })
             DropdownMenuItem(text = { Text(tr("复制酒单")) }, onClick = { open = false; duplicate() }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) })
             DropdownMenuItem(text = { Text(tr(if (menu.isPinned) "取消置顶" else "置顶")) }, onClick = { open = false; pin() }, leadingIcon = { Icon(Icons.Outlined.PushPin, null) })
             DropdownMenuItem(text = { Text(tr(if (menu.isArchived) "移出归档" else "归档")) }, onClick = { open = false; archive() }, leadingIcon = { Icon(Icons.Outlined.Inventory2, null) })
@@ -230,7 +352,7 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
     }
 }
 
-@Composable fun MenuEditor(menu: JsonObject, catalog: Catalog, model: MenuletViewModel, onBack: () -> Unit, onRecipe: (RecipeSnapshot) -> Unit, onParty: () -> Unit) {
+@Composable fun MenuEditor(menu: JsonObject, catalog: Catalog, model: MenuletViewModel, onBack: () -> Unit, onRecipe: (RecipeSnapshot) -> Unit, onGuests: () -> Unit, onParty: () -> Unit) {
     val words = LocalWords.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -281,6 +403,10 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, tr("返回"), tint = ink.ink) }
             Text(rendering.displayTitle(words), Modifier.weight(1f).padding(horizontal = 4.dp), style = type.item(17f), color = ink.inkSoft, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            if (saved.drinks.isNotEmpty()) TextButton(enabled = !exporting, onClick = onGuests) {
+                Icon(Icons.AutoMirrored.Outlined.MenuBook, null, Modifier.size(18.dp), tint = ink.accent)
+                Text(tr("给朋友点酒"), Modifier.padding(start = 6.dp), style = type.item(16f), color = ink.accent, maxLines = 1)
+            }
             Box {
                 IconButton(enabled = !exporting, onClick = { more = true }) { Icon(Icons.Outlined.MoreHoriz, tr("更多"), tint = ink.ink) }
                 DropdownMenu(more, onDismissRequest = { more = false }) {

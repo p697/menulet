@@ -8,76 +8,48 @@ public struct GuestMenuScreen: View {
     let menu: DrinkMenu
     let catalog: Catalog
     @Binding var order: HouseOrder
-    let open: (() -> Void)?
-    let manage: (() -> Void)?
-    let close: (() -> Void)?
+    let close: () -> Void
     let follow: (RecipeSnapshot) -> Void
     @State private var ticket: HouseOrder.Ticket?
     @Environment(\.inkTheme) private var theme
 
-    public init(menu: DrinkMenu, catalog: Catalog, order: Binding<HouseOrder>, close: (() -> Void)? = nil, manage: (() -> Void)? = nil,
-                open: (() -> Void)? = nil, follow: @escaping (RecipeSnapshot) -> Void) {
+    public init(menu: DrinkMenu, catalog: Catalog, order: Binding<HouseOrder>, close: @escaping () -> Void,
+                follow: @escaping (RecipeSnapshot) -> Void) {
         self.menu = menu
         self.catalog = catalog
         _order = order
-        self.manage = manage
-        self.open = open
         self.close = close
         self.follow = follow
     }
 
     public var body: some View {
-        if let close {
-            NavigationStack {
-                page.sheetCloseButton(close, identifier: "guest.close")
-                    .navigationTitle(L10n.tr("点单"))
-                    #if os(iOS)
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbarBackground(.hidden, for: .navigationBar)
-                    #endif
-            }
-        } else { page }
+        NavigationStack {
+            page.sheetCloseButton(close, identifier: "guest.close")
+                .navigationTitle(L10n.tr("点单"))
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(.hidden, for: .navigationBar)
+                #endif
+        }
     }
 
     private var page: some View {
         VStack(spacing: 0) {
             InkScroll {
                 LazyVStack(spacing: 0) {
-                    if let open {
-                        Button(action: open) {
-                            invitation.contentShape(.rect)
-                                .overlay(alignment: .topTrailing) {
-                                    Image(systemName: "paintpalette")
-                                        .font(.system(size: 19))
-                                        .frame(width: 40, height: 40)
-                                        .background(theme.paper, in: Circle())
-                                        .padding(8)
-                                }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(menu.displayTitle)
-                        .accessibilityHint(L10n.tr("酒单设计"))
-                        .accessibilityIdentifier("menus.open.\(menu.id)")
-                    } else { invitation }
+                    invitation
                     ForEach(menu.drinks) { drink in
                         GuestMenuLine(drink: drink, menu: menu, catalog: catalog, count: Binding(
                             get: { order[drink] }, set: { order[drink] = $0 }
                         ))
                         Divider()
                     }
-                    if let manage {
-                        Button(L10n.tr("管理酒单"), action: manage).font(InkFont.body(16))
-                            .foregroundStyle(theme.accent).frame(minHeight: 52)
-                            .accessibilityIdentifier("menus.manage")
-                    }
                 }
                 .frame(maxWidth: 640)
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 19).padding(.bottom, 16)
             }
-            if close != nil || order.total > 0 {
-                review.padding(.horizontal, 19).padding(.vertical, 9)
-            }
+            review.padding(.horizontal, 19).padding(.vertical, 9)
         }
         .background(PaperBackground())
         .sensoryFeedback(.selection, trigger: order.total)

@@ -96,12 +96,17 @@ final class DrinkMenuFlowTests: XCTestCase {
         capture(app, "酒单_管理列表")
         menus.firstMatch.tap()
         app.buttons["menu.manage"].tap(); app.buttons["归档"].tap()
-        app.buttons["menus.archive"].tap()
+        // Archived menus wait behind the link at the shelf's foot.
+        let archive = app.buttons["menus.archive"]
+        XCTAssertTrue(archive.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !archive.isHittable { app.swipeUp() }
+        archive.tap()
         XCTAssertEqual(menus.count, 1)
         menus.firstMatch.tap()
         app.buttons["menu.manage"].tap(); app.buttons["移出归档"].tap()
-        XCTAssertTrue(app.staticTexts["还没有归档的酒单"].waitForExistence(timeout: 5))
-        app.buttons["menus.archive"].tap()
+        // With nothing left in the archive, the shelf comes back on its own.
+        XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["menus.archive"].exists)
         XCTAssertEqual(menus.count, 2)
         menus.firstMatch.tap()
         app.buttons["menu.manage"].tap(); app.buttons["置顶"].tap()
