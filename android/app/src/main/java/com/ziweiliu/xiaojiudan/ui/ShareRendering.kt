@@ -1,8 +1,6 @@
 package com.ziweiliu.xiaojiudan.ui
 
 import android.content.Context
-import android.graphics.Paint
-import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -42,33 +40,31 @@ internal class ShareTypography(private val context: Context, val words: L10n, re
     override fun measure(request: ShareTextRequest): ShareTextMetrics = layout(request).let { text ->
         ShareTextMetrics(text.size.height.toDouble(), (0 until text.lineCount).map { text.getLineEnd(it) }, (0 until text.lineCount).map { ceil(text.getLineBottom(it).toDouble()) })
     }
-    fun prepare(content: ShareCardContent, style: ShareCardStyle, paper: SharePaper, catalog: Catalog,
-                watercolor: Boolean = false): List<PreparedSharePage> {
+    fun prepare(content: ShareCardContent, style: ShareCardStyle, paper: SharePaper, catalog: Catalog): List<PreparedSharePage> {
         val planned = ShareCardPlanner(this).plan(content, style, paper, catalog, words)
-        val portrait = if (watercolor) null else content.snapshot?.recipe?.let { CoastPrint.load(context, it) }
+        val portrait = content.snapshot?.recipe?.let { CoastPrint.load(context, it) }
         val illustrations = planned.asSequence().flatMap { it.illustrations }.mapNotNull { it.ingredient }
             .distinctBy { it.id }.take(12).mapNotNull { ingredient ->
-                val motif = CoastArt.motif(ingredient.id) ?: return@mapNotNull null
-                CoastArt.load(context, "Coast/i$motif.webp", 2)?.let { ingredient.id to it }
+                CoastArt.load(context, "Coast/" + ingredient.shelfArt(), 2)?.let { ingredient.id to it }
             }.toMap()
         return planned.map { page ->
             val captions = page.illustrations.withIndex().filter { it.value.kind == ShareIllustrationKind.photo }
                 .associate { (index, art) -> index to layout(ShareTextRequest(art.caption, art.bounds.width * .65, 16.0, ShareFont.hand)) }
             // At most one method and one ice marker, on the recipe board only. No decoding while drawing.
-            val method = if (watercolor) null else page.illustrations.firstOrNull { it.kind == ShareIllustrationKind.method }
+            val method = page.illustrations.firstOrNull { it.kind == ShareIllustrationKind.method }
                 ?.recipe?.let { CoastArt.load(context, it.workingTool.plate(it), 2) }
-            val ice = if (watercolor) null else page.illustrations.firstOrNull { it.kind == ShareIllustrationKind.ice }
+            val ice = page.illustrations.firstOrNull { it.kind == ShareIllustrationKind.ice }
                 ?.ice?.let { CoastArt.load(context, icePlate(it), 2) }
             PreparedSharePage(page, page.texts.map { it to layout(it.request) }, captions, portrait, illustrations, method, ice)
         }
     }
 }
 
-@Composable internal fun ShareCardArtwork(page: PreparedSharePage, photo: ImageBitmap?, watercolor: Boolean, modifier: Modifier = Modifier) {
-    Canvas(modifier) { paintShareCard(page, photo, watercolor) }
+@Composable internal fun ShareCardArtwork(page: PreparedSharePage, photo: ImageBitmap?, modifier: Modifier = Modifier) {
+    Canvas(modifier) { paintShareCard(page, photo) }
 }
 
-internal fun DrawScope.paintShareCard(page: PreparedSharePage, photo: ImageBitmap?, watercolor: Boolean) {
+internal fun DrawScope.paintShareCard(page: PreparedSharePage, photo: ImageBitmap?) {
     val layout = page.layout; val night = layout.paper == SharePaper.chalkboard
     val paper = if (night) Color(0xFF191F1C) else Color(0xFFFAF7F0)
     val ink = if (night) Color(0xFFECE6D8) else Color(0xFF282D27)
@@ -96,31 +92,21 @@ internal fun DrawScope.paintShareCard(page: PreparedSharePage, photo: ImageBitma
             val angle = atan2(end.y - control.y, end.x - control.x)
             listOf(-.5f, .5f).forEach { a -> drawLine(soft.copy(alpha = .7f), end, end - Offset(cos(angle + a), sin(angle + a)) * 4.3f, .8f, StrokeCap.Round) }
         }
-        val labels = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("serif", Typeface.BOLD); textAlign = Paint.Align.CENTER }
         layout.illustrations.forEachIndexed { index, art ->
             val rect = art.bounds
             translate(rect.x.toFloat(), rect.y.toFloat()) {
                 val box = Size(rect.width.toFloat(), rect.height.toFloat())
                 when (art.kind) {
                     ShareIllustrationKind.drink -> art.recipe?.let { recipe ->
-                        if (page.portrait == null || watercolor) drawOval(signature.copy(alpha = if (night) .1f else .09f), Offset(box.width * .04f, box.height * .48f), Size(box.width * .92f, min(box.width * .9f, box.height * .45f)))
-                        if (!watercolor && page.portrait != null) fitPrint(page.portrait, box, enlarged = true)
-                        else shareDrink(recipe, box, watercolor, ink, night)
+                        if (page.portrait == null) drawOval(signature.copy(alpha = if (night) .1f else .09f), Offset(box.width * .04f, box.height * .48f), Size(box.width * .92f, min(box.width * .9f, box.height * .45f)))
+                        if (page.portrait != null) fitPrint(page.portrait, box)
                     }
                     ShareIllustrationKind.ingredient -> art.ingredient?.let { ingredient ->
                         val image = page.ingredients[ingredient.id]
                         if (image != null) fitPrint(image, box)
-                        else {
-                            val fit = min(box.width / 60, box.height / 105)
-                            withTransform({ translate((box.width - fit * 60) / 2, box.height - 103 * fit); scale(fit, fit, Offset.Zero) }) {
-                                paintIngredient(ingredient, artColor(ingredient.color), ink, Color(0xFFFFFCF0), labels)
-                            }
-                        }
                     }
-                    ShareIllustrationKind.ice -> if (!watercolor && page.iceArt != null) fitPrint(page.iceArt, box)
-                        else shareIce(art.ice ?: Ice.cubes, box, ink)
-                    ShareIllustrationKind.method -> if (!watercolor && page.methodArt != null) fitPrint(page.methodArt, box)
-                        else art.recipe?.let { shareMethod(it.workingTool, box, ink, paper) }
+                    ShareIllustrationKind.ice -> if (page.iceArt != null) fitPrint(page.iceArt, box)
+                    ShareIllustrationKind.method -> if (page.methodArt != null) fitPrint(page.methodArt, box)
                     ShareIllustrationKind.photo -> if (photo != null) rotate(art.rotation.toFloat(), Offset(box.width / 2, box.height / 2)) {
                         val inset = 7f; val side = box.width - inset * 2
                         drawRect(Color.Black.copy(alpha = .1f), Offset(2f, 3f), box)
@@ -128,7 +114,7 @@ internal fun DrawScope.paintShareCard(page: PreparedSharePage, photo: ImageBitma
                         val crop = min(photo.width, photo.height)
                         drawImage(photo, srcOffset = IntOffset((photo.width - crop) / 2, (photo.height - crop) / 2), srcSize = IntSize(crop, crop), dstOffset = IntOffset(inset.roundToInt(), inset.roundToInt()), dstSize = IntSize(side.roundToInt(), side.roundToInt()), filterQuality = FilterQuality.High)
                         page.captions[index]?.let { drawText(it, Color(0xFF484239), Offset(inset + 2, side + 13)) }
-                        art.recipe?.let { recipe -> translate(box.width * .73f, side + 9) { shareDrink(recipe, Size(box.width * .2f, box.height - side - 14), watercolor, Color(0xFF282D27), false) } }
+                        page.portrait?.let { translate(box.width * .73f, side + 9) { fitPrint(it, Size(box.width * .2f, box.height - side - 14)) } }
                         drawRect(Color(0xFFBDB69D).copy(alpha = .5f), Offset(box.width * .3f, -5f), Size(box.width * .4f, 13f))
                     }
                 }
@@ -142,48 +128,5 @@ internal fun DrawScope.paintShareCard(page: PreparedSharePage, photo: ImageBitma
             if (index < rating.rating) drawPath(star, ink.copy(alpha = .8f))
             drawPath(star, if (index < rating.rating) ink else faint, style = Stroke(.8f))
         } }
-    }
-}
-
-private fun DrawScope.shareDrink(recipe: Recipe, box: Size, watercolor: Boolean, ink: Color, night: Boolean) {
-    paintDrink(recipe, glassGeometry(recipe.glass.name), recipe.look.colors.map(::artColor).ifEmpty { listOf(Color(0xFFD9A35B)) }, artGrain(recipe.id.hashCode()), 1f, watercolor, ink, night, canvasSize = box)
-}
-
-/** Watercolor fallback for a recipe’s working tool. */
-private fun DrawScope.shareMethod(tool: FollowTool, box: Size, ink: Color, paper: Color) {
-    val fit = min(box.width / 160, box.height / 180)
-    withTransform({ translate((box.width - fit * 160) / 2, (box.height - fit * 180) / 2); scale(fit, fit, Offset.Zero) }) {
-        when (tool) {
-            FollowTool.muddler -> drawMuddler(Offset(80f, 44f), ink, paper)
-            FollowTool.barSpoon -> drawSpoon(Offset(80f, 35f), -8f, ink, paper, false)
-            else -> withTransform({ translate(80f, 128f); scale(.8f, .8f, Offset.Zero) }) {
-                val vessel = when (tool) {
-                    FollowTool.shaker -> PreparationProgram.Vessel.shaker
-                    FollowTool.blender -> PreparationProgram.Vessel.blender
-                    else -> PreparationProgram.Vessel.mixingGlass
-                }
-                paintEmptyWorkingTool(vessel, ink, paper)
-            }
-        }
-    }
-}
-
-private fun DrawScope.shareIce(type: Ice, box: Size, ink: Color) {
-    val fit = min(box.width / 42f, box.height / 62f)
-    withTransform({ translate((box.width - 42 * fit) / 2, box.height - 62 * fit); scale(fit, fit, Offset.Zero) }) {
-        val white = Color(0xFFF5FEFF)
-        drawOval(ink.copy(alpha = .08f), Offset(3f, 52f), Size(36f, 7f))
-        when (type) {
-            Ice.bigCube -> rotate(-9f, Offset(21f, 39f)) { drawIceCube(Offset(21f, 39f), 29f, white, ink) }
-            Ice.sphere -> drawIceSphere(Offset(21f, 40f), 15f, white, ink)
-            Ice.crushed -> repeat(14) { i ->
-                val center = Offset(7f + (i % 5) * 7f + (i / 5) * 2f, 51f - (i / 5) * 7f)
-                rotate((i * 47 % 90 - 45).toFloat(), center) { drawIceCube(center, 5.5f + i % 3, white, ink) }
-            }
-            Ice.cubes -> listOf(Offset(12f, 48f), Offset(29f, 48f), Offset(20f, 33f)).forEachIndexed { i, center ->
-                rotate((i * 13 - 11).toFloat(), center) { drawIceCube(center, 15f, white, ink) }
-            }
-            Ice.none, Ice.hot -> Unit
-        }
     }
 }

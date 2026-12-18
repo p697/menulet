@@ -58,7 +58,6 @@ enum IOSBackupContract {
         menu.paper = .kraft
         menu.showsMeasures = true
         var design = MenuDesign()
-        design.artStyle = .watercolor
         design.showsTitle = false
         design.longImage = true
         design.pageCount = 2

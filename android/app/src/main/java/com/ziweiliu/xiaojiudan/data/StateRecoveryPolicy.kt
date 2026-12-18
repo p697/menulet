@@ -4,8 +4,7 @@ package com.ziweiliu.xiaojiudan.data
 internal object StateRecoveryPolicy {
     fun permits(old: AppState, next: AppState): Boolean {
         if (next.settings.language !in setOf("system", "zh-Hans", "zh-Hant", "en", "ja", "ko", "de", "es", "tr", "fr-FR", "pt-BR", "ru-RU", "uk-UA", "vi-VN", "th-TH", "hi-IN", "es-419", "it-IT", "pt-PT", "ar") ||
-            next.settings.theme !in setOf("system", "light", "dark") || next.settings.volumeUnit !in setOf("auto", "ml", "oz") ||
-            next.settings.artStyle !in setOf("handdrawn", "watercolor")) return false
+            next.settings.theme !in setOf("system", "light", "dark") || next.settings.volumeUnit !in setOf("auto", "ml", "oz")) return false
         fun <T> subset(before: List<T>, after: List<T>) = before.groupingBy { it }.eachCount().let { counts ->
             after.groupingBy { it }.eachCount().all { (value, count) -> count <= counts.getOrDefault(value, 0) }
         }

@@ -43,11 +43,15 @@ internal class MixingSoundScore(board: MixingStoryboard, cancelled: () -> Boolea
             when (val action = beat.action) {
                 is Action.Pour, is Action.Float, is Action.Rinse, Action.Strain, Action.Dump, is Action.Decant,
                 Action.ReturnToMixing, Action.Roll, Action.Prep(Technique.discardMeltwater) -> {
+                    // Sample only the shared ledger, including the two pours of a measured dose.
+                    var previous = board.frame(start)
                     var opened: Double? = null
                     val samples = ceil(duration * rate).toInt()
                     for (tick in 0..samples) {
                         val offset = min(duration, tick / rate)
-                        val flowing = tick < samples && MixingMotion.sample(board, start + offset).streams.any { it.strength > 0.035 }
+                        val frame = board.frame(start + offset)
+                        val flowing = tick < samples && frame.liquids.indices.any { frame.liquids[it] != previous.liquids[it] }
+                        previous = frame
                         if (flowing && opened == null) opened = offset
                         val from = opened
                         if (!flowing && from != null) {
@@ -58,16 +62,10 @@ internal class MixingSoundScore(board: MixingStoryboard, cancelled: () -> Boolea
                     }
                 }
                 Action.Ice -> {
-                    fun landed(time: Double) = MixingMotion.sample(board, time).ice.filter { it.landed }.map { "${it.target}:${it.id}" }.toSet()
-                    var previous = landed(start)
-                    for (tick in 1..ceil(duration * rate).toInt()) {
-                        val offset = min(duration - 0.000001, tick / rate)
-                        val now = landed(start + offset)
-                        repeat((now - previous).size) {
-                            append("ice-${ice % 5 + 1}", start + offset - 0.012, 0.17)
-                            ice += 1
-                        }
-                        previous = now
+                    val finish = board.frame(start + duration)
+                    val initial = board.frame(start)
+                    if (finish.mixingIce + finish.servingIce > initial.mixingIce + initial.servingIce) {
+                        append("ice-${ice++ % 5 + 1}", start + duration * 0.6, min(0.22, duration * 0.4))
                     }
                 }
                 // A dry shake must not play an ice-filled shaker recording.

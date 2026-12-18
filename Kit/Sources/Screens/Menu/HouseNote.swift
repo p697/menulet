@@ -15,7 +15,7 @@ struct AlbumReader: View {
 
     var body: some View {
         DrinkAlbumScreen(album: book, close: close, open: { open(.recipe($0)) })
-            .toolbar {
+            .inkToolbar {
                 if let makeHouse {
                     ToolbarItem(placement: .primaryAction) {
                         Button {
@@ -35,7 +35,7 @@ struct AlbumReader: View {
                 }
             }
             .navigationDestination(isPresented: $showPersonal) {
-                if let personal { HouseAlbumScreen(album: personal, open: open) }
+                if let personal { HouseAlbumScreen(album: personal, open: open).paperBack() }
             }
     }
 }

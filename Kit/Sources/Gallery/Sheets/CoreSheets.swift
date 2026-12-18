@@ -8,11 +8,6 @@ enum CoreSheets {
     @MainActor static var all: [GallerySheet] {
         [
             GallerySheet("drinks") { DrinkSheet() },
-            GallerySheet("garnish-focus") { GarnishCraftSheet(focus: true) },
-            GallerySheet("garnish-catalog") { GarnishCraftSheet(focus: false) },
-            GallerySheet("garnish-vessels") { GarnishVesselSheet() },
-            GallerySheet("citrus-wedges") { CitrusWedgeSheet() },
-            GallerySheet("glasses") { GlassSheet() },
             GallerySheet("hero") { HeroSheet() },
             GallerySheet("bottles") { BottleSheet() },
             GallerySheet("produce") { ProduceSheet() },
@@ -73,25 +68,6 @@ struct MixerPackagingSheet: View {
     }
 }
 
-struct CitrusWedgeSheet: View {
-    var body: some View {
-        HStack(alignment: .top, spacing: 26) {
-            ForEach(["cuba_libre", "caipirinha", "kamikaze"], id: \.self) { id in
-                if let recipe = Sample.catalog.recipe(id) {
-                    VStack(spacing: 12) {
-                        DrinkIllustration(recipe).frame(width: 250, height: 350)
-                        Text(recipe.name).font(InkFont.body(18))
-                        DrinkCloseUp(DrinkSpec(glass: recipe.glass, look: recipe.look, ice: .none,
-                                             garnish: [.limeWedge], seed: 27), framing: .rim)
-                            .frame(width: 76, height: 76).clipShape(.circle)
-                    }
-                }
-            }
-        }.padding(30).background(PaperBackground())
-    }
-}
-
-/// The monochrome brand mark and wrapping status labels, at the sizes used in the app.
 struct BrandStatusSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
@@ -125,37 +101,6 @@ struct DrinkSheet: View {
         }
         .padding(30)
         .frame(width: 1250)
-        .background(PaperBackground())
-    }
-}
-
-struct GlassSheet: View {
-    @Environment(\.inkTheme) private var theme
-
-    var body: some View {
-        VStack(spacing: 20) {
-            Rows(items: Array(Glassware.allCases.enumerated()), columns: 9, spacing: 20) { index, glass in
-                let garnish = Garnish.allCases[index % Garnish.allCases.count]
-                VStack(spacing: 4) {
-                    DrinkIllustration(DrinkSpec(glass: glass, look: DrinkLook(colors: ["#E8A33D", "#F3CF6B"], opacity: 0.8, bubbles: index % 3 == 0, fill: 0.75),
-                                                ice: [.none, .cubes, .bigCube, .crushed][index % 4], garnish: [garnish], seed: UInt64(index)))
-                        .frame(width: 120, height: 168)
-                    Text("\(glass.name) · \(garnish.rawValue)").font(InkFont.caption(12)).foregroundStyle(theme.inkSoft)
-                }
-                .frame(width: 130)
-            }
-            Rows(items: Array(Garnish.allCases.enumerated()), columns: 9, spacing: 20) { index, garnish in
-                VStack(spacing: 4) {
-                    DrinkIllustration(DrinkSpec(glass: [.rocks, .coupe, .highball][index % 3], look: DrinkLook(colors: ["#D9C9A0"], opacity: 0.5, fill: 0.7),
-                                                ice: .none, garnish: [garnish], seed: UInt64(100 + index)))
-                        .frame(width: 120, height: 168)
-                    Text(garnish.rawValue).font(InkFont.hand(16)).foregroundStyle(theme.inkSoft)
-                }
-                .frame(width: 130)
-            }
-        }
-        .padding(24)
-        .frame(width: 1300)
         .background(PaperBackground())
     }
 }
@@ -231,48 +176,10 @@ struct ComponentSheet: View {
             .font(InkFont.body(15))
             .foregroundStyle(theme.inkSoft)
             Text("草稿框").font(InkFont.body()).padding(24).background(HandFrame())
-            ColorWash(hex: "#C2302B", seed: 4).frame(width: 140, height: 140)
+            PortraitLight(hex: "#C2302B").frame(width: 140, height: 140)
         }
         .padding(30)
         .frame(width: 560, alignment: .leading)
         .background(PaperBackground())
-    }
-}
-
-/// Keep the composer's large illustration and its small choice close-up in one review sheet.
-struct GarnishCraftSheet: View {
-    let focus: Bool
-    @Environment(\.inkTheme) private var theme
-    var body: some View {
-        let samples: [Garnish] = focus ? [.saltRim, .umbrella, .passionFruit, .onion,
-            .lemonWheel, .limeWedge, .olive, .grapes] : Garnish.allCases
-        Rows(items: samples, columns: 4, spacing: 24) { garnish in
-            let spec = DrinkSpec(glass: .rocks, look: DrinkLook(colors: ["#E9DCC1"], opacity: 0.12, fill: 0.82),
-                                 ice: .bigCube, garnish: focus ? [.cherry, .grapefruitSlice, garnish] : [garnish], seed: 27)
-            VStack(spacing: 4) {
-                DrinkIllustration(spec).frame(width: 180, height: 252)
-                DrinkCloseUp(DrinkSpec(glass: .rocks, look: spec.look, ice: .none, garnish: [garnish], seed: 27), framing: .rim)
-                    .frame(width: 72, height: 72).clipShape(.circle)
-                Text(garnish.name).font(InkFont.body(16)).foregroundStyle(theme.ink)
-            }.frame(width: 200)
-        }.padding(24).background(PaperBackground())
-    }
-}
-
-struct GarnishVesselSheet: View {
-    var body: some View {
-        VStack(spacing: 18) {
-            ForEach([Glassware.rocks, .martini, .coupe, .highball, .tiki, .shot], id: \.self) { glass in
-                HStack(spacing: 12) {
-                    ForEach([Garnish.saltRim, .umbrella, .passionFruit, .onion], id: \.self) { garnish in
-                        VStack {
-                            DrinkIllustration(DrinkSpec(glass: glass, look: DrinkLook(colors: ["#DFC98F"], opacity: 0.4, fill: 0.75), ice: .none, garnish: [garnish], seed: 21))
-                                .frame(width: 170, height: 238)
-                            Text(glass.name + " · " + garnish.name).font(InkFont.caption(13))
-                        }.frame(width: 180)
-                    }
-                }
-            }
-        }.padding(24).background(PaperBackground())
     }
 }

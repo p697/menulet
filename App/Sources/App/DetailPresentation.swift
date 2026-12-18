@@ -24,7 +24,7 @@ struct DetailPresentation: View {
         @Bindable var router = router
         NavigationStack(path: $router.detailPath) {
             DetailDestination(route: target.route)
-                .inkToolbar(.hidden) {
+                .inkToolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button {
                             if let close { close() } else { dismiss() }
@@ -34,7 +34,7 @@ struct DetailPresentation: View {
                     }
                 }
                 .navigationDestination(for: DetailRoute.self) { route in
-                    DetailDestination(route: route).inkZoomDestination(route.source)
+                    DetailDestination(route: route).paperBack().inkZoomDestination(route.source)
                 }
         }
         .environment(\.closeEmbeddedDetail, close)

@@ -1,10 +1,10 @@
 name: iOS Release
 on:
   pull_request:
-    paths: ['App/**', 'Kit/**', 'project.yml', 'scripts/animation/compile_scores.py', 'scripts/ios/**', 'scripts/tests/test_release_audit.py', '.github/workflows/ios-release.yml']
+    paths: ['App/**', 'Kit/**', 'project.yml', 'scripts/validate-design.py', 'scripts/animation/compile_scores.py', 'scripts/ios/**', 'scripts/tests/test_release_audit.py', '.github/workflows/ios-release.yml']
   push:
     branches: [main]
-    paths: ['App/**', 'Kit/**', 'project.yml', 'scripts/animation/compile_scores.py', 'scripts/ios/**', 'scripts/tests/test_release_audit.py', '.github/workflows/ios-release.yml']
+    paths: ['App/**', 'Kit/**', 'project.yml', 'scripts/validate-design.py', 'scripts/animation/compile_scores.py', 'scripts/ios/**', 'scripts/tests/test_release_audit.py', '.github/workflows/ios-release.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +23,8 @@ jobs:
         run: command -v xcodegen || brew install xcodegen
       - name: Verify release audit
         run: python3 -m unittest discover -s scripts/tests -p test_release_audit.py
+      - name: Check design conventions
+        run: python3 scripts/validate-design.py
       - name: Verify recipe choreography
         run: python3 scripts/animation/compile_scores.py --check
       - name: Ensure the Metal compiler is available

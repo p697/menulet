@@ -232,13 +232,13 @@ public struct DrinkShareCard: View {
         }
     }
 
-    /// The drink in ink over a wash of its colour, in the illustration's 5:7 frame.
+    /// The drink in ink over its own colour, in the illustration's 5:7 frame.
     private func drawn(width: CGFloat) -> some View {
         ZStack {
-            if let portrait, theme.artStyle == .riso {
+            if let portrait {
                 FolioPlate(portrait).frame(width: width * 1.12, height: width * 1.4)
             } else {
-                ColorWash(hex: wash, seed: drawing.seed)
+                PortraitLight(hex: wash)
                     .frame(width: width * 0.96, height: width * 0.96)
                     .offset(x: width * 0.03, y: width * 0.15)
                 DrinkIllustration(drawing)

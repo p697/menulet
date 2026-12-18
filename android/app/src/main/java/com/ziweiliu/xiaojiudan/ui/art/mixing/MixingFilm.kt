@@ -10,8 +10,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.database.ContentObserver
-import android.graphics.Paint
-import android.graphics.Typeface
 import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
@@ -66,31 +64,19 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -99,9 +85,7 @@ import com.ziweiliu.xiaojiudan.core.Ingredient
 import com.ziweiliu.xiaojiudan.ui.LocalWords
 import com.ziweiliu.xiaojiudan.ui.art.artColor
 import com.ziweiliu.xiaojiudan.ui.art.mix
-import com.ziweiliu.xiaojiudan.ui.art.paintIngredient
 import com.ziweiliu.xiaojiudan.ui.ink.HandRule
-import com.ziweiliu.xiaojiudan.ui.ink.InkColors
 import com.ziweiliu.xiaojiudan.ui.ink.LocalInk
 import com.ziweiliu.xiaojiudan.ui.ink.LocalInkType
 import kotlinx.coroutines.CancellationException
@@ -109,105 +93,6 @@ import kotlinx.coroutines.delay
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
-
-/**
- * One uninterrupted, hand-drawn counter performance (iOS `MixingScene`). `time` is read only while drawing, so a
- * playing film redraws without recomposing.
- */
-@Composable
-internal fun MixingScene(board: MixingStoryboard, time: () -> Double, watercolor: Boolean, ingredient: (String) -> Ingredient?, modifier: Modifier = Modifier) {
-    if (!watercolor && remember(board) { FilmProjection.supports(board) }) {
-        CoastPerformance(board, time, modifier)
-        return
-    }
-    val colors = LocalInk.current
-    val theme = remember(colors, watercolor) { MixTheme(colors, watercolor) }
-    val density = LocalDensity.current
-    val inkCache = remember(density.density) { InkCache(density.density) }
-    val measurer = rememberTextMeasurer(16)
-    val style = LocalInkType.current.caption(14f)
-    val symbols = remember(board, colors, density, style) { SceneSymbols(board, colors, ingredient, measurer, density, style) }
-    val bounds = MixingStage.bounds
-    Canvas(modifier.aspectRatio((bounds.width / bounds.height).toFloat()).clipToBounds().clearAndSetSemantics { }) {
-        val scale = min(size.width / bounds.width, size.height / bounds.height)
-        val context = Gfx(this, inkCache)
-        context.translateBy((size.width - bounds.width * scale) / 2 - bounds.minX * scale, (size.height - bounds.height * scale) / 2 - bounds.minY * scale)
-        context.scaleBy(scale, scale)
-        symbols.resolution = scale.toFloat()
-        MixingRenderer(board, time(), theme, symbols).draw(context)
-    }
-}
-
-/** Bottles are painted once per size; labels are laid out once per colour, as iOS resolves Canvas symbols. */
-internal class SceneSymbols(
-    private val board: MixingStoryboard, private val colors: InkColors, private val ingredient: (String) -> Ingredient?,
-    private val measurer: TextMeasurer, private val density: Density, private val style: androidx.compose.ui.text.TextStyle,
-) : MixingSymbols {
-    var resolution = 1f
-    private var painted = 0f
-    private val bottles = mutableMapOf<Int, ImageBitmap>()
-    private val labels = mutableMapOf<Pair<Int, Boolean>, TextLayoutResult>()
-    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("serif", Typeface.BOLD); textAlign = Paint.Align.CENTER }
-
-    override fun bottle(context: Gfx, index: Int, center: Pt) {
-        // Held bottles grow to 1.7×; paint for that size so the foreground copy stays sharp.
-        val factor = ceil(resolution * MixingStage.heldScale.toFloat() * 2) / 2
-        if (factor != painted) { bottles.clear(); painted = factor }
-        val image = bottles.getOrPut(index) { paint(index, factor) } ?: return
-        if (context.opacity <= 0.0005) return
-        val alpha = context.opacity.toFloat()
-        context.draw {
-            translate((center.x - 30).toFloat(), (center.y - 50).toFloat()) {
-                drawImage(image, dstSize = IntSize(60, 100), alpha = alpha)
-            }
-        }
-    }
-
-    private fun paint(index: Int, factor: Float): ImageBitmap {
-        val item = board.ingredients[index]
-        val base = ingredient(item.identity) ?: Ingredient(item.identity, item.name, kind = com.ziweiliu.xiaojiudan.core.IngredientKind.pantry)
-        val drawn = base.copy(vessel = item.vessel, color = item.color)
-        val image = ImageBitmap((60 * factor).toInt(), (100 * factor).toInt())
-        CanvasDrawScope().draw(density, LayoutDirection.Ltr, ComposeCanvas(image), Size(60 * factor, 100 * factor)) {
-            scale(factor, factor, Offset.Zero) {
-                paintIngredient(drawn, artColor(item.color), colors.ink, colors.paper.mix(androidx.compose.ui.graphics.Color(0xFFFFF8E9), .75f), labelPaint, uncapped = true)
-            }
-        }
-        return image
-    }
-
-    override fun label(context: Gfx, index: Int, accent: Boolean, top: Pt) {
-        if (context.opacity <= 0.0005) return
-        val layout = labels.getOrPut(index to accent) {
-            val width = 360 / (min(5, board.ingredients.size) + 1) - 8
-            // Laid out in scene units: one unit is one pixel before the scene's own scale.
-            val unitStyle = style.copy(color = if (accent) colors.accent else colors.inkSoft, textAlign = TextAlign.Center,
-                fontSize = with(density) { 14f.toSp() }, lineHeight = with(density) { 17f.toSp() }, lineBreak = LineBreak.Heading)
-            measurer.measure(betweenWords(board.ingredients[index].name), unitStyle, TextOverflow.Ellipsis, maxLines = 2,
-                constraints = Constraints.fixedWidth(width), density = density)
-        }
-        val alpha = context.opacity.toFloat()
-        context.draw { drawText(layout, topLeft = Offset((top.x - layout.size.width / 2f).toFloat(), top.y.toFloat()), alpha = alpha) }
-    }
-}
-
-/**
- * Chinese names wrap between words ("波本 / 威士忌"), as iOS does: ICU finds the words, a word joiner keeps each one whole.
- * Android's own phrase breaking covers Japanese only.
- */
-private fun betweenWords(text: String): String {
-    val words = android.icu.text.BreakIterator.getWordInstance(java.util.Locale.CHINESE).apply { setText(text) }
-    val result = StringBuilder()
-    var start = words.first()
-    var end = words.next()
-    while (end != android.icu.text.BreakIterator.DONE) {
-        text.substring(start, end).forEachIndexed { i, c -> if (i > 0) result.append('\u2060'); result.append(c) }
-        if (end < text.length) result.append('\u200B')
-        start = end
-        end = words.next()
-    }
-    return result.toString()
-}
 
 /** Wall time is consulted only while playing. A pause commits the exact position before backgrounding. */
 @Stable
@@ -233,7 +118,7 @@ internal class MixingPlayback(position: Double, val bounds: ClosedFloatingPointR
 /** The same finite film drives the full preview and the relevant excerpt in a preparation step (iOS `MixingFilm`). */
 @Composable
 internal fun MixingFilm(
-    plan: MixingPlan, watercolor: Boolean, ingredient: (String) -> Ingredient?, modifier: Modifier = Modifier,
+    plan: MixingPlan, ingredient: (String) -> Ingredient?, modifier: Modifier = Modifier,
     interval: ClosedFloatingPointRange<Double>? = null, compact: Boolean = false, active: Boolean = true,
     initialTime: Double? = null, replayRequest: Int? = null, completionChanged: ((Boolean) -> Unit)? = null,
 ) {
@@ -285,7 +170,12 @@ internal fun MixingFilm(
     SideEffect { audio?.update(time, playing && active && sound.enabled && !scrubbing && motion && resumed) }
 
     val scene = @Composable { sceneModifier: Modifier ->
-        MixingScene(board, { playback.time(now) }, watercolor, ingredient, sceneModifier.testTag("mixing.scene"))
+        val bounds = sceneModifier.testTag("mixing.scene")
+        if (remember(board) { FilmProjection.supports(board) }) {
+            CoastPerformance(board, { playback.time(now) }, bounds)
+        } else {
+            com.ziweiliu.xiaojiudan.ui.coast.FolioDrink(plan.recipe, bounds.aspectRatio(1.07f))
+        }
     }
     if (compact) {
         Column(modifier) {
@@ -294,7 +184,7 @@ internal fun MixingFilm(
         }
         return
     }
-    val index = !watercolor && remember(board) { FilmProjection.supports(board) }
+    val index = remember(board) { FilmProjection.supports(board) }
     val parts = @Composable {
         MixingCaption(captions, time, animate = playing && motion && !scrubbing, Modifier.padding(horizontal = 20.dp))
         Stages(board, playback, time, motion, Modifier.padding(horizontal = 20.dp))

@@ -24,7 +24,7 @@ data class DrinkMenu(
         val defaultPaper: Paper get() = if (this == handwritten) Paper.kraft else Paper.ivory
         companion object {
             fun fromID(id: String?): PosterStyle = entries.firstOrNull { it.name == id } ?: when (id) {
-                "notebook", "bistro", "watercolor" -> signature
+                "notebook", "bistro" -> signature
                 "gallery" -> gilded
                 else -> list
             }

@@ -12,7 +12,7 @@ public struct MenuCollection: Identifiable, Sendable {
     /// One line in the bartender's voice, shown on the collection's own page. It must stay true for every member.
     private let sourceNote: String
     public var note: String { L10n.tr(sourceNote) }
-    /// The collection's own watercolour (an illustration colour, not a theme colour), so a row of covers
+    /// The collection's own pigment (an illustration colour, not a theme colour), so a row of covers
     /// reads as a palette chosen on purpose rather than whatever liquid happens to stand in front.
     /// Saturated on purpose: the night wash keeps only about a fifth of it, and pale tints turn to grey there.
     let wash: String

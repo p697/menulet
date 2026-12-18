@@ -115,8 +115,7 @@ struct ShelfFilters: View {
             HStack {
                 Text(L10n.tr("筛选酒谱")).font(InkFont.body(21))
                 Spacer()
-                Button { dismiss() } label: { Image("StudioClose").resizable().frame(width: 22, height: 22).frame(width: 44, height: 44) }
-                    .accessibilityLabel(L10n.tr("取消"))
+                InkCloseButton { dismiss() }
             }
             InkScroll {
                 VStack(alignment: .leading, spacing: 12) {

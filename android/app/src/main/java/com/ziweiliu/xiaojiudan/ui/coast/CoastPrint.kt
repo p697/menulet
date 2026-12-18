@@ -16,13 +16,13 @@ import kotlin.math.*
 
 /**
  * A personal recipe stores a DrinkLook, never a flattened screenshot. Rebuild its plate from that exact look,
- * including user edits. Other methods, rim garnishes and unsupported glasses retain their native artwork.
+ * including user edits. Unsupported compositions keep the exact vessel cutout.
  */
 internal object CoastPrint {
     fun supports(recipe: Recipe): Boolean {
         if (CoastArt.original(recipe) != null) return true
         val look = recipe.look
-        return (recipe.isPersonal || recipe.versionWasAdjusted == true) && BarGlass.entries.any { it.glass == recipe.glass } &&
+        return BarGlass.entries.any { it.glass == recipe.glass } &&
             ((!look.straw && look.foamRise == 0.0) || look.foamRise > 0 &&
                 recipe.glass in setOf(Glassware.highball, Glassware.collins)) && look.colors.size in 1..2 &&
             (!look.layered || look.colors.size == 2) && look.colors.all { it.removePrefix("#").toIntOrNull(16) != null } &&
@@ -32,7 +32,7 @@ internal object CoastPrint {
 
     /** Worker-thread only. A full single plate is less than 1.1 MiB. Menus use 220px thumbnails. */
     fun load(context: Context, recipe: Recipe, small: Boolean = false): ImageBitmap? {
-        if (!supports(recipe)) return null
+        if (!supports(recipe)) return CoastArt.load(context, "Coast/glass-${recipe.glass.name}.webp", if (small) 2 else 1)
         CoastArt.original(recipe)?.let { path -> return CoastArt.load(context, path, if (small) 4 else 1) }
         val glass = BarGlass.entries.first { it.glass == recipe.glass }
         val look = recipe.look
@@ -99,11 +99,14 @@ internal fun rememberPrint(recipe: Recipe, small: Boolean): ImageBitmap? {
     }
 }
 
-internal fun DrawScope.fitPrint(image: ImageBitmap, box: Size, enlarged: Boolean = false) {
-    val target = min(box.height, box.width * if (enlarged) 1.23f else 1f)
-    val s = target / max(image.width, image.height)
-    withTransform({
-        translate((box.width - s * image.width) * .5f, (box.height - s * image.height) * .5f)
-        scale(s, s, Offset.Zero)
-    }) { drawImage(image, filterQuality = FilterQuality.Medium) }
+internal fun DrawScope.fitPrint(image: ImageBitmap, box: Size) {
+    // Wide vessels such as the teacup must fit including the handle.
+    val s = min(box.width / image.width, box.height / image.height)
+    if (s <= 0f || !s.isFinite()) return
+    clipRect(0f, 0f, box.width, box.height) {
+        withTransform({
+            translate((box.width - s * image.width) * .5f, (box.height - s * image.height) * .5f)
+            scale(s, s, Offset.Zero)
+        }) { drawImage(image, filterQuality = FilterQuality.Medium) }
+    }
 }

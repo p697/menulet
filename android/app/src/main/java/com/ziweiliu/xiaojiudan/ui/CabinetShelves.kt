@@ -45,7 +45,6 @@ import com.ziweiliu.xiaojiudan.ui.art.BottleArtwork
 import com.ziweiliu.xiaojiudan.ui.art.ProductBottleArtwork
 import com.ziweiliu.xiaojiudan.ui.coast.CoastImage
 import com.ziweiliu.xiaojiudan.ui.coast.CoastArt
-import com.ziweiliu.xiaojiudan.ui.coast.LocalWatercolor
 import com.ziweiliu.xiaojiudan.ui.art.product
 import com.ziweiliu.xiaojiudan.ui.ink.*
 
@@ -154,7 +153,7 @@ const val SHELF_BOTTLE_HEIGHT = 96
             if (isSelected != null) HandCircle(Modifier.matchParentSize().padding(horizontal = 2.dp).offset(y = 2.dp), circle, ink.accent,
                 InkRandom.hash(bottle.ingredient.id))
             val motif = CoastArt.objectArt(bottle.ingredient.id)
-            if (bottle.product == null && motif != null && !LocalWatercolor.current) {
+            if (bottle.product == null && motif != null) {
                 CoastImage(motif, Modifier.fillMaxHeight().width(103.dp))
             } else ProductBottleArtwork(bottle.ingredient, bottle.product, Modifier.fillMaxHeight())
             if (bottle.isRunningLow) Box(Modifier.offset(y = 6.dp).size(6.dp).background(ink.accent, CircleShape))
@@ -176,7 +175,7 @@ const val SHELF_BOTTLE_HEIGHT = 96
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.widthIn(max = 368.dp).fillMaxWidth().height(204.dp).clearAndSetSemantics { },
             contentAlignment = Alignment.BottomCenter) {
-            ColorWash("#EAB458", 615, Modifier.size(184.dp).offset(y = 4.dp))
+            PortraitLight("#EAB458", Modifier.size(184.dp).offset(y = 4.dp))
             CoastImage("i0.webp", Modifier.size(181.dp).offset(x = (-52).dp, y = 8.dp))
             CoastImage("i10.webp", Modifier.size(194.dp).offset(x = 11.dp, y = 9.dp))
             CoastImage("tool-tonic.webp", Modifier.size(144.dp).offset(x = 64.dp, y = 4.dp))

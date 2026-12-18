@@ -27,6 +27,25 @@ struct AtelierGlass: View {
         return UIImage(cgImage: image)
     }
 
+    /// Static exports do not run SwiftUI tasks. Bound each page to about 12 MiB
+    /// of personal stills. Catalog plates are already on disk.
+    static func proofs(for recipes: [Recipe]) async -> [DrinkSpec: Image] {
+        let specs = Set(recipes.filter { FolioPlate.original(for: $0) == nil }.map(DrinkSpec.init))
+        let width = min(540, Int(sqrt(2_250_000.0 / Double(max(1, specs.count)))))
+        var results: [DrinkSpec: Image] = [:]
+        for spec in specs {
+            guard !Task.isCancelled else { break }
+            results[spec] = await proof(spec, width: width)
+        }
+        return results
+    }
+
+    static func proof(_ spec: DrinkSpec, width: Int = 360) async -> Image? {
+        guard let scene = AtelierUniforms(presentation: spec, live: true),
+              let image = await AtelierPress.shared.image(scene, width: width) else { return nil }
+        return Image(decorative: image, scale: 1)
+    }
+
     /// Glass and ice options use small stills on the same paper as the live counter.
     @MainActor
     static func swatch(_ glass: Glassware, ice: Ice = .none) async -> UIImage? {
@@ -60,12 +79,12 @@ private actor AtelierPress {
         return image
     }
 
-    func image(_ frame: AtelierUniforms) async -> CGImage? {
+    func image(_ frame: AtelierUniforms, width: Int = 960) async -> CGImage? {
         guard let studio = await AtelierStudio.loading.value, !Task.isCancelled,
             ProcessInfo.processInfo.thermalState != .critical
         else { return nil }
         let samples = ProcessInfo.processInfo.thermalState == .serious ? 1 : 2
-        return autoreleasepool { studio.image(frame, samples: samples) }
+        return autoreleasepool { studio.image(frame, width: width, samples: samples) }
     }
 }
 

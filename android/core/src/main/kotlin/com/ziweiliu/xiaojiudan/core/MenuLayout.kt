@@ -92,7 +92,7 @@ data class MenuPalette(val paper: String, val shade: String, val ink: String, va
 data class MenuFrame(val bounds: MenuRect, val notch: Double, val stroke: Double, val opacity: Double)
 data class MenuPageLayout(
     val index: Int, val pageCount: Int, val width: Double, val height: Double, val minimumHeight: Double,
-    val template: MenuPosterStyle, val paper: MenuPaper, val palette: MenuPalette, val artStyle: MenuDesign.ArtStyle?,
+    val template: MenuPosterStyle, val paper: MenuPaper, val palette: MenuPalette,
     val header: List<MenuTextLayout>, val footer: List<MenuTextLayout>, val contentBounds: MenuRect,
     val rows: List<MenuRowLayout>, val decorations: List<MenuDecoration>, val frames: List<MenuFrame>,
 ) {
@@ -175,7 +175,7 @@ class MenuLayoutPlanner(
             MenuDecoration(MenuDecorationKind.sticker, MenuRect(width * sticker.x - size / 2, height * sticker.y - size / 2, size, size), sticker.asset, rotation = sticker.rotation, id = sticker.id)
         }
         val frames = if (style == MenuPosterStyle.gilded) listOf(MenuFrame(MenuRect(14.0, 14.0, 412.0, height - 28), 13.0, 1.2, 1.0), MenuFrame(MenuRect(19.0, 19.0, 402.0, height - 38), 9.0, .6, .7)) else emptyList()
-        return MenuPageLayout(page, count, width, height, floor, style, menu.selectedPaper, MenuPalette.forPaper(menu.selectedPaper), design.selectedArtStyle,
+        return MenuPageLayout(page, count, width, height, floor, style, menu.selectedPaper, MenuPalette.forPaper(menu.selectedPaper),
             header, footer, MenuRect(0.0, contentTop, width, contentHeight), rows, decorations, frames)
     }
 

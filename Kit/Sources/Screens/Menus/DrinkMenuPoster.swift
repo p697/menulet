@@ -9,7 +9,6 @@ public struct DrinkMenuPoster: View {
     let menu: DrinkMenu
     let catalog: Catalog
     let showsHeaderAndFooter: Bool
-    @Environment(\.inkTheme) private var interfaceTheme
     @Environment(\.menuTypography) private var typography
     public init(menu: DrinkMenu, catalog: Catalog, showsHeaderAndFooter: Bool = true) {
         self.menu = menu; self.catalog = catalog; self.showsHeaderAndFooter = showsHeaderAndFooter
@@ -17,7 +16,7 @@ public struct DrinkMenuPoster: View {
 
     public var body: some View {
         ClassicDrinkMenuPoster(menu: menu, catalog: catalog, showsHeaderAndFooter: showsHeaderAndFooter)
-            .environment(\.inkTheme, menu.artworkTheme(following: interfaceTheme))
+            .environment(\.inkTheme, menu.selectedPaper.theme)
             .environment(\.menuTypography, MenuTypography(scale: menu.designOptions.textScale, spacing: menu.designOptions.spacing,
                 strength: menu.designOptions.showsStrength, measures: menu.showsMeasures, select: typography.select))
             .environment(\.colorScheme, menu.selectedPaper.theme.isNight ? .dark : .light)

@@ -133,7 +133,7 @@ struct RecipeDraftTests {
     }
 
     @Test func everyGarnishHasOneTrayRow() {
-        let rows = DrinkDressUp.citrus + DrinkDressUp.others
+        let rows = RecipeFinish.citrus + RecipeFinish.others
         #expect(rows.count == Garnish.allCases.count && Set(rows) == Set(Garnish.allCases))
     }
 

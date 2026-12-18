@@ -251,11 +251,7 @@ struct Polaroid: View {
     let drawing: DrinkSpec?
     let portrait: String?
 
-    @Environment(\.inkTheme) private var theme
     private static let day = InkTheme.day
-    private var drawingTheme: InkTheme {
-        var value = Self.day; value.artStyle = theme.artStyle; return value
-    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -267,14 +263,14 @@ struct Polaroid: View {
             HStack(alignment: .center) {
                 Text(caption).font(InkFont.hand(side * 0.13)).foregroundStyle(Self.day.ink.opacity(0.8))
                 Spacer(minLength: 0)
-                if let portrait, theme.artStyle == .riso {
+                if let portrait {
                     FolioPlate(portrait)
                         .frame(width: side * 0.26, height: side * 0.26)
-                        .environment(\.inkTheme, drawingTheme)
+                        .environment(\.inkTheme, Self.day)
                 } else if let drawing {
                     DrinkIllustration(drawing)
                         .frame(width: side / 6, height: side * 0.24)
-                        .environment(\.inkTheme, drawingTheme)
+                        .environment(\.inkTheme, Self.day)
                 }
             }
             .padding(.horizontal, 2)

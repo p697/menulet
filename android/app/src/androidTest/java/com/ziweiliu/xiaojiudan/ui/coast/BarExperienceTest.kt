@@ -69,6 +69,29 @@ class BarExperienceTest {
         }
     }
 
+    @Test fun writingUsesItsOwnCupAndLeavesFreeMixingAlone() {
+        session.swap()
+        session.replace(BarCup(doses = listOf(Dose("gin", 30.0))))
+        val saved = restore().round.cup
+        var written: BarCup? = null
+        val writing = BarSession(bundle.catalog, bundle.orders, bundle.letters, prefs,
+            BarLog(BarDraft(BarRound())), bundle.barCollection, record = { written = it })
+        assertFalse(writing.cup.hasLiquid)
+        val cup = BarCup(doses = listOf(Dose("lemon_juice", 15.0)))
+        writing.replace(cup)
+        compose.setContent {
+            CompositionLocalProvider(LocalWords provides words) {
+                MenuletTheme("light") { PaperCounter(writing, AppState(), null, {}, {}, {}) }
+            }
+        }
+        compose.onNodeWithTag("bar.lessons").assertDoesNotExist()
+        compose.onNodeWithTag("recipe.record").performClick()
+        compose.runOnIdle {
+            assertEquals(cup, written)
+            assertEquals(saved, restore().round.cup)
+        }
+    }
+
     @Test fun aDiscoveryCanBeTastedOpenedUndoneAndRestoredWithoutChangingProgress() {
         session.swap()
         val partial = BarCup(doses = listOf(Dose("campari", 15.0), Dose("gin", 15.0)))

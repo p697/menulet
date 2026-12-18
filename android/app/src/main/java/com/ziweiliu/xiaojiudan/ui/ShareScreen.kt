@@ -92,14 +92,13 @@ import java.util.UUID
     var pages by remember { mutableStateOf<List<PreparedSharePage>?>(null) }
     var preparationFailed by remember { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
-    val watercolor = state.settings.artStyle == "watercolor"
-    LaunchedEffect(content, style, paper, catalog, app, words, resolver, retry, watercolor) {
+    LaunchedEffect(content, style, paper, catalog, app, words, resolver, retry) {
         pages = null; preparationFailed = false
-        try { pages = withContext(Dispatchers.Default) { ShareTypography(app, words, resolver).prepare(content, style, paper, catalog, watercolor) } }
+        try { pages = withContext(Dispatchers.Default) { ShareTypography(app, words, resolver).prepare(content, style, paper, catalog) } }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { preparationFailed = true }
     }
-    val key = "$session/$style/$paper/${words.language}/${words.ounces}/$watercolor/${content.hashCode()}"
+    val key = "$session/$style/$paper/${words.language}/${words.ounces}/${content.hashCode()}"
     val publicURL = contentModel.bundle?.catalog?.let { ShareLinks.publicRecipe(source, it, journal != null) }
     val busy = work.phase != SharePhase.idle
     fun close() { worker.cancel(); onBack() }
@@ -158,7 +157,7 @@ import java.util.UUID
                     !photoReady || pages == null -> item { Box(Modifier.fillMaxWidth().height(300.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = ink.ink, strokeWidth = 2.dp) } }
                     else -> itemsIndexed(pages.orEmpty(), key = { _, page -> "$style/$paper/${page.layout.number}" }) { _, page ->
                         Column(Modifier.widthIn(max = 520.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            ShareCardArtwork(page, picture?.asImageBitmap(), watercolor, Modifier.fillMaxWidth().aspectRatio((page.layout.width / page.layout.height).toFloat())
+                            ShareCardArtwork(page, picture?.asImageBitmap(), Modifier.fillMaxWidth().aspectRatio((page.layout.width / page.layout.height).toFloat())
                                 .shadow(10.dp, RoundedCornerShape(3.dp), ambientColor = ink.ink.copy(alpha = .18f), spotColor = ink.ink.copy(alpha = .18f)).clip(RoundedCornerShape(3.dp))
                                 .testTag("share-preview-${page.layout.number}").semantics(mergeDescendants = true) {
                                     contentDescription = words.tr("分享卡片预览") + ". " + page.layout.texts.filter { it.role !in setOf("site", "signature") }.joinToString(". ") { it.request.text }
@@ -177,9 +176,9 @@ import java.util.UUID
                 } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val saved = work.savedKey == key
                     InkButton(words.tr(if (saved) "已保存" else if (Build.VERSION.SDK_INT >= 29) "存到相册" else "保存文件"), {
-                        if (!saved) pages?.let { worker.export(if (Build.VERSION.SDK_INT >= 29) ShareAction.gallery else ShareAction.document, key, it, watercolor, publicURL) }
+                        if (!saved) pages?.let { worker.export(if (Build.VERSION.SDK_INT >= 29) ShareAction.gallery else ShareAction.document, key, it, publicURL) }
                     }, Modifier.weight(1f).testTag("share-save"), InkButtonKind.Secondary, if (saved) Icons.Outlined.Check else Icons.Outlined.FileDownload, enabled = ready)
-                    InkButton(tr("分享"), { pages?.let { worker.export(ShareAction.share, key, it, watercolor, publicURL) } }, Modifier.weight(1f).testTag("share-send"),
+                    InkButton(tr("分享"), { pages?.let { worker.export(ShareAction.share, key, it, publicURL) } }, Modifier.weight(1f).testTag("share-send"),
                         icon = Icons.Outlined.IosShare, enabled = ready)
                 }
             }

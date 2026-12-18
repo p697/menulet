@@ -70,7 +70,7 @@ private struct TabNavigationHeader: ViewModifier {
                 } action: { _, scrolled in collapsed = scrolled }
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
-                .inkToolbar(.hidden) {
+                .inkToolbar {
                     if !actionsOwnTitle {
                         ToolbarItem(placement: .topBarLeading) {
                             if !collapsed {
@@ -84,7 +84,7 @@ private struct TabNavigationHeader: ViewModifier {
                         }
                     }
                 }
-                .toolbar {
+                .inkToolbar {
                     if !actionsOwnTitle {
                         ToolbarItem(placement: .principal) {
                             if collapsed {

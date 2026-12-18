@@ -15,6 +15,8 @@ In the [Coast bar](docs/design/coast.md), you can practice pouring and mixing, f
 
 ## Where to make changes
 
+Read the [Menulet design guide](docs/design/studio.md) before editing screens, artwork, menus or exported cards. Run `python3 scripts/validate-design.py` before submitting UI changes.
+
 - **App/** contains the SwiftUI app, widget, persistence, StoreKit integration and UI tests. **Kit/** contains the catalog, recipe matching, rendering, screens and scanning modules.
 - **android/** contains the Kotlin model, Room storage, Jetpack Compose screens, local text recognition and Play Billing. The app packages catalog data and artwork directly from Kit.
 - **site/** serves multilingual pages and recipe links. **server/worker/** implements the separate, authenticated iOS photo-recognition service. Android uses on-device text recognition.

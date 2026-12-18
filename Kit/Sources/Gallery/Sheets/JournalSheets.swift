@@ -113,8 +113,6 @@ struct LogEntryPreview: View {
 }
 
 /// ImageRenderer does not draw navigation bars; this is a sketch of the system bar the page is pushed under, not the bar itself.
-/// On iOS 26 the back button keeps its system glass circle; share and edit hide their glass (`sharedBackgroundVisibility`)
-/// and show as bare ink symbols, as drawn here. Check the real bar in the simulator.
 private struct NavigationBarSketch: View {
     @Environment(\.inkTheme) private var theme
 

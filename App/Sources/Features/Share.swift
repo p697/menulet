@@ -36,13 +36,14 @@ struct ShareSheet: View {
     @State private var recipeCard = true
     @State private var photo: CGImage?
     @State private var photoReady = false
+    @State private var proofs: [DrinkSpec: Image] = [:]
     @State private var rendered: UIImage?
     @State private var saved = false
     @State private var saveFailed = false
     @State private var showingActivity = false
 
     private var theme: InkTheme {
-        var value = chalkboard ? InkTheme.night : .day; value.artStyle = appTheme.artStyle; return value
+        chalkboard ? InkTheme.night : .day
     }
 
     var body: some View {
@@ -59,6 +60,11 @@ struct ShareSheet: View {
             if case .log(let entry) = item, let data = entry.photo {
                 photo = await Task.detached(priority: .userInitiated) { SharePhoto.decode(data) }.value
             }
+            let source: Recipe? = switch item {
+            case .drink(let recipe): recipe
+            case .log(let entry): entry.recordedRecipe(in: model.catalog)
+            }
+            if let source { proofs = await AtelierGlass.proofs(for: [source]) }
             photoReady = true
             render()
         }
@@ -173,7 +179,7 @@ struct ShareSheet: View {
 
     private func render() {
         guard photoReady else { return }
-        rendered = renderShareImage(card.frame(width: ShareCard.size.width, height: ShareCard.size.height), theme: theme)
+        rendered = renderShareImage(card.environment(\.preparedDrinks, proofs).frame(width: ShareCard.size.width, height: ShareCard.size.height), theme: theme)
             .map { UIImage(cgImage: $0) }
     }
 }

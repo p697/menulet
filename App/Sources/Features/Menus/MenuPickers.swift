@@ -32,7 +32,7 @@ struct MenuIngredientsPicker: View {
                     else { error = L10n.tr("这次没能保存，请重试。刚才填写的内容还在。") }
                 }, custom: { creation = Creation(name: $0) }, cancel: { dismiss() }))
                 .menuSaveError($error)
-                .toolbar {
+                .inkToolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(L10n.tr("加入酒柜原料"), systemImage: "cabinet") { selection.formUnion(model.pantry.owned) }
                             .disabled(model.pantry.owned.isEmpty)
@@ -102,7 +102,7 @@ struct MenuRecipePicker: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(.hidden, for: .navigationBar)
                 .sheetCloseButton { dismiss() }
-                .toolbar { creationToolbar }
+                .inkToolbar { creationToolbar }
                 .task {
                     choices = candidates ?? menu.candidates(in: model.catalog)
                     page = MenuScreen.Model(drinks: choices, catalog: menu.catalog(merging: model.catalog))

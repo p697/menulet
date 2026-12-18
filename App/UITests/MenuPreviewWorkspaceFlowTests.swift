@@ -38,7 +38,7 @@ final class MenuPreviewWorkspaceFlowTests: XCTestCase {
         for section in ["style", "layout", "copy", "stickers"] {
             XCTAssertTrue(app.buttons["menu.panel." + section].isHittable)
         }
-        XCTAssertTrue(app.buttons["menu.art-style.watercolor"].exists)
+        XCTAssertTrue(app.staticTexts["纸张"].exists)
         app.buttons["menu.panel.layout"].tap()
         XCTAssertTrue(app.buttons["menu.output.long"].exists)
         XCTAssertTrue(app.buttons["menu.page-more"].exists)

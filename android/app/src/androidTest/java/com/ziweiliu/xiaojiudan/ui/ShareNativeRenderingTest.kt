@@ -69,16 +69,13 @@ class ShareNativeRenderingTest {
         }
         for (paper in SharePaper.entries) {
             val page = native.prepare(content(source), ShareCardStyle.recipe, paper, catalog).first()
-            val print = render(page, watercolor = false)
-            val fallback = render(page.copy(methodArt = null, iceArt = null), watercolor = false)
+            val print = render(page)
+            val fallback = render(page.copy(methodArt = null, iceArt = null))
             try {
                 assertFalse(print.sameAs(fallback))
                 print.save(File(evidence, "negroni-tools-$paper.png"))
             } finally { print.recycle(); fallback.recycle() }
         }
-        val watercolor = native.prepare(content(source), ShareCardStyle.recipe, SharePaper.paper, catalog, watercolor = true).first()
-        assertNull(watercolor.methodArt)
-        assertNull(watercolor.iceArt)
     }
 
     @Test fun allCardStylesAndPapersShapeChineseEnglishAndArabicWithoutTextClipping() {
@@ -100,7 +97,7 @@ class ShareNativeRenderingTest {
     }
     @Test fun pngUsesTheSameMeasuredGlyphsAndDrawingAsPreviewAndGalleryIsPublishedOnlyAfterWriting() = runBlocking {
         val pages = typography("en").prepare(content(catalog.recipe("negroni")!!, true), ShareCardStyle.classic, SharePaper.paper, catalog)
-        val files = ShareImageExporter.export(context, pages, null, true)
+        val files = ShareImageExporter.export(context, pages, null)
         try {
             assertEquals(pages.size, files.size)
             val exported = requireNotNull(BitmapFactory.decodeFile(files.first().path)); val preview = render(pages.first())
@@ -140,10 +137,10 @@ class ShareNativeRenderingTest {
         val directory = File(context.cacheDir, "exports/share-cards")
         val pages = typography("zh-Hans").prepare(content(catalog.recipe("zombie")!!), ShareCardStyle.recipe, SharePaper.paper, catalog)
         val before = directory.listFiles().orEmpty().map { it.name }.toSet()
-        try { withTimeout(1) { ShareImageExporter.export(context, pages, null, true) }; fail("Rendering should exceed the cancellation deadline") }
+        try { withTimeout(1) { ShareImageExporter.export(context, pages, null) }; fail("Rendering should exceed the cancellation deadline") }
         catch (_: TimeoutCancellationException) { }
         assertTrue(directory.listFiles().orEmpty().filter { it.name !in before }.isEmpty())
-        val retried = ShareImageExporter.export(context, pages, null, true)
+        val retried = ShareImageExporter.export(context, pages, null)
         try { assertTrue(retried.all { it.isFile && it.length() > 1000 }) } finally { retried.forEach(File::delete) }
     }
     private fun assertPageBounds(page: PreparedSharePage) {
@@ -154,9 +151,9 @@ class ShareNativeRenderingTest {
             assertEquals(native.size.height.toDouble(), box.bounds.height, .1)
         }
     }
-    private fun render(page: PreparedSharePage, photo: Bitmap? = null, watercolor: Boolean = true): Bitmap {
+    private fun render(page: PreparedSharePage, photo: Bitmap? = null): Bitmap {
         val image = Bitmap.createBitmap(1080, (page.layout.height * 3).roundToInt(), Bitmap.Config.ARGB_8888)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image.asImageBitmap()), Size(image.width.toFloat(), image.height.toFloat())) { paintShareCard(page, photo?.asImageBitmap(), watercolor) }
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image.asImageBitmap()), Size(image.width.toFloat(), image.height.toFloat())) { paintShareCard(page, photo?.asImageBitmap()) }
         return image
     }
     private fun Bitmap.save(file: File, format: Bitmap.CompressFormat = Bitmap.CompressFormat.PNG) { file.outputStream().use { check(compress(format, 100, it)) } }

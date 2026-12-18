@@ -21,7 +21,7 @@ struct JournalContainer: View {
                       log: { router.log(recipeID: nil) }, read: { router.openDetail(.logEntry($0)) },
                       settings: router.showSettings)
             .toolbarVisibility(.hidden, for: .navigationBar)
-            .sheet(isPresented: $writing, onDismiss: {
+            .fullScreenCover(isPresented: $writing, onDismiss: {
                 if let createdID { openRecipe(createdID) }
                 createdID = nil
             }) {
@@ -66,18 +66,18 @@ struct LogEntryContainer: View {
     }
 }
 
-/// The same paper-backed native sheet as the recipe composer, with independent nested settings flows.
 struct SettingsPresentation: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             SettingsContainer()
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        InkCloseButton { dismiss() }
-                            .accessibilityIdentifier("settings.close")
-                    }
+                .toolbarVisibility(.hidden, for: .navigationBar)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    HStack {
+                        InkCloseButton { dismiss() }.accessibilityIdentifier("settings.close")
+                        Spacer()
+                    }.padding(.horizontal, 10).background(PaperBackground())
                 }
         }
         .presentationBackground { PaperBackground() }

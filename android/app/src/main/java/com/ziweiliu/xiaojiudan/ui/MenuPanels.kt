@@ -38,9 +38,6 @@ import java.time.format.FormatStyle
         item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { MenuPaper.entries.forEach { paper ->
             StudioChoice(words.tr(paper.sourceName), menu.selectedPaper == paper) { change { it.withPaper(paper) } }
         } } }
-        item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(null to "跟随设置", "riso" to "手绘", "watercolor" to "水彩").forEach { (value, source) ->
-            StudioChoice(words.tr(source), design.artStyle == value) { change { it.copy(design = it.designOptions.copy(artStyle = value)) } }
-        } } }
         item { MenuSwitch("显示标题", design.showsTitle) { checked -> change { it.copy(design = it.designOptions.copy(showsTitle = checked)) } } }
         item { MenuSwitch("显示描述", menu.showsDescriptions) { checked -> change { it.copy(showsDescriptions = checked) } } }
         item { MenuSwitch("显示用量", menu.showsMeasures) { checked -> change { it.copy(showsMeasures = checked) } } }

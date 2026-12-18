@@ -159,7 +159,7 @@ public struct RecipeShareCard: View {
 
     /// The drink's own colour, deep enough to read as a heading on paper and bright enough on the board.
     private var titleColor: Color {
-        var color = RGB(hex: ColorWash.signature(of: recipe.look.colors)).vivid
+        var color = RGB(hex: PortraitLight.signature(of: recipe.look.colors)).vivid
         let toward = theme.isNight ? RGB(r: 1, g: 1, b: 1) : RGB(hex: "#2A1C14")
         for _ in 0..<6 where theme.isNight ? color.luminance < 0.55 : color.luminance > 0.42 {
             color = color.mix(toward, 0.18)

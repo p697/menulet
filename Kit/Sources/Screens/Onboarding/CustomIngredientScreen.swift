@@ -204,7 +204,7 @@ public struct CustomIngredientScreen: View {
             Spacer(minLength: 0)
             let look = parent.map { ($0.vessel, $0.color) } ?? draft.kind.customLook
             ZStack {
-                ColorWash(hex: look.1, seed: 33).frame(width: 84, height: 84).offset(x: 4, y: 8)
+                PortraitLight(hex: look.1).frame(width: 84, height: 84).offset(x: 4, y: 8)
                 BottleIllustration(vessel: look.0, color: look.1, seed: 34).frame(width: 50, height: 84)
             }
             .accessibilityHidden(true)

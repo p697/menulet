@@ -148,7 +148,11 @@ final class TabletWorkspaceFlowTests: XCTestCase {
 
     @MainActor func testComposerDraftSurvivesRotation() throws {
         let app = try launch()
+        app.buttons["tablet.tab.journal"].tap()
+        app.buttons["folio.creations"].tap()
         app.buttons["写配方"].tap()
+        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
+        app.buttons["recipe.record"].tap()
         let name = app.textFields["recipe-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10)); name.tap(); name.typeText("Twilight Garden")
         // A native navigation toolbar remains reachable with the keyboard visible.

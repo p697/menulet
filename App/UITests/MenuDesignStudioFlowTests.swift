@@ -53,44 +53,34 @@ final class MenuDesignStudioFlowTests: XCTestCase {
         app.buttons["menu.share-image"].tap()
         XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 25))
     }
-    @MainActor func testGlobalArtStyleAndAppearancePersist() {
+    @MainActor func testAppearancePersists() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-skip-onboarding", "-app-language", "zh-Hans",
                                "-route", "xiaojiudan://tab/menu"]
         func openSettings() {
+            XCTAssertTrue(app.buttons["studio.tab.journal"].waitForExistence(timeout: 12))
+            app.buttons["studio.tab.journal"].tap()
             XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 12))
             app.buttons["menu.settings"].tap()
-            XCTAssertTrue(app.buttons["settings.art-style.watercolor"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["settings.appearance"].waitForExistence(timeout: 5))
         }
         app.launch(); openSettings()
-        app.buttons["settings.art-style.watercolor"].tap()
-        XCTAssertTrue(app.buttons["settings.art-style.watercolor"].isSelected)
-        XCTAssertFalse(app.buttons["settings.art-style.riso"].isSelected)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "settings"; shot.lifetime = .keepAlways; add(shot)
         app.buttons["settings.appearance"].tap(); app.buttons["深色"].tap()
         app.buttons["settings.close"].tap()
         app.terminate(); app.launch(); openSettings()
-        XCTAssertTrue(app.buttons["settings.art-style.watercolor"].isSelected)
         XCTAssertTrue(app.buttons["settings.appearance"].label.contains("深色"))
         // Leave shared test preferences at the defaults for unrelated UI suites.
-        app.buttons["settings.art-style.riso"].tap()
-        XCTAssertTrue(app.buttons["settings.art-style.riso"].isSelected)
         app.buttons["settings.appearance"].tap(); app.buttons["跟随系统"].tap()
     }
 
-    @MainActor func testArtStyleIsExplicitAndPanelCanBeCollapsed() {
+    @MainActor func testPaperPanelCanBeCollapsed() {
         let app = launch()
         app.buttons["menu.panel.style"].tap()
-        XCTAssertTrue(app.staticTexts["画风"].exists)
-        let watercolor = app.buttons["menu.art-style.watercolor"]
-        XCTAssertTrue(watercolor.isHittable); watercolor.tap()
-        XCTAssertTrue(watercolor.isSelected)
+        XCTAssertTrue(app.staticTexts["纸张"].exists)
         let styleShot = XCTAttachment(screenshot: app.screenshot())
         styleShot.name = "studio-style"; styleShot.lifetime = .keepAlways; add(styleShot)
-        XCTAssertFalse(app.buttons["menu.art-style.follow"].exists)
-        let handDrawn = app.buttons["menu.art-style.riso"]
-        XCTAssertEqual(handDrawn.label, "手绘")
-        handDrawn.tap()
-        XCTAssertTrue(handDrawn.isSelected)
         app.buttons["menu.inspector-close"].tap()
         XCTAssertFalse(app.scrollViews["menu.design-inspector"].exists)
         app.buttons["menu.panel.layout"].tap()

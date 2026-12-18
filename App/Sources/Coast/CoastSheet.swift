@@ -17,7 +17,7 @@ struct CoastSheet: View {
             case .guests:
                 CoastAlbum(game: game, creationCount: model.creations.count)
                     .navigationDestination(for: CoastSession.Sheet.self) { destination in
-                        if destination == .creations { creations }
+                        if destination == .creations { creations.paperBack() }
                     }
             case .creations: creations
             case .glass: CoastGlasses(game: game)
@@ -28,7 +28,7 @@ struct CoastSheet: View {
             case .passport: CoastAlbumPage(game: game)
             case .reply:
                 if let letter = game.postcard, let cup = game.reply(to: letter) {
-                    CoastPostcard(letter: letter, cup: cup, catalog: game.catalog)
+                    CoastPostcard(letter: letter, cup: cup, catalog: game.catalog).paperBack()
                 }
             }
         }
@@ -144,7 +144,7 @@ private struct CoastAlbum: View {
                 }
                 if !game.book.marks.isEmpty || game.isTrial {
                     NavigationLink {
-                        CoastAlbumPage(game: game).navigationTitle(CoastOrder.tr("试调册"))
+                        CoastAlbumPage(game: game).paperBack().navigationTitle(CoastOrder.tr("试调册"))
                     } label: {
                         albumLink("试调册", icon: "checkmark.seal", count: "\(game.book.marks.count) / \(CoastPassport.size)")
                     }
@@ -174,15 +174,7 @@ private struct CoastAlbum: View {
                         book
                         stampGuide
                     }
-                    Button { memory.toggle() } label: {
-                        HStack {
-                            Text(CoastOrder.tr("凭记忆调酒")).font(InkFont.item())
-                            Spacer()
-                            Toggle("", isOn: $memory).labelsHidden().allowsHitTesting(false)
-                        }
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                    }
+                    InkToggle(CoastOrder.tr("凭记忆调酒"), isOn: $memory)
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(CoastOrder.tr("凭记忆调酒"))
@@ -280,7 +272,7 @@ private struct CoastAlbum: View {
                     .accessibilityIdentifier("bar.letter." + letter.id)
                     if let cup {
                         NavigationLink {
-                            CoastPostcard(letter: letter, cup: cup, catalog: game.catalog)
+                            CoastPostcard(letter: letter, cup: cup, catalog: game.catalog).paperBack()
                                 .navigationTitle(CoastOrder.tr("客人的回信"))
                         } label: {
                             CoastArt("reply\(letter.guest)").scaledToFit().frame(width: 59, height: 40)
@@ -467,7 +459,7 @@ struct CoastGlassPrint: View {
                 Image(uiImage: image).resizable().scaledToFit()
                     .scaleEffect(miniature ? 1.74 : 1.53).offset(y: miniature ? -9 : -14)
             } else {
-                DrinkIllustration(DrinkSpec(glass: glass, look: DrinkLook(colors: ["#FFFFFF"], fill: 0.01), ice: ice, garnish: [], seed: 1))
+                BarToolIllustration(ice == .none ? .glass(glass) : .ice(ice))
             }
         }
         .task(id: glass) { image = await AtelierGlass.swatch(glass, ice: ice) }

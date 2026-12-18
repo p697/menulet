@@ -178,10 +178,8 @@ private struct IngredientSelection: View {
             .listStyle(.plain).scrollContentBackground(.hidden).background(PaperBackground())
             .searchable(text: $query, prompt: Text(L10n.tr("搜索材料")))
             .navigationTitle(L10n.tr("选择材料"))
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(L10n.tr("取消")) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button(L10n.tr("完成")) { apply(draft); dismiss() } }
-            }
+            .sheetCloseButton { dismiss() }
+            .sheetConfirmButton { apply(draft); dismiss() }
         }
     }
 }

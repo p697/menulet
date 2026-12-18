@@ -12,6 +12,8 @@ import com.ziweiliu.xiaojiudan.ui.ink.InkRandom
 import kotlin.math.max
 import kotlin.math.min
 
+internal fun clamp(value: Double, low: Double, high: Double) = value.coerceIn(low, high)
+
 internal typealias Vessel = PreparationProgram.Vessel
 internal typealias Destination = PreparationProgram.Destination
 internal typealias Technique = PreparationProgram.Technique

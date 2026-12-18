@@ -18,7 +18,7 @@ struct AtelierFrame: Equatable, Sendable {
     var garnishes: [Garnish] = []
     var time: Double = 0
     var action: AtelierAction = .idle
-    /// Seconds since serving, or nil while mixing. The watercolour dries by 2.5 s.
+    /// Seconds since serving, or nil while mixing. The pigment dries by 2.5 s.
     var bloom: Double?
     /// Fresh leaves are an ingredient at the base, independent of a finishing sprig.
     var mintLeaves: Double = 0

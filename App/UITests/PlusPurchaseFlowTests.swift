@@ -114,6 +114,8 @@ final class PlusPurchaseFlowTests: XCTestCase {
         app.buttons["folio.creations"].tap()
         XCTAssertTrue(app.buttons["写配方"].waitForExistence(timeout: 10))
         app.buttons["写配方"].tap()
+        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
+        app.buttons["recipe.record"].tap()
         let name = app.textFields["recipe-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()

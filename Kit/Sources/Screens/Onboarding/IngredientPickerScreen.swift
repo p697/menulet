@@ -213,10 +213,10 @@ public struct IngredientPickerScreen: View {
         // This page's footer stays at the screen edge while the keyboard covers it.
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .sheetCloseButton(actions.cancel)
-        .inkToolbar(.visible) {
+        .inkToolbar {
             if actions.takePhoto != nil || actions.choosePhoto != nil {
                 ToolbarItem(placement: .primaryAction) {
-                    Menu {
+                    PaperMenu {
                         if let takePhoto = actions.takePhoto {
                             Button(L10n.tr("拍照"), systemImage: "camera", action: takePhoto)
                         }
@@ -224,7 +224,6 @@ public struct IngredientPickerScreen: View {
                             Button(L10n.tr("从相册选择"), systemImage: "photo", action: choosePhoto)
                         }
                     } label: { photoActionLabel }
-                    // The same system toolbar glass as the close button, with no hidden background or custom style.
                     .tint(theme.ink)
                     .accessibilityLabel(L10n.tr("拍照识别"))
                     .accessibilityIdentifier("ingredient-picker-scan")

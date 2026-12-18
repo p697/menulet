@@ -140,21 +140,17 @@ fun Modifier.handFrame(seed: Long, color: Color): Modifier = inkStroke(Pen(1.4f,
     }
 }
 
-/** Soft organic blob of colour behind an illustration, like a watercolour wash. */
-@Composable fun ColorWash(hex: String, seed: Long, modifier: Modifier = Modifier) {
+/** Diffuse light behind a portrait. */
+@Composable fun PortraitLight(hex: String, modifier: Modifier = Modifier) {
     val ink = LocalInk.current
     Spacer(modifier.drawWithCache {
-        val blob = washBlob(size, seed)
-        val paint = ink.paper.mixWith(vivid(hex), if (ink.night) .22f else .3f)
-        val grain = PaperGrain.brush(ink.night, density)
-        onDrawBehind {
-            drawPath(blob, paint)
-            drawPath(blob, grain, alpha = .35f, blendMode = if (ink.night) BlendMode.Screen else BlendMode.Multiply)
-        }
+        val light = vivid(hex).copy(alpha = if (ink.night) .16f else .19f)
+        val brush = androidx.compose.ui.graphics.Brush.radialGradient(
+            listOf(light, light.copy(alpha = 0f)), radius = (size.minDimension / 2).coerceAtLeast(1f))
+        onDrawBehind { drawRect(brush) }
     }.clearAndSetSemantics { })
 }
 
-/** The colour a drink's wash takes: its most saturated one (iOS `ColorWash.signature`). */
 fun washColor(colors: List<String>): String = colors.maxByOrNull { hex ->
     val v = hex.removePrefix("#").toLongOrNull(16) ?: 0
     val high = max((v shr 16 and 255), max(v shr 8 and 255, v and 255)).toFloat()
@@ -162,33 +158,10 @@ fun washColor(colors: List<String>): String = colors.maxByOrNull { hex ->
     if (high == 0f) 0f else (high - low) / high
 } ?: "#E8D5A8"
 
-/** A round, slightly lumpy blob filling `size`, like a drop of paint. */
-internal fun washBlob(size: Size, seed: Long): Path {
-    val random = InkRandom(seed)
-    val c = Offset(size.width / 2, size.height / 2)
-    val r = min(size.width, size.height) / 2
-    val count = 9
-    val points = List(count) { i ->
-        val a = i.toFloat() / count * 2 * Math.PI.toFloat()
-        val rr = r * random.value(.82f, 1f)
-        Offset(c.x + kotlin.math.cos(a) * rr, c.y + kotlin.math.sin(a) * rr)
-    }
-    return Path().apply {
-        val start = lerp(points[count - 1], points[0], .5f)
-        moveTo(start.x, start.y)
-        for (i in 0 until count) {
-            val next = points[(i + 1) % count]
-            val end = lerp(points[i], next, .5f)
-            quadraticTo(points[i].x, points[i].y, end.x, end.y)
-        }
-        close()
-    }
-}
-
 internal fun Color.mixWith(other: Color, t: Float) =
     Color(red + (other.red - red) * t, green + (other.green - green) * t, blue + (other.blue - blue) * t, 1f)
 
-/** The same hue pushed to a clearly visible saturation and lightness, for washes behind pale drinks (iOS `RGB.vivid`). */
+/** The same hue pushed to a clearly visible saturation and lightness, for light behind pale drinks (iOS `RGB.vivid`). */
 internal fun vivid(hex: String): Color {
     val value = hex.removePrefix("#").toLongOrNull(16) ?: return Color(0xFFE2C79A)
     val r = (value shr 16 and 255) / 255f; val g = (value shr 8 and 255) / 255f; val b = (value and 255) / 255f

@@ -114,7 +114,7 @@ public struct IngredientDetailScreen: View {
 
     private var hero: some View {
         ZStack(alignment: .bottom) {
-            ColorWash(hex: ingredient.color, seed: InkRandom.hash(ingredient.id.rawValue))
+            PortraitLight(hex: ingredient.color)
                 .frame(width: 190, height: 190)
                 .offset(x: 14, y: -18)
             ProductBottleIllustration(ingredient, product: model.entry?.product)

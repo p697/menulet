@@ -253,7 +253,7 @@ public struct MeasureSheet: View {
                 }
                 // Replacing a whole fruit with juice (or syrup with a sugar cube) can cross these groups. Keep
                 // uncommon units available without laying all fifteen options out on every line.
-                Menu {
+                PaperMenu {
                     ForEach(EditableMeasure.units.filter { !Self.units(around: measure.unit).contains($0) }, id: \.self) { unit in
                         Button(measure.unitLabel(unit)) { item.wrappedValue.unit = unit }
                     }
@@ -293,7 +293,7 @@ public struct MeasureSheet: View {
         if isStatic {
             if !owned.isEmpty || !brand.isEmpty { brandLabel(brand) }
         } else if !owned.isEmpty || !brand.isEmpty {
-            Menu {
+            PaperMenu {
                 ForEach(owned, id: \.self) { name in
                     Button { item.wrappedValue.brand = name } label: {
                         if name == brand { Label(name, systemImage: "checkmark") } else { Text(name) }

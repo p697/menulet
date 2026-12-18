@@ -1,4 +1,4 @@
-// Menulet • pen and watercolour on paper. Analytic glass, refracted
+// Menulet • ink and pigment on paper. Analytic glass, refracted
 // liquid and tool intersections are projected with a fixed camera. The
 // second pass applies a stationary paper substrate, hatch and wet edges.
 #include <metal_stdlib>
@@ -3082,7 +3082,7 @@ __attribute__((noinline)) V teaWash(V dye, V p, thread Scene &s) {
     float fall = saturate((s.L - p.y) / max(.05f, s.L - s.B));
     float x = (p.x - s.jetX) / max(.3f, s.R);
     // A fork and curl behind the jet. Coherent, low-frequency contours
-    // keep the watercolour moving down rather than boiling in place.
+    // keep the pigment moving down rather than boiling in place.
     float grain = ns(P(3.7 * x + 1.5 * p.z, 5.3 * fall - 3.29 * t)) - .5;
     float shoulder = S(fall, .02, .32);
     float bend = sin(9.4 * fall - 4.2 * t + p.z * 1.9);

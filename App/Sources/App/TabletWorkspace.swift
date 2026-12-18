@@ -2,15 +2,7 @@ import Catalog
 import Ink
 import SwiftUI
 
-private extension View {
-    @ViewBuilder func keepTabletTabsVisible() -> some View {
-        if #available(iOS 26, *) { tabBarMinimizeBehavior(.never) }
-        else { self }
-    }
-}
-
-/// A tab sidebar hosts two independent navigation stacks. A NavigationSplitView detail column
-/// would merge sibling stacks and route browser destinations into the recipe's stack.
+/// Keep chapter stacks alive while resizing the workspace.
 struct TabletWorkspace: View {
     @Binding var searchQuery: String
     @Environment(Router.self) private var router
@@ -22,7 +14,7 @@ struct TabletWorkspace: View {
             let compact = window.size.width < Self.splitThreshold || sizeClass == .compact
             workspace(compact: compact)
                 // A floating sidebar covers the book on iPad mini in portrait.
-                // Keep the same TabView and its stacks when moving between sizes.
+                // Keep the same chapter stacks when moving between sizes.
                 .environment(\.horizontalSizeClass, compact ? .compact : sizeClass)
                 .onChange(of: compact && router.tab == .search, initial: true) { _, moveSearch in
                     guard moveSearch else { return }
@@ -35,50 +27,69 @@ struct TabletWorkspace: View {
 
     static let splitThreshold: CGFloat = 820
 
+    @State private var visited: Set<AppTab> = []
+
     private func workspace(compact: Bool) -> some View {
-        // UIKit selects synchronously, before onChange can move a deep link or an
-        // active search into the compact stack. Never hand it an unavailable tab.
-        let selection = Binding(
-            get: { router.tab == .cabinet || (compact && router.tab == .search) ? AppTab.menu : router.tab },
-            set: router.selectTab
-        )
-        return TabView(selection: selection) {
-            ForEach(tabs.filter { !compact || $0.0 != .search }, id: \.0) { tab, title, image in
-                Tab(value: tab) { TabPane(tab: tab == .menu && router.tab == .cabinet ? .cabinet : tab, searchQuery: $searchQuery) } label: {
-                    Label {
-                        Text(L10n.tr(title))
-                    } icon: {
-                        if tab == .counter { Image(systemName: "wineglass.fill") }
-                        else if tab == .search { Image(systemName: "magnifyingglass") }
-                        else { Image(image).renderingMode(.template) }
+        let selected = router.tab == .cabinet ? AppTab.menu : router.tab
+        return HStack(spacing: 0) {
+            if !compact {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(verbatim: "Menulet").font(InkFont.english(38)).padding(.vertical, 18)
+                    chapters(selected: selected, compact: false)
+                    Spacer()
+                    Button { router.showSettings() } label: {
+                        Label(L10n.tr("设置"), systemImage: "gearshape").frame(minHeight: 48)
+                    }
+                    .disabled(router.isPresentingChildFlow)
+                    .accessibilityIdentifier("tablet.settings")
+                }
+                .frame(width: 140).padding(.horizontal, 16)
+                Divider()
+            }
+            VStack(spacing: 0) {
+                ZStack {
+                    ForEach(tabs.filter { $0.0 != .counter }, id: \.0) { tab, _, _ in
+                        if tab == selected || visited.contains(tab) {
+                            TabPane(tab: tab == .menu && router.tab == .cabinet ? .cabinet : tab, searchQuery: $searchQuery)
+                                .opacity(selected == tab ? 1 : 0)
+                                .allowsHitTesting(selected == tab)
+                                .accessibilityHidden(selected != tab)
+                                .onAppear { visited.insert(tab) }
+                        }
                     }
                 }
-                .accessibilityIdentifier("tablet.tab." + tab.rawValue)
+                if compact {
+                    Divider()
+                    HStack(spacing: 0) { chapters(selected: selected, compact: true) }
+                }
             }
         }
-        .tabViewStyle(.sidebarAdaptable)
-        .defaultAdaptableTabBarPlacement(compact ? .tabBar : .sidebar)
-        .keepTabletTabsVisible()
-        .tabViewSidebarHeader {
-            Text("Menulet").font(InkFont.headline(24)).foregroundStyle(theme.ink)
-                .lineLimit(1).minimumScaleFactor(0.6)
-        }
-        .tabViewSidebarFooter {
-            Button { router.showSettings() } label: {
-                Label(L10n.tr("设置"), systemImage: "gearshape")
-                    .font(.body)
-                    .imageScale(.large)
-                    .foregroundStyle(theme.ink)
+        .buttonStyle(.plain)
+        .foregroundStyle(theme.ink)
+        .background(PaperBackground())
+    }
+
+    private func chapters(selected: AppTab, compact: Bool) -> some View {
+        ForEach(tabs.filter { !compact || $0.0 != .search }, id: \.0) { tab, title, image in
+            Button { router.selectTab(tab) } label: {
+                let layout = compact ? AnyLayout(VStackLayout(spacing: 3)) : AnyLayout(HStackLayout(spacing: 12))
+                layout {
+                    Image(image).renderingMode(.template).resizable().scaledToFit().frame(width: 24, height: 24)
+                    Text(L10n.tr(title)).font(InkFont.body(compact ? 13 : 17)).lineLimit(2).minimumScaleFactor(0.8)
+                }
+                .foregroundStyle(selected == tab ? theme.accent : theme.ink)
+                .frame(maxWidth: .infinity, minHeight: 54, alignment: compact ? .center : .leading)
+                .contentShape(Rectangle())
             }
-            .disabled(router.isPresentingChildFlow)
-            .accessibilityIdentifier("tablet.settings")
+            .accessibilityAddTraits(selected == tab ? .isSelected : [])
+            .accessibilityIdentifier("tablet.tab." + tab.rawValue)
         }
     }
 
     private var tabs: [(AppTab, String, String)] {
-        [(.menu, "酒谱", "TabTonight"),
-         (.counter, "调酒台", ""), (.drinkMenus, "酒单", "TabMenus"), (.journal, "收藏", "TabJournal"),
-         (.search, "搜索", "TabSearch")]
+        [(.menu, "酒谱", "StudioHome"),
+         (.counter, "调酒台", "StudioLab"), (.drinkMenus, "酒单", "StudioMenu"), (.journal, "收藏", "StudioFav"),
+         (.search, "搜索", "StudioFind")]
     }
 }
 

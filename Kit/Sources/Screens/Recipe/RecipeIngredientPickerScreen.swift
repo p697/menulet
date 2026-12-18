@@ -92,6 +92,7 @@ public struct RecipeIngredientPickerScreen: View {
                 else { rows(model.ingredients(in: kind)) }
             }
             .modifier(LibraryStyle())
+            .paperBack()
             .navigationTitle(kind.shortName)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

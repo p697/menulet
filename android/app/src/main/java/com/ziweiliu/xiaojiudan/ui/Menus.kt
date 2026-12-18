@@ -147,7 +147,7 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
         items(menus, key = { it.second.id }) { (raw, menu) ->
             Column(Modifier.padding(top = 24.dp)) {
                 Row(verticalAlignment = Alignment.Top) {
-                    MenuDocumentRow(displayedMenu(menu, raw, words), state.settings.artStyle == "watercolor", Modifier.weight(1f)) { onOpen(menu.id) }
+                    MenuDocumentRow(displayedMenu(menu, raw, words), Modifier.weight(1f)) { onOpen(menu.id) }
                     MenuDocumentActions(menu, duplicate = { model.change { upsertDrinkMenu(MenuDocument.decode(raw).duplicate(l10n = words).encode()) } },
                         pin = { change(menu.id) { it.copy(isPinned = !it.isPinned) } }, archive = { change(menu.id) { it.copy(isArchived = !it.isArchived) } },
                         delete = { deleting = menu })
@@ -171,7 +171,7 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
 }
 
 /** A menu as a little printed card, tilted on the page, then its title, how many drinks, and a date or its note. */
-@Composable private fun MenuDocumentRow(menu: DrinkMenu, watercolor: Boolean, modifier: Modifier, open: () -> Unit) {
+@Composable private fun MenuDocumentRow(menu: DrinkMenu, modifier: Modifier, open: () -> Unit) {
     val words = LocalWords.current
     val ink = LocalInk.current
     val type = LocalInkType.current
@@ -184,7 +184,7 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
             Box(Modifier.size(48.dp, 64.dp), contentAlignment = Alignment.Center) {
                 // The drawing reads its ink and paper from the theme: give it the card's, day or chalkboard.
                 menu.drinks.firstOrNull()?.snapshot?.recipe?.let { recipe ->
-                    MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(onSurface = card.ink, surface = card.paper)) { FolioDrink(recipe, Modifier.fillMaxSize(), watercolor, small = true) }
+                    MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(onSurface = card.ink, surface = card.paper)) { FolioDrink(recipe, Modifier.fillMaxSize(), small = true) }
                 }
                     ?: Icon(Icons.Outlined.Edit, null, Modifier.size(25.dp), tint = card.inkSoft)
             }
@@ -247,7 +247,6 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
     var exporting by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
-    val watercolor = content.state?.settings?.artStyle == "watercolor"
     val currentPage = page.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
     fun change(transform: (DrinkMenu) -> DrinkMenu) {
         model.change { update { old -> old.copy(drinkMenus = old.drinkMenus.map { raw ->
@@ -260,7 +259,7 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
         panel = ""; exporting = true
         scope.launch {
             try {
-                val files = MenuImageExporter.export(context, pages, watercolor, gallery)
+                val files = MenuImageExporter.export(context, pages, gallery)
                 if (gallery) exportMessage = words.tr("酒单已保存到相册") else {
                     val uris = ArrayList(files.map { FileProvider.getUriForFile(context, context.packageName + ".files", it) })
                     val intent = Intent(if (uris.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).apply {
@@ -316,7 +315,7 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
                     }.pointerInput(layout, fit, density) { detectTapGestures(onDoubleTap = { zoom = 1f; offset = Offset.Zero }, onTap = { tap ->
                         val x = tap.x / (fit * density.density); val y = tap.y / (fit * density.density)
                         layout.layout.entries.firstOrNull { x >= it.bounds.x && x <= it.bounds.right && y >= it.bounds.y && y <= it.bounds.bottom }?.let { selectedDrink = it.entry.id; panel = "copy" }
-                    }) }, watercolor)
+                    }) })
             }
             if (exporting) Row(Modifier.background(ink.paper, RoundedCornerShape(12.dp)).border(.7.dp, ink.inkFaint, RoundedCornerShape(12.dp)).padding(24.dp),
                 verticalAlignment = Alignment.CenterVertically) {

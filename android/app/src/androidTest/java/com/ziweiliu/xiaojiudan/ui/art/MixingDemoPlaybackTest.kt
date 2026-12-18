@@ -51,7 +51,7 @@ class MixingDemoPlaybackTest {
         var followed = false
         compose.mainClock.autoAdvance = false
         compose.setContent { CompositionLocalProvider(LocalWords provides words) { MenuletTheme("light") {
-            MixingDemoScreen(film(recipe), recipe, watercolor = false, onBack = {}, onFollow = { followed = true })
+            MixingDemoScreen(film(recipe), recipe, onBack = {}, onFollow = { followed = true })
         } } }
         compose.mainClock.advanceTimeBy(64); compose.waitForIdle()
         compose.onNodeWithTag("mixing.scene").assertExists()
@@ -71,7 +71,7 @@ class MixingDemoPlaybackTest {
         val recipe = requireNotNull(catalog.recipe("negroni")).let { it.copy(steps = it.steps + "Changed instruction") }
         assertNull(film(recipe))
         compose.setContent { CompositionLocalProvider(LocalWords provides words) { MenuletTheme("light") {
-            MixingDemoScreen(null, recipe, watercolor = false, onBack = {})
+            MixingDemoScreen(null, recipe, onBack = {})
         } } }
         compose.onNodeWithText("这份配方暂时没有对应的制作演示。").assertExists()
         compose.onNodeWithTag("mixing.play").assertDoesNotExist()

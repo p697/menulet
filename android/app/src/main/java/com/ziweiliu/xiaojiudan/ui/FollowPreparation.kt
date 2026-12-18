@@ -52,14 +52,13 @@ fun captureFollowSnapshot(recipe: Recipe, catalog: Catalog, state: AppState, ser
     BackHandler { if (adjusting) adjusting = false else close() }
     val ink = LocalInk.current
     val type = LocalInkType.current
-    val watercolor = state.settings.artStyle == "watercolor"
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 24.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = ::close) { Icon(Icons.Outlined.Close, tr("返回"), tint = ink.ink) }
             InkProgress(0f, Modifier.weight(1f).padding(start = 8.dp))
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
-            PrepHeader(plan, watercolor, Modifier.padding(top = 12.dp)) {
+            PrepHeader(plan, Modifier.padding(top = 12.dp)) {
                 if (onDemonstration != null && making.servings == 1 && canDemonstrate(making))
                     InkButton(words.tr("完整演示"), { onDemonstration(making) }, Modifier.offset(x = (-12).dp).padding(top = 6.dp), InkButtonKind.Quiet, Icons.Outlined.PlayCircleOutline)
             }

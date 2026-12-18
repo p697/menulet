@@ -23,6 +23,7 @@ import Observation
         }
     }
 
+    let writing: Bool
     let catalog: Catalog
     let palette: CoastPalette
     let reach = CoastReach()
@@ -79,13 +80,14 @@ import Observation
     @ObservationIgnored private var shouldPersist = true
 
     init(catalog: Catalog, owned: Set<IngredientID>, recipe: Recipe? = nil,
-         book: CoastPassport? = nil, defaults: UserDefaults = L10n.defaults) {
+         book: CoastPassport? = nil, writing: Bool = false, defaults: UserDefaults = L10n.defaults) {
+        self.writing = writing
         self.book = book ?? CoastPassport(defaults: defaults)
         self.catalog = catalog
         self.palette = CoastPalette(catalog: catalog, owned: owned)
         self.defaults = defaults
         self.wash = defaults.integer(forKey: "coast.paper.wash")
-        var journal = Journal.read(from: defaults)
+        var journal = writing ? Journal(place: .own) : Journal.read(from: defaults)
         journal.validate(in: catalog)
         if !CoastLetter.all.contains(where: { $0.id == journal.letterID }) {
             if let first = CoastLetter.all.first {
@@ -937,6 +939,7 @@ import Observation
     }
 
     private func persist() {
+        guard !writing else { return }
         shouldPersist = true
         if let data = try? JSONEncoder().encode(state), data.count <= Journal.byteLimit {
             defaults.set(data, forKey: Self.saveKey)

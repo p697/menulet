@@ -193,6 +193,7 @@ internal class BarSession(
     val catalog: Catalog, val orders: List<BarOrder>, val letters: List<BarLetter>,
     private val prefs: SharedPreferences, initial: BarLog,
     val book: BarCollection,
+    val record: ((BarCup) -> Unit)? = null,
 ) {
     var tried by mutableStateOf<Set<String>>(prefs.getStringSet(TRIALS, null).orEmpty().asSequence()
         .filter { book.card(it) != null }.take(book.count).toSet())
@@ -614,6 +615,6 @@ internal class BarSession(
         if (value.round != log.round) discovery = book.discover(value.round)
         log = value
         visible = value.round.cup
-        value.persist(prefs)
+        if (record == null) value.persist(prefs)
     }
 }

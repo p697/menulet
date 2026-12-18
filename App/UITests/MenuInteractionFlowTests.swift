@@ -72,7 +72,11 @@ final class MenuInteractionFlowTests: XCTestCase {
 
     @MainActor func testDraftDiscardAndPasteReplacementStayAtToolbar() {
         let app = launch()
-        app.tabBars.buttons["配方"].tap(); app.buttons["写配方"].tap()
+        app.buttons["studio.tab.journal"].tap()
+        app.buttons["folio.creations"].tap()
+        app.buttons["写配方"].tap()
+        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
+        app.buttons["recipe.record"].tap()
         let name = app.textFields["recipe-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5)); name.tap(); name.typeText("Keep this draft")
         app.buttons["sheet.close"].tap()
@@ -88,6 +92,7 @@ final class MenuInteractionFlowTests: XCTestCase {
         app.buttons["替换"].tap()
         XCTAssertEqual(name.value as? String, "Replacement")
         app.buttons["sheet.close"].tap(); app.buttons["放弃编辑"].tap()
+        app.buttons["bar.close"].tap()
         XCTAssertTrue(app.buttons["写配方"].waitForExistence(timeout: 5))
     }
 

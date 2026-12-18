@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
@@ -41,7 +40,6 @@ import com.ziweiliu.xiaojiudan.ui.art.BottleArtwork
 import com.ziweiliu.xiaojiudan.ui.coast.FolioDrink
 import com.ziweiliu.xiaojiudan.ui.coast.CoastArt
 import com.ziweiliu.xiaojiudan.ui.coast.CoastImage
-import com.ziweiliu.xiaojiudan.ui.coast.LocalWatercolor
 import com.ziweiliu.xiaojiudan.ui.ink.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -255,7 +253,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.pickerGrid(key: Strin
         Box(Modifier.size(76.dp, 94.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
             HandCircle(Modifier.size(66.dp, 90.dp), circle, if (owned) ink.inkSoft else ink.accent, InkRandom.hash(ingredient.id))
             val motif = CoastArt.objectArt(ingredient.id)
-            if (motif != null && !LocalWatercolor.current) CoastImage(motif, Modifier.size(70.dp))
+            if (motif != null) CoastImage(motif, Modifier.size(70.dp))
             else BottleArtwork(ingredient, Modifier.size(42.dp, 70.dp))
         }
         Text(name, style = LocalInkType.current.item(15f), color = if (owned || picked) ink.ink else ink.ink.copy(alpha = .72f),

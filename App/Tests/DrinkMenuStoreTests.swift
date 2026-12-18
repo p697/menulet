@@ -16,7 +16,6 @@ import Testing
         menu.selectedPosterStyle = .cellar
         menu.add(try #require(model.catalog.recipe("negroni")), catalog: model.catalog)
         menu.designOptions.caption = "At home"
-        menu.designOptions.artStyle = .watercolor
         menu.designOptions.pageCount = 1
         menu.designOptions.textScale = 1.15
         menu.designOptions.spacing = 1.1
@@ -87,7 +86,6 @@ import Testing
         menu.selectedPosterStyle = .gilded
         menu.selectedPaper = .kraft
         menu.designOptions.caption = "Backup caption"
-        menu.designOptions.artStyle = .watercolor
         menu.designOptions.longImage = true
         menu.designOptions.textScale = 1.1
         menu.designOptions.stickers = []

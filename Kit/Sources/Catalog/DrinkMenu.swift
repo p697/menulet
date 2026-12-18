@@ -58,7 +58,7 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
         }
 
         private static let retired: [String: Self] = [
-            "notebook": .signature, "bistro": .signature, "watercolor": .signature, "gallery": .gilded,
+            "notebook": .signature, "bistro": .signature, "gallery": .gilded,
             "paper": .list, "chalkboard": .list, "aperitivo": .list, "midnight": .list, "blueprint": .list,
         ]
     }

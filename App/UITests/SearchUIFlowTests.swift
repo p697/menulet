@@ -89,7 +89,11 @@ final class SearchUIFlowTests: XCTestCase {
         app.launch()
         let entry = app.buttons["menu.search"]
         XCTAssertTrue(entry.waitForExistence(timeout: 10))
+        app.buttons["studio.tab.journal"].tap()
+        app.buttons["folio.creations"].tap()
         app.buttons["写配方"].tap()
+        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
+        app.buttons["recipe.record"].tap()
         app.buttons["recipe.add-ingredient"].tap()
         let field = app.textFields["ink.search"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))

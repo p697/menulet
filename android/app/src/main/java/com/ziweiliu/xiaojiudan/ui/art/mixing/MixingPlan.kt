@@ -21,7 +21,7 @@ import kotlin.math.max
  * One recipe-bound score, consumed by the full film and the step player (iOS `MixingPlan`). A bundled score binds
  * ingredient indices, never translated names; `resolveMixingPlan` has already checked that it still fits the recipe.
  */
-internal class MixingPlan(val name: String, val storyboard: MixingStoryboard) {
+internal class MixingPlan(val recipe: com.ziweiliu.xiaojiudan.core.Recipe, val name: String, val storyboard: MixingStoryboard) {
     companion object {
         /** Stand-in notes that are a recipe ("白糖和热水 1:1 化开") rather than a trade-off ("酸感更圆润"). */
         private val makingWords = listOf("化开", "煮", "泡", "萃", "放凉", "稀释", "兑", "榨")
@@ -147,7 +147,7 @@ internal class MixingPlan(val name: String, val storyboard: MixingStoryboard) {
                     times[if (i + 1 < openings.size) openings[i + 1] else beats.size])
             }
             val drink = DrinkSpec(recipe).copy(garnish = program.garnishes ?: recipe.garnish)
-            return MixingPlan(words.recipeName(recipe), MixingStoryboard(ingredients, beats, drink, program.vessel == Vessel.shaker, stages, program.vessel))
+            return MixingPlan(recipe, words.recipeName(recipe), MixingStoryboard(ingredients, beats, drink, program.vessel == Vessel.shaker, stages, program.vessel))
         }
 
         /**

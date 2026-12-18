@@ -12,6 +12,7 @@ extension View {
                 AnyView(AtelierSurface(scene: sequence.frame(at: seconds)))
             }
         }
+        .environment(\.drinkProof, DrinkProof { await AtelierGlass.proof($0) })
         .environment(\.atelierCounter) { glass, ice, drink, picture in
             let tool: BarTool
             let reveal: Bool

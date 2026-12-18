@@ -73,11 +73,10 @@ struct TonightWidgetView: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.widgetRenderingMode) private var renderingMode
 
-    @AppStorage(ArtStyle.preferenceKey, store: L10n.defaults) private var artStyle = ArtStyle.riso
     @AppStorage(AppAppearance.preferenceKey, store: L10n.defaults) private var appearance = AppAppearance.system
     private var theme: InkTheme {
         let scheme = appearance == .system ? colorScheme : appearance == .dark ? ColorScheme.dark : .light
-        var value = InkTheme.resolve(scheme, contrast: contrast); value.artStyle = artStyle; return value
+        return InkTheme.resolve(scheme, contrast: contrast)
     }
 
     var body: some View {

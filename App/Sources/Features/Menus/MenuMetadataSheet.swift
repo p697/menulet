@@ -53,7 +53,7 @@ struct MenuMetadataSheet: View {
             .foregroundStyle(theme.ink).tint(theme.accent).background(PaperBackground())
             .navigationTitle(L10n.tr("编辑酒单")).navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
-            .toolbar {
+            .inkToolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     InkConfirmButton(action: finish)
                         .accessibilityLabel(L10n.tr("保存修改")).accessibilityIdentifier("menu.metadata-done")

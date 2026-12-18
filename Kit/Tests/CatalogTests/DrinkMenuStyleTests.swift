@@ -37,7 +37,7 @@ struct DrinkMenuStyleTests {
 
     @Test func retiredTemplatesOpenInTheNearestNewOne() throws {
         let nearest: [String: DrinkMenu.PosterStyle] = [
-            "notebook": .signature, "bistro": .signature, "watercolor": .signature, "gallery": .gilded,
+            "notebook": .signature, "bistro": .signature, "gallery": .gilded,
             "paper": .list, "chalkboard": .list, "aperitivo": .list, "midnight": .list, "blueprint": .list,
         ]
         for (retired, template) in nearest {

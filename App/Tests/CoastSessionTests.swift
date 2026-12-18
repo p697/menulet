@@ -17,6 +17,31 @@ import Testing
         try run(game, storage)
     }
 
+    @Test func writingDoesNotReplaceTheUnfinishedCounter() throws {
+        try session { game, storage in
+            game.freestyle()
+            game.tap(.drink("lemon_juice"))
+            let original = try #require(storage.data(forKey: CoastSession.saveKey))
+            let editor = CoastSession(catalog: catalog, owned: [], writing: true, defaults: storage)
+            #expect(editor.isFree && editor.cup.volume == 0)
+            editor.receive(.pour("gin", 30))
+            editor.settle()
+            let recipe = try #require(editor.personalRecipe(id: "personal_draft", name: "Proof", in: catalog))
+            #expect(recipe.items.first?.ingredient == "gin")
+            #expect(recipe.items.first?.amount.millilitres == 30)
+            editor.undo()
+            #expect(editor.cup.volume == 0)
+            editor.receive(.leaves(6))
+            editor.settle()
+            let page = editor.recipeDraft(in: catalog)
+            #expect(page.items.first?.ingredient == "mint")
+            #expect(page.items.first?.unit == .leaf)
+            #expect(page.items.first?.amount == "6")
+            editor.leave()
+            #expect(storage.data(forKey: CoastSession.saveKey) == original)
+        }
+    }
+
     @Test func lessonsKeepTheDrinkAndItsHistorySeparateFromFreeMixing() throws {
         try session { game, storage in
             game.freestyle()

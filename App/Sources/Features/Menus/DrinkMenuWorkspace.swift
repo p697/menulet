@@ -37,14 +37,14 @@ struct DrinkMenuWorkspace: View {
                     HStack {
                         ProgressView()
                         Text(L10n.tr("正在生成 {0} / {1} 张", exportedCount, pageCount)).font(InkFont.caption(14))
-                    }.padding(12).background(.regularMaterial, in: Capsule())
+                    }.padding(12).background(interfaceTheme.paper, in: Capsule())
                         .accessibilityIdentifier("menu.export-progress")
                 }
             }
             .background(PaperBackground())
             .navigationTitle(designing ? L10n.tr("酒单设计") : "")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .inkToolbar {
                 if designing {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(L10n.tr("完成设计")) { designing = false }
@@ -73,7 +73,7 @@ struct DrinkMenuWorkspace: View {
                         }
                     }
                     ToolbarItem(placement: .topBarTrailing) {
-                        Menu {
+                        PaperMenu {
                             Button { startExport(save: true) } label: {
                                 Label(saved ? L10n.tr("已保存") : L10n.tr("存到相册"), systemImage: "arrow.down.to.line")
                             }.disabled(saved).accessibilityIdentifier("menu.save-image")
@@ -95,7 +95,7 @@ struct DrinkMenuWorkspace: View {
                 selectedRound = nil
                 router.follow(recipeID: snapshot.recipe.id, servings: snapshot.servings, snapshot: snapshot)
             }) {
-                let paper = menu.artworkTheme(following: interfaceTheme)
+                let paper = menu.selectedPaper.theme
                 GuestMenuScreen(menu: menu, catalog: model.catalog, order: $order, close: { ordering = false }) { snapshot in
                     selectedRound = snapshot
                     ordering = false
@@ -118,15 +118,17 @@ struct DrinkMenuWorkspace: View {
         return items
     }
 
-    private func renderPage(_ page: Int, menu: DrinkMenu, scale: CGFloat) -> CGImage? {
-        renderShareImage(DrinkMenuArtPage(menu: menu, catalog: model.catalog, page: page), theme: menu.artworkTheme(following: interfaceTheme),
+    private func renderPage(_ page: Int, menu: DrinkMenu, proofs: [DrinkSpec: Image], scale: CGFloat) -> CGImage? {
+        renderShareImage(DrinkMenuArtPage(menu: menu, catalog: model.catalog, page: page)
+            .environment(\.preparedDrinks, proofs), theme: menu.selectedPaper.theme,
                          scale: scale, maximumPixels: 32_000_000, minimumScale: 2)
     }
 
     private func startExport(save: Bool) {
         guard !exporting, isSaved, menu.isValid, !menu.drinks.isEmpty else { return }
         let document = menu
-        let pageCount = document.artworkPages(in: model.catalog).count
+        let pages = document.artworkPages(in: model.catalog)
+        let pageCount = pages.count
         exporting = true; exportedCount = 0; removeFiles()
         exportTask = Task { @MainActor in
             defer { exporting = false }
@@ -145,13 +147,15 @@ struct DrinkMenuWorkspace: View {
                     for index in 0..<pageCount {
                         try Task.checkCancellation()
                         let url = directory.appendingPathComponent(String(format: "Menulet-%03d.png", index + 1))
+                        let proofs = await AtelierGlass.proofs(for: pages[index].map { $0.snapshot.recipe })
+                        try Task.checkCancellation()
                         try autoreleasepool {
-                            guard let image = renderPage(index, menu: document, scale: 3) else { throw MenuExportError.tooLong }
+                            guard let image = renderPage(index, menu: document, proofs: proofs, scale: 3) else { throw MenuExportError.tooLong }
                             guard let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil) else {
                                 throw CocoaError(.fileWriteUnknown)
                             }
                             if !save, index == 0 {
-                                let paper = document.artworkTheme(following: interfaceTheme).paper
+                                let paper = document.selectedPaper.theme.paper
                                 preview = MenuShareCover(file: url, title: document.displayTitle, page: image, paper: paper)
                             }
                             CGImageDestinationAddImage(destination, image, nil)

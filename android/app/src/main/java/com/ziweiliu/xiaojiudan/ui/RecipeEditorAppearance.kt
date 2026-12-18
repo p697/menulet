@@ -17,7 +17,6 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ziweiliu.xiaojiudan.core.*
-import com.ziweiliu.xiaojiudan.ui.art.DrinkArtwork
 import com.ziweiliu.xiaojiudan.ui.ink.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -28,20 +27,20 @@ private val editorCitrus = setOf(Garnish.lemonWheel, Garnish.lemonWedge, Garnish
     Garnish.orangeWheel, Garnish.orangeSlice, Garnish.orangeTwist, Garnish.grapefruitSlice, Garnish.grapefruitTwist)
 private val editorPaints = listOf("#F1EED2" to "浅黄", "#E6E8BC" to "浅绿", "#F1D88A" to "香槟", "#E3B85C" to "金黄", "#C27A2E" to "琥珀", "#7A3E1A" to "棕", "#3A2414" to "咖啡", "#F3E9CC" to "奶白", "#F7A21B" to "橙", "#F2602B" to "橘红", "#C2302B" to "红", "#8E1B2B" to "酒红", "#E06A84" to "粉", "#B9A6D8" to "淡紫", "#2A9AD4" to "蓝", "#3EAEA1" to "青绿", "#8DB83E" to "绿")
 
-@Composable internal fun RecipeEditorAppearance(draft: RecipeEditorDraft, preview: Recipe, onChange: (RecipeEditorDraft) -> Unit, watercolor: Boolean) {
+@Composable internal fun RecipeEditorAppearance(draft: RecipeEditorDraft, preview: Recipe, onChange: (RecipeEditorDraft) -> Unit) {
     val words = LocalWords.current
     var tab by rememberSaveable { mutableStateOf("杯子") }
     var customColors by rememberSaveable { mutableStateOf(false) }
     AppearanceTabs(listOf("杯子", "颜色", "冰", "果片", "点缀"), tab) { tab = it }
     when (tab) {
         "杯子" -> LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(Glassware.entries, key = { it.name }) { glass ->
-            RecipeEditorArtChoice(words.label(glass), glass == draft.glass, { onChange(draft.copy(glass = glass)) }) { DrinkArtwork(preview.copy(glass = glass, ice = Ice.none, garnish = emptyList()), Modifier.fillMaxSize(), watercolor = watercolor) }
+            CircleChoice(words.label(glass), glass == draft.glass, { onChange(draft.copy(glass = glass)) })
         } }
         "冰" -> LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(Ice.entries, key = { it.name }) { ice ->
-            RecipeEditorArtChoice(words.label(ice), ice == draft.ice, { onChange(draft.copy(ice = ice)) }) { DrinkArtwork(preview.copy(glass = Glassware.rocks, ice = ice, garnish = emptyList()), Modifier.fillMaxSize(), watercolor = watercolor) }
+            CircleChoice(words.label(ice), ice == draft.ice, { onChange(draft.copy(ice = ice)) })
         } }
         "果片", "点缀" -> LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(Garnish.entries.filter { if (tab == "果片") it in editorCitrus else it !in editorCitrus }, key = { it.name }) { garnish ->
-            RecipeEditorArtChoice(words.label(garnish), garnish in draft.garnish, { onChange(draft.toggleGarnish(garnish)) }) { DrinkArtwork(preview.copy(glass = Glassware.rocks, ice = Ice.none, garnish = listOf(garnish)), Modifier.fillMaxSize(), watercolor = watercolor) }
+            CircleChoice(words.label(garnish), garnish in draft.garnish, { onChange(draft.toggleGarnish(garnish)) })
         } }
         "颜色" -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

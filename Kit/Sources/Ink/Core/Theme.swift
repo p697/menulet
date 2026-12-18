@@ -14,8 +14,6 @@ public struct InkTheme: Sendable, Equatable {
     /// Highlights on glass, ice and foam.
     public var shine: Color
     public var isNight: Bool
-    public var artStyle: ArtStyle = .riso
-    public var watercolorBloom = false
 
     public static let ivoryHex = "#FAF6EB"
     public static let boardHex = "#191715"

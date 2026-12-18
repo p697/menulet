@@ -35,7 +35,7 @@ class PreparationNoteTest {
         val plan = FollowPlan(FollowSnapshots.capture(recipe, bundle.catalog), bundle.catalog, words = arabic)
         compose.setContent {
             CompositionLocalProvider(LocalWords provides arabic, LocalLayoutDirection provides LayoutDirection.Rtl) {
-                MenuletTheme("light") { FollowStepPage(plan, 1, null, 0L, false, null, true, {}, {}) }
+                MenuletTheme("light") { FollowStepPage(plan, 1, null, 0L, null, true, {}, {}) }
             }
         }
         val current = compose.onNodeWithText("2", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -66,7 +66,7 @@ class PreparationNoteTest {
         compose.setContent {
             CompositionLocalProvider(LocalWords provides words) {
                 MenuletTheme("light") {
-                    FollowStepPage(plan, step, null, 0L, false, null, true, {}, {})
+                    FollowStepPage(plan, step, null, 0L, null, true, {}, {})
                 }
             }
         }
@@ -188,7 +188,7 @@ class PreparationNoteTest {
         compose.setContent {
             CompositionLocalProvider(LocalWords provides words) {
                 MenuletTheme("light") {
-                    FollowDonePage(snapshot, bundle.catalog, watercolor = false, active = active, additions = emptyList())
+                    FollowDonePage(snapshot, bundle.catalog, active = active, additions = emptyList())
                 }
             }
         }
@@ -238,7 +238,7 @@ class PreparationNoteTest {
         var reading by mutableStateOf(plan("mojito", 2))
         compose.setContent {
             CompositionLocalProvider(LocalWords provides words) {
-                MenuletTheme("light") { FollowReadinessPage(reading, null, false) }
+                MenuletTheme("light") { FollowReadinessPage(reading, null) }
             }
         }
         compose.onAllNodesWithText(hint).assertCountEquals(1)

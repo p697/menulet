@@ -3,13 +3,8 @@ import Engine
 import Ink
 import SwiftUI
 
-/// "写一款配方": the drink comes first, big, and is dressed up right under it — glass, colour, ice, garnish. Then its
-/// name and what goes in. Steps are optional: left blank, the method's basic steps are written in on saving. The
-/// English name, version, one-liner and source wait under "更多信息".
-///
-/// Present it in a `NavigationStack`, which carries the close button. Closing asks before dropping changes, and
-/// swipe-to-dismiss is held while there are any.
-public struct RecipeComposer: View {
+/// The written record for a new cup or an existing recipe.
+public struct RecipeRecord: View {
     public struct Model {
         public var catalog: Catalog
         /// Why the last save did not go through.
@@ -58,12 +53,16 @@ public struct RecipeComposer: View {
     let actions: Actions
     @Binding var draft: RecipeDraft
     @State private var original: RecipeDraft
+    @State private var showingPaste = false
+    @State private var pastedText: String?
     @State private var showsMore = false
     @State private var measuring: EditableMeasure.ID?
     @State private var confirmingCancel = false
     @State private var confirmingDelete = false
     @State private var partSize = ""
     @FocusState private var focus: Field?
+    @State private var wide = false
+    nonisolated private static let columnThreshold: CGFloat = 780
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.inkTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -81,14 +80,14 @@ public struct RecipeComposer: View {
 
     public var body: some View {
         InkScroll {
-            PaperColumns(enabled: !typeSize.isAccessibilitySize) {
+            PaperColumns(enabled: !typeSize.isAccessibilitySize, breakpoint: Self.columnThreshold) {
                 VStack(alignment: .leading, spacing: 0) {
                     stage
                     nameBlock.padding(.horizontal, 22).padding(.top, 6)
-                    DrinkDressUp(draft: $draft, catalog: model.catalog).padding(.top, 18)
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     ingredients.padding(.horizontal, 22).padding(.top, 26)
+                    RecipeFinish(draft: $draft, catalog: model.catalog).padding(.top, 18)
                     methods.padding(.horizontal, 22).padding(.top, 26)
                     steps.padding(.horizontal, 22).padding(.top, 22)
                     more.padding(.horizontal, 22).padding(.top, 22)
@@ -104,6 +103,7 @@ public struct RecipeComposer: View {
                     Color.clear.frame(height: 110)
                 }
             }
+            .onGeometryChange(for: Bool.self) { $0.size.width >= Self.columnThreshold } action: { wide = $0 }
             .frame(maxWidth: 1140)
             .frame(maxWidth: .infinity)
         }
@@ -113,17 +113,32 @@ public struct RecipeComposer: View {
         .sheetCloseButton(cancel, confirmation: L10n.tr("放弃这次编辑？"), isPresented: $confirmingCancel) {
             Button(L10n.tr("放弃编辑"), role: .destructive, action: actions.cancel)
         } message: { EmptyView() }
-        .inkToolbar(.visible) {
+        .inkToolbar {
             if let paste = actions.paste {
                 ToolbarItem(placement: .primaryAction) {
-                    Menu {
-                        PasteButton(payloadType: String.self) { values in
-                            focus = nil
-                            paste(values.joined(separator: "\n"))
+                    Button { showingPaste = true } label: {
+                        Image(systemName: "doc.on.clipboard")
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L10n.tr("粘贴清单"))
+                    .sheet(isPresented: $showingPaste, onDismiss: {
+                        if let pastedText { paste(pastedText); self.pastedText = nil }
+                    }) {
+                        HStack {
+                            PasteButton(payloadType: String.self) { values in
+                                focus = nil
+                                pastedText = values.joined(separator: "\n")
+                                showingPaste = false
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("recipe.paste")
+                            Spacer()
+                            InkCloseButton { showingPaste = false }
                         }
-                        .accessibilityIdentifier("recipe.paste")
-                    } label: {
-                        Label(L10n.tr("更多"), systemImage: "ellipsis")
+                        .padding(22)
+                        .presentationDetents([.height(120)])
+                        .presentationBackground { PaperBackground() }
                     }
                     .tint(theme.ink)
                     .accessibilityIdentifier("recipe.more")
@@ -145,23 +160,13 @@ public struct RecipeComposer: View {
 
     // MARK: Drink
 
-    /// The drink on a wash of its own colour. A new glass is poured afresh.
     private var stage: some View {
         let spec = draft.spec(catalog: model.catalog)
-        // Until something is poured, a plain warm wash rather than the tint of water.
-        let wash = spec.look == .clear ? "#E8D5A8" : ColorWash.signature(of: spec.look.colors)
-        return ZStack {
-            ColorWash(hex: wash, seed: InkRandom.hash(draft.id))
-                .frame(width: 230, height: 230)
-                .offset(y: 14)
-            PouringDrink(spec)
-                .id(spec.glass)
-                .frame(height: 220)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 248)
-        .accessibilityElement()
-        .accessibilityLabel(([spec.glass.name, spec.ice.name] + spec.garnish.map(\.name)).joined(separator: L10n.listSeparator))
+        return DrinkIllustration(spec)
+            .frame(maxWidth: .infinity)
+            .frame(height: wide && !typeSize.isAccessibilitySize ? 360 : 184)
+            .accessibilityElement()
+            .accessibilityLabel(([spec.glass.name, spec.ice.name] + spec.garnish.map(\.name)).joined(separator: L10n.listSeparator))
     }
 
     // MARK: Name
@@ -390,7 +395,7 @@ public struct RecipeComposer: View {
                 Text(error).font(InkFont.caption(13)).foregroundStyle(theme.accent).multilineTextAlignment(.center)
             }
             Button(action: actions.save) {
-                Label(draft.original?.isPersonal == true ? L10n.tr("保存修改") : L10n.tr("收进酒单"), systemImage: "checkmark")
+                Label(actions.delete != nil ? L10n.tr("保存修改") : L10n.tr("保存"), systemImage: "checkmark")
                     .labelStyle(InkLabelStyle())
                     .frame(maxWidth: .infinity)
             }
@@ -398,6 +403,7 @@ public struct RecipeComposer: View {
             .disabled(!canSave)
             .accessibilityIdentifier("recipe-save")
             .accessibilityHint(saveHint)
+            .frame(maxWidth: 480)
         }
         .padding(.horizontal, 22)
         .padding(.top, 14)
@@ -447,13 +453,19 @@ private struct MeasureLine: View {
             .buttonStyle(.plain)
             .accessibilityLabel(L10n.tr("{0}用量", name))
             .accessibilityValue(item.item.map { Serving.text(for: $0.amount, ounces: item.ounces, spoken: true) } ?? "")
-            .popover(isPresented: $editing) { editor.presentationCompactAdaptation(.popover) }
+            .sheet(isPresented: $editing) {
+                editor.presentationDetents([.height(310), .large]).presentationBackground { PaperBackground() }
+            }
         }
     }
 
     private var editor: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(name).font(InkFont.item(17)).foregroundStyle(theme.ink)
+            HStack {
+                Text(name).font(InkFont.item(17)).foregroundStyle(theme.ink)
+                Spacer()
+                InkConfirmButton { editing = false }
+            }
             HStack(spacing: 10) {
                 TextField(L10n.tr("用量"), text: $item.amount)
                 #if os(iOS)
@@ -495,9 +507,15 @@ public struct MeasureUnitPicker: View {
     public init(item: Binding<EditableMeasure>) { _item = item }
 
     public var body: some View {
-        Picker(L10n.tr("单位"), selection: $item.unit) {
-            ForEach(EditableMeasure.units, id: \.self) { Text(item.unitLabel($0)).tag($0) }
+        PaperMenu(L10n.tr("单位")) {
+            ForEach(EditableMeasure.units, id: \.self) { unit in
+                Button { item.unit = unit } label: {
+                    if item.unit == unit { Label(item.unitLabel(unit), systemImage: "checkmark") }
+                    else { Text(item.unitLabel(unit)) }
+                }
+            }
+        } label: {
+            Label(item.unitLabel(item.unit), systemImage: "chevron.down").font(InkFont.item(16))
         }
-        .labelsHidden()
     }
 }

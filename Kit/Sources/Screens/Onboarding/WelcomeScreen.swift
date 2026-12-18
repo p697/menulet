@@ -152,7 +152,7 @@ public struct WelcomeScreen: View {
     }
 }
 
-/// A watercolor window by day, a lamp-lit home bar at night. The hand-drawn glasses are the offline fallback.
+/// A coastal window by day, a lamp-lit home bar at night.
 /// Drawn at `height` and scaled down to whatever height it is given.
 struct WelcomeHero: View {
     let revealed: Bool
@@ -160,47 +160,11 @@ struct WelcomeHero: View {
 
     static let height: CGFloat = 300
 
-    private static let coupe = DrinkSpec(glass: .coupe, look: DrinkLook(colors: ["#E58F8A", "#F0B3A6"], opacity: 0.7, foam: true, fill: 0.8),
-                                         ice: .none, garnish: [.cherry], seed: 301)
-    private static let highball = DrinkSpec(glass: .highball, look: DrinkLook(colors: ["#DDEBC4", "#EEF3DC"], opacity: 0.42, bubbles: true, fill: 0.86),
-                                            ice: .cubes, garnish: [.mint, .limeWheel], seed: 302)
-    private static let rocks = DrinkSpec(glass: .rocks, look: DrinkLook(colors: ["#9E1B22", "#C2302B"], opacity: 0.82, fill: 0.68),
-                                         ice: .bigCube, garnish: [.orangeTwist], seed: 303)
-
     var body: some View {
-        Group {
-            if CoastArt.available {
-                FolioPlate(theme.isNight ? "post2" : "post1")
-                    .frame(maxWidth: 540, maxHeight: 354)
-                    .rise(revealed, delay: 0.1)
-            } else {
-                GeometryReader { proxy in
-                    glasses
-                        .frame(width: proxy.size.width, height: Self.height)
-                        .scaleEffect(min(1, proxy.size.height / Self.height), anchor: .bottom)
-                        .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottom)
-                }
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    private var glasses: some View {
-        ZStack(alignment: .bottom) {
-            ColorWash(hex: "#E9B65C", seed: 17)
-                .frame(width: 260, height: 260)
-                .offset(x: -8, y: -30)
-                .opacity(revealed ? 1 : 0)
-                .animation(.easeOut(duration: 0.8), value: revealed)
-            HStack(alignment: .bottom, spacing: -46) {
-                DrinkIllustration(Self.coupe).frame(width: 136, height: 190).rise(revealed, delay: 0.1)
-                DrinkIllustration(Self.highball).frame(width: 160, height: 224).rise(revealed, delay: 0).zIndex(-1)
-                DrinkIllustration(Self.rocks).frame(width: 124, height: 174).rise(revealed, delay: 0.2)
-            }
-            .padding(.bottom, 4)
-            HandRule(seed: 77, color: theme.ink.opacity(0.75))
-                .frame(width: 300)
-        }
+        FolioPlate(theme.isNight ? "post2" : "post1")
+            .frame(maxWidth: 540, maxHeight: 354)
+            .rise(revealed, delay: 0.1)
+            .accessibilityHidden(true)
     }
 }
 

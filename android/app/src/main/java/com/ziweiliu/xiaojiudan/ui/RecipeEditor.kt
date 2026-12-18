@@ -21,16 +21,52 @@ import com.ziweiliu.xiaojiudan.MenuletViewModel
 import com.ziweiliu.xiaojiudan.SaveStatus
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.*
-import com.ziweiliu.xiaojiudan.ui.coast.CoastPrint
-import com.ziweiliu.xiaojiudan.ui.coast.FolioDrink
+import com.ziweiliu.xiaojiudan.CatalogBundle
+import com.ziweiliu.xiaojiudan.ui.coast.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.saveable.Saver
 import com.ziweiliu.xiaojiudan.ui.ink.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 
-@Composable fun RecipeEditor(source: Recipe?, catalog: Catalog, model: MenuletViewModel, onDone: (String) -> Unit, onBack: () -> Unit) {
+@Composable internal fun RecipeWorkspace(
+    source: Recipe?, catalog: Catalog, bundle: CatalogBundle, state: AppState, model: MenuletViewModel,
+    onDone: (String) -> Unit, onBack: () -> Unit,
+) {
+    if (source != null) return RecipeEditor(source, catalog, model, onDone, onBack)
     val words = LocalWords.current
-    val session = rememberRecipeEditorSession(source, catalog, words)
+    val context = LocalContext.current.applicationContext
+    var writing by rememberSaveable { mutableStateOf(false) }
+    var discard by rememberSaveable { mutableStateOf(false) }
+    val page = rememberRecipeEditorSession(null, catalog, words)
+    val record = rememberUpdatedState<(BarCup) -> Unit> { cup ->
+        page.update(cup.recordDraft(catalog, words))
+        writing = true
+    }
+    fun create(log: BarLog) = BarSession(catalog, bundle.orders, bundle.letters,
+        context.getSharedPreferences("coast_bar", android.content.Context.MODE_PRIVATE), log, bundle.barCollection,
+        record = { record.value(it) })
+    val session = rememberSaveable(saver = Saver(
+        save = { bar: BarSession -> StorageJson.format.encodeToString(BarLog.serializer(), bar.log) },
+        restore = { create(StorageJson.format.decodeFromString(BarLog.serializer(), it)) }
+    )) { create(BarLog(BarDraft(BarRound()))) }
+    if (writing) return RecipeEditor(null, catalog, model, onDone, { writing = false }, page)
+    fun leave() { page.finish(); onBack() }
+    fun back() { if (session.canUndo) discard = true else leave() }
+    BackHandler { if (session.sheet != null) session.close() else back() }
+    LaunchedEffect(session.note) { if (session.note != null) { kotlinx.coroutines.delay(3200); session.note = null } }
+    BarPlayback(session)
+    PaperCounter(session, state, null, ::back, {}, {})
+    BarPanels(session, state, model) {}
+    if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text(tr("放弃这次编辑？")) },
+        confirmButton = { TextButton(::leave) { Text(tr("放弃编辑")) } },
+        dismissButton = { TextButton({ discard = false }) { Text(tr("先不了")) } })
+}
+
+@Composable internal fun RecipeEditor(source: Recipe?, catalog: Catalog, model: MenuletViewModel, onDone: (String) -> Unit, onBack: () -> Unit, page: RecipeEditorSession? = null) {
+    val words = LocalWords.current
+    val session = page ?: rememberRecipeEditorSession(source, catalog, words)
     val draft = session.draft
     val edit: (RecipeEditorDraft) -> Unit = session::update
     var sheet by rememberSaveable { mutableStateOf("") }
@@ -52,12 +88,11 @@ import androidx.compose.foundation.rememberScrollState
     }
     val preview = remember(draft, catalog, words) { draft.preview(catalog, words) }
     val content by model.content.collectAsState()
-    fun leave() { if (session.changed) confirmingBack = true else { session.finish(); onBack() } }
+    fun leave() { if (session.changed) confirmingBack = true else { if (page == null) session.finish(); onBack() } }
     BackHandler(enabled = !busy) { if (sheet.isNotEmpty()) sheet = "" else leave() }
     BackHandler(enabled = busy) { }
     val ink = LocalInk.current
     val type = LocalInkType.current
-    val watercolor = content.state?.settings?.artStyle == "watercolor"
     fun save() {
         val recipe = draft.recipe(catalog, words) ?: return
         model.save(saveKey) {
@@ -83,8 +118,8 @@ import androidx.compose.foundation.rememberScrollState
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 24.dp)) {
             item("hero") {
                 Box(Modifier.fillMaxWidth().height(230.dp).padding(top = 8.dp), contentAlignment = Alignment.Center) {
-                    if (!watercolor && !CoastPrint.supports(preview)) ColorWash(washColor(preview.look.colors), 31, Modifier.size(200.dp))
-                    FolioDrink(preview, Modifier.fillMaxSize(), watercolor = watercolor)
+                    if (!CoastPrint.supports(preview)) PortraitLight(washColor(preview.look.colors), Modifier.size(200.dp))
+                    FolioDrink(preview, Modifier.fillMaxSize())
                 }
             }
             item("name") {
@@ -96,7 +131,7 @@ import androidx.compose.foundation.rememberScrollState
                         enabled = !busy, singleLine = true)
                 }
             }
-            item("appearance") { Column(Modifier.padding(top = 26.dp)) { RecipeEditorAppearance(draft, preview, edit, watercolor) } }
+            item("appearance") { Column(Modifier.padding(top = 26.dp)) { RecipeEditorAppearance(draft, preview, edit) } }
             item("ingredients") { Text(tr("材料 · 每杯用量"), Modifier.padding(top = 30.dp, bottom = 4.dp), style = type.caption(15f), color = ink.inkSoft) }
             itemsIndexed(draft.items, key = { _, item -> item.id }) { index, item ->
                 val measured = item.item()
@@ -186,7 +221,7 @@ import androidx.compose.foundation.rememberScrollState
             if (session.restorationFailed) Text(recipeEditorTr("无法恢复上次的草稿，已保留原文件。"), style = type.caption(13f), color = ink.accent)
             val hint = draft.savingHint()
             if (hint.isNotEmpty()) Text(recipeEditorText(words, hint), style = type.caption(13f), color = ink.inkSoft)
-            InkButton(tr(if (source?.isPersonal == true) "保存修改" else "收进酒单"), ::save, Modifier.fillMaxWidth().testTag("recipe-save"), icon = Icons.Outlined.Check,
+            InkButton(tr(if (source?.isPersonal == true) "保存修改" else "保存"), ::save, Modifier.fillMaxWidth().testTag("recipe-save"), icon = Icons.Outlined.Check,
                 enabled = draft.isValid && !busy)
         }
     }
@@ -209,7 +244,7 @@ import androidx.compose.foundation.rememberScrollState
         information = true; sheet = ""
     }
     if (confirmingBack) AlertDialog(onDismissRequest = { confirmingBack = false }, title = { Text(tr("放弃这次编辑？")) },
-        confirmButton = { TextButton(onClick = { session.finish(); confirmingBack = false; onBack() }) { Text(tr("放弃编辑"), color = LocalInk.current.accent) } }, dismissButton = { TextButton(onClick = { confirmingBack = false }) { Text(tr("编辑")) } })
+        confirmButton = { TextButton(onClick = { if (page == null) session.finish(); confirmingBack = false; onBack() }) { Text(tr("放弃编辑"), color = LocalInk.current.accent) } }, dismissButton = { TextButton(onClick = { confirmingBack = false }) { Text(tr("编辑")) } })
     if (confirmingDelete) AlertDialog(onDismissRequest = { if (!busy) confirmingDelete = false }, title = { Text(tr("删除这个版本？已记录的配方仍会保留。")) },
         confirmButton = { TextButton(enabled = !busy, onClick = {
             val id = source?.id?.takeIf { source.isPersonal } ?: return@TextButton

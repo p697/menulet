@@ -200,18 +200,27 @@ data class BarCup(
         strength(catalog)?.text(words) ?: words.tr("酒精度待确认")
 
     /** Model a drink mixed in its serving glass. Keep layering instructions and dilution aligned with the result. */
+    fun recordDraft(catalog: Catalog, words: L10n): RecipeEditorDraft {
+        val empty = RecipeEditorDraft.create(words)
+        val poured = recipe(empty.id, words.tr("我的版本"), catalog, words)
+        return if (poured == null) empty.copy(glass = glass.glass, ice = ice, garnish = garnish, items = draftItems(catalog))
+            else RecipeEditorDraft.from(poured, catalog, words).copy(name = "")
+    }
+
+    private fun draftItems(catalog: Catalog) = buildList {
+        if (mint) add(EditableRecipeMeasure(ingredient = "mint", amount = mintLeaves.toString(), unit = AmountUnit.leaf))
+        sugar?.let { add(EditableRecipeMeasure(ingredient = "sugar", amount = it.count.toString(), unit = it.unit)) }
+        doses.forEach {
+            val dashes = if (catalog[it.id]?.kind == IngredientKind.bitters) it.ml / .8 else 0.0
+            if (dashes >= 1 && abs(dashes - round(dashes)) < 1e-6) {
+                add(EditableRecipeMeasure(ingredient = it.id, amount = dashes.roundToInt().toString(), unit = AmountUnit.dash))
+            } else add(EditableRecipeMeasure(ingredient = it.id, amount = it.ml.toString()))
+        }
+    }
+
     fun recipe(id: String, name: String, catalog: Catalog, words: L10n): Recipe? {
         if (!hasLiquid || !fits() || doses.any { catalog[it.id] == null }) return null
-        val items = buildList {
-            if (mint) add(EditableRecipeMeasure(ingredient = "mint", amount = mintLeaves.toString(), unit = AmountUnit.leaf))
-            sugar?.let { add(EditableRecipeMeasure(ingredient = "sugar", amount = it.count.toString(), unit = it.unit)) }
-            doses.forEach {
-                val dashes = if (catalog[it.id]?.kind == IngredientKind.bitters) it.ml / .8 else 0.0
-                if (dashes >= 1 && abs(dashes - round(dashes)) < 1e-6) {
-                    add(EditableRecipeMeasure(ingredient = it.id, amount = dashes.roundToInt().toString(), unit = AmountUnit.dash))
-                } else add(EditableRecipeMeasure(ingredient = it.id, amount = it.ml.toString()))
-            }
-        }
+        val items = draftItems(catalog)
         val pigment = BarPigment.of(this, catalog)
         val steps = buildList {
             val edge = garnish.firstOrNull { it in rims }

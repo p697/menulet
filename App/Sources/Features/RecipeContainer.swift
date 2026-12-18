@@ -61,7 +61,7 @@ struct RecipeContainer: View {
             .onAppear { ProductAnalytics.capture(.recipe) }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
-            .inkToolbar(.hidden) {
+            .inkToolbar {
                 ToolbarItem(placement: .principal) {
                     Text(recipe.isPersonal ? CoastOrder.tr("我的创作") : L10n.tr("配方"))
                         .font(InkFont.body(18)).foregroundStyle(theme.ink)
@@ -85,7 +85,7 @@ struct RecipeContainer: View {
                     .accessibilityIdentifier("recipe.share")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
+                    PaperMenu {
                         Button(L10n.tr("加入酒单"), systemImage: "menucard") { choosingMenu = true }
                         Button(recipe.isPersonal ? L10n.tr("编辑我的版本") : L10n.tr("存为我的版本"),
                                systemImage: recipe.isPersonal ? "pencil" : "plus.square.on.square") { editing = true }

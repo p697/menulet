@@ -38,14 +38,14 @@ public extension View {
 #endif
 
 /// An edition of hand-finished portraits. Personal recipes keep their own glass, garnish and
-/// liquid. The alternative watercolor medium still uses the procedural watercolor renderer.
+/// liquid.
 struct FolioDrink: View {
     let recipe: Recipe
     var wash = true
     @Environment(\.inkTheme) private var theme
 
     static func hasPlate(for recipe: Recipe, theme: InkTheme) -> Bool {
-        theme.artStyle == .riso && isInEdition(recipe)
+        isInEdition(recipe)
     }
 
     nonisolated static func isInEdition(_ recipe: Recipe) -> Bool {
@@ -57,12 +57,11 @@ struct FolioDrink: View {
             FolioPlate(recipe.id)
         } else {
             ZStack {
-                if wash, theme.artStyle == .riso {
-                    ColorWash(hex: ColorWash.signature(of: recipe.look.colors), seed: InkRandom.hash(recipe.id), flecked: true)
+                if wash {
+                    PortraitLight(hex: PortraitLight.signature(of: recipe.look.colors))
                         .aspectRatio(1, contentMode: .fit)
                 }
                 DrinkIllustration(recipe)
-                    .transformEnvironment(\.inkTheme) { $0.watercolorBloom = wash }
             }
             .accessibilityHidden(true)
         }
@@ -135,7 +134,7 @@ struct FamilyBottle: View {
     }
 
     var body: some View {
-        if theme.artStyle == .riso, let motif = CoastArt.motif(ingredient) {
+        if let motif = CoastArt.motif(ingredient) {
             FolioPlate(motif)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .accessibilityHidden(true)
@@ -154,7 +153,7 @@ struct DrinkPortraits: View {
     init(_ recipes: [Recipe]) { self.recipes = Array(recipes.prefix(3)) }
 
     var body: some View {
-        if theme.artStyle == .riso && recipes.contains(where: FolioDrink.isInEdition) {
+        if !recipes.isEmpty {
             GeometryReader { box in
                 let width = min(box.size.height, box.size.width / [1, 1, 1.56, 2.06][recipes.count])
                 let pair = recipes.count == 2
@@ -170,8 +169,6 @@ struct DrinkPortraits: View {
                 }
             }
             .accessibilityHidden(true)
-        } else {
-            MenuDrinkStack(recipes)
         }
     }
 }

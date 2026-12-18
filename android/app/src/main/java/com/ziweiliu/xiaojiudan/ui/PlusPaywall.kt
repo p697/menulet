@@ -190,7 +190,7 @@ enum class PlusReason { General, AlcoholFree, Recipes }
     val ink = LocalInk.current
     val drink = remember(catalog) { catalog.recipe("virgin_mojito") }
     Box(modifier.fillMaxWidth().height(198.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-        ColorWash("#D1BC86", 721, Modifier.offset(y = 21.dp).size(242.dp, 120.dp))
+        PortraitLight("#D1BC86", Modifier.offset(y = 21.dp).size(242.dp, 120.dp))
         CoastImage("obj2.webp", Modifier.offset(x = (-47).dp, y = 4.dp).rotate(3f).size(154.dp))
         CoastImage("seal0.webp", Modifier.offset(x = (-77).dp, y = 44.dp).rotate(-14f).size(61.dp))
         if (drink != null) FolioDrink(drink, Modifier.offset(x = 44.dp, y = (-4).dp).size(177.dp))

@@ -35,21 +35,8 @@ struct SearchContainer: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                HStack(spacing: 8) {
-                    Image("StudioFind").resizable().frame(width: 20, height: 20)
-                    TextField(L10n.tr("酒名、材料或口味"), text: $query)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .focused($searchFocused).submitLabel(.search)
-                        .accessibilityIdentifier("ink.search")
-                    if !query.isEmpty {
-                        Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
-                            .accessibilityLabel(L10n.tr("清空"))
-                    }
-                }
-                .padding(.horizontal, 10).frame(minHeight: 44)
-                .background(theme.ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.ink.opacity(0.2), lineWidth: 0.8))
-                Button(L10n.tr("取消")) {
+                InkSearchField(L10n.tr("酒名、材料或口味"), text: $query, focus: $searchFocused)
+                InkCloseButton {
                     query = ""
                     if router.tab == .search { router.selectTab(.menu) } else { dismiss() }
                 }.frame(minHeight: 44)

@@ -18,9 +18,6 @@ enum ComposerSheets {
             GallerySheet("composer-version-oz", volume: .ounces) {
                 Phone(height: 1500) { ComposerPreview(draft: RecipeDraft(Sample.catalog.recipe("whiskey_sour")!, editing: false, catalog: Sample.catalog)) }
             },
-            GallerySheet("composer-trays") { ComposerTrays() },
-            GallerySheet("composer-garnishes") { ComposerContactSheet(kind: .garnish) },
-            GallerySheet("composer-glasses") { ComposerContactSheet(kind: .glass) },
             GallerySheet("composer-looks") { ComposerLooks() },
             // "新建材料" in the ingredient picker opens the cabinet's page (custom-* in OnboardingSheets), linked and
             // unlinked. The names are written in the render's script (`-AppleLanguages "(en)"` after the sheet names),
@@ -79,57 +76,12 @@ private struct ComposerPreview: View {
     @State var draft: RecipeDraft
 
     var body: some View {
-        RecipeComposer(model: .init(catalog: Sample.catalog), draft: $draft,
+        RecipeRecord(model: .init(catalog: Sample.catalog), draft: $draft,
                        actions: .init(save: {}, cancel: {}, addIngredient: {}))
     }
 }
 
 /// Each row of the tray in turn, on the drink being written.
-private struct ComposerTrays: View {
-    @State private var draft = ComposerSamples.evening
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            ForEach(DrinkDressUp.Tab.allCases, id: \.self) { tab in
-                DrinkDressUp(draft: $draft, catalog: Sample.catalog, tab: tab)
-            }
-        }
-        .padding(.vertical, 24)
-        .frame(width: 402, alignment: .topLeading)
-        .background(PaperBackground())
-    }
-}
-
-/// Every garnish on a rim, or every glass and every ice, at badge size and larger.
-private struct ComposerContactSheet: View {
-    enum Kind { case garnish, glass }
-    let kind: Kind
-    private let look = DrinkLook(colors: ["#E3B85C"], opacity: 0.7)
-
-    var body: some View {
-        let cells: [(String, DrinkSpec, DrinkCloseUp.Framing)] = switch kind {
-        case .garnish:
-            Garnish.allCases.map { ($0.name, DrinkSpec(glass: .rocks, look: look, ice: .none, garnish: [$0], seed: InkRandom.hash($0.rawValue)), .rim) }
-        case .glass:
-            Glassware.allCases.map { ($0.name, DrinkSpec(glass: $0, look: look, ice: .none, garnish: [], seed: 3), .glass) }
-                + Ice.allCases.map { ($0.name, DrinkSpec(glass: .rocks, look: look, ice: $0, garnish: [], seed: 3), .glass) }
-        }
-        Rows(items: Array(cells.indices), columns: 6, spacing: 14) { index in
-            VStack(spacing: 6) {
-                DrinkCloseUp(cells[index].1, framing: cells[index].2)
-                    .frame(width: 96, height: 96)
-                    .background(Circle().fill(InkTheme.day.paperShade.opacity(0.75)))
-                    .clipShape(.circle)
-                Text(cells[index].0).font(InkFont.caption(12))
-            }
-            .frame(width: 104)
-        }
-        .padding(24)
-        .background(PaperBackground())
-    }
-}
-
-/// Left of each pair the catalogue's own colours, right what the ingredients alone suggest.
 private struct ComposerLooks: View {
     private static let ids = ["negroni", "gin_tonic", "mojito", "margarita", "white_russian", "old_fashioned", "daiquiri", "whiskey_sour",
                               "tequila_sunrise", "espresso_martini", "pina_colada", "blue_lagoon", "cosmopolitan", "kir", "aperol_spritz", "b52"]

@@ -53,11 +53,11 @@ struct MenuPaginationTests {
 
     @Test func savedSettingsRoundTripAndOldMenusDecode() throws {
         var design = MenuDesign()
-        design.artStyle = .watercolor; design.pageCount = 3
+        design.pageCount = 3
         design.textScale = 1.15; design.spacing = 1.2; design.showsStrength = true
         #expect(try JSONDecoder().decode(MenuDesign.self, from: JSONEncoder().encode(design)) == design)
         let old = try JSONDecoder().decode(MenuDesign.self, from: Data(#"{"showsTitle":false,"caption":"saved"}"#.utf8))
-        #expect(!old.showsTitle && old.caption == "saved" && old.artStyle == nil && old.pageCount == nil)
+        #expect(!old.showsTitle && old.caption == "saved" && old.pageCount == nil)
         design.pageCount = 0; #expect(!design.isValid)
         design.pageCount = 2; design.spacing = .nan; #expect(!design.isValid)
     }

@@ -4,7 +4,7 @@ import com.ziweiliu.xiaojiudan.core.Catalog
 import com.ziweiliu.xiaojiudan.core.PreparationProgram
 import com.ziweiliu.xiaojiudan.core.Recipe
 
-/** Height weights, bottom to top, matching iOS DrinkSpec/DrinkLayout's layer contract. */
+/** Height weights, bottom to top, for the counter projection. */
 internal fun normalizedLayerWeights(count: Int, values: List<Double>?): List<Double> {
     if (count <= 0) return emptyList()
     if (values != null && values.size == count && values.all { it.isFinite() && it >= 0 }) {

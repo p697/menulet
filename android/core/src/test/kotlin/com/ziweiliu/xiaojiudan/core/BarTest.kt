@@ -6,6 +6,13 @@ class BarTest {
     private val catalog = Fixture.catalog
     private val orders = Catalog.json.decodeFromString<List<BarOrder>>(Fixture.resource("coast-orders.json"))
 
+    @Test fun partialCupKeepsItsMeasuresBeforeTheFirstPour() {
+        val page = BarCup(mintLeaves = 6, sugar = BarSugar.TwoSpoons).recordDraft(catalog, L10n())
+        assertEquals(listOf("mint", "sugar"), page.items.map { it.ingredient })
+        assertEquals(listOf("6", "2"), page.items.map { it.amount })
+        assertEquals(listOf(AmountUnit.leaf, AmountUnit.tsp), page.items.map { it.unit })
+    }
+
     @Test fun unmeasuredSpiritsAndTraceDosesNeverBecomeZeroAlcoholWhenSavedOrShared() {
         val spirit = Ingredient("unknown-gin", "Gin from home", kind = IngredientKind.spirit)
         val ingredients = catalog.withUserContent(listOf(spirit), emptyList())

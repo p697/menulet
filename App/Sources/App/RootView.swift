@@ -15,13 +15,12 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.legibilityWeight) private var legibilityWeight
     @AppStorage(Preferences.onboarded) private var onboarded = false
-    @AppStorage(ArtStyle.preferenceKey, store: L10n.defaults) private var artStyle = ArtStyle.riso
     @State private var searchQuery = ""
     @State private var visitedChapters: Set<AppTab> = []
     @Namespace private var zoomNamespace
 
     private var theme: InkTheme {
-        var value = InkTheme.resolve(colorScheme, contrast: contrast); value.artStyle = artStyle; return value
+        InkTheme.resolve(colorScheme, contrast: contrast)
     }
 
     private var zoom: InkZoom {
@@ -216,10 +215,10 @@ struct TabStack<Content: View>: View {
             content.accessibilityHidden(router.phoneSelection != tab)
                 .navigationDestination(for: Route.self) { route in
                     switch route {
-                    case .collection(let id, let source): MenuCollectionContainer(collectionID: id).inkZoomDestination(source)
-                    case .tonight: TonightContainer()
+                    case .collection(let id, let source): MenuCollectionContainer(collectionID: id).paperBack().inkZoomDestination(source)
+                    case .tonight: TonightContainer().paperBack()
                     case .find: SearchContainer(query: $searchQuery)
-                    case .nextBottle: NextBottleContainer()
+                    case .nextBottle: NextBottleContainer().paperBack()
                     case .drinkMenu(let id, let ingredients, let guests):
                         DrinkMenuContainer(id: id, startsWithIngredients: ingredients, startsWithGuests: guests)
                     }
