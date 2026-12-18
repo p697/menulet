@@ -47,7 +47,7 @@ internal data class PreparedMenuPage(val layout: MenuPageLayout, val text: List<
         val serif = FontFamily(Font("Fonts/InstrumentSerif-Regular.ttf", assets))
         mapOf(MenuFont.title to if (words.isChinese) chinese else serif,
             MenuFont.body to if (words.isChinese) chinese else FontFamily(Font("Fonts/InstrumentSans-Regular.ttf", assets)),
-            MenuFont.english to serif, MenuFont.serif to serif, MenuFont.hand to FontFamily(Font("Fonts/Caveat-VF.ttf", assets)))
+            MenuFont.english to FontFamily(Font("Fonts/InstrumentSerif-Italic.ttf", assets)), MenuFont.serif to serif, MenuFont.hand to FontFamily(Font("Fonts/Caveat-VF.ttf", assets)))
     }
     val resolver = LocalFontFamilyResolver.current
     val direction = if (words.isRTL) LayoutDirection.Rtl else LayoutDirection.Ltr
@@ -56,6 +56,7 @@ internal data class PreparedMenuPage(val layout: MenuPageLayout, val text: List<
         fun measure(request: MenuTextRequest, constrained: Boolean = true): TextLayoutResult = measurer.measure(
             text = AnnotatedString(request.text), style = TextStyle(fontFamily = fonts[request.font], fontSize = request.fontSize.sp,
                 lineHeight = (request.fontSize * 1.25 + request.lineSpacing).sp, letterSpacing = request.tracking.sp,
+                lineBreak = if (request.fontSize >= 27) LineBreak.Heading else LineBreak.Simple,
                 textDirection = if (words.isRTL) TextDirection.Rtl else TextDirection.Ltr,
                 textAlign = when (request.alignment) { MenuAlignment.leading -> TextAlign.Start; MenuAlignment.center -> TextAlign.Center; MenuAlignment.trailing -> TextAlign.End }),
             constraints = if (constrained) floor(request.width).toInt().coerceAtLeast(1).let { Constraints(minWidth = it, maxWidth = it) } else Constraints(),
@@ -69,17 +70,34 @@ internal data class PreparedMenuPage(val layout: MenuPageLayout, val text: List<
     }
 }
 
-/** At most 12 × 220² pixels per displayed or exported page, decoded away from the UI. */
-private fun pagePlates(context: Context, page: PreparedMenuPage): Map<String, ImageBitmap> =
-    page.layout.entries.asSequence().filter { it.illustration.width > 0 }.map { it.entry }
-        .take(12)
-        .mapNotNull { entry -> CoastPrint.load(context, entry.recipe, small = true)?.let { entry.id to it } }.toMap() +
-        page.layout.allDecorations.asSequence().distinctBy { it.plateKey() }.mapNotNull { prop ->
-            val key = prop.plateKey() ?: return@mapNotNull null
-            val image = prop.ingredient?.let { CoastArt.load(context, "Coast/" + it.shelfArt(), 2) }
-                ?: prop.asset?.let { tablePrint(context, it, page.words, artColor(page.layout.palette.ink).toArgb()) }
-            image?.let { key to it }
-        }.toMap()
+/** Load all drinks (at most 100), sampling long sheets at half resolution, decoded away from the UI. */
+private fun pagePlates(context: Context, page: PreparedMenuPage, exporting: Boolean = false): Map<String, ImageBitmap> {
+    val entries = page.layout.entries
+    // The largest original is 840². Keep at most five full plates in memory
+    // and halve both axes for each larger page tier.
+    val sample = when {
+        entries.size > 32 -> 8
+        !exporting || entries.size > 12 -> 4
+        entries.size > 5 -> 2
+        else -> 1
+    }
+    val drinks = entries.asSequence().filter { it.illustration.width > 0 }.mapNotNull { cell ->
+        val recipe = cell.entry.recipe
+        val path = CoastArt.original(recipe)
+        val bitmap = if (path != null) CoastArt.load(context, path, sample)
+            else CoastPrint.load(context, recipe, small = sample >= 4, dense = sample == 8)
+        bitmap?.let { cell.entry.id to it }
+    }
+    val prints = page.layout.allDecorations.asSequence().distinctBy { it.plateKey() }.mapNotNull { prop ->
+        val key = prop.plateKey() ?: return@mapNotNull null
+        val image = if (prop.kind == MenuDecorationKind.print) {
+            CoastArt.load(context, "Coast/" + prop.asset + ".webp", if (exporting || prop.asset == "menu-orbit") 1 else 2)
+        } else prop.ingredient?.let { CoastArt.load(context, "Coast/" + it.shelfArt(), 2) }
+            ?: prop.asset?.let { tablePrint(context, it, page.words, artColor(page.layout.palette.ink).toArgb()) }
+        image?.let { key to it }
+    }
+    return (drinks + prints).toMap()
+}
 
 internal fun DrawScope.paintMenuPage(
     page: PreparedMenuPage, plates: Map<String, ImageBitmap> = emptyMap(),
@@ -126,7 +144,7 @@ internal object MenuImageExporter {
                 val ratio = page.layout.height / page.layout.width
                 val width = minOf(1760, sqrt(16_000_000.0 / ratio).toInt(), (16000 / ratio).toInt()).coerceAtLeast(1)
                 val height = (width * ratio).roundToInt().coerceAtLeast(1)
-                val plates = pagePlates(context, page)
+                val plates = pagePlates(context, page, exporting = true)
                 val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                 try {
                     CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap.asImageBitmap()), Size(width.toFloat(), height.toFloat())) { paintMenuPage(page, plates) }

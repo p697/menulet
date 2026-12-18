@@ -51,6 +51,26 @@ struct MenuPaginationTests {
         }
     }
 
+    @Test func printRowsPreserveOrderAndGiveLongCopyRoom() {
+        let short = MenuComposition.Caption(name: "酒", detail: "青柠", scale: 1, color: "#73A489")
+        let long = MenuComposition.Caption(name: "酒", detail: String(repeating: "橙", count: 300), scale: 1.2, color: "#9A3022")
+        for count in 1...100 {
+            let sample = (0..<count).map { $0 % 7 == 3 ? long : short }
+            for columns in 2...3 {
+                let rows = MenuComposition.rows(sample, columns: columns)
+                #expect(rows.flatMap { $0 } == Array(0..<count))
+                #expect(rows.allSatisfy { (1...columns).contains($0.count) })
+            }
+        }
+        let seven = MenuComposition.rows(Array(repeating: short, count: 7), columns: 3)
+        #expect(seven.map(\.count).sorted() == [2, 2, 3])
+        #expect(MenuComposition.rows([short, short, long, short, short], columns: 3) == [0..<2, 2..<3, 3..<5])
+        #expect(!long.fitsSideNotes && short.fitsSideNotes)
+        #expect(MenuComposition.landscape([short], paper: .ivory) == "menu-cove")
+        #expect(MenuComposition.landscape([long], paper: .ivory) == "menu-dusk")
+        #expect(MenuComposition.landscape([long], paper: .chalkboard) == "menu-moon")
+    }
+
     @Test func savedSettingsRoundTripAndOldMenusDecode() throws {
         var design = MenuDesign()
         design.pageCount = 3

@@ -30,25 +30,59 @@ object MenuPagination {
     }
 }
 
+/** Keep the same bounded row search and paper palette as MenuComposition.swift. */
 object MenuComposition {
-    fun signatureRows(count: Int): List<Int> {
-        if (count <= 0) return emptyList()
-        if (count == 1) return listOf(1)
-        return MutableList(count / 2) { 2 }.apply { if (count % 2 == 1) add((size + 1) / 2, 1) }
-    }
-    /** Lower bound only; measured copy must be allowed to grow the page. */
-    fun minimumHeight(style: MenuPosterStyle, count: Int, title: Boolean, spacing: Double): Double {
-        if (style == MenuPosterStyle.signature) return 440.0
-        val body = when (style) {
-            MenuPosterStyle.signatureList -> count * 180.0
-            MenuPosterStyle.handwritten -> ((count + 1) / 2) * 150.0
-            MenuPosterStyle.gilded -> ((count + 2) / 3) * 190.0
-            MenuPosterStyle.cellar -> ((count + 2) / 3) * 235.0
-            MenuPosterStyle.list -> count * 150.0
-            else -> 0.0
+    class Caption(name: String, detail: String, scale: Double, colors: List<String>) {
+        private val lengths = listOf(name, detail).flatMapIndexed { index, field ->
+            field.split('\n').map { line ->
+                line.codePoints().toArray().sumOf { if (it < 0x2E80) .55 else 1.0 } * (if (index == 0) 18 else 13) * scale
+            }
         }
-        return max(440.0, (if (title) 118.0 else 30.0) + body * spacing + 60)
+        val pigment = colors.mapNotNull { it.removePrefix("#").toIntOrNull(16) }.maxByOrNull {
+            val r = it shr 16 and 255; val g = it shr 8 and 255; val b = it and 255
+            val high = maxOf(r, g, b)
+            (high - minOf(r, g, b)).toDouble() / max(1, high)
+        } ?: 0xE8D5A8
+        val sunset: Boolean get() {
+            val r = pigment shr 16 and 255; val g = pigment shr 8 and 255; val b = pigment and 255
+            return r > g + 55 || (r < 145 && g < 110 && b < 110)
+        }
+        fun height(width: Int) = lengths.sumOf { ceil(it / width) }
     }
+
+    fun landscape(copy: List<Caption>, paper: MenuPaper) = when {
+        paper == MenuPaper.chalkboard -> "menu-moon"
+        paper == MenuPaper.kraft || copy.count { it.sunset } * 2 > copy.size -> "menu-dusk"
+        else -> "menu-cove"
+    }
+
+    fun rows(copy: List<Caption>, columns: Int): List<Int> {
+        val n = copy.size
+        val costs = DoubleArray(n + 1) { Double.POSITIVE_INFINITY }
+        val steps = IntArray(n)
+        costs[n] = 0.0
+        for (i in n - 1 downTo 0) {
+            for (size in 1..min(columns.coerceIn(1, 3), n - i)) {
+                val row = copy.subList(i, i + size)
+                val heights = row.map { it.height(when (size) { 1 -> 320; 2 -> 180; else -> 114 }) }
+                val tallest = heights.max()
+                var cost = costs[i + size] + 9 + tallest + 1.6 * (tallest - heights.average())
+                if (size == 1 && n > 1) {
+                    cost += 5 + kotlin.math.abs(2.0 * i + 1 - n) / n
+                    if (i + 1 == n && n > 3) cost += 3
+                }
+                if (size == 3) cost += max(0.0, tallest - 6) * 2
+                row.zipWithNext().forEach { (a, b) -> if (a.pigment == b.pigment) cost += .5 }
+                if (cost <= costs[i]) { costs[i] = cost; steps[i] = size }
+            }
+        }
+        return buildList {
+            var i = 0
+            while (i < n) { add(steps[i]); i += steps[i] }
+        }
+    }
+
+    fun signatureRows(count: Int) = rows(List(count.coerceAtLeast(0)) { Caption("", "", 1.0, emptyList()) }, 2)
 }
 
 object MenuArtworkPlanning {

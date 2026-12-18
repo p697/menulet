@@ -3,127 +3,106 @@ import Engine
 import Ink
 import SwiftUI
 
-/// A centred poster: pairs of glasses with an odd centrepiece. Five is always 2–1–2.
 struct SignatureSpread: View {
     let entries: [MenuEntry]
     @Environment(\.menuTypography) private var typography
 
     var body: some View {
-        let rows = MenuComposition.signatureRows(count: entries.count)
-        VStack(spacing: 18 * typography.spacing) {
-            ForEach(rows.indices, id: \.self) { row in
-                let start = rows.prefix(row).reduce(0, +)
-                let rowEntries = entries[start..<start + rows[row]]
-                let glass: CGFloat = entries.count == 1 ? 190 : (rows.count > 2 ? 108 : 118)
-                // A shared inset keeps the two glass bases and labels aligned, even with tall garnish.
-                let headroom = rowEntries.map { DrinkIllustration.topHeadroom(for: $0.recipe) }.min() ?? 0
+        let captions = entries.map { $0.caption(scale: typography.scale, measures: typography.measures, fallback: true) }
+        let rows = MenuComposition.rows(captions, columns: 2)
+        VStack(spacing: 14 * typography.spacing) {
+            ForEach(rows.indices, id: \.self) { index in
+                let row = entries[rows[index]]
                 HStack(alignment: .top, spacing: 18) {
-                    ForEach(rowEntries) { entry in
-                        SignatureCell(entry: entry, glass: glass,
-                                      width: entries.count == 1 ? 340 : 190, hero: entries.count == 1,
-                                      headroom: headroom * glass / 100)
+                    ForEach(row) { entry in
+                        let hero = row.count == 1
+                        if hero && entries.count > 1 && captions[row.startIndex].fitsSideNotes {
+                            HStack(spacing: 2) {
+                                SignatureLabel(entry: entry, size: 20, section: .name).frame(width: 120)
+                                MenuGlass(entry: entry, width: 162)
+                                SignatureLabel(entry: entry, size: 20, section: .detail).frame(width: 120)
+                            }
+                        } else {
+                            VStack(spacing: 0) {
+                                MenuGlass(entry: entry, width: hero ? (entries.count == 1 ? 270 : 182) : rows.count == 1 ? 190 : 158)
+                                SignatureLabel(entry: entry, size: hero ? 26 : 19)
+                            }
+                            .frame(width: hero ? 320 : 190)
+                        }
                     }
                 }
-                .frame(maxWidth: .infinity)
             }
         }
-        .padding(.horizontal, 20)
+        .frame(maxWidth: .infinity)
     }
 }
 
-struct SignatureCell: View {
+private struct SignatureLabel: View {
     let entry: MenuEntry
-    var glass: CGFloat = 118
-    var width: CGFloat = 192
-    var hero = false
-    var headroom: CGFloat = 0
+    let size: CGFloat
+    enum Section { case name, detail, full, list }
+    var section: Section = .full
+    var list: Bool { section == .list }
     @Environment(\.inkTheme) private var theme
     @Environment(\.menuTypography) private var typography
 
     var body: some View {
-        VStack(spacing: 0) {
-            MenuGlass(entry: entry, width: glass).padding(.top, -headroom)
-            Text(entry.name).font(InkFont.menuTitle((hero ? 24 : 17) * typography.scale)).padding(.top, 4)
-            Group {
-                if let note = entry.note {
-                    BalancedText(note, alignment: .center) { $0.font(InkFont.menuBody(13 * typography.scale)).foregroundStyle(theme.inkSoft) }
-                } else {
-                    Text(amounts: entry.composition(separator: " · "), size: 13 * typography.scale, artwork: true)
-                        .font(InkFont.menuBody(13 * typography.scale)).foregroundStyle(theme.inkSoft)
+        let scale = typography.scale
+        VStack(spacing: 3) {
+            if section != .detail {
+                Text(verbatim: entry.name).font(InkFont.menuTitle(size * scale))
+                if let english = entry.english {
+                    Text(verbatim: english).font(.custom(InkFont.serifItalic, fixedSize: 18 * scale))
+                        .foregroundStyle(theme.accent)
+                }
+                if typography.strength || (list && entry.personal) {
+                    Text(verbatim: [typography.strength ? entry.strength : "", list && entry.personal ? L10n.tr("特调") : ""]
+                        .filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(InkFont.menuBody(12 * scale)).foregroundStyle(theme.accent)
                 }
             }
-            .lineSpacing(2).padding(.top, 5)
-            if typography.measures && entry.note != nil {
-                Text(amounts: entry.composition(separator: " · "), size: 12 * typography.scale, artwork: true)
-                    .font(InkFont.menuBody(12 * typography.scale)).foregroundStyle(theme.inkSoft).padding(.top, 4)
+            if section != .name {
+                if let note = entry.note {
+                    BalancedText(note, alignment: .center) {
+                        $0.font(InkFont.menuBody(13 * scale)).foregroundStyle(theme.inkSoft)
+                    }.lineSpacing(2).padding(.top, 2)
+                }
+                if list || entry.note == nil || typography.measures {
+                    Text(amounts: entry.composition(separator: " · "), size: 12.5 * scale, artwork: true)
+                        .font(InkFont.menuBody(12.5 * scale)).foregroundStyle(theme.inkSoft)
+                }
             }
-            HStack(alignment: .firstTextBaseline, spacing: 7) {
-                if let english = entry.english { Text(english).font(.custom(InkFont.serifItalic, fixedSize: (hero ? 21 : 17) * typography.scale)) }
-                if typography.strength { Text(entry.strength).font(InkFont.menuBody(12 * typography.scale)) }
-            }
-            .foregroundStyle(theme.accent)
-            .padding(.top, 4)
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .frame(width: width)
         .contentShape(.rect)
         .onTapGesture { typography.select?(entry.id) }
     }
 }
 
-/// 招牌·列表: the same washes and voice, one drink to a row, glass and words trading sides down the page, with the
-/// strength and what goes in.
+/// Place each glass on an engraved dial. Alternate around the axis of the sheet.
 struct SignatureRows: View {
     let entries: [MenuEntry]
     let layout: MenuDesign.Layout
     let page: Int
-    @Environment(\.inkTheme) private var theme
     @Environment(\.menuTypography) private var typography
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 12 * typography.spacing) {
             ForEach(entries.indices, id: \.self) { index in
-                if index > 0 {
-                    Rectangle().fill(theme.ink.opacity(0.18))
-                        .frame(height: 0.45)
-                        .frame(height: 20 * typography.spacing)
-                        .accessibilityHidden(true)
-                }
                 let entry = entries[index]
-                row(entry, glassRight: entry.illustrationOnRight
-                    ?? (layout == .right || (layout == .alternating && (index + page) % 2 == 0)))
-            }
-        }
-        .padding(.horizontal, 28)
-    }
-
-    private func row(_ entry: MenuEntry, glassRight: Bool) -> some View {
-        HStack(alignment: .center, spacing: 14) {
-            if !glassRight { MenuGlass(entry: entry, width: 100) }
-            VStack(alignment: .leading, spacing: 0) {
-                // The original name runs on after the translated one, as a signature does.
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(entry.name).font(InkFont.menuTitle(22 * typography.scale))
-                    if let english = entry.english {
-                        Text(english).font(.custom(InkFont.serifItalic, fixedSize: 19 * typography.scale)).foregroundStyle(theme.inkSoft)
-                    }
-                }
+                let right = entry.illustrationOnRight
+                    ?? (layout == .right || (layout == .alternating && (index + page).isMultiple(of: 2)))
+                let art = MenuGlass(entry: entry, width: 146)
+                    .background { CoastArt("menu-orbit").opacity(0.82) }
                 HStack(spacing: 8) {
-                    if typography.strength { Text(entry.strength) }
-                    if entry.personal { Text(L10n.tr("特调")) }
+                    if !right { art }
+                    SignatureLabel(entry: entry, size: 21, section: .list).frame(width: 190)
+                    if right { art }
                 }
-                .font(InkFont.menuBody(12.5 * typography.scale)).foregroundStyle(theme.accent).padding(.top, 3)
-                Text(amounts: entry.composition(separator: " · "), size: 13 * typography.scale, artwork: true)
-                    .font(InkFont.menuBody(13 * typography.scale)).foregroundStyle(theme.inkSoft).padding(.top, 4)
-                if let note = entry.note {
-                    BalancedText(note) { $0.font(InkFont.menuBody(13 * typography.scale)) }.lineSpacing(2).padding(.top, 5)
-                }
+                .frame(maxWidth: .infinity, alignment: right ? .leading : .trailing)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .onTapGesture { typography.select?(entry.id) }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if glassRight { MenuGlass(entry: entry, width: 100) }
         }
+        .padding(.horizontal, 24)
     }
 }

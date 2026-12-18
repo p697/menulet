@@ -31,19 +31,39 @@ class MenuLayoutTest {
         val menu = menu()
         val signature = MenuLayoutPlanner(glassHeadroom = { 10.0 }).plan(menu, catalog).single()
         assertEquals(listOf(2, 1, 2), signature.rows.map { it.entries.size })
-        assertEquals(118.0, signature.entries.first().illustration.width)
+        assertEquals(158.0, signature.entries.first().illustration.width)
         assertTrue(signature.entries.first().illustration.y < signature.rows.first().bounds.y)
         val handwritten = MenuLayoutPlanner().plan(menu.withPosterStyle(MenuPosterStyle.handwritten), catalog).single()
-        assertEquals(listOf(2, 2, 1), handwritten.rows.map { it.entries.size })
-        assertEquals(50.0, handwritten.entries.first().illustration.width)
+        assertEquals(listOf(2, 1, 2), handwritten.rows.map { it.entries.size })
+        assertEquals(64.0, handwritten.entries.first().illustration.width)
         val gilded = MenuLayoutPlanner().plan(menu.withPosterStyle(MenuPosterStyle.gilded), catalog).single()
         assertEquals(listOf(3, 2), gilded.rows.map { it.entries.size }); assertEquals(2, gilded.frames.size)
         val cellar = MenuLayoutPlanner().plan(menu.withPosterStyle(MenuPosterStyle.cellar), catalog).single()
         assertEquals(listOf(3, 2), cellar.rows.map { it.entries.size })
         assertTrue(cellar.allDecorations.any { it.kind == MenuDecorationKind.bottle })
-        assertTrue(cellar.allDecorations.any { it.asset == "flower" })
+        assertTrue(cellar.allDecorations.any { it.asset == "menu-flower" })
         val list = MenuLayoutPlanner().plan(menu.withPosterStyle(MenuPosterStyle.list), catalog).single()
         assertEquals(5, list.rows.size); assertEquals(60.0, list.entries.first().illustration.width)
+    }
+
+    @Test fun horizonTracksStockAndYieldsToManualArt() {
+        for ((paper, asset) in listOf(MenuPaper.kraft to "menu-dusk", MenuPaper.chalkboard to "menu-moon")) {
+            val source = menu().withPaper(paper)
+            val page = MenuLayoutPlanner().plan(source, catalog).single()
+            assertEquals(asset, page.decorations.single().asset)
+            assertTrue(page.decorations.single().bounds.bottom < page.contentBounds.y)
+            val manual = source.copy(design = MenuDesign(stickers = emptyList()))
+            assertTrue(MenuLayoutPlanner().plan(manual, catalog).single().decorations.isEmpty())
+        }
+        val short = MenuComposition.Caption("酒", "青柠", 1.0, listOf("#73A489"))
+        val long = MenuComposition.Caption("酒", "橙".repeat(300), 1.2, listOf("#9A3022"))
+        assertEquals(listOf(2, 1, 2), MenuComposition.rows(listOf(short, short, long, short, short), 3))
+        assertEquals(listOf(2, 2, 3), MenuComposition.rows(List(7) { short }, 3).sorted())
+        for (count in 1..100) {
+            val rows = MenuComposition.rows(List(count) { if (it % 7 == 3) long else short }, 3)
+            assertEquals(count, rows.sum())
+            assertTrue(rows.all { it in 1..3 })
+        }
     }
 
     @Test fun injectedNativeMeasurementGrowsPagesAndIsUsedForEveryTextBlock() {

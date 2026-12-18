@@ -8,6 +8,7 @@ public struct GuestMenuScreen: View {
     let menu: DrinkMenu
     let catalog: Catalog
     @Binding var order: HouseOrder
+    let open: (() -> Void)?
     let manage: (() -> Void)?
     let close: (() -> Void)?
     let follow: (RecipeSnapshot) -> Void
@@ -15,11 +16,12 @@ public struct GuestMenuScreen: View {
     @Environment(\.inkTheme) private var theme
 
     public init(menu: DrinkMenu, catalog: Catalog, order: Binding<HouseOrder>, close: (() -> Void)? = nil, manage: (() -> Void)? = nil,
-                follow: @escaping (RecipeSnapshot) -> Void) {
+                open: (() -> Void)? = nil, follow: @escaping (RecipeSnapshot) -> Void) {
         self.menu = menu
         self.catalog = catalog
         _order = order
         self.manage = manage
+        self.open = open
         self.close = close
         self.follow = follow
     }
@@ -41,7 +43,22 @@ public struct GuestMenuScreen: View {
         VStack(spacing: 0) {
             InkScroll {
                 LazyVStack(spacing: 0) {
-                    invitation
+                    if let open {
+                        Button(action: open) {
+                            invitation.contentShape(.rect)
+                                .overlay(alignment: .topTrailing) {
+                                    Image(systemName: "paintpalette")
+                                        .font(.system(size: 19))
+                                        .frame(width: 40, height: 40)
+                                        .background(theme.paper, in: Circle())
+                                        .padding(8)
+                                }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(menu.displayTitle)
+                        .accessibilityHint(L10n.tr("酒单设计"))
+                        .accessibilityIdentifier("menus.open.\(menu.id)")
+                    } else { invitation }
                     ForEach(menu.drinks) { drink in
                         GuestMenuLine(drink: drink, menu: menu, catalog: catalog, count: Binding(
                             get: { order[drink] }, set: { order[drink] = $0 }
@@ -181,7 +198,12 @@ private struct GuestMenuLine: View {
     private var illustration: some View {
         Button { count += 1 } label: {
             FolioDrink(recipe: drink.snapshot.recipe)
-                .frame(width: typeSize >= .xLarge ? 160 : 79, height: typeSize >= .xLarge ? 158 : 84)
+                .background {
+                    if menu.selectedPosterStyle == .signatureList {
+                        CoastArt("menu-orbit")
+                    }
+                }
+                .frame(width: typeSize >= .xLarge ? 160 : 99, height: typeSize >= .xLarge ? 158 : 99)
                 .overlay(alignment: .topLeading) {
                     if count > 0 {
                         Text(verbatim: "×\(count)")

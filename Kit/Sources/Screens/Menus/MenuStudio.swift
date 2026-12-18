@@ -66,7 +66,7 @@ public struct MenuStudio: View {
                     VStack(spacing: 0) {
                         if draft.drinks.isEmpty { emptyMenu }
                         else {
-                            MenuZoomCanvas(identity: page, fitsPage: designing ? fitsPage : wide, content: AnyView(canvas))
+                            MenuZoomCanvas(identity: page, fitsPage: designing ? fitsPage : (wide ? true : nil), content: AnyView(canvas))
                                 .clipped().accessibilityIdentifier("menu.image-preview")
                             HStack(spacing: 0) {
                                 MenuPageNavigation(page: $page, count: pages.count)

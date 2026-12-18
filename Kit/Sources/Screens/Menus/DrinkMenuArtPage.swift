@@ -24,10 +24,28 @@ public struct DrinkMenuArtPage: View {
         let entries = drinks.map { MenuEntry($0, in: menu, catalog: catalog) }
         let paper = menu.selectedPaper
         let theme = menu.selectedPaper.theme
-        let minHeight = MenuComposition.minimumHeight(style: menu.selectedPosterStyle, count: entries.count,
-                                                      title: menu.designOptions.showsTitle, spacing: menu.designOptions.spacing)
+        let landscape = menu.selectedPosterStyle == .signature && menu.designOptions.stickers == nil
+            ? MenuComposition.landscape(entries.map { $0.caption(scale: 1, measures: false) }, paper: paper) : nil
         VStack(spacing: 0) {
-            if menu.designOptions.showsTitle { MenuPageTitle(menu: menu) } else { Color.clear.frame(height: 64) }
+            if menu.designOptions.showsTitle {
+                if menu.selectedPosterStyle == .cellar {
+                    ZStack {
+                        HStack {
+                            CoastArt("menu-flower").frame(width: 102, height: 102)
+                            Spacer()
+                            CoastArt("menu-flower").frame(width: 102, height: 102).scaleEffect(x: -1)
+                        }
+                        if let base = Self.base(of: drinks, in: catalog) {
+                            BottleIllustration(base).frame(width: 57, height: 95)
+                        }
+                    }.padding(.top, 6)
+                }
+                MenuPageTitle(menu: menu, coastal: landscape != nil)
+                    .padding(.bottom, landscape == nil ? 16 : 116)
+                    .background(alignment: .bottom) {
+                        if let landscape { CoastArt(landscape).frame(width: 440, height: 164) }
+                    }
+            } else { Color.clear.frame(height: 32) }
             Group {
                 switch menu.selectedPosterStyle {
                 case .signature: SignatureSpread(entries: entries)
@@ -36,9 +54,11 @@ public struct DrinkMenuArtPage: View {
                 case .gilded: GildedGrid(entries: entries)
                 case .cellar:
                     CellarStillLife(entries: entries,
-                                    props: MenuStickerMatcher.ranked(for: drinks, catalog: catalog)
-                                        .compactMap { ProduceIllustration.Kind(rawValue: $0.rawValue) },
-                                    bottle: Self.base(of: drinks, in: catalog))
+                                    props: drinks.map { drink in
+                                        MenuStickerMatcher.ranked(for: [drink], catalog: catalog)
+                                            .first { ![.rosemary, .cinnamon].contains($0) }
+                                            .flatMap { ProduceIllustration.Kind(rawValue: $0.rawValue) }
+                                    })
                 case .list:
                     var portion = menu
                     let _ = portion.drinks = drinks
@@ -49,12 +69,12 @@ public struct DrinkMenuArtPage: View {
             MenuPageFooter(menu: menu, page: page, count: pages.count)
         }
         .frame(width: Self.size.width)
-        .frame(minHeight: minHeight, alignment: .top)
+        .frame(minHeight: 440)
         .foregroundStyle(paper.theme.ink)
         .background { MenuPaper(paper: paper).environment(\.inkTheme, theme) }
         .overlay {
             if menu.selectedPosterStyle == .gilded { GildedFrame(gold: paper.gold) }
-            if [.signature, .signatureList].contains(menu.selectedPosterStyle) {
+            if menu.selectedPosterStyle == .signatureList {
                 PrintBorder()
             }
         }
@@ -76,7 +96,8 @@ public struct DrinkMenuArtPage: View {
         let bases = drinks.compactMap { drink in
             drink.snapshot.recipe.base.flatMap { drink.snapshot.catalog(merging: catalog)[$0] }
         }
-        return bases.max { a, b in bases.count { $0.id == a.id } < bases.count { $0.id == b.id } }
+        let counts = Dictionary(grouping: bases, by: \.id).mapValues(\.count)
+        return bases.max { counts[$0.id, default: 0] < counts[$1.id, default: 0] }
     }
 }
 
@@ -111,6 +132,12 @@ struct MenuEntry: Identifiable {
         illustrationOnRight = copy?.illustrationOnRight
     }
 
+    func caption(scale: Double, measures: Bool, fallback: Bool = false) -> MenuComposition.Caption {
+        var detail = note ?? ""
+        if measures || (fallback && note == nil) { detail += "\n" + composition }
+        return .init(name: name, detail: detail, scale: scale, color: wash)
+    }
+
     var seed: UInt64 { InkRandom.hash(recipe.id) }
 
     /// The composition set for a narrow column, ingredients joined by `separator`. In Chinese a short name is kept on
@@ -125,11 +152,12 @@ struct MenuEntry: Identifiable {
 /// The menu's name and subtitle, set in the template's own voice.
 struct MenuPageTitle: View {
     let menu: DrinkMenu
+    let coastal: Bool
     @Environment(\.inkTheme) private var theme
 
     var body: some View {
         let template = menu.selectedPosterStyle
-        VStack(spacing: 7) {
+        VStack(spacing: 3) {
             switch template {
             case .handwritten:
                 Text(verbatim: InkFont.isLatin ? menu.displayTitle : "「\(menu.displayTitle)」")
@@ -137,11 +165,11 @@ struct MenuPageTitle: View {
             case .cellar:
                 Text(menu.displayTitle).font(InkFont.isLatin ? .custom(InkFont.hand, fixedSize: 46) : InkFont.menuTitle(31))
             case .gilded:
-                serifCaps(size: 27)
+                headline(size: 31)
             default:
-                serifCaps(size: 29)
+                headline(size: coastal ? 35 : 33)
             }
-            if !menu.subtitle.isEmpty {
+            if !menu.subtitle.isEmpty && menu.subtitle != menu.displayTitle {
                 if template == .gilded {
                     HStack(spacing: 10) {
                         flourish
@@ -156,32 +184,21 @@ struct MenuPageTitle: View {
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 44)
-        .padding(.top, 64)
-        .padding(.bottom, 12)
-        .overlay(alignment: .top) {
-            if CoastArt.available, [.signature, .signatureList].contains(template), menu.designOptions.stickers == nil {
-                FolioPlate(menu.frontispiece)
-                    .frame(width: 78, height: 48)
-                    .padding(.top, 14)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
-        }
+        .padding(.horizontal, coastal ? 86 : 44)
+        .frame(maxWidth: .infinity)
+        .padding(.top, coastal ? 16 : template == .cellar ? 6 : 36)
     }
 
-    /// Latin titles in spaced serif capitals, like a printed menu's head; other scripts in their title face.
-    @ViewBuilder private func serifCaps(size: CGFloat) -> some View {
-        if InkFont.isLatin {
-            Text(menu.displayTitle.uppercased()).font(.custom(InkFont.serif, fixedSize: size)).tracking(size * 0.04)
-        } else {
-            Text(menu.displayTitle).font(InkFont.menuTitle(size * 0.88)).tracking(size * 0.06)
+    private func headline(size: CGFloat) -> some View {
+        BalancedText(menu.displayTitle, alignment: .center, evenLines: true) { title in
+            title.font(InkFont.isLatin ? .custom(InkFont.serif, fixedSize: size * 1.16) : InkFont.menuTitle(size * 0.9))
+                .tracking(InkFont.isLatin || L10n.isRTL ? 0 : size * 0.07)
         }
     }
 
     private var subtitle: some View {
         Text(menu.subtitle)
-            .font(InkFont.isLatin ? InkFont.english(menu.selectedPosterStyle == .gilded ? 15 : 19) : InkFont.menuBody(14))
+            .font(menu.subtitle.utf8.allSatisfy { $0 < 128 } ? InkFont.english(19) : InkFont.menuBody(14))
             .foregroundStyle(theme.inkSoft)
     }
 
@@ -214,7 +231,7 @@ struct MenuPageFooter: View {
             if !menu.designOptions.showsTitle, let date = menu.date {
                 Text(verbatim: L10n.date(date, template: "yMMMd")).font(InkFont.menuBody(12))
             }
-            BrandWordmark(size: 18)
+            BrandWordmark(size: 16)
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .trailing) {
                     if count > 1 { Text(verbatim: "\(page + 1) / \(count)").font(.custom(InkFont.hand, fixedSize: 17)) }
@@ -224,11 +241,11 @@ struct MenuPageFooter: View {
         .foregroundStyle(theme.inkSoft)
         .padding(.horizontal, menu.selectedPosterStyle == .gilded ? 40 : 30)
         .padding(.top, 18)
-        .padding(.bottom, 48)
+        .padding(.bottom, 30)
     }
 }
 
-/// The drink in its 5:7 frame, over a wash of its own colour flecked like paint shaken off a brush.
+/// The square plate includes the cast shadow. Personal stills scale to fit.
 struct MenuGlass: View {
     let entry: MenuEntry
     let width: CGFloat
@@ -236,7 +253,8 @@ struct MenuGlass: View {
     @Environment(\.menuTypography) private var typography
 
     var body: some View {
-        SignatureDrinkArtwork(recipe: entry.recipe, width: width, wash: wash)
+        FolioDrink(recipe: entry.recipe, wash: wash)
+            .frame(width: width, height: width)
             .contentShape(.rect)
             .onTapGesture { typography.select?(entry.id) }
             .accessibilityElement(children: .ignore)
@@ -246,7 +264,7 @@ struct MenuGlass: View {
     }
 }
 
-/// A decoration drawn by hand: the same fruit and table pieces the recipe cards use.
+/// A decoration drawn by hand, the same fruit and table pieces the recipe cards use.
 public struct MenuStickerImage: View {
     public let asset: String
     public init(asset: String) { self.asset = asset }
