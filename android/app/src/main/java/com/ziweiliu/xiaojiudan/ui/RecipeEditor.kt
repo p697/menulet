@@ -88,7 +88,11 @@ import androidx.compose.foundation.rememberScrollState
     }
     val preview = remember(draft, catalog, words) { draft.preview(catalog, words) }
     val content by model.content.collectAsState()
-    fun leave() { if (session.changed) confirmingBack = true else { if (page == null) session.finish(); onBack() } }
+    fun hasEdits() = if (page == null) session.changed else {
+        val empty = BarCup()
+        draft.hasUserInput(empty.glass.glass, empty.ice)
+    }
+    fun leave() { if (hasEdits()) confirmingBack = true else { if (page == null) session.finish(); onBack() } }
     BackHandler(enabled = !busy) { if (sheet.isNotEmpty()) sheet = "" else leave() }
     BackHandler(enabled = busy) { }
     val ink = LocalInk.current
@@ -238,7 +242,7 @@ import androidx.compose.foundation.rememberScrollState
         selectedPending = null; replaceIngredient = null
         sheet = if (pending == null) "amount" else ""
     }
-    if (sheet == "paste") RecipeEditorPasteSheet(catalog, draft.hasUserInput, onDismiss = { sheet = "" }) { reading, raw ->
+    if (sheet == "paste") RecipeEditorPasteSheet(catalog, if (page == null) draft.hasUserInput() else hasEdits(), onDismiss = { sheet = "" }) { reading, raw ->
         val replacement = RecipeEditorDraft.pasting(reading, raw, words)
         edit(if (source?.isPersonal == true) replacement.copy(id = draft.id, cocktailID = draft.cocktailID, original = draft.original) else replacement)
         information = true; sheet = ""

@@ -102,7 +102,8 @@ struct RecipeEditorContainer: View {
             return
         }
         pasted = reading
-        if draft?.hasUserInput == true {
+        let empty = CoastCup()
+        if draft?.hasUserInput(initialGlass: empty.glass, initialIce: empty.ice) == true {
             replacingDraft = true
         } else { applyPaste() }
     }

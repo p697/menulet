@@ -139,11 +139,13 @@ public struct RecipeDraft: Hashable, Sendable {
 
     /// Replacing a draft must protect every editable field, including an unfinished source or appearance-only edit.
     /// The generated identity and untouched localized version label are defaults, not user input.
-    public var hasUserInput: Bool {
+    public var hasUserInput: Bool { hasUserInput(initialGlass: .rocks, initialIce: .cubes) }
+
+    public func hasUserInput(initialGlass: Glassware, initialIce: Ice) -> Bool {
         original != nil || cocktailID != nil
             || !name.isEmpty || !nameEn.isEmpty || !tagline.isEmpty || automaticVersionLabel != .myVersion
             || !items.isEmpty || !pastedLines.isEmpty || !steps.isEmpty
-            || method != .shake || glass != .rocks || ice != .cubes || !garnish.isEmpty || look != LookChoice()
+            || method != .shake || glass != initialGlass || ice != initialIce || !garnish.isEmpty || look != LookChoice()
             || !sourceURL.isEmpty || !sourceNote.isEmpty
     }
 
