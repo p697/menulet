@@ -786,6 +786,24 @@ final class AtelierTests: XCTestCase {
         }
     }
 
+    func testRecipeProofUsesTheMeasuredCupAndFinishingTouches() throws {
+        var draft = RecipeDraft()
+        draft.glass = .highball
+        draft.ice = .none
+        XCTAssertEqual(try XCTUnwrap(AtelierUniforms(proof: draft.spec(catalog: .shared))).volume, 0)
+        draft.items = [EditableMeasure(RecipeItem("lemon_juice", Amount(15, .ml)))]
+        let poured = try XCTUnwrap(AtelierUniforms(proof: draft.spec(catalog: .shared)))
+        XCTAssertEqual(poured.volume, 15.0 / 360, accuracy: 0.001)
+        draft.ice = .cubes
+        draft.garnish = [.limeWheel]
+        let finished = try XCTUnwrap(AtelierUniforms(proof: draft.spec(catalog: .shared)))
+        XCTAssertEqual(finished.volume, 15.0 / 245, accuracy: 0.001)
+        XCTAssertEqual(finished.ice, .cubes)
+        XCTAssertEqual(finished.garnish, 1)
+        XCTAssertNotEqual(finished.decoration, 0)
+        XCTAssertEqual(finished.pigment, .mixture)
+    }
+
     func testNativePlateExportsTransparentInk() async throws {
         guard MTLCreateSystemDefaultDevice() != nil, ProcessInfo.processInfo.thermalState != .critical else {
             throw XCTSkip("GPU unavailable")

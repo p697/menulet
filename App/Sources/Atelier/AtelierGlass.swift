@@ -41,7 +41,7 @@ struct AtelierGlass: View {
     }
 
     static func proof(_ spec: DrinkSpec, width: Int = 360) async -> Image? {
-        guard let scene = AtelierUniforms(presentation: spec, live: true),
+        guard let scene = AtelierUniforms(proof: spec),
               let image = await AtelierPress.shared.image(scene, width: width) else { return nil }
         return Image(decorative: image, scale: 1)
     }
@@ -355,5 +355,24 @@ private final class AtelierPresenter: @unchecked Sendable {
                 buffer.commit()
             }
         }
+    }
+}
+
+extension AtelierUniforms {
+    /// A still needs the settled volume, ice and garnish. A film starts empty.
+    init?(proof spec: DrinkSpec) {
+        let look = spec.look
+        guard look.fill.isFinite, let color = look.colors.last else { return nil }
+        let layered = look.layered && look.colors.count > 1
+        let frame = AtelierFrame(
+            glass: spec.glass, ice: spec.ice, fill: look.fill, usesIllustratedLevel: true,
+            color: color, lowerColor: layered ? look.colors.first : nil,
+            lowerFraction: layered ? 0.5 : 0, fizz: look.bubbles ? 0.85 : 0,
+            foam: look.foam ? 1 : 0, garnishes: spec.garnish, time: 9,
+            crown: look.foamRise > 0 ? 1 : nil, strawDepth: look.straw ? 1 : 0,
+            garnishSides: look.garnishSides)
+        self.init(frame)
+        straw = look.straw
+        variation = Float(spec.seed & 65535) / 65536
     }
 }

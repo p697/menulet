@@ -211,7 +211,17 @@ public struct RecipeDraft: Hashable, Sendable {
     public func displayLook(catalog: Catalog) -> DrinkLook { look.applied(to: suggestedLook(catalog: catalog)) }
 
     public func spec(catalog: Catalog) -> DrinkSpec {
-        DrinkSpec(glass: glass, look: displayLook(catalog: catalog), ice: ice, garnish: garnish, seed: InkRandom.hash(id))
+        var preview = look
+        let measures = items.compactMap(\.item)
+        if !measures.contains(where: { $0.amount.unit == .topUp }) {
+            let ml = measures.reduce(0.0) { amount, item in
+                if catalog[item.ingredient]?.kind == .pantry && item.amount.unit != .ml { return amount }
+                return amount + (item.amount.millilitres ?? 0)
+            }
+            preview.fill = min(0.97, ml / CoastCup.capacity(glass, ice))
+        }
+        return DrinkSpec(glass: glass, look: preview.applied(to: suggestedLook(catalog: catalog)),
+                         ice: ice, garnish: garnish, seed: InkRandom.hash(id))
     }
 
     /// Adds a garnish, letting the earliest go once the rim is full; picking one already on takes it off.
