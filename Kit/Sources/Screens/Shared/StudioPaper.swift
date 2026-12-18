@@ -4,12 +4,28 @@ import SwiftUI
 
 public struct StudioHeader: View {
     let title: String
-    let search: () -> Void
+    let actionTitle: String
+    /// A system symbol in place of the drawn magnifier.
+    let systemImage: String?
+    let identifier: String
+    let action: () -> Void
     @Environment(\.inkTheme) private var theme
 
     public init(_ title: String, search: @escaping () -> Void) {
         self.title = title
-        self.search = search
+        self.actionTitle = L10n.tr("找酒")
+        self.systemImage = nil
+        self.identifier = "menu.search"
+        self.action = search
+    }
+
+    /// The masthead with the chapter's own first action in place of search.
+    public init(_ title: String, action actionTitle: String, systemImage: String, identifier: String, perform: @escaping () -> Void) {
+        self.title = title
+        self.actionTitle = actionTitle
+        self.systemImage = systemImage
+        self.identifier = identifier
+        self.action = perform
     }
 
     public var body: some View {
@@ -19,14 +35,22 @@ public struct StudioHeader: View {
             FolioPlate("tool-mintLeaves").frame(width: 42, height: 42)
                 .rotationEffect(.degrees(-16)).padding(.top, 7)
             Spacer()
-            Button(action: search) {
+            Button(action: action) {
                 HStack(spacing: 7) {
-                    Image("StudioFind").resizable().frame(width: 22, height: 22)
-                    Text(L10n.tr("找酒")).font(InkFont.body(17))
+                    glyph
+                    Text(verbatim: actionTitle).font(InkFont.body(17))
                 }.frame(minHeight: 44).padding(.horizontal, 4).contentShape(.rect)
-            }.buttonStyle(.plain).accessibilityIdentifier("menu.search")
+            }.buttonStyle(.plain).accessibilityIdentifier(identifier)
         }.foregroundStyle(theme.ink).frame(minHeight: 60)
         FolioRule()
+    }
+
+    @ViewBuilder private var glyph: some View {
+        if let systemImage {
+            Image(systemName: systemImage).font(.system(size: 19, weight: .light)).frame(width: 22, height: 22)
+        } else {
+            Image("StudioFind").resizable().frame(width: 22, height: 22)
+        }
     }
 }
 

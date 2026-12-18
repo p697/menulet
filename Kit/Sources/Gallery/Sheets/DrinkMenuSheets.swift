@@ -75,9 +75,14 @@ enum DrinkMenuSheets {
 
     @MainActor static var all: [GallerySheet] {
         proofs + GallerySheet.bilingual("menus-library") {
-            Phone {
-                DrinkMenuLibrary(menus: [sample, DrinkMenu(title: L10n.isChinese ? "我的 Home Bar" : "My Home Bar", now: Sample.date)],
-                                 actions: .init(open: { _ in }, create: {}, duplicate: { _ in }, pin: { _ in }, archive: { _ in }, delete: { _ in }))
+            // The starter menus, a pinned evening with guests' drinks waiting, and an empty draft.
+            var pinned = sample; pinned.isPinned = true
+            var actions = DrinkMenuLibrary.Actions(open: { _ in }, create: {}, duplicate: { _ in }, pin: { _ in }, archive: { _ in }, delete: { _ in })
+            actions.order = { _ in }
+            let menus = [pinned] + DefaultDrinkMenus.allCases.compactMap { $0.make(catalog: Sample.catalog, now: Sample.date) }
+                + [DrinkMenu(title: L10n.isChinese ? "我的 Home Bar" : "My Home Bar", now: Sample.date)]
+            return Phone(height: 1460) {
+                DrinkMenuLibrary(menus: menus, catalog: Sample.catalog, pending: [pinned.id: 3], actions: actions)
             }
         }
         + GallerySheet.bilingual("menus-poster") {

@@ -8,11 +8,10 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-default-menus", "-app-language", language,
                                "-route", "xiaojiudan://tab/drinkMenus"]
         app.launch()
+        // The shelf is the tab's root: the leading menu and the masthead's create action are there at once.
         let cover = app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"]
         XCTAssertTrue(cover.waitForExistence(timeout: 15))
-        for _ in 0..<5 where !app.buttons["menus.manage"].isHittable { app.swipeUp() }
-        app.buttons["menus.manage"].tap()
-        XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["menus.create"].isHittable)
         return app
     }
 
@@ -26,8 +25,12 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         let titles = ["海边的午后", "晚餐之后", "无酒精"]
         let menus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.open.'"))
         XCTAssertEqual(menus.count, 3)
-        XCTAssertTrue(app.buttons["menus.list-create"].isHittable)
-        capture(app, "默认酒单_三份列表与新建入口")
+        capture(app, "默认酒单_酒单架")
+        let create = app.buttons["menus.list-create"]
+        for _ in 0..<4 where !create.isHittable { app.swipeUp() }
+        XCTAssertTrue(create.isHittable)
+        capture(app, "默认酒单_三份封面与新建入口")
+        for _ in 0..<4 where !app.buttons["menus.create"].isHittable { app.swipeDown() }
         for (index, id) in ids.enumerated() {
             let title = titles[index]
             app.buttons["menus.open.\(id)"].tap()

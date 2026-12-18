@@ -124,6 +124,7 @@ private val destinations = listOf(
                 route = "journalDetail"
             }
             var menuOrigin by rememberSaveable { mutableStateOf("") }
+            var guestOrigin by rememberSaveable { mutableStateOf("") }
             var workflowID by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
             var preparationID by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
             var logSession by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
@@ -186,7 +187,20 @@ private val destinations = listOf(
                 workflowState.removeState("house-orders")
                 selectedMenu = id
                 menuOrigin = ""
+                guestOrigin = ""
                 route = if (state.drinkMenus.firstOrNull { menuId(it) == id }?.let(::menuRecipes).isNullOrEmpty()) "menuEditor" else "guest"
+            }
+            /** The shelf opens a menu's poster; guests' order survives a trip back to the same menu, as on iOS. */
+            fun openPoster(id: String) {
+                selectedMenu = id
+                menuOrigin = ""
+                route = "menuEditor"
+            }
+            fun orderMenu(id: String, origin: String) {
+                if (selectedMenu != id) workflowState.removeState("house-orders")
+                selectedMenu = id
+                guestOrigin = origin
+                route = "guest"
             }
             fun showMenuRecipe(saved: RecipeSnapshot) {
                 recipeOrigin = route
@@ -371,8 +385,8 @@ private val destinations = listOf(
                                     "guest" -> workflowState.SaveableStateProvider("house-orders") {
                                         val menu = state.drinkMenus.firstOrNull { menuId(it) == selectedMenu }
                                         if (menu == null) LaunchedEffect(Unit) { route = "" }
-                                        else HouseOrders(menu, catalog, onBack = { route = "" },
-                                            onEdit = { menuOrigin = "guest"; route = "menuEditor" }, onRecipe = ::showMenuRecipe,
+                                        else HouseOrders(menu, catalog, onBack = { route = guestOrigin },
+                                            onEdit = { if (guestOrigin != "menuEditor") menuOrigin = "guest"; route = "menuEditor" }, onRecipe = ::showMenuRecipe,
                                             onMake = { saved ->
                                                 recipeOrigin = "guest"
                                                 snapshots["history"] = saved
@@ -380,14 +394,15 @@ private val destinations = listOf(
                                             })
                                     }
                                     "menuEditor" -> state.drinkMenus.firstOrNull { menuId(it) == selectedMenu }?.let { menu ->
-                                        MenuEditor(menu, catalog, model, onBack = { route = menuOrigin }, onRecipe = ::showMenuRecipe, onParty = { workflowState.removeState("party-$partySession"); partySession = UUID.randomUUID().toString(); partyOrigin = "menuEditor"; partySeedID = null; partyServings = null; route = "party" })
+                                        MenuEditor(menu, catalog, model, onBack = { route = menuOrigin }, onRecipe = ::showMenuRecipe,
+                                            onGuests = { orderMenu(menuId(menu), "menuEditor") }, onParty = { workflowState.removeState("party-$partySession"); partySession = UUID.randomUUID().toString(); partyOrigin = "menuEditor"; partySeedID = null; partyServings = null; route = "party" })
                                     }
                                     else -> tabState.SaveableStateProvider(tab) { when (tab) {
                                         "cabinet" -> CabinetScreen(catalog, state, model, onAdd = { route = "ingredients" }, onRecipe = ::openRecipe, onKitchen = { route = "kitchen" }, onNextBottle = { route = "nextBottle" }, onScan = { route = "scan" }, onCreateMenu = { ids ->
                                             val menu = DrinkMenu.create("").copy(usesIngredients = true, ingredients = (ids + Catalog.stapleIDs).sorted().mapNotNull(catalog::ingredient))
                                             pendingMenuID = menu.id; model.save("cabinet-menu-${menu.id}") { update { it.copy(drinkMenus = it.drinkMenus + MenuDocument.create(menu).encode()) } }
                                         })
-                                        "drinkMenus" -> MenusScreen(catalog, state, model, onCabinet = { tab = "cabinet" }, onOpen = ::openMenu)
+                                        "drinkMenus" -> MenusScreen(catalog, state, model, onCabinet = { tab = "cabinet" }, onOpen = ::openPoster, onOrder = { orderMenu(it, "") })
                                         "journal" -> JournalScreen(catalog, state, model, onEntry = ::showJournal, onNew = { log(null, "", true) })
                                         else -> RecipesScreen(catalog, state, ::openRecipe, onSettings = { route = "settings" }, onWrite = { selectedRecipe = ""; recipeOrigin = ""; snapshots["history"] = null; route = "editRecipe" }, onReplay = { replay -> recipeOrigin = ""; snapshots["history"] = replay; prepare(replay) }, onSetUpCabinet = { tab = "cabinet"; route = "ingredients" }, onNextBottle = { route = "nextBottle" }, plus = model.plus,
                                             onSearch = { route = "search" }, onAlbum = { route = "album" }, onMix = { enterBar(it) },

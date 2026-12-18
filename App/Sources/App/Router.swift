@@ -12,7 +12,7 @@ enum Route: Hashable {
     case tonight
     case find
     case nextBottle
-    case drinkMenu(UUID, ingredients: Bool? = nil, guests: Bool = false)
+    case drinkMenu(UUID, ingredients: Bool? = nil, guests: Bool = false, source: String? = nil)
 }
 
 /// Full-screen detail routes never enter a tab's path or change its tab-bar safe area.
@@ -157,6 +157,8 @@ final class Router {
         let destination: Route
         switch route {
         case .collection(let id, let source): destination = .collection(id, source: source ?? navigationSource)
+        case .drinkMenu(let id, let ingredients, let guests, let source):
+            destination = .drinkMenu(id, ingredients: ingredients, guests: guests, source: source ?? navigationSource)
         default: destination = route
         }
         paths[tab ?? self.tab, default: []].append(destination)
