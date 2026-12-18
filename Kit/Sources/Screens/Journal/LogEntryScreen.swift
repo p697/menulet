@@ -5,8 +5,6 @@ import SwiftUI
 
 /// One page of the journal: the photo or drawing, the date, the stars and what the user wrote.
 ///
-/// Meant to be pushed onto a navigation stack: back comes from the system bar, share and edit sit in its toolbar
-/// as bare ink symbols, without the bar's glass backing.
 public struct LogEntryScreen: View {
     public struct Model: Sendable {
         public var entry: LogEntry
@@ -98,7 +96,7 @@ public struct LogEntryScreen: View {
             .padding(.horizontal, 24)
         }
         .background(PaperBackground())
-        .inkToolbar(.hidden) {
+        .inkToolbar {
             // Separate items with the shared glass hidden, so they read as ink on paper like the rest of the app.
             ToolbarItem(placement: .primaryAction) {
                 Button(L10n.tr("分享这一杯"), systemImage: "square.and.arrow.up", action: actions.share)
@@ -148,13 +146,10 @@ public struct LogEntryScreen: View {
                 .frame(maxWidth: .infinity)
         } else {
             ZStack {
-                if theme.artStyle == .riso {
-                    ColorWash(hex: spec.washHex, seed: spec.seed)
-                        .frame(width: 200, height: 200)
-                        .offset(x: 16, y: 6)
-                }
+                                PortraitLight(hex: spec.washHex)
+                    .frame(width: 200, height: 200)
+                    .offset(x: 16, y: 6)
                 DrinkIllustration(spec)
-                    .transformEnvironment(\.inkTheme) { $0.watercolorBloom = true }
                     .frame(height: 230)
             }
             .frame(maxWidth: .infinity)
@@ -271,7 +266,7 @@ private struct PhotoViewer: View {
         }
         .background(PaperBackground())
         .overlay(alignment: .topTrailing) {
-            GlassCloseButton { dismiss() }
+            PaperCloseButton { dismiss() }
                 .padding(.trailing, 16)
         }
         .accessibilityElement(children: .contain)

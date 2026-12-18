@@ -66,8 +66,8 @@ import XCTest
         XCTAssertFalse(app.buttons["shelf.recipe.gin_tonic"].exists)
         capture("near")
         app.buttons["hand.choose"].tap()
-        XCTAssertTrue(app.buttons["取消"].waitForExistence(timeout: 5))
-        app.buttons["取消"].tap()
+        XCTAssertTrue(app.buttons["sheet.close"].waitForExistence(timeout: 5))
+        app.buttons["sheet.close"].tap()
         XCTAssertTrue(app.buttons["hand.tonic_water"].isSelected)
     }
 

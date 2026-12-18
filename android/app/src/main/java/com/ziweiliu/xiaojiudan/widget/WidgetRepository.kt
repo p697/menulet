@@ -24,7 +24,6 @@ data class WidgetSnapshot(
     val featuredIsAlmost: Boolean,
     val words: L10n,
     val theme: String,
-    val watercolor: Boolean,
 ) {
     val featured: Recipe? get() = recommendations.firstOrNull()
     val heading: String get() = words.tr(when {
@@ -90,7 +89,7 @@ class WidgetRepository(context: Context, private val repository: LocalRepository
                 else -> daily
             }.distinctBy { it.cocktailID }.take(3)
             return WidgetSnapshot(recommendations, menu.ready.size, menu.almost.size, hasCabinet, ready, almost,
-                words, state.settings.theme, state.settings.artStyle == "watercolor")
+                words, state.settings.theme)
         }
     }
 }

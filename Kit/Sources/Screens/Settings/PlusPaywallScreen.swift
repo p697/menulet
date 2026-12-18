@@ -128,7 +128,7 @@ public struct PlusPaywallScreen: View {
 
     private var recipeCard: some View {
         ZStack {
-            ColorWash(hex: "#D1BC86", seed: 721).frame(width: 242, height: 120).offset(y: 24)
+            PortraitLight(hex: "#D1BC86").frame(width: 242, height: 120).offset(y: 24)
             // The same living recipe illustrations as the menu, framed like a loose recipe card.
             ZStack {
                 Rectangle().fill(theme.paper)

@@ -12,7 +12,6 @@ struct XiaojiudanApp: App {
     @State private var model: AppModel
     @State private var router = Router()
     @State private var plus = PlusStore()
-    @AppStorage(ArtStyle.preferenceKey, store: L10n.defaults) private var artStyle = ArtStyle.riso
     @AppStorage(AppAppearance.preferenceKey, store: L10n.defaults) private var appearance = AppAppearance.system
     @AppStorage(L10n.preferenceKey, store: L10n.defaults) private var language = "system"
     @AppStorage(VolumeUnit.preferenceKey, store: L10n.defaults) private var volume = VolumeUnit.automatic
@@ -82,7 +81,6 @@ struct XiaojiudanApp: App {
     private var application: some View {
         RootView()
             .preferredColorScheme(appearance == .system ? nil : appearance == .dark ? .dark : .light)
-            .onChange(of: artStyle) { _, _ in WidgetCenter.shared.reloadAllTimelines() }
             .onChange(of: appearance) { _, _ in WidgetCenter.shared.reloadAllTimelines() }
             .environment(model)
             .environment(router)

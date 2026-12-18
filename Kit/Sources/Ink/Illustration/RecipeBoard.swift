@@ -1,7 +1,7 @@
 import Catalog
 import SwiftUI
 
-/// A recipe set out like the board behind a bar: the drink large in the middle over a wash of its colour, and down
+/// A recipe set out like the board behind a bar: the drink large in the middle over its own colour, and down
 /// either side what goes into it, each drawn and named, with an arrow into the glass and its amount written by the
 /// arrow. The base spirit stands largest and store-cupboard bottles a size down. Lays itself out in whatever size it is
 /// given, shrinking the drawings alike when a side is crowded.
@@ -45,13 +45,13 @@ public struct RecipeBoard: View {
     public var body: some View {
         GeometryReader { proxy in
             let plan = Plan(size: proxy.size, drink: drink, left: left, right: right)
-            let plate = theme.artStyle == .riso ? portrait : nil
+            let plate = portrait
             let backing = plate != nil && theme.isNight ? theme.paper : Color.clear
             ZStack(alignment: .topLeading) {
                 if let plate {
                     FolioPlate(plate).placed(in: plan.plate)
                 } else {
-                    ColorWash(hex: wash, seed: drink.seed, flecked: true).placed(in: plan.wash)
+                    PortraitLight(hex: wash).placed(in: plan.wash)
                 }
                 Canvas { context, _ in
                     for (index, placed) in plan.placed.enumerated() {
@@ -96,7 +96,7 @@ public struct RecipeBoard: View {
             .background {
                 // A sliver of paper keeps the digits legible over a stray brush
                 // mark or a line. Only the printed board needs this layer.
-                if portrait != nil, theme.artStyle == .riso {
+                if portrait != nil {
                     RoundedRectangle(cornerRadius: 5)
                         .fill(theme.paper)
                         .padding(.horizontal, -2)
@@ -170,7 +170,7 @@ extension RecipeBoard {
         }
         drink = DrinkSpec(recipe)
         portrait = FolioPlate.original(for: recipe)
-        wash = ColorWash.signature(of: recipe.look.colors)
+        wash = PortraitLight.signature(of: recipe.look.colors)
         self.left = left
         self.right = right
     }
@@ -244,19 +244,21 @@ extension RecipeBoard {
         init(size: CGSize, drink: DrinkSpec, left: [Item], right: [Item]) {
             let stage = Stage(drink, in: CGRect(x: Self.column + 6, y: 0, width: size.width - Self.column * 2 - 12, height: size.height))
             glass = stage.frame
-            // The painted plate already has space around the glass. Its watercolor
+            // The painted plate already has space around the glass. Its pigment
             // edges may reach under the arrows, which are drawn on the next layer.
-            let tall = stage.outline.height > stage.outline.width * 1.65
+            let tall = stage.frame.height > stage.frame.width * 1.65
             plate = stage.room.insetBy(dx: -stage.room.width * (tall ? 0.34 : 0.13), dy: 0)
             // Behind the drink itself, a little low and to the left, as large as the glass is wide or a tall one is high.
-            let side = min(max(stage.outline.width * 0.95, stage.outline.height * 0.62), stage.room.width + 20)
+            let side = min(max(stage.frame.width * 0.95, stage.frame.height * 0.62), stage.room.width + 20)
             let middle = (stage.drink.lowerBound + stage.drink.upperBound) / 2
-            wash = CGRect(x: stage.outline.midX - side * 0.58, y: middle - side * 0.38, width: side, height: side)
+            wash = CGRect(x: stage.frame.midX - side * 0.58, y: middle - side * 0.38, width: side, height: side)
 
             // An amount with no clear place by its arrow is written under its own label, and the sides make room for it.
-            let obstacles = stage.silhouette + [stage.rim, stage.garnish]
+            let obstacles = [stage.frame]
             var underLabel: Set<String> = [], placed: [Placed] = []
-            for _ in 0..<3 {
+            // A reserved caption can displace another. Every retry reserves at
+            // least one new line. Limit reflow on large personal recipes.
+            for _ in 0..<6 {
                 placed = Self.placeAmounts(Self.layout([left, right], in: size, to: stage, underLabel: underLabel),
                                            around: obstacles, in: CGRect(origin: .zero, size: size))
                 let crowded = placed.filter { $0.covered > 0.03 }.map(\.id)
@@ -275,7 +277,7 @@ extension RecipeBoard {
                 let drawn = items.reduce(0) { $0 + Self.natural($1).height }
                 return drawn > 0 ? (size.height - fixed) / drawn : 1
             }.min() ?? 1
-            let scale = max(min(fit, 1.15), 0.3)
+            let scale = max(min(fit, 1.15), 0.18)
             var placed: [Placed] = []
             for (index, items) in sides.enumerated() {
                 let onLeft = index == 0
@@ -315,7 +317,7 @@ extension RecipeBoard {
         private static func arrow(from box: CGRect, onLeft: Bool, to stage: Stage, at y: CGFloat) -> Arrow {
             let side: CGFloat = onLeft ? 1 : -1
             let start = CGPoint(x: onLeft ? box.maxX + 5 : box.minX - 5, y: box.midY)
-            let span = stage.span(at: y)
+            let span = stage.frame
             // Never back over the thing it comes from, however near the glass stands.
             let x = onLeft ? max(span.minX - 6, start.x + 24) : min(span.maxX + 6, start.x - 24)
             let end = CGPoint(x: x, y: y)
@@ -410,8 +412,7 @@ extension RecipeBoard {
         /// Where a bottle's outline and the line round it sit in its 60 × 100 frame.
         private static func outline(of vessel: VesselShape) -> CGRect {
             let frame = CGRect(x: 0, y: 0, width: 60, height: 100)
-            let drawn = BottleRenderer.parts(for: vessel).strokes.reduce(CGRect.null) { $0.union($1.boundingRect) }
-            return drawn.isNull ? frame : drawn.insetBy(dx: -1.5, dy: -1.5).intersection(frame)
+            return frame.insetBy(dx: 60 * BottleIllustration.sideroom(for: vessel), dy: 0)
         }
     }
 
@@ -462,58 +463,33 @@ extension RecipeBoard {
         }
     }
 
-    /// The glass on the board: its 100 × 140 frame scaled so the drink and whatever stands on its rim fill the room
-    /// between the columns.
+    /// Reserve the image column for both the catalog and counter portraits.
+    /// Only the arrow endpoints need to know which part of the portrait holds liquid.
     struct Stage {
-        let geometry: GlassGeometry
-        let zoom: CGFloat
         let frame: CGRect
-        /// The glass's own outline, and the room it was fitted to.
-        let outline: CGRect
         let room: CGRect
-        /// The rim, which may overhang the bowl, and where whatever stands on it may reach (null for a bare rim).
-        let rim: CGRect
-        let garnish: CGRect
-        /// From the top of the drink to the bottom, where arrows point.
         let drink: ClosedRange<CGFloat>
 
         init(_ spec: DrinkSpec, in room: CGRect) {
             self.room = room
-            geometry = GlassGeometry.make(spec.glass)
-            let drawn = geometry.strokes.reduce(CGRect.null) { $0.union($1.boundingRect) }
-            let shape = drawn.isNull ? CGRect(x: 0, y: 0, width: 100, height: 140) : drawn
-            // A garnish on the rim can reach the top of the drawing's frame and a little past the glass's sides.
-            let garnished = spec.garnish.contains { $0 != .saltRim && $0 != .sugarRim }
-            let top = garnished ? max(0, shape.minY - 24) : shape.minY - 3
-            let minX = max(0, shape.minX - (garnished ? 8 : 3)), maxX = min(100, shape.maxX + (garnished ? 8 : 3))
-            let content = CGRect(x: minX, y: top, width: maxX - minX, height: min(140, shape.maxY + 4) - top)
-            zoom = min(room.width / content.width, room.height * 0.96 / content.height, 3.2)
-            frame = CGRect(x: room.midX - content.midX * zoom, y: room.midY - content.midY * zoom, width: 100 * zoom, height: 140 * zoom)
-            let toBoard = CGAffineTransform(translationX: frame.minX, y: frame.minY).scaledBy(x: zoom, y: zoom)
-            outline = shape.applying(toBoard)
-            let lip = geometry.rim
-            rim = CGRect(x: lip.center.x - lip.rx - 2, y: lip.center.y - lip.ry - 2, width: lip.rx * 2 + 4, height: lip.ry * 2 + 4)
-                .applying(toBoard)
-            garnish = garnished
-                ? CGRect(x: lip.center.x - lip.rx - 10, y: top, width: lip.rx * 2 + 20, height: lip.center.y + 4 - top).applying(toBoard)
-                : .null
-            let surface = geometry.liquidBottom - (geometry.liquidBottom - geometry.liquidTop) * CGFloat(min(max(spec.look.fill, 0.2), 1))
-            drink = (frame.minY + surface * zoom)...(frame.minY + geometry.liquidBottom * zoom)
-        }
-
-        /// How far the glass reaches across at height `y`.
-        func span(at y: CGFloat) -> (minX: CGFloat, maxX: CGFloat) {
-            guard let width = geometry.width(at: (y - frame.minY) / zoom) else { return (outline.minX, outline.maxX) }
-            return (frame.minX + width.minX * zoom, frame.minX + width.maxX * zoom)
-        }
-
-        /// The glass as a stack of bands, each as wide as the glass is there: below the bowl just its stem, then its foot.
-        var silhouette: [CGRect] {
-            stride(from: outline.minY, to: outline.maxY, by: 12).map { y in
-                let reach = geometry.width(at: (y + 6 - frame.minY) / zoom).map { (frame.minX + $0.minX * zoom, frame.minX + $0.maxX * zoom) }
-                    ?? (y + 12 < outline.maxY - 10 ? (outline.midX - 6, outline.midX + 6) : (outline.minX, outline.maxX))
-                return CGRect(x: reach.0, y: y, width: reach.1 - reach.0, height: 12)
+            let tall: Bool
+            let stemmed: Bool
+            switch spec.glass {
+            case .martini, .coupe, .margarita, .nickAndNora, .wine, .snifter:
+                (tall, stemmed) = (false, true)
+            case .flute:
+                (tall, stemmed) = (true, true)
+            case .highball, .collins, .hurricane, .tiki, .irishCoffee:
+                (tall, stemmed) = (true, false)
+            default:
+                (tall, stemmed) = (false, false)
             }
+            let height = min(room.height * 0.96, room.width * (tall ? 2.15 : 1.4))
+            let width = min(room.width, height * (tall ? 0.50 : 0.83))
+            frame = CGRect(x: room.midX - width / 2, y: room.midY - height / 2, width: width, height: height)
+            let bottom = frame.minY + height * (stemmed ? 0.59 : 0.88)
+            let fill = CGFloat(min(max(spec.look.fill, 0.2), 1))
+            drink = (bottom - height * (stemmed ? 0.39 : 0.68) * fill)...bottom
         }
     }
 }

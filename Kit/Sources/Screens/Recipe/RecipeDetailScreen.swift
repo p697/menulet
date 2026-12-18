@@ -206,7 +206,7 @@ public struct RecipeDetailScreen: View {
     }
 
     private var shouldPrintPersonal: Bool {
-        theme.artStyle == .riso && recipe.isPersonal && !isStatic && renderImage != nil
+        recipe.isPersonal && !isStatic && renderImage != nil
     }
 
     private func hero(point: @escaping (Int) -> Void) -> some View {
@@ -229,19 +229,16 @@ public struct RecipeDetailScreen: View {
                         withAnimation(isStatic || reduceMotion ? nil : .easeOut(duration: 0.82)) { poured = true }
                     }
             } else {
-                if theme.artStyle == .riso {
-                    ColorWash(hex: ColorWash.signature(of: recipe.look.colors), seed: InkRandom.hash(recipe.id), flecked: true)
-                        .frame(width: 230 * height / 270, height: 230 * height / 270)
-                        .offset(x: 18 * height / 270, y: 6 * height / 270)
-                }
-                PouringDrink(recipe) { poured = true }
-                    .transformEnvironment(\.inkTheme) { $0.watercolorBloom = true }
+                                PortraitLight(hex: PortraitLight.signature(of: recipe.look.colors))
+                    .frame(width: 230 * height / 270, height: 230 * height / 270)
+                    .offset(x: 18 * height / 270, y: 6 * height / 270)
+                DrinkIllustration(recipe).onAppear { poured = true }
                     .frame(height: height)
             }
         }
         .frame(maxWidth: .infinity)
         .overlay {
-            if hasPantry, !typeSize.isAccessibilitySize, !isStatic, theme.artStyle == .riso, CoastArt.available {
+            if hasPantry, !typeSize.isAccessibilitySize, !isStatic, CoastArt.available {
                 RecipeMargins(lines: model.lines, catalog: model.catalog, servings: servings, point: point)
             }
         }
@@ -343,7 +340,7 @@ public struct RecipeDetailScreen: View {
             if isStatic {
                 label
             } else {
-                Menu {
+                PaperMenu {
                     ForEach(model.versions) { version in
                         Button { actions.selectVersion(version) } label: {
                             Label(version.versionName, systemImage: version.id == recipe.id ? "checkmark" : "wineglass")
@@ -366,7 +363,7 @@ public struct RecipeDetailScreen: View {
     private var ingredients: some View {
         // Keep one text column throughout. A missing vignette leaves the whole list as type.
         let showAvailability = hasPantry
-        let illustrated = theme.artStyle == .riso && typeSize <= .large && model.lines.count <= 12 &&
+        let illustrated = typeSize <= .large && model.lines.count <= 12 &&
             model.lines.allSatisfy { CoastArt.ingredient($0.item.ingredient, in: model.catalog) != nil }
         return VStack(alignment: .leading, spacing: 0) {
             if !recipe.isPersonal {
@@ -909,7 +906,7 @@ struct PersonalPlate: View {
             } else if finished {
                 FolioDrink(recipe: recipe)
             } else {
-                ColorWash(hex: ColorWash.signature(of: recipe.look.colors), seed: InkRandom.hash(recipe.id))
+                PortraitLight(hex: PortraitLight.signature(of: recipe.look.colors))
                     .aspectRatio(1, contentMode: .fit)
             }
         }

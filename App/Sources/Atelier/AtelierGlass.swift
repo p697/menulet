@@ -27,6 +27,25 @@ struct AtelierGlass: View {
         return UIImage(cgImage: image)
     }
 
+    /// Static exports do not run SwiftUI tasks. Bound each page to about 12 MiB
+    /// of personal stills. Catalog plates are already on disk.
+    static func proofs(for recipes: [Recipe]) async -> [DrinkSpec: Image] {
+        let specs = Set(recipes.filter { FolioPlate.original(for: $0) == nil }.map(DrinkSpec.init))
+        let width = min(540, Int(sqrt(2_250_000.0 / Double(max(1, specs.count)))))
+        var results: [DrinkSpec: Image] = [:]
+        for spec in specs {
+            guard !Task.isCancelled else { break }
+            results[spec] = await proof(spec, width: width)
+        }
+        return results
+    }
+
+    static func proof(_ spec: DrinkSpec, width: Int = 360) async -> Image? {
+        guard let scene = AtelierUniforms(proof: spec),
+              let image = await AtelierPress.shared.image(scene, width: width) else { return nil }
+        return Image(decorative: image, scale: 1)
+    }
+
     /// Glass and ice options use small stills on the same paper as the live counter.
     @MainActor
     static func swatch(_ glass: Glassware, ice: Ice = .none) async -> UIImage? {
@@ -60,12 +79,12 @@ private actor AtelierPress {
         return image
     }
 
-    func image(_ frame: AtelierUniforms) async -> CGImage? {
+    func image(_ frame: AtelierUniforms, width: Int = 960) async -> CGImage? {
         guard let studio = await AtelierStudio.loading.value, !Task.isCancelled,
             ProcessInfo.processInfo.thermalState != .critical
         else { return nil }
         let samples = ProcessInfo.processInfo.thermalState == .serious ? 1 : 2
-        return autoreleasepool { studio.image(frame, samples: samples) }
+        return autoreleasepool { studio.image(frame, width: width, samples: samples) }
     }
 }
 
@@ -336,5 +355,24 @@ private final class AtelierPresenter: @unchecked Sendable {
                 buffer.commit()
             }
         }
+    }
+}
+
+extension AtelierUniforms {
+    /// A still needs the settled volume, ice and garnish. A film starts empty.
+    init?(proof spec: DrinkSpec) {
+        let look = spec.look
+        guard look.fill.isFinite, let color = look.colors.last else { return nil }
+        let layered = look.layered && look.colors.count > 1
+        let frame = AtelierFrame(
+            glass: spec.glass, ice: spec.ice, fill: look.fill, usesIllustratedLevel: true,
+            color: color, lowerColor: layered ? look.colors.first : nil,
+            lowerFraction: layered ? 0.5 : 0, fizz: look.bubbles ? 0.85 : 0,
+            foam: look.foam ? 1 : 0, garnishes: spec.garnish, time: 9,
+            crown: look.foamRise > 0 ? 1 : nil, strawDepth: look.straw ? 1 : 0,
+            garnishSides: look.garnishSides)
+        self.init(frame)
+        straw = look.straw
+        variation = Float(spec.seed & 65535) / 65536
     }
 }

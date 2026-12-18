@@ -14,7 +14,7 @@ struct SignatureSpread: View {
             ForEach(rows.indices, id: \.self) { row in
                 let start = rows.prefix(row).reduce(0, +)
                 let rowEntries = entries[start..<start + rows[row]]
-                let glass: CGFloat = entries.count == 1 ? 190 : 118
+                let glass: CGFloat = entries.count == 1 ? 190 : (rows.count > 2 ? 108 : 118)
                 // A shared inset keeps the two glass bases and labels aligned, even with tall garnish.
                 let headroom = rowEntries.map { DrinkIllustration.topHeadroom(for: $0.recipe) }.min() ?? 0
                 HStack(alignment: .top, spacing: 18) {

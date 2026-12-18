@@ -204,16 +204,19 @@ final class HomeBarFlowTests: XCTestCase {
 
     @MainActor func testCreateRecipeManually() {
         let app = launch()
+        XCTAssertTrue(app.buttons["studio.tab.journal"].waitForExistence(timeout: 12))
+        app.buttons["studio.tab.journal"].tap()
+        app.buttons["folio.creations"].tap()
         XCTAssertTrue(app.buttons["写配方"].waitForExistence(timeout: 10)); app.buttons["写配方"].tap()
+        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
+        app.buttons["recipe.record"].tap()
         let name = app.textFields["recipe-name"]
         // Return commits the typing (also out of a pinyin keyboard) and puts the keyboard away.
         XCTAssertTrue(name.waitForExistence(timeout: 5)); name.tap(); name.typeText("Home Test\n")
-        // Dress it up: the glass next to the rocks glass it opens on, then a lemon twist. Steps stay blank and are written in on saving.
-        XCTAssertTrue(app.buttons["海波杯"].waitForExistence(timeout: 5)); app.buttons["海波杯"].tap()
-        XCTAssertTrue(app.buttons["海波杯"].wait(for: \.isSelected, toEqual: true, timeout: 3))
-        app.buttons["果片"].tap()
-        XCTAssertTrue(app.buttons["柠檬皮"].waitForExistence(timeout: 5)); app.buttons["柠檬皮"].tap()
-        XCTAssertTrue(app.buttons["柠檬皮"].wait(for: \.isSelected, toEqual: true, timeout: 3))
+        app.buttons["recipe.garnish"].tap()
+        XCTAssertTrue(app.buttons["柠檬皮"].waitForExistence(timeout: 5))
+        app.buttons["柠檬皮"].tap()
+        XCTAssertTrue(app.buttons["recipe.garnish"].waitForExistence(timeout: 5))
         // Add gin, take it away again from its amount editor (the only line, the riskiest to remove), then add it back.
         for round in 0..<2 {
             app.buttons["添加材料"].tap()
@@ -238,7 +241,12 @@ final class HomeBarFlowTests: XCTestCase {
     /// catalog already has, the page offers that ingredient instead.
     @MainActor func testNewIngredientWhileWritingARecipe() {
         let app = launch()
+        XCTAssertTrue(app.buttons["studio.tab.journal"].waitForExistence(timeout: 12))
+        app.buttons["studio.tab.journal"].tap()
+        app.buttons["folio.creations"].tap()
         XCTAssertTrue(app.buttons["写配方"].waitForExistence(timeout: 10)); app.buttons["写配方"].tap()
+        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
+        app.buttons["recipe.record"].tap()
         for (typed, done, line) in [("Pandan leaves", "保存", "Pandan leaves用量"), ("Gin", "就用「金酒」", "金酒用量")] {
             XCTAssertTrue(app.buttons["添加材料"].waitForExistence(timeout: 5)); app.buttons["添加材料"].tap()
             let create = app.buttons["新建材料"].firstMatch

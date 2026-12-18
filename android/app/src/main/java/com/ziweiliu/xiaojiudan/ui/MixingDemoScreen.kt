@@ -74,7 +74,7 @@ internal fun mixingFilm(
 
 /** A one-glass preview, deliberately separate from the real preparation clock (iOS `MixingPreviewScreen`). */
 @Composable
-fun MixingDemoScreen(film: StepFilm?, recipe: Recipe, watercolor: Boolean, onBack: () -> Unit, onFollow: (() -> Unit)? = null) {
+fun MixingDemoScreen(film: StepFilm?, recipe: Recipe, onBack: () -> Unit, onFollow: (() -> Unit)? = null) {
     val words = LocalWords.current
     val ink = LocalInk.current
     val type = LocalInkType.current
@@ -88,7 +88,7 @@ fun MixingDemoScreen(film: StepFilm?, recipe: Recipe, watercolor: Boolean, onBac
         if (film == null) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                FolioDrink(recipe, Modifier.fillMaxWidth().height(300.dp), watercolor = watercolor)
+                FolioDrink(recipe, Modifier.fillMaxWidth().height(300.dp))
                 Text(words.tr("这份配方暂时没有对应的制作演示。"), style = type.body(17f), color = ink.ink)
                 Text(words.tr("请按照配方步骤调配。"), style = type.body(15f), color = ink.inkSoft)
             }
@@ -100,7 +100,7 @@ fun MixingDemoScreen(film: StepFilm?, recipe: Recipe, watercolor: Boolean, onBac
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val viewport = maxHeight
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-                MixingFilm(film.plan, watercolor, film.ingredient, Modifier.widthIn(max = 1100.dp).heightIn(min = viewport).padding(bottom = 16.dp),
+                MixingFilm(film.plan, film.ingredient, Modifier.widthIn(max = 1100.dp).heightIn(min = viewport).padding(bottom = 16.dp),
                     replayRequest = replays, completionChanged = { finished = it })
             }
         }

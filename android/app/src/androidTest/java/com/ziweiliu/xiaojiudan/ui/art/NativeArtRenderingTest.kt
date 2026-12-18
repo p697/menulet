@@ -1,6 +1,8 @@
 package com.ziweiliu.xiaojiudan.ui.art
 
 import android.content.Context
+import com.ziweiliu.xiaojiudan.ui.coast.CoastPrint
+import com.ziweiliu.xiaojiudan.ui.coast.fitPrint
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color as PixelColor
@@ -68,48 +70,14 @@ class NativeArtRenderingTest {
         } }
     }
 
-    @Test fun ingredientAndStickerFamiliesUseRealNativePaths() {
-        val label = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textAlign = android.graphics.Paint.Align.CENTER }
+    @Test fun everyVesselAndStickerHasAPrint() {
         VesselShape.entries.forEach { vessel ->
-            val ingredient = catalog.ingredients.values.firstOrNull { it.vessel == vessel }
-                ?: Ingredient("render_$vessel", "Render", "RENDER", IngredientKind.pantry, vessel = vessel)
-            val image = bitmap(120, 210) {
-                withTransformScale(2f) { paintIngredient(ingredient, artColor(ingredient.color), Color(0xFF302A24), Color(0xFFFAF6EE), label) }
-            }
-            try { assertTrue("empty vessel $vessel", image.pixels().count { PixelColor.alpha(it) > 30 } > 80); save("ingredient-$vessel.png", image) } finally { image.recycle() }
+            val ingredient = Ingredient("render_$vessel", "Render", "RENDER", IngredientKind.pantry, vessel = vessel)
+            requireNotNull(com.ziweiliu.xiaojiudan.ui.coast.CoastArt.load(context, "Coast/" + ingredient.shelfArt(), 2))
         }
         (MenuStickerAsset.entries.map { it.name } + listOf("strawberry", "berries", "cucumber", "basil", "egg", "sugar")).forEach { asset ->
-            val image = bitmap(200, 200) { withTransformScale(2f) { paintMenuProduce(asset, asset.hashCode(), Color(0xFF302A24), Color(0xFFFAF6EE)) } }
-            try { assertTrue("empty sticker $asset", image.pixels().count { PixelColor.alpha(it) > 30 } > 80); save("sticker-$asset.png", image) } finally { image.recycle() }
+            requireNotNull(tablePrint(context, asset, L10n(), 0xFF193C33.toInt()))
         }
-    }
-
-    @Test fun irishCreamAndEqualB52LayersAreVisibleInActualPixels() {
-        val irish = requireNotNull(catalog.recipe("irish_coffee"))
-        val corrected = irish.withArtworkLayers(scores[irish.id])
-        fun creamHeight(recipe: Recipe): Int {
-            val image = bitmap(400, 560) { drink(recipe, Size(400f, 560f), textured = false) }
-            try {
-                val g = glassGeometry(recipe.glass.name)
-                val surface = g.bottom - (g.bottom - g.rim.y) * recipe.look.fill.toFloat()
-                return ((surface * 4).roundToInt() + 8 until (g.bottom * 4).toInt() - 8).count { y ->
-                    val pixel = image.getPixel((g.rim.x * 4).toInt(), y)
-                    PixelColor.red(pixel) > 150 && PixelColor.green(pixel) > 130 && PixelColor.blue(pixel) > 100
-                }.also { save(if (recipe.look.layerWeights == null) "layers-irish-before.png" else "layers-irish-after.png", image) }
-            } finally { image.recycle() }
-        }
-        val before = creamHeight(irish.copy(look = irish.look.copy(layerWeights = null)))
-        val after = creamHeight(corrected)
-        assertTrue("cream still consumes half the cup: $after/$before", after > 10 && after < before * .65)
-        val b52 = requireNotNull(catalog.recipe("b52")).withArtworkLayers(scores["b52"])
-        val image = bitmap(400, 560) { drink(b52, Size(400f, 560f), textured = false) }
-        try {
-            val g = glassGeometry(b52.glass.name); val depth = (g.bottom - g.rim.y) * b52.look.fill
-            val samples = listOf(1.0 / 6, .5, 5.0 / 6).map { position -> image.getPixel(200, ((g.bottom - depth * position) * 4).toInt()) }
-            assertTrue(PixelColor.red(samples[0]) < PixelColor.red(samples[1]) - 50)
-            assertTrue(PixelColor.blue(samples[1]) > PixelColor.blue(samples[2]) + 40)
-            save("layers-b52-equal.png", image)
-        } finally { image.recycle() }
     }
 
     @Test fun sixProductionMenuTemplatesExportNativeTextArtAndDecorations() {
@@ -145,7 +113,7 @@ class NativeArtRenderingTest {
                 assertEquals("$style duplicated or lost drinks", drinkIDs.size, entries.size)
                 assertEquals(drinkIDs.toSet(), entries.map { it.entry.recipe.id }.toSet())
                 assertEquals(entries.size, entries.map { it.entry.id }.distinct().size)
-                val exports = runBlocking { MenuImageExporter.export(context, pages, true, false) }
+                val exports = runBlocking { MenuImageExporter.export(context, pages, false) }
                 pages.forEachIndexed { index, page ->
                     page.text.forEach { (layout, shaped) ->
                         assertFalse("$style ${layout.role} text overflows", shaped.hasVisualOverflow)
@@ -174,9 +142,9 @@ class NativeArtRenderingTest {
     private fun bitmap(width: Int, height: Int, paint: DrawScope.() -> Unit): Bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { image ->
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image.asImageBitmap()), Size(width.toFloat(), height.toFloat()), paint)
     }
-    private fun DrawScope.drink(recipe: Recipe, bounds: Size, textured: Boolean = true) {
-        paintDrink(recipe, glassGeometry(recipe.glass.name), recipe.look.colors.map { artColor(it) }, if (textured) artGrain(recipe.id.hashCode()) else emptyList(), 1f,
-            textured, Color(0xFF302A24), false, canvasSize = bounds)
+    private fun DrawScope.drink(recipe: Recipe, bounds: Size) {
+        val plate = requireNotNull(CoastPrint.load(context, recipe))
+        fitPrint(plate, bounds)
     }
     private fun DrawScope.withTransformScale(factor: Float, block: DrawScope.() -> Unit) = withTransform({ scale(factor, factor, Offset.Zero) }, block)
     private fun Bitmap.pixels(): IntArray = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }

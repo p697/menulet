@@ -1,14 +1,11 @@
 package com.ziweiliu.xiaojiudan.ui.art
 
-import android.graphics.Paint
-import android.graphics.Typeface
-import androidx.compose.foundation.Canvas
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.translate
+import com.ziweiliu.xiaojiudan.ui.coast.fitPrint
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -23,24 +20,11 @@ import com.ziweiliu.xiaojiudan.core.MenuPageLayout
 import kotlin.math.min
 import kotlin.random.Random
 
-enum class MenuDecorationLayer { Background, Foreground, All }
-
-/** Preview and export share the same 440-unit vectors; these decorations never add hit targets. */
-@Composable
-fun MenuDecorations(page: MenuPageLayout, modifier: Modifier = Modifier, layer: MenuDecorationLayer = MenuDecorationLayer.All) {
-    Canvas(modifier.artCanvasBounds((page.width / page.height).toFloat()).clearAndSetSemantics { }) {
-        val fit = min(size.width / page.width.toFloat(), size.height / page.height.toFloat())
-        if (fit > 0 && fit.isFinite()) withTransform({
-            translate((size.width - page.width.toFloat() * fit) / 2, (size.height - page.height.toFloat() * fit) / 2)
-            scale(fit, fit, Offset.Zero)
-        }) { paintMenuDecorations(page, layer) }
-    }
-}
+enum class MenuDecorationLayer { Background, Foreground }
 
 /** Call within the page's existing coordinate transform when rendering a Bitmap or PDF canvas. */
-internal fun DrawScope.paintMenuDecorations(page: MenuPageLayout, layer: MenuDecorationLayer = MenuDecorationLayer.All) {
-    val ink = artColor(page.palette.ink); val paper = artColor(page.palette.paper); val gold = artColor(page.palette.gold)
-    val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("serif", Typeface.BOLD); textAlign = Paint.Align.CENTER }
+internal fun DrawScope.paintMenuDecorations(page: MenuPageLayout, layer: MenuDecorationLayer, plates: Map<String, ImageBitmap>) {
+    val ink = artColor(page.palette.ink); val gold = artColor(page.palette.gold)
     val background = setOf(MenuDecorationKind.shadow, MenuDecorationKind.goldFlecks, MenuDecorationKind.rule)
     clipRect(0f, 0f, page.width.toFloat(), page.height.toFloat()) {
         if (layer != MenuDecorationLayer.Foreground) page.allDecorations.filter { it.kind in background }.forEach { decoration ->
@@ -66,32 +50,25 @@ internal fun DrawScope.paintMenuDecorations(page: MenuPageLayout, layer: MenuDec
             }
         }
         if (layer != MenuDecorationLayer.Background) {
-            page.allDecorations.filter { it.kind !in background && it.kind != MenuDecorationKind.sticker }.forEach { paintMenuObject(it, ink, paper, labelPaint) }
+            page.allDecorations.filter { it.kind !in background && it.kind != MenuDecorationKind.sticker }.forEach { paintMenuObject(it, plates) }
             page.frames.forEach { frame ->
                 val b = frame.bounds
                 drawPath(notchedFrame(Rect(b.x.toFloat(), b.y.toFloat(), b.right.toFloat(), b.bottom.toFloat()), frame.notch.toFloat()), gold.copy(alpha = frame.opacity.toFloat().coerceIn(0f, 1f)), style = Stroke(frame.stroke.toFloat()))
             }
-            page.allDecorations.filter { it.kind == MenuDecorationKind.sticker }.forEach { paintMenuObject(it, ink, paper, labelPaint) }
+            page.allDecorations.filter { it.kind == MenuDecorationKind.sticker }.forEach { paintMenuObject(it, plates) }
         }
     }
 }
 
-private fun DrawScope.paintMenuObject(decoration: MenuDecoration, ink: Color, paper: Color, labelPaint: Paint) {
+internal fun MenuDecoration.plateKey() = ingredient?.let { "bottle/" + it.shelfArt() } ?: asset?.let { "prop/$it" }
+
+private fun DrawScope.paintMenuObject(decoration: MenuDecoration, plates: Map<String, ImageBitmap>) {
+    val image = plates[decoration.plateKey()] ?: return
     val b = decoration.bounds
     if (listOf(b.x, b.y, b.width, b.height, decoration.rotation).any { !it.isFinite() } || b.width <= 0 || b.height <= 0) return
     val center = Offset((b.x + b.width / 2).toFloat(), (b.y + b.height / 2).toFloat())
     rotate(decoration.rotation.toFloat(), center) {
-        if (decoration.kind == MenuDecorationKind.bottle) decoration.ingredient?.let { ingredient ->
-            val fit = min(b.width / 60, b.height / 100).toFloat()
-            withTransform({ translate(center.x - 30 * fit, b.bottom.toFloat() - 100 * fit); scale(fit, fit, Offset.Zero) }) {
-                paintIngredient(ingredient, artColor(ingredient.color), ink, paper, labelPaint)
-            }
-        } else decoration.asset?.let { asset ->
-            val fit = min(b.width, b.height).toFloat() / 100
-            withTransform({ translate(center.x - 50 * fit, center.y - 50 * fit); scale(fit, fit, Offset.Zero) }) {
-                paintMenuProduce(asset, decoration.seed.ifEmpty { asset }.hashCode(), ink, paper)
-            }
-        }
+        translate(b.x.toFloat(), b.y.toFloat()) { fitPrint(image, Size(b.width.toFloat(), b.height.toFloat())) }
     }
 }
 

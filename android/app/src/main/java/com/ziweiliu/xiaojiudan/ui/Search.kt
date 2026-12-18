@@ -41,7 +41,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.AppState
-import com.ziweiliu.xiaojiudan.ui.art.DrinkArtwork
 import com.ziweiliu.xiaojiudan.ui.ink.*
 import kotlinx.serialization.json.*
 
@@ -203,7 +202,7 @@ private sealed interface SearchFilter {
                         Strength.Level.entries.forEach { level ->
                             val choice = SearchFilter.Band(level)
                             BrowseChoice(choice.name(words), count(choice), filter == choice, { pick(if (filter == choice) null else choice) }) {
-                                sample?.let { DrinkArtwork(strengthGlass(it, SearchFilter.strengthFill.getValue(level)), Modifier.size(54.dp, 64.dp), watercolor = false) }
+                                sample?.let { com.ziweiliu.xiaojiudan.ui.coast.FolioDrink(strengthGlass(it, SearchFilter.strengthFill.getValue(level)), Modifier.size(54.dp, 64.dp)) }
                             }
                         }
                     }
@@ -310,7 +309,7 @@ private fun strengthGlass(sample: Recipe, fill: Double) = sample.copy(glass = Gl
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Box(Modifier.size(44.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
             HandCircle(Modifier.matchParentSize(), circle, ink.accent, InkRandom.hash(color.name))
-            Canvas(Modifier.size(28.dp)) { drawPath(washBlob(size, InkRandom.hash(color.name)), paint) }
+            Canvas(Modifier.size(28.dp)) { drawCircle(paint) }
         }
         Text("$count", Modifier.clearAndSetSemantics { }, style = LocalInkType.current.caption(13f), color = ink.inkSoft)
     }

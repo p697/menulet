@@ -4,31 +4,13 @@ import SwiftUI
 import Testing
 @testable import Screens
 
-@MainActor struct MenuArtStyleTests {
-    @Test func menuCanFollowOrOverrideTheAppWithoutChangingPaper() {
-        var app = InkTheme.night; app.artStyle = .watercolor
-        var menu = DrinkMenu(title: "Test"); menu.selectedPaper = .kraft
-        #expect(menu.artworkTheme(following: app).artStyle == .watercolor)
-        #expect(!menu.artworkTheme(following: app).isNight)
-        menu.designOptions.artStyle = .riso
-        #expect(menu.artworkTheme(following: app).artStyle == .riso)
+@MainActor struct MenuPaperTests {
+    @Test func menuPaperControlsExportContrast() {
+        var menu = DrinkMenu(title: "Test")
+        menu.selectedPaper = .kraft
+        #expect(!menu.selectedPaper.theme.isNight)
         menu.selectedPaper = .chalkboard
-        #expect(menu.artworkTheme(following: app).isNight)
-    }
-
-    @Test func bothMediaDrawInLightAndDarkAndPreserveCanvasSize() throws {
-        let recipe = try #require(Catalog.shared.recipe("tequila_sunrise"))
-        InkFonts.register()
-        for night in [false, true] {
-            var hashes: [Data] = []
-            for style in ArtStyle.allCases {
-                var theme = night ? InkTheme.night : .day; theme.artStyle = style
-                let image = try #require(renderShareImage(DrinkIllustration(recipe).frame(width: 180, height: 252), theme: theme, scale: 1))
-                #expect(image.width == 180 && image.height == 252)
-                hashes.append(try #require(image.dataProvider?.data) as Data)
-            }
-            #expect(hashes[0] != hashes[1])
-        }
+        #expect(menu.selectedPaper.theme.isNight)
     }
 
     @Test func classicFiveFitsAPhonePortraitWithoutReducingBodyType() throws {
@@ -42,8 +24,8 @@ import Testing
                 let recipe = try #require(Catalog.shared.recipe(id))
                 menu.add(recipe, catalog: .shared)
             }
-            for style in ArtStyle.allCases {
-                var theme = InkTheme.day; theme.artStyle = style
+            do {
+                let theme = InkTheme.day
                 let renderer = ImageRenderer(content: DrinkMenuArtPage(menu: menu, catalog: .shared, page: 0)
                     .environment(\.inkTheme, theme).environment(\.locale, L10n.locale))
                 var size = CGSize.zero

@@ -57,7 +57,7 @@ class ClearUserDataStorageTest {
 
     private suspend fun seed(): AppState {
         repository.prepareImport(InstrumentationRegistry.getInstrumentation().context.assets.open("backup-interop/ios-schema1-complete.zip")).use { repository.mergeImport(it) }
-        repository.updateSettings(AppSettings(language = "ja", theme = "dark", artStyle = "watercolor", defaultMenusSeeded = false))
+        repository.updateSettings(AppSettings(language = "ja", theme = "dark", defaultMenusSeeded = false))
         File(context.noBackupFilesDir, "recipe-editor-drafts/draft.json").apply { parentFile!!.mkdirs(); writeText("private recipe draft") }
         File(context.noBackupFilesDir, "navigation-snapshots/history.json").apply { parentFile!!.mkdirs(); writeText("private history") }
         File(context.noBackupFilesDir, "follow-drafts/draft.json").apply { parentFile!!.mkdirs(); writeText("private follow draft") }

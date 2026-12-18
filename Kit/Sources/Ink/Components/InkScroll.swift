@@ -126,7 +126,7 @@ private struct NamedBar: ViewModifier {
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
                 #endif
-                .toolbar {
+                .inkToolbar {
                     ToolbarItem(placement: .principal) {
                         Text(name)
                             .font(InkFont.headline(17))

@@ -2,7 +2,7 @@
 
 本版对齐 YouMind Mobile 的 19 种界面语言；参考文件为 `apps/mobile/plugins/supported-locales.js`，不把它的 AI 回复语言列表当成已支持的界面语言。
 
-默认跟随系统，也可在「配方 → 右上角设置 → 语言」手动选择。未支持的系统语言回退到英语。地区区分简繁中文、西班牙/拉美西语、巴西/葡萄牙葡语。手绘插画、纸张和黑板主题保留；繁体和非中文使用覆盖相应文字的原生字体，阿拉伯语使用 RTL。
+默认跟随系统，也可在「收藏 → 右上角设置 → 语言」手动选择。未支持的系统语言回退到英语。地区区分简繁中文、西班牙/拉美西语、巴西/葡萄牙葡语。手绘插画、纸张和黑板主题保留；繁体和非中文使用覆盖相应文字的原生字体，阿拉伯语使用 RTL。
 
 App 和小组件的开发语言是英语，基础 Info.plist 写英文，所以未支持的系统语言（如荷兰语）下，主屏名称、权限说明和系统控件也回退到英语。系统自己读的文案（主屏名称、权限说明、App Intents）在各语言的 `App/Resources/<语言>.lproj` 和 `App/Widget/Resources/<语言>.lproj` 里，简体中文也一样，都由 `assemble.py` 生成：中文是源语言，它的表把源串映射回自身，缺了这些表，中文系统会回退到英语。这些源串只在 `assemble.py` 的 `PERMISSIONS`、`INTENT_KEYS`、`SHORTCUT_KEYS` 里登记一次。改动时先改 `App/Sources/Intents` 的 Swift 源串和这几个常量，在 `native-ui.json` 补上各语言译文，再运行 `assemble.py` 和 `audit.py`；audit 会检查每张表是否与 `assemble.py` 的输出一致，以及 Intents 里的中文字面量是否都已登记。`project.yml` 里的英文基础值要和 en 的译文保持一致。
 

@@ -2,8 +2,7 @@ import Catalog
 import Ink
 import SwiftUI
 
-/// Shared artwork for signature menus and the settings comparison, including each medium's own backdrop.
-/// Selection, labels and menu-editor gestures belong to the caller.
+/// Shared artwork for signature menus.
 struct SignatureDrinkArtwork: View {
     let recipe: Recipe
     let width: CGFloat

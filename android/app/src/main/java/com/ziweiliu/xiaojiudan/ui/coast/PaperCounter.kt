@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -131,11 +130,12 @@ private val washes = listOf("素纸" to pageColor, "雾蓝" to Color(0xFFA6C9D3)
         Spacer(Modifier.weight(1f))
         if (!served) {
             val color = if (session.guide != null) rust else pine
-            TextButton({ session.open(BarSheet.Lessons) }, Modifier.testTag("bar.lessons")) {
+            if (session.record == null) TextButton({ session.open(BarSheet.Lessons) }, Modifier.testTag("bar.lessons")) {
                 Icon(Icons.Outlined.MenuBook, null, Modifier.size(19.dp), tint = color)
                 Spacer(Modifier.width(6.dp))
                 Text(words.tr(if (session.guide != null) "教程中" else "教程"), style = type.item(15f), color = color)
             }
+            else Text(words.tr("写配方"), style = type.item(17f), color = pine)
             IconButton(session::undo, Modifier.testTag("bar.undo"), enabled = session.canUndo) {
                 Icon(Icons.AutoMirrored.Outlined.Undo, words.tr("撤销"), tint = pine.copy(alpha = if (session.canUndo) 1f else .28f))
             }
@@ -152,11 +152,11 @@ private val washes = listOf("素纸" to pageColor, "雾蓝" to Color(0xFFA6C9D3)
                 } else {
                     DropdownMenuItem({ Text(words.tr("更换背景")) }, { menu = 2 })
                     DropdownMenuItem({ Text(words.tr(if (audio.enabled) "关闭音效" else "开启音效")) }, { audio.toggle(); menu = 0 })
-                    DropdownMenuItem({ Text(words.tr("海岸酒馆")) }, {
+                    if (session.record == null) DropdownMenuItem({ Text(words.tr("海岸酒馆")) }, {
                         if (served) session.sheet = BarSheet.Guests else session.open(BarSheet.Guests)
                         menu = 0
                     })
-                    DropdownMenuItem({ Text(words.tr("试调册")) }, {
+                    if (session.record == null) DropdownMenuItem({ Text(words.tr("试调册")) }, {
                         if (served) session.sheet = BarSheet.Trials else session.open(BarSheet.Trials)
                         menu = 0
                     })
@@ -314,11 +314,12 @@ private val washes = listOf("素纸" to pageColor, "雾蓝" to Color(0xFFA6C9D3)
             Box(Modifier.weight(1f)) { PaperLink(words.tr("器具"), "tools", tools) { tools = !tools } }
             Box(Modifier.weight(1f)) { PaperLink(words.tr("配方"), "formula") { session.open(BarSheet.Recipe) } }
             Button({
-                if (check != null && !check.ready) early = true else session.serve()
-            }, Modifier.weight(1.5f).height(46.dp).testTag("bar.serve"), enabled = cup.hasLiquid && (check == null || session.idle),
+                if (session.record != null) session.record.invoke(cup)
+                else if (check != null && !check.ready) early = true else session.serve()
+            }, Modifier.weight(1.5f).height(46.dp).testTag(if (session.record == null) "bar.serve" else "recipe.record"), enabled = if (session.record != null) session.idle else cup.hasLiquid && (check == null || session.idle),
                 shape = RoundedCornerShape(7.dp), colors = ButtonDefaults.buttonColors(containerColor = pine, contentColor = pageColor),
                 contentPadding = PaddingValues(horizontal = 5.dp)) {
-                Text(words.tr("出杯"), style = type.item(16f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(words.tr(if (session.record == null) "出杯" else "下一步"), style = type.item(16f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.padding(start = 6.dp).size(17.dp))
             }
         }

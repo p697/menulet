@@ -71,13 +71,13 @@ internal class ShareWorker(application: Application) : AndroidViewModel(applicat
             finally { unpublished?.recycle() }
         }
     }
-    fun export(action: ShareAction, key: String, pages: List<PreparedSharePage>, watercolor: Boolean, publicURL: String?) {
+    fun export(action: ShareAction, key: String, pages: List<PreparedSharePage>, publicURL: String?) {
         if (job?.isActive == true) return
         _work.value = ShareWork(phase = SharePhase.rendering, savedKey = _work.value.savedKey)
         val image = _photo.value.bitmap; val ticket = ++generation
         job = viewModelScope.launch {
             try {
-                val files = ShareImageExporter.export(context, pages, image, watercolor)
+                val files = ShareImageExporter.export(context, pages, image)
                 currentCoroutineContext().ensureActive()
                 if (ticket != generation) throw CancellationException()
                 if (action == ShareAction.gallery) {
@@ -140,7 +140,7 @@ internal object ShareImageExporter {
         directory.listFiles().orEmpty().filter { it.isFile && (it.name.endsWith(".part") || now - it.lastModified() > 24 * 60 * 60 * 1000L) }.forEach(File::delete)
         return directory.listFiles().orEmpty().sumOf(File::length)
     }
-    suspend fun export(context: Context, pages: List<PreparedSharePage>, photo: Bitmap?, watercolor: Boolean): List<File> = mutex.withLock {
+    suspend fun export(context: Context, pages: List<PreparedSharePage>, photo: Bitmap?): List<File> = mutex.withLock {
         withContext(Dispatchers.Default) {
             if (pages.isEmpty() || pages.size > 128) throw ShareTooLarge()
             val directory = directory(context); var remaining = cacheBudget - trim(directory)
@@ -153,7 +153,7 @@ internal object ShareImageExporter {
                     val bitmap = createBitmap(width, height, Bitmap.Config.ARGB_8888)
                     val file = File(directory, "Menulet-$stamp-${index + 1}.png"); val temporary = File(file.path + ".part")
                     try {
-                        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap.asImageBitmap()), Size(width.toFloat(), height.toFloat())) { paintShareCard(page, photo?.asImageBitmap(), watercolor) }
+                        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap.asImageBitmap()), Size(width.toFloat(), height.toFloat())) { paintShareCard(page, photo?.asImageBitmap()) }
                         currentCoroutineContext().ensureActive()
                         withContext(Dispatchers.IO) { temporary.outputStream().use { output -> check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, BoundedOutput(output, remaining))) } }
                         currentCoroutineContext().ensureActive(); check(temporary.renameTo(file)); files += file; remaining -= file.length()

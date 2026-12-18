@@ -65,7 +65,7 @@ public struct MenuCollectionScreen: View {
 
     private var hero: some View {
         ZStack {
-            ColorWash(hex: collection.wash, seed: InkRandom.hash(collection.id))
+            PortraitLight(hex: collection.wash)
                 .frame(width: 236, height: 206)
                 .offset(x: 12, y: 14)
             DrinkPortraits(model.shelf.cover.map(\.recipe))

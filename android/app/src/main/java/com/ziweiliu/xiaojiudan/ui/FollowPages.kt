@@ -11,9 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -34,9 +31,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.ziweiliu.xiaojiudan.core.*
-import com.ziweiliu.xiaojiudan.ui.art.DrinkArtwork
 import com.ziweiliu.xiaojiudan.ui.coast.coastBitmap
-import com.ziweiliu.xiaojiudan.ui.coast.LocalWatercolor
 import com.ziweiliu.xiaojiudan.ui.coast.FinishedDrink
 import com.ziweiliu.xiaojiudan.ui.coast.FolioDrink
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -44,8 +39,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.LayoutDirection
 import com.ziweiliu.xiaojiudan.ui.art.mixing.MixingFilm
 import com.ziweiliu.xiaojiudan.ui.art.mixing.MixingPlan
-import com.ziweiliu.xiaojiudan.ui.art.MixingTool
-import com.ziweiliu.xiaojiudan.ui.art.MixingToolArtwork
 import com.ziweiliu.xiaojiudan.ui.art.TasteBalance
 import com.ziweiliu.xiaojiudan.ui.ink.*
 import kotlin.math.roundToInt
@@ -54,10 +47,10 @@ import kotlin.math.roundToInt
 class StepFilm internal constructor(internal val plan: MixingPlan, internal val ingredient: (String) -> Ingredient?)
 
 /** The prep list inside the guide: what to gather, the garnish and the tools. */
-@Composable internal fun FollowReadinessPage(plan: FollowPlan, onPrepare: (() -> Unit)?, watercolor: Boolean) {
+@Composable internal fun FollowReadinessPage(plan: FollowPlan, onPrepare: (() -> Unit)?) {
     val words = LocalWords.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
-        PrepHeader(plan, watercolor, Modifier.padding(top = 12.dp))
+        PrepHeader(plan, Modifier.padding(top = 12.dp))
         PrepMeasures(plan, onPrepare, Modifier.padding(top = 30.dp)) { measure ->
             InkMeasureLine(measure.name, Serving.text(measure.item.amount, plan.snapshot.servings, words.ounces, words), measure.status, measure.item.optional,
                 listOfNotNull(measure.brand, measure.note), hand = true, nameSize = 19f)
@@ -68,7 +61,7 @@ class StepFilm internal constructor(internal val plan: MixingPlan, internal val 
 }
 
 /** "莫斯科骡子 · 1 杯 · 4 步", "先把这些备齐" and the drink drawn small on the right. */
-@Composable internal fun PrepHeader(plan: FollowPlan, watercolor: Boolean, modifier: Modifier = Modifier, below: @Composable () -> Unit = {}) {
+@Composable internal fun PrepHeader(plan: FollowPlan, modifier: Modifier = Modifier, below: @Composable () -> Unit = {}) {
     val words = LocalWords.current
     val ink = LocalInk.current
     val type = LocalInkType.current
@@ -79,7 +72,7 @@ class StepFilm internal constructor(internal val plan: MixingPlan, internal val 
             Text(words.tr("先把这些备齐"), Modifier.semantics { heading() }, style = type.display(34f), color = ink.ink)
             below()
         }
-        FolioDrink(plan.snapshot.recipe, Modifier.size(64.dp, 92.dp), watercolor, small = true)
+        FolioDrink(plan.snapshot.recipe, Modifier.size(64.dp, 92.dp), small = true)
     }
 }
 
@@ -138,7 +131,7 @@ class StepFilm internal constructor(internal val plan: MixingPlan, internal val 
  * One step, as iOS `StepPage`: its number large in vermilion over "/4", the words big enough to read at arm's length,
  * what goes in, then the step's own excerpt of the mixing film (or the tool and glass when there is none).
  */
-@Composable internal fun FollowStepPage(plan: FollowPlan, index: Int, clock: FollowClock?, now: Long, watercolor: Boolean, film: StepFilm?,
+@Composable internal fun FollowStepPage(plan: FollowPlan, index: Int, clock: FollowClock?, now: Long, film: StepFilm?,
     active: Boolean, startTimer: (Int) -> Unit, stopTimer: () -> Unit) {
     val words = LocalWords.current
     val ink = LocalInk.current
@@ -171,26 +164,26 @@ class StepFilm internal constructor(internal val plan: MixingPlan, internal val 
             }
         }
         Spacer(Modifier.height(16.dp))
-        StepScene(plan, index, step, film, watercolor, active)
+        StepScene(plan, index, step, film, active)
         Spacer(Modifier.height(16.dp))
     }
 }
 
 /** The step's excerpt of the film with its play and sound controls; without one, the tool beside the glass. */
-@Composable private fun StepScene(plan: FollowPlan, index: Int, step: FollowStep, film: StepFilm?, watercolor: Boolean, active: Boolean) {
+@Composable private fun StepScene(plan: FollowPlan, index: Int, step: FollowStep, film: StepFilm?, active: Boolean) {
     val interval = remember(film, index) { film?.plan?.storyboard?.interval(index) }
     if (film != null && interval != null) {
-        MixingFilm(film.plan, watercolor, film.ingredient, Modifier.fillMaxWidth().testTag("mixing.step.$index"), interval = interval, compact = true, active = active)
+        MixingFilm(film.plan, film.ingredient, Modifier.fillMaxWidth().testTag("mixing.step.$index"), interval = interval, compact = true, active = active)
         return
     }
     Row(Modifier.fillMaxWidth().heightIn(min = 180.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
         if (step.tool != FollowTool.glass) Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            FollowToolImage(step.tool, plan.snapshot.recipe, Modifier.height(190.dp).fillMaxWidth(), watercolor)
+            FollowToolImage(step.tool, plan.snapshot.recipe, Modifier.height(190.dp).fillMaxWidth())
             Text(plan.toolName(step.tool), style = LocalInkType.current.caption(13f), color = LocalInk.current.inkSoft)
         }
-        step.glass?.let { glass -> FolioDrink(glass, Modifier.weight(1f).height(220.dp), watercolor = watercolor) }
+        step.glass?.let { glass -> FolioDrink(glass, Modifier.weight(1f).height(220.dp)) }
         if (step.tool == FollowTool.glass && step.glass == null) {
-            FollowToolImage(step.tool, plan.snapshot.recipe, Modifier.height(190.dp).fillMaxWidth(), watercolor)
+            FollowToolImage(step.tool, plan.snapshot.recipe, Modifier.height(190.dp).fillMaxWidth())
         }
     }
 }
@@ -333,7 +326,7 @@ class StepFilm internal constructor(internal val plan: MixingPlan, internal val 
 }
 
 /** "调成": the drink large on its wash, its name, how much alcohol it holds, and what was changed this time. */
-@Composable internal fun FollowDonePage(snapshot: RecipeSnapshot, catalog: Catalog, watercolor: Boolean, active: Boolean,
+@Composable internal fun FollowDonePage(snapshot: RecipeSnapshot, catalog: Catalog, active: Boolean,
     additions: List<FollowTasteAddition>) {
     val words = LocalWords.current
     val ink = LocalInk.current
@@ -347,7 +340,7 @@ class StepFilm internal constructor(internal val plan: MixingPlan, internal val 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().height(300.dp).padding(top = 20.dp), contentAlignment = Alignment.Center) {
             val artwork = remember(recipe, additions) { recipe.tastedArtwork(additions) }
-            FinishedDrink(artwork, watercolor, active)
+            FinishedDrink(artwork, active)
         }
         Text(words.tr("调成"), Modifier.padding(top = 18.dp), style = type.headline(22f), color = ink.accent)
         Text(name, Modifier.padding(top = 10.dp).semantics { heading() }, style = type.title(32f), color = ink.ink, textAlign = TextAlign.Center)
@@ -397,32 +390,13 @@ internal val Recipe.workingTool: FollowTool get() = when (method) {
 }
 
 @Composable private fun FollowToolImage(
-    tool: FollowTool, recipe: Recipe, modifier: Modifier, watercolor: Boolean = LocalWatercolor.current,
+    tool: FollowTool, recipe: Recipe, modifier: Modifier,
     small: Boolean = false,
 ) {
-    if (!watercolor) {
-        val path = remember(tool, recipe.glass, recipe.ice, recipe.method) { tool.plate(recipe) }
-        val sample = if (small && tool != FollowTool.shaker && tool != FollowTool.muddler) 2 else 1
-        val art = coastBitmap(path, sample)
-        if (art == null) Box(modifier) else Image(art, null, modifier)
-        return
-    }
-    val mixing = when (tool) {
-        FollowTool.glass -> {
-            val empty = recipe.copy(look = recipe.look.copy(fill = .02, foam = false, bubbles = false),
-                ice = Ice.none, garnish = emptyList())
-            return DrinkArtwork(empty, modifier, watercolor = true)
-        }
-        FollowTool.shaker -> MixingTool.shaker
-        FollowTool.strainer -> MixingTool.strainer
-        FollowTool.muddler -> MixingTool.muddler
-        FollowTool.barSpoon -> MixingTool.spoon
-        FollowTool.blender -> MixingTool.blender
-        FollowTool.jigger -> MixingTool.jigger
-        FollowTool.mixingGlass -> MixingTool.mixingGlass
-        FollowTool.ice -> MixingTool.iceBucket
-    }
-    MixingToolArtwork(mixing, modifier)
+    val path = remember(tool, recipe.glass, recipe.ice, recipe.method) { tool.plate(recipe) }
+    val sample = if (small && tool != FollowTool.shaker && tool != FollowTool.muddler) 2 else 1
+    val art = coastBitmap(path, sample)
+    if (art == null) Box(modifier) else Image(art, null, modifier)
 }
 
 internal fun followText(words: L10n, source: String, vararg arguments: Any?): String {

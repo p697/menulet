@@ -273,7 +273,7 @@ public struct SearchScreen: View {
             endEditing()
         } label: {
             VStack(spacing: 3) {
-                InkSwatch(color.paint, seed: InkRandom.hash(color.rawValue))
+                InkSwatch(color.paint)
                     .frame(width: 28, height: 28)
                     .frame(width: 44, height: 44)
                     .background {

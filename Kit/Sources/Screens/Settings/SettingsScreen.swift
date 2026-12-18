@@ -120,7 +120,6 @@ public struct SettingsScreen: View {
 
     let model: Model
     let actions: Actions
-    @AppStorage(ArtStyle.preferenceKey, store: L10n.defaults) private var artStyle = ArtStyle.riso
     @AppStorage(AppAppearance.preferenceKey, store: L10n.defaults) private var appearance = AppAppearance.system
     @State private var confirmingReset = false
     @Environment(\.inkTheme) private var theme
@@ -175,11 +174,12 @@ public struct SettingsScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             MenuSectionHeader(L10n.tr("显示与语言"), english: "Display & language")
             settingsCard {
-                artStyleChoices
-                settingDivider
-                Menu {
-                    Picker(L10n.tr("外观"), selection: $appearance) {
-                        ForEach(AppAppearance.allCases, id: \.self) { Text($0.name).tag($0) }
+                PaperMenu(L10n.tr("外观")) {
+                    ForEach(AppAppearance.allCases, id: \.self) { option in
+                        Button { appearance = option } label: {
+                            if appearance == option { Label(option.name, systemImage: "checkmark") }
+                            else { Text(option.name) }
+                        }
                     }
                 } label: {
                     SettingsChoiceRow(title: L10n.tr("外观"), value: appearance.name, symbol: "circle.lefthalf.filled")
@@ -196,73 +196,11 @@ public struct SettingsScreen: View {
         }
     }
 
-    private var artStyleChoices: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(L10n.tr("画风"))
-                .font(InkFont.item(17)).foregroundStyle(theme.ink)
-                .accessibilityAddTraits(.isHeader)
-            HStack(alignment: .top, spacing: 12) {
-                ForEach(ArtStyle.allCases, id: \.self) { style in
-                    artStyleChoice(style)
-                }
-            }
-        }
-        .padding(.vertical, 14)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("settings.art-style")
-    }
-
-    private func artStyleChoice(_ style: ArtStyle) -> some View {
-        let selected = artStyle == style
-        // Override only the medium: both cards share the same recipe, settled pose and current light/dark palette.
-        var previewTheme = theme
-        previewTheme.artStyle = style
-        return Button {
-            guard !selected else { return }
-            artStyle = style
-        } label: {
-            VStack(spacing: 10) {
-                if let recipe = Catalog.shared.recipe("tequila_sunrise") {
-                    GeometryReader { geometry in
-                        // Match a signature-menu cell at standard phone widths; fit narrower layouts without clipping.
-                        SignatureDrinkArtwork(recipe: recipe, width: min(118, geometry.size.width))
-                            .environment(\.inkTheme, previewTheme)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
-                    .frame(height: 166)
-                }
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(style.name)
-                        .font(InkFont.item(16))
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 2)
-                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 17))
-                        .foregroundStyle(selected ? theme.accent : theme.inkFaint)
-                }
-                .foregroundStyle(theme.ink)
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(selected ? theme.accent.opacity(0.055) : theme.paper.opacity(0.4),
-                        in: RoundedRectangle(cornerRadius: 12))
-            .overlay {
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(selected ? theme.accent : theme.inkFaint.opacity(0.5), lineWidth: selected ? 1.5 : 0.7)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 12))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(style.name)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("settings.art-style." + style.rawValue)
-    }
-
     private var recipeSettings: some View {
         VStack(alignment: .leading, spacing: 12) {
             MenuSectionHeader(L10n.tr("配方"), english: "Recipes")
             settingsCard {
-                Menu {
+                PaperMenu(L10n.tr("用量单位")) {
                     ForEach(VolumeUnit.allCases) { unit in
                         Button { actions.setVolume(unit) } label: {
                             if unit == model.volume { Label(unit.name, systemImage: "checkmark") } else { Text(unit.name) }
@@ -273,16 +211,10 @@ public struct SettingsScreen: View {
                 }
                 .accessibilityIdentifier("settings.volume")
                 settingDivider
-                Toggle(isOn: Binding(get: { model.includesNonAlcoholic }, set: { actions.setIncludesNonAlcoholic($0) })) {
-                    Text(L10n.tr("配方里显示无酒精"))
-                        .font(InkFont.item(17)).foregroundStyle(theme.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .toggleStyle(.switch)
-                .tint(theme.accent)
-                .frame(minHeight: 56)
-                .sensoryFeedback(.selection, trigger: model.includesNonAlcoholic)
-                .accessibilityIdentifier("settings.nonAlcoholic")
+                InkToggle(L10n.tr("配方里显示无酒精"), isOn: Binding(
+                    get: { model.includesNonAlcoholic }, set: { actions.setIncludesNonAlcoholic($0) }))
+                    .frame(minHeight: 56)
+                    .accessibilityIdentifier("settings.nonAlcoholic")
             }
             .disabled(isTransferring)
         }
@@ -295,10 +227,8 @@ public struct SettingsScreen: View {
     private func settingsCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0, content: content)
             .buttonStyle(.plain)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 4)
-            .background(theme.ink.opacity(0.025), in: RoundedRectangle(cornerRadius: 16))
-            .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(theme.inkFaint.opacity(0.32), lineWidth: 0.7) }
+            .overlay(alignment: .top) { settingDivider }
+            .overlay(alignment: .bottom) { settingDivider }
     }
 
     private var aboutDisclosure: some View {

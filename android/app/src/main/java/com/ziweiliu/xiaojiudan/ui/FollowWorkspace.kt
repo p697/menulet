@@ -123,7 +123,6 @@ import kotlinx.serialization.Serializable
     }
     val ink = LocalInk.current
     val type = LocalInkType.current
-    val watercolor = state.settings.artStyle == "watercolor"
     // The film follows what is actually being made: one glass, nothing added after tasting.
     val stepFilm = remember(progress.snapshot, progress.additions.isEmpty()) {
         if (progress.snapshot.servings == 1 && progress.additions.isEmpty()) film(progress.snapshot) else null
@@ -159,8 +158,8 @@ import kotlinx.serialization.Serializable
                 FollowPage.Kind.prep -> FollowReadinessPage(plan, onPrepare?.let { callback ->
                     // Changing the recipe starts a new guide. An old suggestion must not alter the new measures.
                     { saved.finish(); callback(saved.value.snapshot) }
-                }, watercolor)
-                FollowPage.Kind.step -> FollowStepPage(plan, shown.step, progress.clock, now, watercolor, stepFilm, active = index == pager.currentPage && foreground,
+                })
+                FollowPage.Kind.step -> FollowStepPage(plan, shown.step, progress.clock, now, stepFilm, active = index == pager.currentPage && foreground,
                     startTimer = { seconds -> startClock(shown.step, seconds) }, stopTimer = { saved.update(saved.value.copy(clock = null)) })
                 FollowPage.Kind.taste -> plan.taste?.let { taste -> FollowTastePage(taste, plan, progress.additions, progress.verdict,
                     choose = { saved.update(saved.value.copy(verdict = it?.name)) }, apply = { remedy ->
@@ -177,7 +176,7 @@ import kotlinx.serialization.Serializable
                         if (remaining !== current.additions) saved.update(current.copy(additions = remaining))
                     }, timing = clock != null && !clock.rang) }
                 FollowPage.Kind.done -> FollowDonePage(FollowSnapshots.tasted(progress.snapshot, progress.additions.map { it.remedy() }, catalog),
-                    catalog, watercolor, active = index == pager.settledPage && foreground, additions = progress.additions)
+                    catalog, active = index == pager.settledPage && foreground, additions = progress.additions)
             }
         }
         Column(Modifier.fillMaxWidth().paperFade(ink).navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 10.dp, bottom = 8.dp),

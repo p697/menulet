@@ -21,10 +21,11 @@ struct CoastKeepsake: View {
         let drink = choices.indices.contains(revision) ? choices[revision] : order
         VStack(spacing: 10) {
             if choices.count > 1 {
-                Picker(CoastOrder.tr("杯垫册"), selection: $revision) {
-                    ForEach(choices.indices, id: \.self) { i in Text(CoastOrder.tr(choices[i].name)).tag(i) }
-                }
-                .pickerStyle(.segmented)
+                HStack {
+                    ForEach(choices.indices, id: \.self) { i in
+                        CircleChoice(CoastOrder.tr(choices[i].name), selected: revision == i) { revision = i }
+                    }
+                }.accessibilityLabel(CoastOrder.tr("杯垫册"))
             }
             Button {
                 withAnimation(game.reduced ? nil : .easeInOut(duration: 0.63)) { flipped.toggle() }

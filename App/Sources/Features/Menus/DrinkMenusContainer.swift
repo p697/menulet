@@ -76,7 +76,7 @@ struct DrinkMenusContainer: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbarVisibility(managing || current == nil ? .visible : .hidden, for: .navigationBar)
         .tabPageHeader(archived ? L10n.tr("已归档") : L10n.tr("酒单"))
-        .toolbar {
+        .inkToolbar {
             if managing || current == nil {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(archived ? L10n.tr("酒单") : L10n.tr("已归档"), systemImage: archived ? "menucard" : "archivebox") { archived.toggle() }
@@ -87,10 +87,10 @@ struct DrinkMenusContainer: View {
                 }
             }
         }
-        .inkToolbar(.hidden) {
+        .inkToolbar {
             if managing && current != nil {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(L10n.tr("完成"), systemImage: "checkmark") {
+                    InkConfirmButton {
                         archived = false
                         managing.toggle()
                     }.accessibilityIdentifier("menus.manage")
@@ -167,13 +167,13 @@ struct DrinkMenuContainer: View {
                                    designing: $designing, exporting: $exporting, ordering: $ordering, isSaved: unsavedMenu == nil,
                                    actions: .init(ingredients: { sheet = .ingredients }, add: { sheet = .drinks },
                                                   open: { sheet = .drink($0) }, rename: { sheet = .metadata(focusName: true) }))
-                .navigationBarBackButtonHidden(designing || exporting || unsavedMenu != nil)
+                .paperBack(enabled: !designing && !exporting && unsavedMenu == nil)
                 .toolbar(.hidden, for: .tabBar)
                 .toolbarBackground(.hidden, for: .navigationBar)
-                .toolbar {
+                .inkToolbar {
                     if !designing {
                         ToolbarItem(placement: .topBarTrailing) {
-                            Menu {
+                            PaperMenu {
                                 Button(L10n.tr("编辑酒单"), systemImage: "pencil") { sheet = .metadata(focusName: false) }
                                 Button(L10n.tr("复制酒单"), systemImage: "doc.on.doc") {
                                     do { try model.saveDrinkMenu(menu.duplicate()); dismiss() } catch { saveError() }
@@ -218,7 +218,7 @@ struct DrinkMenuContainer: View {
             }
             Button(L10n.tr("好"), role: .cancel) {}
         } message: { Text(error ?? "") }
-        .toolbar {
+        .inkToolbar {
             if unsavedMenu != nil {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(L10n.tr("重试")) { if let unsavedMenu { save(unsavedMenu) } }

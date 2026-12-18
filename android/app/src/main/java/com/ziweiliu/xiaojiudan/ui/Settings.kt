@@ -9,7 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
@@ -24,7 +23,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.ziweiliu.xiaojiudan.core.Market
 import com.ziweiliu.xiaojiudan.platform.LanguageController
-import com.ziweiliu.xiaojiudan.ui.coast.FolioDrink
 import com.ziweiliu.xiaojiudan.ui.ink.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -106,17 +104,6 @@ import kotlinx.coroutines.withContext
             PageHeader(tr("设置"), "Settings", null)
             MenuSectionHeader(tr("显示与语言"), "Display & language", Modifier.padding(top = 24.dp, bottom = 12.dp))
             SettingsCard(enabled = !busy) {
-                Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(tr("画风"), Modifier.semantics { heading() }, style = type.item(17f), color = ink.ink)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        listOf("handdrawn" to "手绘", "watercolor" to "水彩").forEach { (id, name) ->
-                            ArtStyleChoice(catalog, words.tr(name), id == "watercolor", state.settings.artStyle == id, Modifier.weight(1f)) {
-                                if (state.settings.artStyle != id) model.change { update { old -> old.copy(settings = old.settings.copy(artStyle = id)) } }
-                            }
-                        }
-                    }
-                }
-                SettingsDivider()
                 SettingsChoiceRow(tr("外观"), themeName, Icons.Outlined.Contrast) { choice = "theme" }
                 SettingsDivider()
                 SettingsChoiceRow(tr("语言"), languageName, Icons.Outlined.Language) { choice = "language" }
@@ -192,7 +179,6 @@ import kotlinx.coroutines.withContext
         val choices = when (choice) {
             "language" -> listOf("system" to words.tr("跟随系统")) + L10n.languages.toList()
             "theme" -> listOf("system" to words.tr("跟随系统"), "light" to words.tr("浅色"), "dark" to words.tr("深色"))
-            "artStyle" -> listOf("handdrawn" to words.tr("手绘"), "watercolor" to words.tr("水彩"))
             else -> listOf("auto" to words.tr("自动"), "ml" to words.tr("毫升"), "oz" to words.tr("盎司"))
         }
         ModalBottomSheet(onDismissRequest = { choice = "" }) {
@@ -202,7 +188,7 @@ import kotlinx.coroutines.withContext
                     if (key == "language") model.change { com.ziweiliu.xiaojiudan.platform.LanguageController.select(context, id, this) }
                     else model.change { update { old -> old.copy(settings = when (key) {
                         "theme" -> old.settings.copy(theme = id)
-                        "artStyle" -> old.settings.copy(artStyle = id); else -> old.settings.copy(volumeUnit = id)
+                        else -> old.settings.copy(volumeUnit = id)
                     }) } }; choice = ""
                 }) }
             }
@@ -231,19 +217,16 @@ import kotlinx.coroutines.withContext
     message?.let { text -> AlertDialog(onDismissRequest = { message = null }, text = { Text(text) }, confirmButton = { TextButton(onClick = { message = null }) { Text(tr("好")) } }) }
 }
 
-/**
- * A quiet card holding a group of settings: a faint ink wash with a hairline edge. Disabled, it steps back and takes no
- * touches, so a language or appearance change cannot interrupt a backup in progress.
- */
+/** Block changes during data transfers. */
 @Composable private fun SettingsCard(enabled: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
-    val ink = LocalInk.current
-    val shape = RoundedCornerShape(16.dp)
     Column(Modifier.fillMaxWidth().alpha(if (enabled) 1f else .5f)
         .then(if (enabled) Modifier else Modifier.pointerInput(Unit) {
             awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
-        })
-        .background(ink.ink.copy(alpha = .025f), shape).border(.7.dp, ink.inkFaint.copy(alpha = .32f), shape)
-        .padding(horizontal = 16.dp, vertical = 4.dp), content = content)
+        })) {
+        SettingsDivider()
+        content()
+        SettingsDivider()
+    }
 }
 
 @Composable private fun SettingsDivider() {
@@ -283,27 +266,6 @@ import kotlinx.coroutines.withContext
     Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("—", Modifier.alignByBaseline(), style = type.body(15f), color = ink.inkSoft)
         Text(text, Modifier.alignByBaseline(), style = if (strong) type.item(17f) else type.body(15f), color = if (strong) ink.ink else ink.inkSoft)
-    }
-}
-
-/** One art style on a small picture of the same drink, ticked in vermilion when it is the one in use. */
-@Composable private fun ArtStyleChoice(catalog: com.ziweiliu.xiaojiudan.core.Catalog, name: String, watercolor: Boolean, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val ink = LocalInk.current
-    val shape = RoundedCornerShape(12.dp)
-    Column(modifier.background(if (selected) ink.accent.copy(alpha = .055f) else ink.paper.copy(alpha = .4f), shape)
-        .border(if (selected) 1.5.dp else .7.dp, if (selected) ink.accent else ink.inkFaint.copy(alpha = .5f), shape)
-        .clickable(role = Role.RadioButton, onClick = onClick).semantics(mergeDescendants = true) { this.selected = selected }.padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        catalog.recipe("tequila_sunrise")?.let { recipe ->
-            Box(Modifier.fillMaxWidth().height(150.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-                FolioDrink(recipe, Modifier.fillMaxSize(), watercolor = watercolor)
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(name, Modifier.weight(1f), style = LocalInkType.current.item(16f), color = ink.ink)
-            Icon(if (selected) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, null, Modifier.size(18.dp),
-                tint = if (selected) ink.accent else ink.inkFaint)
-        }
     }
 }
 

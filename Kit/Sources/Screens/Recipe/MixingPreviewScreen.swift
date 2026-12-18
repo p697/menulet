@@ -44,7 +44,7 @@ public struct MixingPreviewScreen: View {
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
-        .toolbar {
+        .inkToolbar {
             ToolbarItem(placement: .primaryAction) { MixingSoundToggle() }
             ToolbarItem(placement: .principal) {
                 Text(verbatim: plan.name)

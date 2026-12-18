@@ -2,7 +2,7 @@ import Catalog
 import ImageIO
 import SwiftUI
 
-/// Bundled, offline bottle portraits; the procedural illustration remains the fallback for every other ingredient.
+/// Bundled, offline bottle portraits; the shelf print remains the fallback for every other ingredient.
 public struct ProductBottleIllustration: View {
     private let ingredient: Ingredient
     private let artwork: BottleArtwork?

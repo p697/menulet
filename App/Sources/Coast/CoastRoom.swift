@@ -57,6 +57,7 @@ enum BarInk {
 struct CoastCounter: View {
     @Bindable var game: CoastSession
     let close: () -> Void
+    var record: (() -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var size
     @Environment(Router.self) private var router
     @State private var nextCreation: String?
@@ -67,7 +68,7 @@ struct CoastCounter: View {
             let compact = proxy.size.height < 680
             ZStack {
                 if game.usesPaper {
-                    PaperCounter(game: game, close: close, wide: wide, compact: compact)
+                    PaperCounter(game: game, close: close, wide: wide, compact: compact, record: record)
                 } else {
                     backdrop(wide: wide)
                     if wide {
@@ -357,10 +358,7 @@ struct CoastStage: View {
                     if muddle { game.receive(.muddle) }
                     else { game.receive(.mix(shouldShake ? .shake : .stir)) }
                 }
-                .contextMenu {
-                    Button(L10n.tr("搅拌")) { game.receive(.mix(.stir)) }
-                    Button(L10n.tr("摇和")) { game.receive(.mix(.shake)) }
-                }
+                .mixingOptions(game)
                 tool("serve", label: "出杯", art: nil, edge: edge + 3, lit: game.ready) { game.serve() }
             }
         }

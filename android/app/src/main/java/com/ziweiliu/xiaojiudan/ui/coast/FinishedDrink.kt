@@ -16,21 +16,20 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.scale
 import com.ziweiliu.xiaojiudan.core.Recipe
-import com.ziweiliu.xiaojiudan.ui.art.DrinkArtwork
 import com.ziweiliu.xiaojiudan.ui.art.mixing.rememberMotionAllowed
-import com.ziweiliu.xiaojiudan.ui.ink.ColorWash
+import com.ziweiliu.xiaojiudan.ui.ink.PortraitLight
 import com.ziweiliu.xiaojiudan.ui.ink.InkRandom
 import com.ziweiliu.xiaojiudan.ui.ink.washColor
 import kotlinx.coroutines.withContext
 import kotlin.math.*
 
 /** A neighbouring page may already be composed. Start only after landing, once per guide. */
-@Composable internal fun FinishedDrink(recipe: Recipe, watercolor: Boolean, active: Boolean) {
+@Composable internal fun FinishedDrink(recipe: Recipe, active: Boolean) {
     var seen by rememberSaveable(recipe.id) { mutableStateOf(false) }
     var settled by remember(recipe.id) { mutableStateOf(seen) }
     val moving = !settled && rememberMotionAllowed()
     val progress = remember(recipe.id) { Animatable(0f) }
-    val print = !watercolor && CoastPrint.supports(recipe)
+    val print = CoastPrint.supports(recipe)
     val image = if (print) rememberPrint(recipe, small = false) else null
     val mask = if (image != null && moving) produceState<ImageBitmap?>(null, image) {
         value = withContext(CoastArt.worker) { washTiming(image) }
@@ -65,14 +64,14 @@ import kotlin.math.*
         PrintedGlass(image, bounds, finish)
     } else {
         // The vector fallback has no baked wash. Grow its existing paper layer behind the still glass.
-        ColorWash(washColor(recipe.look.colors), InkRandom.hash(recipe.id),
+        PortraitLight(washColor(recipe.look.colors),
             Modifier.size(240.dp).offset(x = 16.dp, y = 8.dp).graphicsLayer {
                 val t = if (moving) progress.value else 1f
                 alpha = t
                 scaleX = .26f + .74f * t
                 scaleY = .41f + .59f * t
             })
-        DrinkArtwork(recipe, bounds, watercolor = watercolor)
+        FolioDrink(recipe, bounds)
     }
 }
 

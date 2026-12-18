@@ -5,7 +5,6 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
@@ -365,7 +364,7 @@ import kotlin.math.*
     val catalog = session.catalog
     val estimate = if (cup.hasLiquid) "   ·   " + cup.strengthText(catalog, words) else ""
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        if (session.free && !session.log.served && session.discovery != null) {
+        if (session.record == null && session.free && !session.log.served && session.discovery != null) {
             GuestLetter(session, null, onRecipe, small = true, cramped = false)
         }
         session.trial?.let { sketch ->

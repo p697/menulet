@@ -5,7 +5,7 @@ import org.junit.Test
 
 class ClearUserDataTest {
     @Test fun resetsBusinessDataWhileKeepingExactPreferencesAndAllDefaultDeletionReceipts() {
-        val settings = AppSettings(language = "ja", theme = "dark", volumeUnit = "oz", artStyle = "watercolor",
+        val settings = AppSettings(language = "ja", theme = "dark", volumeUnit = "oz",
             showNonAlcoholic = true, onboardingCompleted = true, defaultMenusSeeded = false)
         val original = AppState(settings = settings, cabinet = listOf(CabinetItem("gin")),
             shoppingList = listOf(ShoppingItemRecord("rum")), favorites = listOf(FavoriteRecord("negroni")),

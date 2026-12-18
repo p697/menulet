@@ -48,7 +48,7 @@ struct FollowAlongContainer: View {
                 }
             } else if target.snapshot == nil, model.catalog.recipe(target.recipeID) == nil {
                 ContentUnavailableView(L10n.tr("找不到这杯酒"), systemImage: "wineglass")
-                    .overlay(alignment: .topLeading) { GlassCloseButton { dismiss() }.padding(16) }
+                    .overlay(alignment: .topLeading) { PaperCloseButton { dismiss() }.padding(16) }
             } else {
                 PaperBackground().ignoresSafeArea()
             }

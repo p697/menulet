@@ -105,7 +105,7 @@ extension DrinkSpec {
     }
 }
 
-/// A miniature from the album, or a custom glass over a wash of its colour.
+/// A miniature from the album, or a custom glass over its own colour.
 struct DrinkSticker: View {
     /// Nil draws an empty glass on a blank sticker: nothing has been named yet.
     let spec: DrinkSpec?
@@ -126,10 +126,10 @@ struct DrinkSticker: View {
                         .overlay { Circle().strokeBorder(theme.inkFaint, lineWidth: 0.75) }
                         .frame(width: side + 8, height: side + 8)
                 }
-                if let portrait, theme.artStyle == .riso {
+                if let portrait {
                     FolioPlate(portrait).frame(width: side * 1.08, height: side * 1.08)
                 } else {
-                    ColorWash(hex: spec?.washHex ?? "#CFC6B8", seed: spec?.seed ?? 7)
+                    PortraitLight(hex: spec?.washHex ?? "#CFC6B8")
                         .frame(width: side, height: side)
                     Group {
                         if let spec { DrinkIllustration(spec) } else { JournalEmptyGlass() }

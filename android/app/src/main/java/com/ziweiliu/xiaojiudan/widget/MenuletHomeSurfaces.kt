@@ -25,7 +25,7 @@ object MenuletHomeSurfaces {
         repository.state.map { state ->
             // Journal/photo writes do not force needless matching, bitmap allocation or shortcut publication.
             listOf(state.cabinet, state.customIngredients, state.personalRecipes, state.preferredVersions,
-                state.settings.language, state.settings.theme, state.settings.artStyle, state.settings.showNonAlcoholic)
+                state.settings.language, state.settings.theme, state.settings.showNonAlcoholic)
         }.distinctUntilChanged().debounce(250).catch {
             // A broken store is shown by the app and widget recovery UI; it must not kill Application.
             refresh(context)

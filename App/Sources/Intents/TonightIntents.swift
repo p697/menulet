@@ -30,11 +30,7 @@ struct TonightIntent: AppIntent {
         TonightWidgetContent(size: .medium, pick: pick, readyCount: max(0, snapshot.readyIDs.count - (snapshot.swapCount ?? 0)),
                              swapCount: snapshot.swapCount ?? 0, cabinetCount: snapshot.cabinetCount)
             .padding(18).frame(height: 184)
-            .environment(\.inkTheme, {
-                var value = InkTheme.day
-                value.artStyle = ArtStyle(rawValue: L10n.defaults.string(forKey: ArtStyle.preferenceKey) ?? "") ?? .riso
-                return value
-            }())
+            .environment(\.inkTheme, .day)
             .background(PaperBackground())
     }
 }

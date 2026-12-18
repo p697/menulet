@@ -41,7 +41,7 @@ struct DrinkAlbumScreen: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .toolbar {
+        .inkToolbar {
             ToolbarItem(placement: .principal) {
                 Text(verbatim: CoastOrder.tr("鸡尾酒画册"))
                     .font(InkFont.headline(22)).foregroundStyle(theme.ink)

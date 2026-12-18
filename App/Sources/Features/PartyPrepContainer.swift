@@ -44,7 +44,7 @@ struct PartyPrepContainer: View {
                             batch: { batch = BatchRoute(recipe: $0, servings: $1) },
                             addShopping: { addShopping(plan) })
                 .sheetCloseButton { dismiss() }
-                .toolbar {
+                .inkToolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(L10n.tr("分享"), systemImage: "square.and.arrow.up") { share(plan) }.disabled(plan.drinks.isEmpty)
                     }
@@ -178,7 +178,7 @@ private struct PartyPlannerEntry: ViewModifier {
     @State private var pendingFollow: (Recipe, Int)?
 
     func body(content: Content) -> some View {
-        content.toolbar {
+        content.inkToolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(L10n.tr("朋友要来"), systemImage: "person.2") { presented = true }
             }

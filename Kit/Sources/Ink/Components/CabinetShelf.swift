@@ -63,19 +63,16 @@ public struct ShelfPlank: View {
 extension BottleIllustration {
     /// Share of the drawing's height left empty above the vessel: cans, jars and fruit are much shorter than bottles.
     /// Lets layouts trim that air so a row of short things does not float far below its heading.
-    public static func headroom(for vessel: VesselShape) -> CGFloat { margins[vessel]?.top ?? 0 }
+    public nonisolated static func headroom(for vessel: VesselShape) -> CGFloat { margins[vessel]?.top ?? 0 }
 
     /// Share of the drawing's width left empty on each side of the (centred) vessel.
     /// Lets a small drawing line up with the text edge above or beside it instead of sitting indented.
-    public static func sideroom(for vessel: VesselShape) -> CGFloat { margins[vessel]?.side ?? 0 }
+    public nonisolated static func sideroom(for vessel: VesselShape) -> CGFloat { margins[vessel]?.side ?? 0 }
 
-    /// Measured once per vessel: a lookup would otherwise rebuild the drawing's paths for every bottle on every layout.
-    private static let margins: [VesselShape: (top: CGFloat, side: CGFloat)] = Dictionary(uniqueKeysWithValues: VesselShape.allCases.map { vessel in
-        let parts = BottleRenderer.parts(for: vessel)
-        let box = (parts.fills.map(\.path) + parts.strokes).reduce(CGRect.null) { $0.union($1.boundingRect) }
-        // Keep a little room for the pen's wobble and overshoot.
-        return (vessel, (top: max(0, box.minY - 3) / 100, side: max(0, box.minX - 2) / 60))
-    })
+    private nonisolated static let margins: [VesselShape: (top: CGFloat, side: CGFloat)] = [
+        .fruit: (0.42, 0), .leaf: (0.42, 0), .egg: (0.42, 0), .jar: (0.33, 0),
+        .can: (0.3, 0.06), .smallBottle: (0.24, 0.06), .dasher: (0.23, 0.1)
+    ]
 }
 
 /// An empty state in the cabinet's voice: pencil ghosts of bottles on a bare plank, one sentence and one action.

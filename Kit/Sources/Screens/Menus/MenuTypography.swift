@@ -14,11 +14,3 @@ struct MenuTypography {
 extension EnvironmentValues {
     @Entry var menuTypography = MenuTypography()
 }
-
-public extension DrinkMenu {
-    func artworkTheme(following theme: InkTheme) -> InkTheme {
-        var result = selectedPaper.theme
-        result.artStyle = designOptions.artStyle ?? theme.artStyle
-        return result
-    }
-}

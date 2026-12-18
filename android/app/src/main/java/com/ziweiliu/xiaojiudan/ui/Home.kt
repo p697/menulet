@@ -52,7 +52,6 @@ import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.AppState
 import com.ziweiliu.xiaojiudan.platform.LanguageController
 import com.ziweiliu.xiaojiudan.ui.art.BottleArtwork
-import com.ziweiliu.xiaojiudan.ui.art.DrinkArtwork
 import com.ziweiliu.xiaojiudan.ui.art.DrinkStack
 import com.ziweiliu.xiaojiudan.ui.ink.*
 import java.time.LocalDate
@@ -334,7 +333,7 @@ private fun LazyListScope.menuLines(drinks: List<DrinkSummary>, catalog: Catalog
     Row(modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
         .semantics(mergeDescendants = true) { contentDescription = "${words.recipeName(recipe)}, $status, ${drink.strength.text(words)}. ${names.joinToString(words.listSeparator) { it.first }}" }
         .padding(vertical = 10.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (LocalDensity.current.fontScale < 1.5f) FolioDrink(recipe, Modifier.marginArt(), watercolor = false, small = true)
+        if (LocalDensity.current.fontScale < 1.5f) FolioDrink(recipe, Modifier.marginArt(), small = true)
         Column(Modifier.weight(1f).clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(5.dp)) {
             MenuNameLine(words.recipeName(recipe), recipe.nameEn, drink.strength.compact, ticked = drink.canMake)
             Text(buildAnnotatedString {
@@ -438,7 +437,7 @@ fun L10n.showsEnglishEcho(english: String, title: String) =
     }
 }
 
-/** A cover: a few drinks standing together on a watercolour wash, then the title and how many; a lock while it waits for Plus. */
+/** A cover: a few drinks standing together on a paper tint, then the title and how many; a lock while it waits for Plus. */
 @Composable private fun CollectionCover(shelf: Shelf, locked: Boolean, onClick: () -> Unit) {
     val ink = LocalInk.current
     val type = LocalInkType.current
@@ -450,7 +449,7 @@ fun L10n.showsEnglishEcho(english: String, title: String) =
         },
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(108.dp, 112.dp).clearAndSetSemantics { }) {
-            ColorWash(shelf.wash, InkRandom.hash(shelf.id), Modifier.offset(2.dp, 8.dp).size(100.dp, 92.dp))
+            PortraitLight(shelf.wash, Modifier.offset(2.dp, 8.dp).size(100.dp, 92.dp))
             DrinkStack(shelf.cover.map { it.recipe }, Modifier.fillMaxSize(), flushLeading = true)
         }
         Column(Modifier.clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(2.dp)) {

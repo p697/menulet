@@ -1,10 +1,10 @@
 import SwiftUI
 
 extension View {
-    /// A sheet's way out: the system's own Liquid Glass "×", where the system puts it. The sheet needs a
+    /// The paper close control needs a
     /// `NavigationStack` around it to carry the toolbar.
     public func sheetCloseButton(_ close: @escaping () -> Void, identifier: String = "sheet.close") -> some View {
-        toolbar {
+        inkToolbar {
             ToolbarItem(placement: .cancellationAction) {
                 InkCloseButton(action: close)
                     .accessibilityIdentifier(identifier)
@@ -16,7 +16,7 @@ extension View {
     public func sheetCloseButton<Actions: View, Message: View>(_ close: @escaping () -> Void,
             confirmation title: String, isPresented: Binding<Bool>,
             @ViewBuilder actions: () -> Actions, @ViewBuilder message: () -> Message) -> some View {
-        toolbar {
+        inkToolbar {
             ToolbarItem(placement: .cancellationAction) {
                 InkCloseButton(action: close)
                     .accessibilityIdentifier("sheet.close")
@@ -26,10 +26,10 @@ extension View {
         }
     }
 
-    /// A sheet's "done", for one whose toolbar carries it: the system's Liquid Glass "✓", where the system puts it. A sheet
+    /// A sheet
     /// whose main action is the `.ink` button at the bottom doesn't add one.
     public func sheetConfirmButton(_ confirm: @escaping () -> Void) -> some View {
-        toolbar {
+        inkToolbar {
             ToolbarItem(placement: .confirmationAction) {
                 InkConfirmButton(action: confirm)
             }
@@ -37,18 +37,4 @@ extension View {
     }
 }
 
-/// The same system "×" for a full-screen page that has no navigation bar to carry it.
-public struct GlassCloseButton: View {
-    let action: () -> Void
-
-    public init(action: @escaping () -> Void) { self.action = action }
-
-    public var body: some View {
-        InkCloseButton(action: action)
-            // Out of a toolbar the system writes its title beside the ×; the × alone is the close button.
-            .labelStyle(.iconOnly)
-            .inkGlassButton()
-            .buttonBorderShape(.circle)
-            .controlSize(.large)
-    }
-}
+public typealias PaperCloseButton = InkCloseButton

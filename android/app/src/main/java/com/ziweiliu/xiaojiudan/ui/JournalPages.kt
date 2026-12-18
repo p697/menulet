@@ -125,7 +125,6 @@ private fun localDateText(date: LocalDate, words: L10n) = date.format(DateTimeFo
     val pickerDate = remember(date) { journalPickerDate(date, ZoneId.systemDefault()) }
     val ink = LocalInk.current
     val type = LocalInkType.current
-    val watercolor = state.settings.artStyle == "watercolor"
     fun save() = model.save(saveKey) {
         val snapshot = if (existing != null) existing.recipeSnapshot else actual?.let { StorageJson.format.encodeToJsonElement(RecipeSnapshot.serializer(), it).jsonObject }
         val savedTags = (tags + customTag.trim().takeIf { it.isNotEmpty() }?.let { listOf(JournalTags.Tag(custom = it).stored) }.orEmpty()).distinct()
@@ -156,8 +155,8 @@ private fun localDateText(date: LocalDate, words: L10n) = date.format(DateTimeFo
             if (shownUri != null) Box(Modifier.padding(top = 20.dp)) {
                 JournalPhoto(shownUri, Modifier.fillMaxWidth().height(240.dp), title)
             } else if (recipe != null) Box(Modifier.fillMaxWidth().height(170.dp).padding(top = 16.dp), contentAlignment = Alignment.Center) {
-                if (!watercolor && !CoastPrint.supports(recipe)) ColorWash(washColor(recipe.look.colors), InkRandom.hash(recipe.id), Modifier.size(140.dp))
-                FolioDrink(recipe, Modifier.fillMaxSize(), watercolor = watercolor)
+                if (!CoastPrint.supports(recipe)) PortraitLight(washColor(recipe.look.colors), Modifier.size(140.dp))
+                FolioDrink(recipe, Modifier.fillMaxSize())
             }
             FlowRow(Modifier.padding(top = 12.dp).offset(x = (-12).dp)) {
                 InkButton(tr("拍一张"), {
@@ -426,7 +425,7 @@ private fun monthTitle(month: YearMonth, words: L10n): String =
 @Composable private fun DrinkSticker(recipe: Recipe?, seed: Long, modifier: Modifier) {
     val tilt = (seed.mod(13L) - 6).toFloat()
     Box(modifier.graphicsLayer { rotationZ = tilt }.clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-        ColorWash(recipe?.let { washColor(it.look.colors) } ?: "#CFC6B8", seed, Modifier.matchParentSize())
+        PortraitLight(recipe?.let { washColor(it.look.colors) } ?: "#CFC6B8", Modifier.matchParentSize())
         // The drawing keeps room for a tall garnish; drawn a size up, the glass fills the sticker as on iOS.
         recipe?.let { FolioDrink(it, Modifier.fillMaxSize(), small = true) }
     }
@@ -512,7 +511,6 @@ private fun monthTitle(month: YearMonth, words: L10n): String =
     val deletingNow = saves["delete-journal-${entry.id}"] == SaveStatus.SAVING
     BackHandler(deletingNow) { }
     val photo = entry.photo?.let { model.repository.photoFile(entry) }?.takeIf(File::exists)
-    val watercolor = state.settings.artStyle == "watercolor"
     val zoned = runCatching { Instant.parse(entry.date).atZone(ZoneId.systemDefault()) }.getOrNull()
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -524,8 +522,8 @@ private fun monthTitle(month: YearMonth, words: L10n): String =
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
             if (photo != null) JournalPhoto(Uri.fromFile(photo).toString(), Modifier.fillMaxWidth().height(320.dp), entry.title)
             else if (recipe != null) Box(Modifier.fillMaxWidth().height(250.dp), contentAlignment = Alignment.Center) {
-                if (!watercolor && !CoastPrint.supports(recipe)) ColorWash(washColor(recipe.look.colors), InkRandom.hash(recipe.id), Modifier.size(200.dp).offset(x = 14.dp, y = 6.dp))
-                FolioDrink(recipe, Modifier.fillMaxSize(), watercolor = watercolor)
+                if (!CoastPrint.supports(recipe)) PortraitLight(washColor(recipe.look.colors), Modifier.size(200.dp).offset(x = 14.dp, y = 6.dp))
+                FolioDrink(recipe, Modifier.fillMaxSize())
             }
             Text(zoned?.let { localDayLine(it, words) } ?: localDateText(entry.localDate(), words), Modifier.padding(top = 18.dp), style = type.body(15f), color = ink.inkSoft)
             Text(entry.title, Modifier.semantics { heading() }, style = type.title(32f), color = ink.ink)

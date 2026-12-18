@@ -69,7 +69,7 @@ public struct GuestMenuScreen: View {
                 OrderSlip(menu: menu, ticket: ticket, count: order.total, follow: follow) {
                     order = HouseOrder()
                     self.ticket = nil
-                }
+                }.paperBack()
             }
         }
         .foregroundStyle(theme.ink)

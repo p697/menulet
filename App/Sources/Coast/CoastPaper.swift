@@ -76,6 +76,7 @@ struct PaperCounter: View {
     let close: () -> Void
     let wide: Bool
     let compact: Bool
+    var record: (() -> Void)? = nil
     @State private var tools = false
     @State private var early = false
 
@@ -113,19 +114,25 @@ struct PaperCounter: View {
         HStack(spacing: 1) {
             Button(action: close) { Image(systemName: "arrow.backward").frame(width: 44, height: 44) }
                 .accessibilityLabel(CoastOrder.tr("离开酒馆")).accessibilityIdentifier("bar.close")
+            if game.writing {
+                Text(L10n.tr("写配方")).font(InkFont.title(22))
+            }
             Spacer()
             if !game.served {
+                if !game.writing {
                 Button { game.present(.lessons) } label: {
                     Label(CoastOrder.tr(game.practice == nil ? "教程" : "教程中"), systemImage: "book")
                         .foregroundStyle(game.practice == nil ? BarInk.dark : BarInk.red)
                         .frame(minHeight: 44).padding(.horizontal, 6)
                 }.accessibilityIdentifier("bar.lessons")
+                }
                 Button(action: game.undo) { Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44) }
                     .disabled(!game.canUndo).opacity(game.canUndo ? 1 : 0.27)
                     .accessibilityLabel(CoastOrder.tr("撤销")).accessibilityIdentifier("bar.undo")
             }
-            Menu {
-                Menu(CoastOrder.tr("更换背景")) {
+            PaperMenu {
+                Group {
+                    Text(CoastOrder.tr("更换背景")).font(InkFont.caption(14)).foregroundStyle(BarInk.brown).padding(.top, 12)
                     ForEach(PaperWash.allCases, id: \.rawValue) { wash in
                         Button { game.wash = wash.rawValue } label: {
                             if game.wash == wash.rawValue { Label(wash.label, systemImage: "checkmark") }
@@ -134,8 +141,10 @@ struct PaperCounter: View {
                     }
                 }
                 Button(CoastOrder.tr(game.sound ? "关闭声音" : "打开声音")) { game.sound.toggle() }
-                Button(CoastOrder.tr("海岸酒馆")) { game.present(.guests) }
-                Button(CoastOrder.tr("试调册")) { game.present(.passport) }
+                if !game.writing {
+                    Button(CoastOrder.tr("海岸酒馆")) { game.present(.guests) }
+                    Button(CoastOrder.tr("试调册")) { game.present(.passport) }
+                }
                 if !game.served {
                     Button(CoastOrder.tr("清空酒杯"), role: .destructive) { game.receive(.empty) }
                 }
@@ -177,6 +186,7 @@ struct PaperCounter: View {
             .background(BarInk.paper).padding(.horizontal, 22)
         } else if let notice = game.notice {
             Text(notice).font(InkFont.item(16)).foregroundStyle(BarInk.red).padding(.horizontal, 20)
+
         }
     }
 
@@ -223,10 +233,7 @@ struct PaperCounter: View {
             tool(L10n.tr(press ? "捣压" : shake ? "摇和" : "搅拌"), "spoon")
         }
         .foregroundStyle(["muddle", "shake", "stir"].contains(game.hint?.key ?? "") ? BarInk.red : BarInk.dark)
-        .contextMenu {
-            Button(L10n.tr("搅拌")) { game.receive(.mix(.stir)) }
-            Button(L10n.tr("摇和")) { game.receive(.mix(.shake)) }
-        }
+        .mixingOptions(game)
         .disabled(!enabled).opacity(enabled ? 1 : 0.32).accessibilityIdentifier("bar.mix")
     }
     private func tool(_ name: String, _ icon: String) -> some View {
@@ -281,7 +288,7 @@ struct PaperCounter: View {
 
     private var navigation: some View {
         HStack(spacing: 0) {
-            Menu {
+            PaperMenu(CoastOrder.tr("原料")) {
                 Button(CoastOrder.tr("找原料")) { tools = false; game.present(.palette) }.accessibilityIdentifier("bar.search")
                 ForEach(CoastSession.Shelf.allCases, id: \.self) { shelf in
                     if shelf == .tray || game.palette.shelves[shelf]?.isEmpty == false {
@@ -303,12 +310,16 @@ struct PaperCounter: View {
             Button(L10n.tr("配方")) { game.present(.formula) }.frame(minHeight: 46).accessibilityIdentifier("bar.ledger")
             Spacer(minLength: 8)
             Button {
-                if game.practice != nil && !game.ready { early = true } else { game.serve() }
+                if let record { record() }
+                else if game.practice != nil && !game.ready { early = true } else { game.serve() }
             } label: {
-                HStack { Text(CoastOrder.tr("出杯")); Image(systemName: "arrow.forward") }
+                HStack { Text(game.writing ? L10n.tr("下一步") : CoastOrder.tr("出杯")); Image(systemName: "arrow.forward") }
                     .frame(minWidth: 84, minHeight: 46).padding(.horizontal, compact ? 6 : 13)
                     .foregroundStyle(BarInk.paper).background(BarInk.forest, in: RoundedRectangle(cornerRadius: 7))
-            }.disabled(game.cup.volume <= 0).opacity(game.cup.volume > 0 ? 1 : 0.27).accessibilityIdentifier("bar.serve")
+            }
+            .disabled(game.writing ? game.movie != nil : game.cup.volume <= 0)
+            .opacity((game.writing ? game.movie == nil : game.cup.volume > 0) ? 1 : 0.35)
+            .accessibilityIdentifier(game.writing ? "recipe.record" : "bar.serve")
         }.lineLimit(1).minimumScaleFactor(0.68)
     }
     private var underline: some View { Rectangle().fill(BarInk.forest).frame(height: 1) }
@@ -441,4 +452,39 @@ private struct PaperContents: View {
         if result.characters.isEmpty { add(CoastOrder.tr("轻点自动倒入，按住控制分量")) }
         return Text(result)
     }
+}
+
+/// The usual technique stays a single tap. A hold offers both techniques,
+/// with the same choices available to VoiceOver without a timed gesture.
+private struct MixingOptions: ViewModifier {
+    let game: CoastSession
+    @State private var showing = false
+
+    func body(content: Content) -> some View {
+        content
+            .highPriorityGesture(LongPressGesture().onEnded { _ in showing = true })
+            .accessibilityAction(named: Text(L10n.tr("搅拌"))) { game.receive(.mix(.stir)) }
+            .accessibilityAction(named: Text(L10n.tr("摇和"))) { game.receive(.mix(.shake)) }
+            .sheet(isPresented: $showing) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(L10n.tr("调法")).font(InkFont.title(22))
+                        Spacer()
+                        InkCloseButton { showing = false }
+                    }
+                    Divider()
+                    Button(L10n.tr("搅拌")) { showing = false; game.receive(.mix(.stir)) }
+                        .buttonStyle(.inkQuiet)
+                    Button(L10n.tr("摇和")) { showing = false; game.receive(.mix(.shake)) }
+                        .buttonStyle(.inkQuiet)
+                }
+                .padding(22)
+                .presentationDetents([.height(224)])
+                .presentationBackground { PaperBackground() }
+            }
+    }
+}
+
+extension View {
+    func mixingOptions(_ game: CoastSession) -> some View { modifier(MixingOptions(game: game)) }
 }

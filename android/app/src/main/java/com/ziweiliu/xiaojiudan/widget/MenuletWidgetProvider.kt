@@ -6,6 +6,8 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import com.ziweiliu.xiaojiudan.ui.coast.CoastPrint
+import com.ziweiliu.xiaojiudan.ui.coast.fitPrint
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -14,16 +16,11 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.ziweiliu.xiaojiudan.R
-import com.ziweiliu.xiaojiudan.ui.art.artColor
-import com.ziweiliu.xiaojiudan.ui.art.artGrain
-import com.ziweiliu.xiaojiudan.ui.art.glassGeometry
-import com.ziweiliu.xiaojiudan.ui.art.paintDrink
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
@@ -133,10 +130,9 @@ class MenuletWidgetProvider : AppWidgetProvider() {
             val recipe = requireNotNull(snapshot.featured)
             // A single bounded 280 KiB bitmap; full updates replace images rather than retaining partial actions.
             val bitmap = Bitmap.createBitmap(224, 320, Bitmap.Config.ARGB_8888)
-            val night = snapshot.theme == "dark" || (snapshot.theme == "system" && context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
+            val plate = CoastPrint.load(context, recipe, small = true) ?: return bitmap
             CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap.asImageBitmap()), Size(224f, 320f)) {
-                paintDrink(recipe, glassGeometry(recipe.glass.name), recipe.look.colors.map { artColor(it) }.ifEmpty { listOf(artColor("#D9BB7B")) },
-                    artGrain(recipe.id.hashCode()), 1f, snapshot.watercolor, Color(if (night) 0xFFF2EBDD else 0xFF2E443C), night)
+                fitPrint(plate, size)
             }
             return bitmap
         }

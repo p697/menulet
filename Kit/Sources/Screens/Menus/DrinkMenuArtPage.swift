@@ -13,7 +13,6 @@ public struct DrinkMenuArtPage: View {
     let page: Int
     let hidesStickers: Bool
     let selectDrink: ((UUID) -> Void)?
-    @Environment(\.inkTheme) private var interfaceTheme
 
     public init(menu: DrinkMenu, catalog: Catalog, page: Int, hidesStickers: Bool = false, selectDrink: ((UUID) -> Void)? = nil) {
         self.menu = menu; self.catalog = catalog; self.page = page; self.hidesStickers = hidesStickers; self.selectDrink = selectDrink
@@ -24,7 +23,7 @@ public struct DrinkMenuArtPage: View {
         let drinks = pages.indices.contains(page) ? pages[page] : []
         let entries = drinks.map { MenuEntry($0, in: menu, catalog: catalog) }
         let paper = menu.selectedPaper
-        let theme = menu.artworkTheme(following: interfaceTheme)
+        let theme = menu.selectedPaper.theme
         let minHeight = MenuComposition.minimumHeight(style: menu.selectedPosterStyle, count: entries.count,
                                                       title: menu.designOptions.showsTitle, spacing: menu.designOptions.spacing)
         VStack(spacing: 0) {
@@ -108,7 +107,7 @@ struct MenuEntry: Identifiable {
         strength = drink.strength(in: catalog)?.label ?? L10n.tr("酒精度待确认")
         composition = drink.composition(in: catalog, measures: menu.showsMeasures)
         personal = recipe.isPersonal
-        wash = ColorWash.signature(of: recipe.look.colors)
+        wash = PortraitLight.signature(of: recipe.look.colors)
         illustrationOnRight = copy?.illustrationOnRight
     }
 

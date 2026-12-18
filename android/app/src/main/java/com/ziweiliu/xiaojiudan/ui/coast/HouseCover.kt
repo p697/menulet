@@ -30,14 +30,11 @@ import androidx.compose.ui.unit.dp
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.AppState
 import com.ziweiliu.xiaojiudan.ui.*
-import com.ziweiliu.xiaojiudan.ui.art.DrinkArtwork
 import com.ziweiliu.xiaojiudan.ui.ink.*
 
-internal val LocalWatercolor = staticCompositionLocalOf { false }
 
-@Composable internal fun FolioDrink(recipe: Recipe, modifier: Modifier, watercolor: Boolean = LocalWatercolor.current, small: Boolean = false) {
-    if (!watercolor && CoastPrint.supports(recipe)) PrintedGlass(rememberPrint(recipe, small), modifier)
-    else DrinkArtwork(recipe, modifier, watercolor = watercolor)
+@Composable internal fun FolioDrink(recipe: Recipe, modifier: Modifier, small: Boolean = false) {
+    PrintedGlass(rememberPrint(recipe, small), modifier)
 }
 
 @Composable internal fun PrintedGlass(plate: ImageBitmap?, modifier: Modifier, finish: Modifier = Modifier) {

@@ -268,7 +268,7 @@ public struct FollowAlongScreen: View {
     private var topBar: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                GlassCloseButton(action: close)
+                PaperCloseButton(action: close)
                     .confirmationDialog(L10n.tr("结束跟着调？"), isPresented: $confirmingClose, titleVisibility: .visible) {
                         Button(L10n.tr("结束"), role: .destructive, action: actions.close)
                             .accessibilityIdentifier("follow.end")
@@ -858,7 +858,7 @@ private struct DonePage: View {
     /// The original painting belongs to the unchanged recipe. For a personal
     /// pour, keep the very same glass the guide just showed, without its tool.
     @ViewBuilder private var finishedGlass: some View {
-        if !isStatic, theme.artStyle == .riso, !FolioDrink.isInEdition(recipe),
+        if !isStatic, !FolioDrink.isInEdition(recipe),
            let painting = counter?(recipe.glass, recipe.ice, DrinkSpec(recipe), .served(revealed: revealed || reduceMotion)) {
             painting
         } else {

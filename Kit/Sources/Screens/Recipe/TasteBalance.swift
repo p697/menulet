@@ -44,7 +44,7 @@ struct TasteBalance: View {
         let dy = 88 * sin(radians)
         let spirit = recipe.base.flatMap { CoastArt.motif($0.rawValue) } ?? "i1"
         ZStack {
-            ColorWash(hex: "#D7AD64", seed: 4502, flecked: true)
+            PortraitLight(hex: "#D7AD64")
                 .frame(width: 198, height: 146)
                 .scaleEffect(x: 1.24, y: 0.39)
                 .opacity(0.50)

@@ -1,11 +1,7 @@
 import Catalog
 import SwiftUI
 
-/// Content fields use paper; floating search controls use the system Liquid Glass material.
 public struct InkSearchField: View {
-    public enum Surface { case content, glass }
-
-    let surface: Surface
     let prompt: String
     let label: String
     let identifier: String
@@ -17,22 +13,20 @@ public struct InkSearchField: View {
     @Environment(\.isStaticRender) private var isStatic
 
     public init(_ prompt: String, text: Binding<String>, label: String? = nil, identifier: String = "ink.search",
-                focus: FocusState<Bool>.Binding? = nil, surface: Surface = .content) {
+                focus: FocusState<Bool>.Binding? = nil) {
         self.prompt = prompt
         self.label = label ?? prompt
         self.identifier = identifier
         _text = text
         self.focus = focus
-        self.surface = surface
     }
 
-    private var textColor: Color { surface == .glass ? .primary : theme.ink }
-    private var secondaryColor: Color { surface == .glass ? .secondary : theme.inkSoft }
+    private var textColor: Color { theme.ink }
+    private var secondaryColor: Color { theme.inkSoft }
 
     public var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 22, weight: .medium))
+            Image("StudioFind").renderingMode(.template).resizable().frame(width: 20, height: 20)
                 .foregroundStyle(textColor)
                 .accessibilityHidden(true)
             field
@@ -55,8 +49,9 @@ public struct InkSearchField: View {
         .padding(.leading, 18)
         .padding(.trailing, text.isEmpty ? 18 : 6)
         .frame(minHeight: InkSearchStyle.height(for: scaledHeight))
-        .modifier(InkSearchSurface(surface: surface))
-        .contentShape(.capsule)
+        .background(theme.paper, in: RoundedRectangle(cornerRadius: 10))
+        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(theme.ink.opacity(0.22), lineWidth: 0.8) }
+        .contentShape(.rect)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(identifier + ".surface")
         .onTapGesture { (focus ?? $localFocus).wrappedValue = true }
@@ -65,7 +60,7 @@ public struct InkSearchField: View {
     @ViewBuilder private var field: some View {
         if isStatic {
             Text(text.isEmpty ? prompt : text)
-                .font(InkFont.body(20))
+                .font(InkFont.body(17))
                 .foregroundStyle(text.isEmpty ? secondaryColor : textColor)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -73,9 +68,9 @@ public struct InkSearchField: View {
             TextField(text: $text, prompt: Text(prompt).foregroundStyle(secondaryColor)) {
                 Text(label)
             }
-            .font(InkFont.body(20))
+            .font(InkFont.body(17))
             .foregroundStyle(textColor)
-            .tint(surface == .glass ? textColor : theme.accent)
+            .tint(theme.accent)
             .textFieldStyle(.plain)
             .autocorrectionDisabled()
             #if os(iOS)
@@ -95,26 +90,6 @@ public enum InkSearchStyle {
     public static func height(for scaledHeight: CGFloat) -> CGFloat { min(max(height, scaledHeight), 96) }
 }
 
-private struct InkSearchSurface: ViewModifier {
-    let surface: InkSearchField.Surface
-    @Environment(\.inkTheme) private var theme
-
-    func body(content: Content) -> some View {
-        switch surface {
-        case .content:
-            content
-                .background(theme.paperShade, in: Capsule())
-                .overlay { Capsule().strokeBorder(theme.inkSoft.opacity(0.65), lineWidth: 1.5) }
-        case .glass:
-            if #available(iOS 26, macOS 26, *) {
-                content.glassEffect(.regular, in: .capsule)
-            } else {
-                content.background(.regularMaterial, in: Capsule())
-            }
-        }
-    }
-}
-
 public struct InkSearchBar: View {
     let prompt: String
     @Binding var text: String
@@ -129,16 +104,8 @@ public struct InkSearchBar: View {
     private var activeFocus: FocusState<Bool>.Binding { focus ?? $localFocus }
 
     public var body: some View {
-        if #available(iOS 26, macOS 26, *) {
-            GlassEffectContainer(spacing: 12) { controls }
-        } else {
-            controls
-        }
-    }
-
-    private var controls: some View {
         HStack(spacing: 12) {
-            InkSearchField(prompt, text: $text, label: label, focus: activeFocus, surface: .glass)
+            InkSearchField(prompt, text: $text, label: label, focus: activeFocus)
             if activeFocus.wrappedValue {
                 Button {
                     text = ""
@@ -147,8 +114,7 @@ public struct InkSearchBar: View {
                     Image(systemName: "xmark")
                         .frame(width: 44, height: 44)
                 }
-                .inkGlassButton()
-                .buttonBorderShape(.circle)
+                .buttonStyle(.plain)
                 .accessibilityLabel(L10n.tr("结束搜索"))
                 .accessibilityIdentifier("search.cancel")
             }
@@ -157,7 +123,7 @@ public struct InkSearchBar: View {
 }
 
 extension View {
-    /// A prominent floating search field; its material follows system contrast and transparency settings.
+    /// A paper search field pinned above the keyboard.
     public func inkSearchBar(_ prompt: String, text: Binding<String>, label: String? = nil,
                              focus: FocusState<Bool>.Binding? = nil, edge: VerticalEdge = .bottom) -> some View {
         safeAreaInset(edge: edge, spacing: 0) {

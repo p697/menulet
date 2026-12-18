@@ -179,7 +179,7 @@ public struct HouseAlbumScreen: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .toolbar {
+        .inkToolbar {
             ToolbarItem(placement: .principal) {
                 Text(verbatim: CoastOrder.tr(creationsOnly ? "我的创作" : "我的酒谱"))
                     .font(InkFont.headline(22)).foregroundStyle(theme.ink)
@@ -530,7 +530,7 @@ private struct HouseIllustration: View {
     }
 
     @ViewBuilder private func painting(_ recipe: Recipe) -> some View {
-        if recipe.isPersonal, let render, theme.artStyle == .riso {
+        if recipe.isPersonal, let render {
             PersonalPlate(recipe: recipe, height: height, render: render)
                 .frame(height: height)
         } else {

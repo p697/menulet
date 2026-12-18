@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.sp
 import com.ziweiliu.xiaojiudan.MenuletViewModel
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.*
-import com.ziweiliu.xiaojiudan.ui.art.DrinkArtwork
 import com.ziweiliu.xiaojiudan.ui.coast.CoastPrint
 import com.ziweiliu.xiaojiudan.ui.coast.FolioDrink
 import com.ziweiliu.xiaojiudan.ui.ink.*
@@ -132,13 +131,10 @@ import kotlinx.coroutines.launch
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
             // The drawing is 270 tall and gives way, down to 190, on a short screen so the first ingredients still show.
             val hero = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height.toDp() * .34f).coerceIn(190.dp, 270.dp) }
-            val watercolor = state.settings.artStyle == "watercolor"
             Box(Modifier.fillMaxWidth().height(hero).padding(top = 4.dp), contentAlignment = Alignment.Center) {
-                // The hand-drawn style stands the drink on a wash of its own colour; watercolour brings its own bloom.
-                if (!watercolor && !CoastPrint.supports(recipe)) ColorWash(washColor(recipe.look.colors), InkRandom.hash(recipe.id),
+                if (!CoastPrint.supports(recipe)) PortraitLight(washColor(recipe.look.colors),
                     Modifier.size(hero * 230 / 270).offset(x = hero * 18 / 270, y = hero * 6 / 270))
-                if (!watercolor && CoastPrint.supports(recipe)) FolioDrink(recipe, Modifier.fillMaxSize())
-                else DrinkArtwork(recipe, Modifier.fillMaxSize(), animated = true, watercolor = watercolor)
+                FolioDrink(recipe, Modifier.fillMaxSize())
             }
             TitleBlock(recipe, match, catalog, servings, onLog, ::point, Modifier.padding(top = 6.dp))
             if (versions.size > 1) VersionPicker(recipe, versions, onRecipe, Modifier.padding(top = 14.dp))

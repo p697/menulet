@@ -29,12 +29,14 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
+import androidx.compose.ui.graphics.toArgb
+import com.ziweiliu.xiaojiudan.ui.coast.CoastArt
 import java.util.UUID
 import kotlin.math.floor
 import kotlin.math.sqrt
 import kotlin.math.roundToInt
 
-internal data class PreparedMenuPage(val layout: MenuPageLayout, val text: List<Pair<MenuTextLayout, TextLayoutResult>>)
+internal data class PreparedMenuPage(val layout: MenuPageLayout, val text: List<Pair<MenuTextLayout, TextLayoutResult>>, val words: L10n)
 
 /** Layout at a constant design density; the exact shaped glyphs are reused for preview and export. */
 @Composable internal fun rememberMenuPages(menu: DrinkMenu, catalog: Catalog, programs: Map<String, PreparationProgram> = emptyMap()): List<PreparedMenuPage> {
@@ -63,56 +65,56 @@ internal data class PreparedMenuPage(val layout: MenuPageLayout, val text: List<
             override fun preferredWidth(request: MenuTextRequest) = measure(request, false).size.width.toDouble()
         }
         val artworkMenu = menu.copy(drinks = menu.drinks.map { drink -> drink.copy(snapshot = drink.snapshot.copy(recipe = drink.snapshot.recipe.withArtworkLayers(programs[drink.snapshot.recipe.id]))) })
-        MenuLayoutPlanner(native).plan(artworkMenu, catalog, words).map { page -> PreparedMenuPage(page, page.texts.map { it to measure(it.request) }) }
+        MenuLayoutPlanner(native).plan(artworkMenu, catalog, words).map { page -> PreparedMenuPage(page, page.texts.map { it to measure(it.request) }, words) }
     }
 }
 
 /** At most 12 × 220² pixels per displayed or exported page, decoded away from the UI. */
 private fun pagePlates(context: Context, page: PreparedMenuPage): Map<String, ImageBitmap> =
-    if (page.layout.artStyle != null) emptyMap()
-    else page.layout.entries.asSequence().filter { it.illustration.width > 0 }.map { it.entry }
-        .filter { CoastPrint.supports(it.recipe) }.take(12)
-        .mapNotNull { entry -> CoastPrint.load(context, entry.recipe, small = true)?.let { entry.id to it } }.toMap()
+    page.layout.entries.asSequence().filter { it.illustration.width > 0 }.map { it.entry }
+        .take(12)
+        .mapNotNull { entry -> CoastPrint.load(context, entry.recipe, small = true)?.let { entry.id to it } }.toMap() +
+        page.layout.allDecorations.asSequence().distinctBy { it.plateKey() }.mapNotNull { prop ->
+            val key = prop.plateKey() ?: return@mapNotNull null
+            val image = prop.ingredient?.let { CoastArt.load(context, "Coast/" + it.shelfArt(), 2) }
+                ?: prop.asset?.let { tablePrint(context, it, page.words, artColor(page.layout.palette.ink).toArgb()) }
+            image?.let { key to it }
+        }.toMap()
 
 internal fun DrawScope.paintMenuPage(
-    page: PreparedMenuPage, defaultWatercolor: Boolean, plates: Map<String, ImageBitmap> = emptyMap(),
+    page: PreparedMenuPage, plates: Map<String, ImageBitmap> = emptyMap(),
 ) {
     val layout = page.layout
     val factor = size.width / layout.width.toFloat()
-    val watercolor = layout.artStyle?.let { it == MenuDesign.ArtStyle.watercolor } ?: defaultWatercolor
     withTransform({ scale(factor, factor, Offset.Zero) }) {
         drawRect(artColor(layout.palette.paper), size = Size(layout.width.toFloat(), layout.height.toFloat()))
-        paintMenuDecorations(layout, MenuDecorationLayer.Background)
+        paintMenuDecorations(layout, MenuDecorationLayer.Background, plates)
         layout.entries.forEach { entry ->
             val rect = entry.illustration
             if (rect.width > 0 && rect.height > 0) translate(rect.x.toFloat(), rect.y.toFloat()) {
-                val recipe = entry.entry.recipe
-                val plate = if (!watercolor) plates[entry.entry.id] else null
-                if (plate != null) fitPrint(plate, Size(rect.width.toFloat(), rect.height.toFloat()), enlarged = true)
-                else paintDrink(recipe, glassGeometry(recipe.glass.name), recipe.look.colors.map(::artColor).ifEmpty { listOf(artColor("#D9BB7B")) },
-                    artGrain(recipe.id.hashCode()), 1f, watercolor, artColor(layout.palette.ink), layout.palette.dark,
-                    canvasSize = Size(rect.width.toFloat(), rect.height.toFloat()))
+                val plate = plates[entry.entry.id]
+                if (plate != null) fitPrint(plate, Size(rect.width.toFloat(), rect.height.toFloat()))
             }
         }
         page.text.forEach { (text, measured) ->
             val color = when (text.ink) { MenuInk.primary -> layout.palette.ink; MenuInk.soft -> layout.palette.soft; MenuInk.faint -> layout.palette.faint; MenuInk.accent -> layout.palette.accent; MenuInk.gold -> layout.palette.gold }
             drawText(measured, color = artColor(color), topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
         }
-        paintMenuDecorations(layout, MenuDecorationLayer.Foreground)
+        paintMenuDecorations(layout, MenuDecorationLayer.Foreground, plates)
     }
 }
 
-@Composable internal fun MenuArtwork(page: PreparedMenuPage, modifier: Modifier, watercolor: Boolean) {
+@Composable internal fun MenuArtwork(page: PreparedMenuPage, modifier: Modifier) {
     val context = LocalContext.current.applicationContext
     val plates by produceState<Map<String, ImageBitmap>>(emptyMap(), page) {
         value = withContext(Dispatchers.Default) { pagePlates(context, page) }
     }
-    Canvas(modifier) { paintMenuPage(page, watercolor, plates) }
+    Canvas(modifier) { paintMenuPage(page, plates) }
 }
 
 /** One page at a time. 16MP ceiling prevents long-image exports allocating unbounded native memory. */
 internal object MenuImageExporter {
-    suspend fun export(context: Context, pages: List<PreparedMenuPage>, watercolor: Boolean, gallery: Boolean): List<File> = withContext(Dispatchers.Default) {
+    suspend fun export(context: Context, pages: List<PreparedMenuPage>, gallery: Boolean): List<File> = withContext(Dispatchers.Default) {
         require(pages.isNotEmpty())
         val files = mutableListOf<File>()
         val pending = mutableListOf<Uri>()
@@ -127,7 +129,7 @@ internal object MenuImageExporter {
                 val plates = pagePlates(context, page)
                 val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                 try {
-                    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap.asImageBitmap()), Size(width.toFloat(), height.toFloat())) { paintMenuPage(page, watercolor, plates) }
+                    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap.asImageBitmap()), Size(width.toFloat(), height.toFloat())) { paintMenuPage(page, plates) }
                     val file = File(directory, "Menulet-$stamp-${index + 1}.png")
                     files += file
                     withContext(Dispatchers.IO) { file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) } }

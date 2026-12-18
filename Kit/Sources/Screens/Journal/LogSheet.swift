@@ -244,7 +244,7 @@ public struct LogSheet: View {
 
     /// Small, on the photo's corner: take another, pick another, or take it out.
     private var photoMenu: some View {
-        Menu {
+        PaperMenu {
             if let takePhoto = actions.takePhoto {
                 Button(L10n.tr("重拍一张"), systemImage: "camera", action: takePhoto)
             }
@@ -255,7 +255,7 @@ public struct LogSheet: View {
                 .font(.system(size: 17, weight: .medium))
                 .frame(width: 44, height: 44)
         }
-        .inkGlassButton()
+        .buttonStyle(.plain)
         .buttonBorderShape(.circle)
         .accessibilityLabel(L10n.tr("更换照片"))
     }

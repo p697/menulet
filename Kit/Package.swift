@@ -18,7 +18,7 @@ let package = Package(
         // The iOS app owns the two full-size art folders. Its widget links Ink
         // too, but needs only fonts and sound. macOS Gallery has its own bundle.
         .target(name: "InkPlates", path: "Sources/Ink",
-                exclude: ["Resources/Fonts", "Resources/Sounds", "Components", "Core", "Illustration", "Watercolor",
+                exclude: ["Resources/Fonts", "Resources/Sounds", "Components", "Core", "Illustration",
                           "Chime.swift", "CoastArt.swift", "Fonts.swift", "MixingSoundPlayer.swift"],
                 sources: ["InkPlates.swift"], resources: [.copy("Resources/Bottles"), .copy("Resources/Coast")]),
         .target(name: "Ink", dependencies: ["Catalog", .target(name: "InkPlates", condition: .when(platforms: [.macOS]))],

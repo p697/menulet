@@ -5,8 +5,6 @@ public struct MenuDesign: Codable, Hashable, Sendable {
     /// Bound manual and explicitly requested automatic decorations across the document.
     public static let maximumStickers = 400
     public var showsTitle = true
-    /// nil follows the app. An explicit choice belongs to this saved menu.
-    public var artStyle: ArtStyle?
     public var longImage = false
     /// nil chooses a sensible page count; otherwise exactly this many nonempty pages (clamped after removals).
     public var pageCount: Int?
@@ -21,11 +19,10 @@ public struct MenuDesign: Codable, Hashable, Sendable {
     public var stickers: [Sticker]?
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case showsTitle, layout, caption, text, stickers, artStyle, longImage, pageCount, textScale, spacing, showsStrength }
+    enum CodingKeys: String, CodingKey { case showsTitle, layout, caption, text, stickers, longImage, pageCount, textScale, spacing, showsStrength }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         showsTitle = try c.decodeIfPresent(Bool.self, forKey: .showsTitle) ?? true
-        artStyle = try c.decodeIfPresent(ArtStyle.self, forKey: .artStyle)
         longImage = try c.decodeIfPresent(Bool.self, forKey: .longImage) ?? false
         pageCount = try c.decodeIfPresent(Int.self, forKey: .pageCount)
         textScale = try c.decodeIfPresent(Double.self, forKey: .textScale) ?? 1

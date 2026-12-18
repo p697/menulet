@@ -51,7 +51,7 @@ struct TonightContainer: View {
         )
         .toolbarBackground(.hidden, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        .inkToolbar {
             let choices = TonightScreen.shown(model.menu.ready, mood: mood, spirit: spirit, in: model.catalog)
             if !choices.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {

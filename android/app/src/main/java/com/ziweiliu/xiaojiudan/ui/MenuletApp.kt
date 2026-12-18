@@ -4,7 +4,6 @@ package com.ziweiliu.xiaojiudan.ui
 import com.ziweiliu.xiaojiudan.ProductAnalytics
 import com.ziweiliu.xiaojiudan.ProductEvent
 
-import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -32,13 +31,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ziweiliu.xiaojiudan.MenuletViewModel
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.*
-import kotlinx.serialization.json.JsonObject
 import java.util.Locale
 import java.util.UUID
 import com.ziweiliu.xiaojiudan.SaveStatus
 import com.ziweiliu.xiaojiudan.ui.art.resolveMixingPlan
 import com.ziweiliu.xiaojiudan.ui.coast.CoastImage
-import com.ziweiliu.xiaojiudan.ui.coast.LocalWatercolor
 import com.ziweiliu.xiaojiudan.ui.coast.BarScreen
 import com.ziweiliu.xiaojiudan.ui.coast.AlbumScreen
 import com.ziweiliu.xiaojiudan.ui.coast.BarMode
@@ -85,7 +82,6 @@ private val destinations = listOf(
     val words = remember(language, bundle, ounces) { L10n(language, bundle.translations, ounces) }
     val tags = remember(bundle) { JournalTags(bundle.translations.values) }
     CompositionLocalProvider(LocalWords provides words, LocalJournalTags provides tags,
-        LocalWatercolor provides (state.settings.artStyle == "watercolor"),
         LocalLayoutDirection provides if (words.isRTL) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         MenuletTheme(state.settings.theme) {
             var tab by rememberSaveable { mutableStateOf("menu") }
@@ -343,7 +339,7 @@ private val destinations = listOf(
                                             mixingFilm(demo, catalog, bundle.catalog, bundle.programs, bundle.translations, words, Pantry(state.cabinetIngredientIDs))
                                         }
                                         // Only the recipe page offers 跟着调 from here; the guide already is one.
-                                        MixingDemoScreen(film, demo.recipe, state.settings.artStyle == "watercolor", onBack = { route = demoOrigin },
+                                        MixingDemoScreen(film, demo.recipe, onBack = { route = demoOrigin },
                                             onFollow = if (demoOrigin == "recipe") { { prepare(demo) } } else null)
                                     }
                                     "share" -> {
@@ -371,7 +367,7 @@ private val destinations = listOf(
                                     "kitchen" -> KitchenScreen(catalog, state, model, onBack = { route = "" })
                                     "batch" -> recipe?.let { workflowState.SaveableStateProvider("batch-$batchSession") { BatchScreen(it, readingCatalog, onBack = { route = "recipe" }, onFollow = ::prepareChosen, onParty = { seed, count -> workflowState.removeState("party-$partySession"); partySession = UUID.randomUUID().toString(); partyOrigin = "batch"; partySeedID = seed.id; partyServings = count; route = "party" }) } }
                                     "party" -> workflowState.SaveableStateProvider("party-$partySession") { PartyScreen(if (partySeedID != null) listOfNotNull(planningCatalog.recipe(partySeedID!!)) else state.drinkMenus.firstOrNull { menuId(it) == selectedMenu }?.let(::menuRecipes).orEmpty(), if (partySeedID != null) planningCatalog else catalog, state, model, onBack = { route = partyOrigin }, onFollow = ::prepareChosen, seedServings = partyServings) }
-                                    "editRecipe" -> RecipeEditor(recipe, catalog, model, onDone = { id -> snapshots["history"] = null; selectedRecipe = id; route = "recipe" }, onBack = { route = if (recipe == null) "" else "recipe" })
+                                    "editRecipe" -> RecipeWorkspace(recipe, catalog, bundle, state, model, onDone = { id -> snapshots["history"] = null; selectedRecipe = id; route = "recipe" }, onBack = { route = if (recipe == null) "" else "recipe" })
                                     "guest" -> workflowState.SaveableStateProvider("house-orders") {
                                         val menu = state.drinkMenus.firstOrNull { menuId(it) == selectedMenu }
                                         if (menu == null) LaunchedEffect(Unit) { route = "" }

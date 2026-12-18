@@ -7,7 +7,6 @@ import java.util.UUID
 @Serializable
 data class MenuDesign(
     val showsTitle: Boolean = true,
-    val artStyle: String? = null,
     val longImage: Boolean = false,
     val pageCount: Int? = null,
     val textScale: Double = 1.0,
@@ -19,9 +18,7 @@ data class MenuDesign(
     val stickers: List<Sticker>? = null,
 ) {
     enum class Layout { alternating, left, right }
-    enum class ArtStyle { riso, watercolor }
     val selectedLayout: Layout get() = Layout.entries.firstOrNull { it.name == layout } ?: Layout.alternating
-    val selectedArtStyle: ArtStyle? get() = ArtStyle.entries.firstOrNull { it.name == artStyle }
     fun copyFor(drinkID: String): Copy? = text[drinkID] ?: text.entries.firstOrNull { it.key.equals(drinkID, true) }?.value
 
     @Serializable data class Copy(val name: String? = null, val note: String? = null, val illustrationOnRight: Boolean? = null)

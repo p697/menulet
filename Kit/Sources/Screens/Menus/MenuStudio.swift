@@ -217,25 +217,17 @@ public struct MenuStudio: View {
                 }
             }
         }
-        .environment(\.inkTheme, draft.artworkTheme(following: theme))
+        .environment(\.inkTheme, draft.selectedPaper.theme)
         .environment(\.locale, L10n.locale)
         .environment(\.layoutDirection, L10n.isRTL ? .rightToLeft : .leftToRight)
         .accessibilityIdentifier("menu.design-canvas")
-        .overlay { MenuPreviewFrame().environment(\.inkTheme, draft.artworkTheme(following: theme)) }
+        .overlay { MenuPreviewFrame().environment(\.inkTheme, draft.selectedPaper.theme) }
         .shadow(color: .black.opacity(theme.isNight ? 0.16 : 0.07), radius: 4, x: 0, y: 2)
     }
 
     private var styleControls: some View {
         VStack(alignment: .leading, spacing: 10) {
             DrinkMenuStylePicker(menu: $draft, compact: true)
-            HStack(alignment: .center, spacing: 10) {
-                Text(L10n.tr("画风")).font(InkFont.caption(14)).foregroundStyle(theme.inkSoft)
-                ForEach(ArtStyle.allCases, id: \.self) { style in
-                    StudioChoice(title: style.name, selected: (draft.designOptions.artStyle ?? theme.artStyle) == style,
-                                 icon: style == .watercolor ? "paintbrush.pointed" : "pencil.tip") { draft.designOptions.artStyle = style }
-                        .accessibilityIdentifier("menu.art-style." + style.rawValue)
-                }
-            }
             HStack(spacing: 8) {
                 Text(L10n.tr("纸张")).font(InkFont.caption(14)).foregroundStyle(theme.inkSoft)
                 ForEach(DrinkMenu.Paper.allCases, id: \.self) { paper in
@@ -306,7 +298,7 @@ public struct MenuStudio: View {
                 }
             }
             if let current = selectedDrink ?? (pages.indices.contains(page) ? pages[page].first?.id : nil) {
-                Menu {
+                PaperMenu {
                     ForEach(draft.drinks) { drink in
                         Button(drink.snapshot.recipe.name) {
                             page = pages.firstIndex { $0.contains { $0.id == drink.id } } ?? 0

@@ -30,7 +30,6 @@ data class AppSettings(
     val language: String = "system",
     val theme: String = "system",
     val volumeUnit: String = "auto",
-    val artStyle: String = "handdrawn",
     val showNonAlcoholic: Boolean = false,
     val onboardingCompleted: Boolean = false,
     val defaultMenusSeeded: Boolean = false,

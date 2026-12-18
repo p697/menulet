@@ -81,6 +81,8 @@ final class TabHeaderFlowTests: XCTestCase {
         XCTAssertLessThan(title.frame.maxX, app.buttons["写配方"].frame.minX)
         capture(app, "配方_简化后的页头")
         app.buttons["写配方"].tap()
+        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
+        app.buttons["recipe.record"].tap()
         XCTAssertTrue(app.textFields["recipe-name"].waitForExistence(timeout: 5))
         XCTAssertFalse(title.isHittable)
         app.buttons["sheet.close"].tap()
@@ -183,6 +185,8 @@ final class TabHeaderFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["detail.close"].waitForNonExistence(timeout: 5))
 
         app.buttons["写配方"].tap()
+        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
+        app.buttons["recipe.record"].tap()
         XCTAssertTrue(app.buttons["recipe.add-ingredient"].waitForExistence(timeout: 5))
         app.buttons["recipe.add-ingredient"].tap()
         XCTAssertTrue(app.buttons["按分类"].waitForExistence(timeout: 5))
@@ -204,6 +208,8 @@ final class TabHeaderFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["配方"].firstMatch.isHittable)
         capture(app, "首页_最大辅助字号")
         app.buttons["写配方"].tap()
+        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
+        app.buttons["recipe.record"].tap()
         XCTAssertTrue(app.textFields["recipe-name"].waitForExistence(timeout: 5))
     }
 }

@@ -144,6 +144,7 @@ public struct RecipeTweaks: View {
                         }.padding(24)
                     }
                     .background(PaperBackground())
+                    .paperBack()
                     #if os(iOS)
                     .navigationBarTitleDisplayMode(.inline)
                     #endif

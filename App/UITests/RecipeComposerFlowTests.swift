@@ -4,14 +4,43 @@ import XCTest
 final class RecipeComposerFlowTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
-    @MainActor private func openComposer() -> XCUIApplication {
+    @MainActor private func openComposer(record: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet"]
         app.launch()
+        XCTAssertTrue(app.buttons["studio.tab.journal"].waitForExistence(timeout: 12))
+        app.buttons["studio.tab.journal"].tap()
+        app.buttons["folio.creations"].tap()
         XCTAssertTrue(app.buttons["写配方"].waitForExistence(timeout: 10))
         app.buttons["写配方"].tap()
+        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
+        if !record { return app }
+        app.buttons["recipe.record"].tap()
         XCTAssertTrue(app.buttons["recipe.more"].waitForExistence(timeout: 5))
         return app
+    }
+
+    @MainActor func testWriteFromCounter() {
+        let app = openComposer(record: false)
+        capture(app, "counter")
+        let ingredient = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bar.item.'")).firstMatch
+        XCTAssertTrue(ingredient.waitForExistence(timeout: 4))
+        ingredient.tap()
+        let next = app.buttons["recipe.record"]
+        XCTAssertTrue(next.wait(for: \.isEnabled, toEqual: true, timeout: 6))
+        capture(app, "poured")
+        next.tap()
+        let name = app.textFields["recipe-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        capture(app, "record")
+        name.tap()
+        name.typeText("Atelier")
+        let save = app.buttons["recipe-save"]
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+        XCTAssertTrue(name.waitForNonExistence(timeout: 6))
+        XCTAssertTrue(app.staticTexts["Atelier"].waitForExistence(timeout: 6))
+        capture(app, "saved")
     }
 
     @MainActor private func capture(_ app: XCUIApplication, _ name: String) {

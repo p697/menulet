@@ -84,7 +84,7 @@ data class RecipeEditorDraft(
 ) {
     val hasName: Boolean get() = name.isNotBlank()
     val isVersion: Boolean get() = original?.let { !it.isPersonal || it.cocktailID != it.id } ?: false
-    val hasUserInput: Boolean get() = original != null || cocktailID != null || name.isNotEmpty() || nameEn.isNotEmpty() || versionLabelKey != "myVersion" || tagline.isNotEmpty() || items.isNotEmpty() || pending.isNotEmpty() || steps.isNotEmpty() || method != Method.shake || glass != Glassware.rocks || ice != Ice.cubes || garnish.isNotEmpty() || look != RecipeLookChoice() || sourceURL.isNotEmpty() || sourceNote.isNotEmpty()
+    fun hasUserInput(initialGlass: Glassware = Glassware.rocks, initialIce: Ice = Ice.cubes): Boolean = original != null || cocktailID != null || name.isNotEmpty() || nameEn.isNotEmpty() || versionLabelKey != "myVersion" || tagline.isNotEmpty() || items.isNotEmpty() || pending.isNotEmpty() || steps.isNotEmpty() || method != Method.shake || glass != initialGlass || ice != initialIce || garnish.isNotEmpty() || look != RecipeLookChoice() || sourceURL.isNotEmpty() || sourceNote.isNotEmpty()
     val invalidSource: Boolean get() = sourceURL.trim().takeIf(String::isNotEmpty)?.let { link -> runCatching { val uri = URI(link); uri.scheme?.lowercase() !in setOf("http", "https") || uri.host.isNullOrBlank() }.getOrDefault(true) } ?: false
     val isValid: Boolean get() = hasName && name.length <= 2000 && nameEn.length <= 2000 && tagline.length <= 10000 && items.size in 1..100 && pending.isEmpty() && items.all { it.item() != null } &&
         steps.lines().count { it.isNotBlank() } <= 100 && steps.length <= 50000 && sourceNote.length <= 100000 && !invalidSource &&

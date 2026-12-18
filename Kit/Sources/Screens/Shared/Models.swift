@@ -107,7 +107,7 @@ public struct LogEntry: Identifiable, Hashable, Sendable {
     }
 
     /// The drink as poured, even if the editable recipe has changed or disappeared.
-    func recordedRecipe(in catalog: Catalog) -> Recipe? {
+    public func recordedRecipe(in catalog: Catalog) -> Recipe? {
         snapshot?.recipe ?? recipeID.flatMap(catalog.recipe)
     }
 }

@@ -17,6 +17,10 @@ struct RecipeEditorContainer: View {
     @Environment(\.dismiss) private var dismiss
     /// Filled in once, before the composer is drawn, so it remembers what it opened with.
     @State private var draft: RecipeDraft?
+    @State private var counter: CoastSession?
+    @State private var discarding = false
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.scenePhase) private var phase
     @State private var error: String?
     @State private var choosingIngredient = false
     @State private var choosingPasted: RecipeText.Line?
@@ -25,8 +29,21 @@ struct RecipeEditorContainer: View {
     @State private var showingPlus = false
 
     var body: some View {
-        NavigationStack {
-            if let draft = Binding($draft) { composer(draft) }
+        Group {
+            if let draft = Binding($draft) {
+                NavigationStack { composer(draft) }
+            } else if let counter {
+                CoastCounter(game: counter, close: {
+                    if counter.canUndo { discarding = true } else { dismiss() }
+                }, record: { record(counter) })
+                .interactiveDismissDisabled(counter.canUndo)
+                .confirmationDialog(L10n.tr("放弃这次编辑？"), isPresented: $discarding, titleVisibility: .visible) {
+                    Button(L10n.tr("放弃编辑"), role: .destructive) { dismiss() }
+                }
+                .onChange(of: reduced, initial: true) { counter.reduced = reduced }
+                .onChange(of: phase) { if phase != .active { counter.settle() } }
+                .onDisappear { counter.leave() }
+            } else { PaperBackground() }
         }
         .localizedInterface()
         .presentationBackground { PaperBackground() }
@@ -44,18 +61,27 @@ struct RecipeEditorContainer: View {
             }
         }
         .onAppear {
-            guard draft == nil else { return }
-            draft = original.map { RecipeDraft($0, editing: editing, catalog: model.catalog) } ?? RecipeDraft()
+            guard draft == nil, counter == nil else { return }
+            if let original { draft = RecipeDraft(original, editing: editing, catalog: model.catalog) }
+            else { counter = CoastSession(catalog: model.catalog, owned: model.pantry.owned, writing: true) }
         }
+    }
+
+    private func record(_ counter: CoastSession) {
+        counter.settle()
+        draft = counter.recipeDraft(in: model.catalog)
+        error = nil
+        pasted = nil
+        replacingDraft = false
     }
 
     private func composer(_ draft: Binding<RecipeDraft>) -> some View {
         let deletable = editing && original?.isPersonal == true
         let deleteAction: (() -> Void)? = deletable ? { delete() } : nil
         let pasteAction: ((String) -> Void)? = original == nil ? { text in paste(text) } : nil
-        let actions = RecipeComposer.Actions(
+        let actions = RecipeRecord.Actions(
             save: { save() },
-            cancel: { dismiss() },
+            cancel: { if counter != nil { self.draft = nil } else { dismiss() } },
             addIngredient: { choosingIngredient = true },
             delete: deleteAction,
             paste: pasteAction,
@@ -63,7 +89,7 @@ struct RecipeEditorContainer: View {
             cancelPaste: { replacingDraft = false },
             choosePastedIngredient: { choosingPasted = $0 }
         )
-        return RecipeComposer(model: .init(catalog: model.catalog, error: error, confirmingPaste: replacingDraft), draft: draft, actions: actions)
+        return RecipeRecord(model: .init(catalog: model.catalog, error: error, confirmingPaste: replacingDraft), draft: draft, actions: actions)
             .navigationTitle(original == nil ? L10n.tr("写一款配方") : L10n.tr("我的版本"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
@@ -76,7 +102,8 @@ struct RecipeEditorContainer: View {
             return
         }
         pasted = reading
-        if draft?.hasUserInput == true {
+        let empty = CoastCup()
+        if draft?.hasUserInput(initialGlass: empty.glass, initialIce: empty.ice) == true {
             replacingDraft = true
         } else { applyPaste() }
     }
@@ -138,7 +165,7 @@ struct RecipeIngredientPicker: View {
                 reportMissing: { letter = Feedback.missing($0) }
             )
             .sheetCloseButton { dismiss() }
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(L10n.tr("新建材料"), action: beginCreating) } }
+            .inkToolbar { ToolbarItem(placement: .topBarTrailing) { Button(L10n.tr("新建材料"), action: beginCreating) } }
             .sheet(item: $creation) { request in
                 NewRecipeIngredient(draft: CustomIngredientDraft(suggesting: request.name, catalog: model.catalog)) { pick($0); creation = nil }
             }
@@ -194,5 +221,25 @@ struct NewRecipeIngredient: View {
 
     private func pick(_ id: IngredientID) {
         if let ingredient = model.catalog[id] { choose(ingredient) }
+    }
+}
+
+extension CoastSession {
+    /// A partial cup can be transcribed even before its first pour.
+    func recipeDraft(in catalog: Catalog) -> RecipeDraft {
+        var page = RecipeDraft()
+        if let cup = personalRecipe(id: page.id, name: L10n.tr("我的版本"), in: catalog) {
+            page = RecipeDraft(cup, editing: true, catalog: catalog)
+            page.name = ""
+        } else {
+            page.glass = cup.glass
+            page.ice = cup.ice
+            page.garnish = cup.garnishes
+            if let mint = cup.mint {
+                page.items.append(EditableMeasure(RecipeItem("mint", Amount(Double(mint.leaves), .leaf))))
+            }
+            if let sugar = cup.sugar { page.items.append(EditableMeasure(RecipeItem("sugar", sugar.amount))) }
+        }
+        return page
     }
 }

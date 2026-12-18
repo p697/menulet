@@ -64,7 +64,7 @@ struct CabinetContainer: View {
         )
         .tabRoot()
         .tabPageHeader(L10n.tr("酒柜"), actionsOwnTitle: selection != nil)
-        .toolbar {
+        .inkToolbar {
             if let selection {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(L10n.tr("用这些原料制作酒单"), systemImage: "menucard") {
@@ -85,7 +85,7 @@ struct CabinetContainer: View {
                         .monospacedDigit()
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(L10n.tr("完成")) { withAnimation(.easeOut(duration: 0.25)) { self.selection = nil } }
+                    InkConfirmButton { withAnimation(.easeOut(duration: 0.25)) { self.selection = nil } }
                 }
             }
         }
@@ -151,7 +151,7 @@ struct IngredientDetailContainer: View {
                         openRecipe: openRecipe
                     )
                 )
-                .toolbar { ToolbarItem(placement: .topBarLeading) { Button(L10n.tr("管理品牌")) { managing = true } } }
+                .inkToolbar { ToolbarItem(placement: .topBarLeading) { Button(L10n.tr("管理品牌")) { managing = true } } }
                 .sheet(isPresented: $managing) { BottleManager(ingredient: ingredient) }
                 .sheetCloseButton { dismiss() }
                 .toolbarBackground(.hidden, for: .navigationBar)
