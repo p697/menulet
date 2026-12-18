@@ -6,7 +6,7 @@ import UIKit
 /// zooming changes the viewport only, never the saved composition.
 struct MenuZoomCanvas: UIViewRepresentable {
     let identity: Int
-    var fitsPage = false
+    var fitsPage: Bool?
     let content: AnyView
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -53,7 +53,7 @@ struct MenuZoomCanvas: UIViewRepresentable {
         var identity = -1
         var needsReset = true
         var layingOut = false
-        var fitsPage = false
+        var fitsPage: Bool?
         var needsMeasurement = true
         var measured = CGSize.zero
         var previousSize = CGSize.zero
@@ -71,7 +71,10 @@ struct MenuZoomCanvas: UIViewRepresentable {
             guard size.height.isFinite, size.height > 0 else { return }
             let widthFit = (scroll.bounds.width - 24) / size.width
             let heightFit = (scroll.bounds.height - 24) / size.height
-            let fit = max(0.1, fitsPage ? min(widthFit, heightFit) : widthFit)
+            // On first open show the whole composition if it costs at most a quarter
+            // of the reading width. Long sheets stay scrollable. The editor is explicit.
+            let whole = fitsPage ?? (heightFit >= widthFit * 0.75)
+            let fit = max(0.1, whole ? min(widthFit, heightFit) : widthFit)
             let fitted = abs(scroll.zoomScale - 1) < 0.01
             let resetOffset = needsReset || (fitted && previousSize != scroll.bounds.size)
             let fittedSize = CGSize(width: size.width * fit, height: size.height * fit)
@@ -110,7 +113,7 @@ struct MenuZoomCanvas: UIViewRepresentable {
 #else
 struct MenuZoomCanvas: View {
     let identity: Int
-    var fitsPage = false
+    var fitsPage: Bool?
     let content: AnyView
     var body: some View { ScrollView([.horizontal, .vertical]) { content } }
 }

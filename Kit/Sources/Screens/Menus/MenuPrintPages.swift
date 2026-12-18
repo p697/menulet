@@ -1,4 +1,5 @@
 import Catalog
+import Engine
 import Ink
 import SwiftUI
 
@@ -10,27 +11,29 @@ struct HandwrittenColumns: View {
     @Environment(\.menuTypography) private var typography
 
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(stride(from: 0, to: entries.count, by: 2)), id: \.self) { start in
-                if start > 0 { Color.clear.frame(height: 18 * typography.spacing) }
+        let captions = entries.map { $0.caption(scale: typography.scale, measures: true) }
+        let rows = MenuComposition.rows(captions, columns: 2)
+        VStack(spacing: 22 * typography.spacing) {
+            ForEach(rows.indices, id: \.self) { index in
+                let range = rows[index]
                 HStack(alignment: .top, spacing: 14) {
-                    cell(entries[start])
-                    if start + 1 < entries.count { cell(entries[start + 1]) } else { Color.clear.frame(maxWidth: .infinity) }
+                    ForEach(entries[range]) { entry in
+                        cell(entry, wide: range.count == 1)
+                    }
                 }
             }
         }
         .padding(.horizontal, 22)
     }
 
-    private func cell(_ entry: MenuEntry) -> some View {
-        HStack(alignment: .top, spacing: 6) {
-            FolioDrink(recipe: entry.recipe, wash: false).frame(width: 50, height: 70)
+    private func cell(_ entry: MenuEntry, wide: Bool) -> some View {
+        HStack(alignment: .center, spacing: 6) {
+            MenuGlass(entry: entry, width: wide ? 132 : 64, wash: false)
             VStack(alignment: .leading, spacing: 3) {
-                // A short pen stroke leads the name: an em dash in this face reads as 一.
-                Text(verbatim: "-" + entry.name)
+                Text(verbatim: entry.name)
                     .font(InkFont.isLatin ? .custom(InkFont.hand, fixedSize: 25 * typography.scale) : InkFont.menuTitle(19 * typography.scale))
                 if let english = entry.english {
-                    Text(english).font(InkFont.english(12.5 * typography.scale)).foregroundStyle(theme.inkSoft)
+                    Text(english).font(InkFont.english(15 * typography.scale)).foregroundStyle(theme.inkSoft)
                 }
                 HandRule(seed: entry.seed, color: theme.ink.opacity(0.55)).padding(.bottom, 2)
                 // Two flavours keep the line to the column's width.
@@ -42,7 +45,7 @@ struct HandwrittenColumns: View {
                     .font(InkFont.menuBody(13 * typography.scale)).foregroundStyle(theme.inkSoft)
             }
             .fixedSize(horizontal: false, vertical: true)
-        .onTapGesture { typography.select?(entry.id) }
+            .onTapGesture { typography.select?(entry.id) }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
@@ -55,41 +58,29 @@ struct GildedGrid: View {
     @Environment(\.inkTheme) private var theme
     @Environment(\.menuTypography) private var typography
 
-    private var columns: Int { [2, 4].contains(entries.count) ? 2 : min(3, max(entries.count, 1)) }
-
     var body: some View {
-        let rows = stride(from: 0, to: entries.count, by: columns).map { Array(entries[$0..<min($0 + columns, entries.count)]) }
-        let glass: CGFloat = entries.count == 1 ? 160 : rows.count >= 3 ? 86 : rows.count == 2 ? 104 : 116
-        VStack(spacing: 0) {
+        let captions = entries.map { $0.caption(scale: typography.scale, measures: typography.measures) }
+        let rows = MenuComposition.rows(captions, columns: 3)
+        VStack(spacing: 18 * typography.spacing) {
             ForEach(rows.indices, id: \.self) { index in
-                if index > 0 { Color.clear.frame(height: 18 * typography.spacing) }
-                HStack(alignment: .top, spacing: 6) {
-                    ForEach(rows[index]) { cell($0, glass: glass).frame(maxWidth: .infinity) }
+                let row = entries[rows[index]]
+                let glass: CGFloat = row.count == 3 ? 116 : row.count == 2 ? 166 : 218
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(row) { cell($0, glass: glass).frame(maxWidth: .infinity) }
                 }
             }
         }
-        .padding(.horizontal, 40)
+        .padding(.horizontal, 35)
     }
 
     private func cell(_ entry: MenuEntry, glass: CGFloat) -> some View {
         let gold = theme.isNight ? DrinkMenu.Paper.chalkboard.gold : DrinkMenu.Paper.ivory.gold
         return VStack(spacing: 3) {
-            FolioDrink(recipe: entry.recipe, wash: false)
-                .frame(width: glass, height: glass * 1.4)
-                .background(alignment: .bottom) {
-                    Ellipse().fill(theme.ink.opacity(theme.isNight ? 0.32 : 0.08))
-                        .frame(width: glass * 0.8, height: glass * 0.08)
-                }
-                .background { GoldFlecks(seed: entry.seed, gold: gold, tint: entry.wash).padding(-16) }
-            Group {
-                if InkFont.isLatin {
-                    Text(entry.name.uppercased()).font(.custom(InkFont.serif, fixedSize: 14 * typography.scale)).tracking(0.8)
-                } else {
-                    Text(entry.name).font(InkFont.menuTitle(16 * typography.scale))
-                }
-            }
-            .padding(.top, 4)
-            if let english = entry.english { Text(english).font(InkFont.english(12 * typography.scale)).foregroundStyle(theme.inkSoft) }
+            MenuGlass(entry: entry, width: glass, wash: false)
+                .background { GoldFlecks(seed: entry.seed, gold: gold, tint: entry.wash) }
+            Text(verbatim: entry.name)
+                .font(InkFont.isLatin ? .custom(InkFont.serif, fixedSize: 19 * typography.scale) : InkFont.menuTitle(16 * typography.scale))
+            if let english = entry.english { Text(english).font(InkFont.english(15 * typography.scale)).foregroundStyle(theme.inkSoft) }
             if typography.strength { Text(entry.strength).font(InkFont.menuBody(11 * typography.scale)).foregroundStyle(theme.inkSoft) }
             if let note = entry.note { Text(note).font(InkFont.menuBody(12 * typography.scale)).foregroundStyle(theme.inkSoft) }
             if typography.measures {
@@ -155,92 +146,47 @@ struct GildedFrame: View {
 }
 
 /// 酒窖手记: the evening as a still life on a table. The glasses stand on a shared line at easy sizes, the fruit and
-/// herbs they call for between them, and the bottle most of them pour from at the end of the first row; a sprig of
+/// herbs they call for between them, with the house bottle at the head. A sprig of
 /// blossom leans in from the corner. Each glass has a small label under it. Made to open a menu.
 struct CellarStillLife: View {
     let entries: [MenuEntry]
-    /// What the page's drinks are made with, most used first.
-    let props: [ProduceIllustration.Kind]
-    let bottle: Ingredient?
+    /// A garnish for each glass, from its own ingredients.
+    let props: [ProduceIllustration.Kind?]
     @Environment(\.inkTheme) private var theme
     @Environment(\.menuTypography) private var typography
 
-    private enum Piece {
-        case glass(MenuEntry), prop(ProduceIllustration.Kind), bottle(Ingredient)
-    }
-
-    /// Glass widths along each row, so no two neighbours match.
-    private static let widths: [[CGFloat]] = [[136, 110, 124], [118, 140, 106]]
-    private static let room: CGFloat = DrinkMenuPoster.width - 44
-
     var body: some View {
-        let rows = stride(from: 0, to: entries.count, by: 3).map { Array(entries[$0..<min(entries.count, $0 + 3)]) }
-        VStack(spacing: 0) {
+        let captions = entries.map { $0.caption(scale: typography.scale, measures: typography.measures) }
+        let rows = MenuComposition.rows(captions, columns: 3)
+        VStack(spacing: 24 * typography.spacing) {
             ForEach(rows.indices, id: \.self) { index in
-                Color.clear.frame(height: index > 0 ? 24 * typography.spacing : 0)
-                shelf(pieces(rows[index], row: index), grow: entries.count == 1 ? 1.4 : entries.count == 2 ? 1.2 : 1, row: index)
+                let row = entries[rows[index]]
+                let width: CGFloat = row.count == 1 ? 224 : row.count == 2 ? 182 : 126
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(Array(row.enumerated()), id: \.element.id) { column, entry in
+                        VStack(spacing: 4) {
+                            MenuGlass(entry: entry, width: width, wash: false)
+                                .overlay(alignment: .bottomTrailing) {
+                                    if column.isMultiple(of: 2), let prop = props[row.startIndex + column] {
+                                        ProduceIllustration(prop).frame(width: width * 0.52, height: width * 0.52)
+                                            .allowsHitTesting(false)
+                                    }
+                                }
+                            label(entry)
+                        }
+                        .padding(.top, column == 1 ? 24 : 0)
+                        .frame(maxWidth: .infinity)
+                    }
+                }
             }
         }
         .padding(.horizontal, 22)
-        .overlay(alignment: .topTrailing) {
-            ProduceIllustration(.flower, seed: 3).frame(width: 118, height: 118)
-                .rotationEffect(.degrees(-24)).offset(x: 34, y: -62)
-                .allowsHitTesting(false)
-        }
-    }
-
-    /// The row's glasses with a prop after the first and before the last, and on the first row the bottle.
-    private func pieces(_ entries: [MenuEntry], row: Int) -> [Piece] {
-        var pieces = entries.map(Piece.glass)
-        let props = props.dropFirst(row * 2).prefix(entries.count >= 3 ? 2 : 1).map(Piece.prop)
-        if let first = props.first { pieces.insert(first, at: min(1, pieces.count)) }
-        if props.count > 1 { pieces.insert(props[1], at: pieces.count - 1) }
-        if row == 0, let bottle { pieces.append(.bottle(bottle)) }
-        return pieces
-    }
-
-    private func shelf(_ pieces: [Piece], grow: CGFloat, row: Int) -> some View {
-        var glass = 0
-        let widths = pieces.map { piece -> CGFloat in
-            switch piece {
-            case .glass: defer { glass += 1 }; return Self.widths[row % 2][glass % 3] * grow
-            case .prop: return 66
-            case .bottle: return 78
-            }
-        }
-        // Pieces overlap a little where their frames are empty; a crowded row shrinks to fit.
-        let overlap: CGFloat = 10, natural = widths.reduce(0, +) - overlap * CGFloat(pieces.count - 1)
-        let fit = min(1, Self.room / natural)
-        return HStack(alignment: .table, spacing: -overlap * fit) {
-            ForEach(pieces.indices, id: \.self) { index in piece(pieces[index], width: widths[index] * fit) }
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    @ViewBuilder private func piece(_ piece: Piece, width: CGFloat) -> some View {
-        switch piece {
-        case .glass(let entry):
-            VStack(spacing: 4) {
-                FolioDrink(recipe: entry.recipe, wash: false)
-                    .frame(width: width, height: width * 1.4)
-                    .background(alignment: .bottom) { shadow(width * 0.72) }
-                label(entry).frame(width: width)
-            }
-            .alignmentGuide(.table) { _ in width * 1.4 }
-        case .prop(let kind):
-            // The produce rests on its drawing's ground, a little above the frame's foot.
-            ProduceIllustration(kind, seed: 7).frame(width: width, height: width)
-                .alignmentGuide(.table) { $0.height * 0.88 }
-        case .bottle(let ingredient):
-            BottleIllustration(ingredient).frame(width: width, height: width * 5 / 3)
-                .background(alignment: .bottom) { shadow(width * 0.7) }
-        }
     }
 
     private func label(_ entry: MenuEntry) -> some View {
         VStack(spacing: 2) {
             Text(entry.name).font(InkFont.isLatin ? .custom(InkFont.hand, fixedSize: 22 * typography.scale) : InkFont.menuTitle(16 * typography.scale))
-            if let english = entry.english { Text(english).font(InkFont.english(12 * typography.scale)).foregroundStyle(theme.inkSoft) }
+            if let english = entry.english { Text(english).font(InkFont.english(15 * typography.scale)).foregroundStyle(theme.inkSoft) }
             if typography.strength { Text(entry.strength).font(InkFont.menuBody(11 * typography.scale)).foregroundStyle(theme.inkSoft) }
             if let note = entry.note { Text(note).font(InkFont.menuBody(12 * typography.scale)).foregroundStyle(theme.inkSoft) }
             if typography.measures {
@@ -252,14 +198,4 @@ struct CellarStillLife: View {
         .fixedSize(horizontal: false, vertical: true)
         .onTapGesture { typography.select?(entry.id) }
     }
-
-    private func shadow(_ width: CGFloat) -> some View {
-        Ellipse().fill(theme.ink.opacity(theme.isNight ? 0.3 : 0.07)).frame(width: width, height: 6).offset(y: 2)
-    }
-}
-
-private extension VerticalAlignment {
-    /// The table the still life stands on: the foot of each glass and bottle.
-    enum Table: AlignmentID { static func defaultValue(in d: ViewDimensions) -> CGFloat { d[.bottom] } }
-    static let table = VerticalAlignment(Table.self)
 }

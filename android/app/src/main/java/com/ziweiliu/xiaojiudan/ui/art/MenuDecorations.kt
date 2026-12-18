@@ -25,14 +25,14 @@ enum class MenuDecorationLayer { Background, Foreground }
 /** Call within the page's existing coordinate transform when rendering a Bitmap or PDF canvas. */
 internal fun DrawScope.paintMenuDecorations(page: MenuPageLayout, layer: MenuDecorationLayer, plates: Map<String, ImageBitmap>) {
     val ink = artColor(page.palette.ink); val gold = artColor(page.palette.gold)
-    val background = setOf(MenuDecorationKind.shadow, MenuDecorationKind.goldFlecks, MenuDecorationKind.rule)
+    val background = setOf(MenuDecorationKind.print, MenuDecorationKind.goldFlecks, MenuDecorationKind.rule)
     clipRect(0f, 0f, page.width.toFloat(), page.height.toFloat()) {
         if (layer != MenuDecorationLayer.Foreground) page.allDecorations.filter { it.kind in background }.forEach { decoration ->
             val box = decoration.bounds
             if (box.width <= 0 || box.height <= 0) return@forEach
             val point = Offset(box.x.toFloat(), box.y.toFloat()); val bounds = Size(box.width.toFloat(), box.height.toFloat())
             when (decoration.kind) {
-                MenuDecorationKind.shadow -> drawOval(ink.copy(alpha = decoration.opacity.toFloat().coerceIn(0f, 1f)), point, bounds)
+                MenuDecorationKind.print -> paintMenuObject(decoration, plates)
                 MenuDecorationKind.goldFlecks -> {
                     val random = Random(decoration.seed.hashCode() xor 0x601D)
                     val side = if (decoration.seed.hashCode() and 1 == 0) 1 else -1
@@ -60,7 +60,7 @@ internal fun DrawScope.paintMenuDecorations(page: MenuPageLayout, layer: MenuDec
     }
 }
 
-internal fun MenuDecoration.plateKey() = ingredient?.let { "bottle/" + it.shelfArt() } ?: asset?.let { "prop/$it" }
+internal fun MenuDecoration.plateKey() = if (kind == MenuDecorationKind.print) "print/$asset" else ingredient?.let { "bottle/" + it.shelfArt() } ?: asset?.let { "prop/$it" }
 
 private fun DrawScope.paintMenuObject(decoration: MenuDecoration, plates: Map<String, ImageBitmap>) {
     val image = plates[decoration.plateKey()] ?: return

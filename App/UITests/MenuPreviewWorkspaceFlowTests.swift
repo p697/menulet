@@ -22,7 +22,7 @@ final class MenuPreviewWorkspaceFlowTests: XCTestCase {
     @MainActor func testOpeningShowsArtworkAndDesignKeepsAllTools() {
         let app = launch()
         XCTAssertTrue(app.otherElements["menu.design-canvas"].exists)
-        let title = app.staticTexts["不用摇壶，也能开吧"]
+        let title = app.staticTexts["海边的午后"]
         XCTAssertTrue(title.isHittable, "The preview must open at the top, with its title visible")
         XCTAssertFalse(app.buttons["menu.export"].exists)
         XCTAssertFalse(app.tabBars.firstMatch.isHittable)
@@ -56,8 +56,18 @@ final class MenuPreviewWorkspaceFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["menu.export-actions"].isEnabled)
     }
 
+    @MainActor func testCoastalPrintReachesSystemShareSheet() {
+        let app = launch()
+        app.buttons["menu.export-actions"].tap()
+        let share = app.buttons["menu.share-image"]
+        XCTAssertTrue(share.waitForExistence(timeout: 5))
+        share.tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 25))
+    }
+
     @MainActor func testWholeDocumentSurvivesLeavingDesignAndReopeningMenu() {
         let app = launch()
+        capture(app, "海边的午后")
         app.buttons["menu.design"].tap()
         app.buttons["menu.panel.layout"].tap()
         app.buttons["menu.page-more"].tap()

@@ -54,7 +54,7 @@ struct DrinkMenusContainer: View {
                     GuestMenuScreen(menu: menu, catalog: model.catalog, order: Binding(
                         get: { orders[menu.id] ?? HouseOrder() },
                         set: { orders[menu.id] = $0 }
-                    ), manage: { managing = true }) { snapshot in
+                    ), manage: { managing = true }, open: { open(menu.id) }) { snapshot in
                         router.follow(recipeID: snapshot.recipe.id, servings: snapshot.servings, snapshot: snapshot)
                     }.id(menu.id)
                 }.background(PaperBackground())

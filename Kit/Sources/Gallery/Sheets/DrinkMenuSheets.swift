@@ -30,7 +30,7 @@ enum DrinkMenuSheets {
         return menu
     }
 
-    private static func page(_ style: DrinkMenu.PosterStyle, _ base: DrinkMenu, page: Int,
+    @MainActor private static func page(_ style: DrinkMenu.PosterStyle, _ base: DrinkMenu, page: Int,
                              paper: DrinkMenu.Paper? = nil) -> DrinkMenuArtPage {
         var menu = base
         menu.selectedPosterStyle = style
@@ -38,8 +38,35 @@ enum DrinkMenuSheets {
         return DrinkMenuArtPage(menu: menu, catalog: Sample.catalog, page: page)
     }
 
+    /// Fixed drink order for comparing print styles, paper, and short final pages.
+    @MainActor private static var proofs: [GallerySheet] {
+        let ids = ["spritz", "mojito", "tequila_sunrise", "gin_tonic", "daiquiri",
+                   "espresso_martini", "old_fashioned", "clover_club", "margarita"]
+        let papers = DrinkMenu.Paper.allCases.flatMap { paper in
+            [DrinkMenu.PosterStyle.signature, .signatureList, .cellar].map { style in
+                GallerySheet("proof-\(style.rawValue)-\(paper.rawValue)") {
+                    var value = DefaultDrinkMenus.afterDinner.make(catalog: Sample.catalog)!
+                    value.designOptions.pageCount = 1
+                    return page(style, value, page: 0, paper: paper)
+                }
+            }
+        }
+        return papers + DrinkMenu.PosterStyle.allCases.flatMap { style in
+            (1...style.capacity).map { count in
+                GallerySheet("proof-\(style.rawValue)-\(count)") {
+                    var value = DrinkMenu(title: L10n.isChinese ? "海边的午后" : "An afternoon by the sea")
+                    value.subtitle = L10n.isChinese ? "An afternoon by the sea" : "The summer collection"
+                    for id in ids.prefix(count) {
+                        if let recipe = Sample.catalog.recipe(id) { value.add(recipe, catalog: Sample.catalog) }
+                    }
+                    return page(style, value, page: 0)
+                }
+            }
+        }
+    }
+
     @MainActor static var all: [GallerySheet] {
-        GallerySheet.bilingual("menus-library") {
+        proofs + GallerySheet.bilingual("menus-library") {
             Phone {
                 DrinkMenuLibrary(menus: [sample, DrinkMenu(title: L10n.isChinese ? "我的 Home Bar" : "My Home Bar", now: Sample.date)],
                                  actions: .init(open: { _ in }, create: {}, duplicate: { _ in }, pin: { _ in }, archive: { _ in }, delete: { _ in }))

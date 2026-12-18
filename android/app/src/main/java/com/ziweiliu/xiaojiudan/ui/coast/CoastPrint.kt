@@ -30,10 +30,10 @@ internal object CoastPrint {
             recipe.garnish.all { it in barGarnish }
     }
 
-    /** Worker-thread only. A full single plate is less than 1.1 MiB. Menus use 220px thumbnails. */
-    fun load(context: Context, recipe: Recipe, small: Boolean = false): ImageBitmap? {
-        if (!supports(recipe)) return CoastArt.load(context, "Coast/glass-${recipe.glass.name}.webp", if (small) 2 else 1)
-        CoastArt.original(recipe)?.let { path -> return CoastArt.load(context, path, if (small) 4 else 1) }
+    /** Worker-thread only. A full single plate is less than 1.1 MiB. Personal menu plates use 520, 220 or 110 pixels per side. */
+    fun load(context: Context, recipe: Recipe, small: Boolean = false, dense: Boolean = false): ImageBitmap? {
+        if (!supports(recipe)) return CoastArt.load(context, "Coast/glass-${recipe.glass.name}.webp", if (dense) 4 else if (small) 2 else 1)
+        CoastArt.original(recipe)?.let { path -> return CoastArt.load(context, path, if (dense) 8 else if (small) 4 else 1) }
         val glass = BarGlass.entries.first { it.glass == recipe.glass }
         val look = recipe.look
         val top = look.colors.last().removePrefix("#").toIntOrNull(16) ?: return null
@@ -47,12 +47,12 @@ internal object CoastPrint {
             garnishSides = look.garnishSides.forGarnish(recipe.garnish), mintLeaves = mint, sugar = sugar,
             pressed = recipe.method == Method.muddle || sugar != null && recipe.method == Method.stir)
         return cupArt(context, cup, pigment, small, look.straw, look.foam,
-            look.foam && recipe.items.any { it.ingredient in BarCup.coffees })
+            look.foam && recipe.items.any { it.ingredient in BarCup.coffees }, dense = dense)
     }
 
     /** Reuse the same projection for an earned reply without creating a personal recipe. */
     fun cupArt(context: Context, cup: BarCup, pigment: BarPigment, small: Boolean = false,
-        straw: Boolean = pigment.crown > .35, foam: Boolean = cup.shaken, coffee: Boolean = cup.shaken && cup.coffee,
+        straw: Boolean = pigment.crown > .35, foam: Boolean = cup.shaken, coffee: Boolean = cup.shaken && cup.coffee, dense: Boolean = false,
     ): ImageBitmap? {
         val glass = cup.glass
         val body = CoastArt.load(context, "CoastBar/$glass.webp") ?: return null
@@ -64,7 +64,7 @@ internal object CoastPrint {
             crown = if (pigment.crown > 0) CoastArt.load(context, "CoastBar/foam.webp")?.let(::FizzHead) else null,
             sugar = cup.sugar?.let { CoastArt.load(context, "Coast/tool-${it.key}.webp") })
         val p = GlassProfile(glass)
-        val size = if (small) 220 else 520
+        val size = if (dense) 110 else if (small) 220 else 520
         val image = createBitmap(size, size).asImageBitmap()
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(size.toFloat(), size.toFloat())) {
             scale(size / 480f, pivot = Offset.Zero) {

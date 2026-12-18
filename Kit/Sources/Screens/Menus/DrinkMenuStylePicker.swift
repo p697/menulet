@@ -1,4 +1,5 @@
 import Catalog
+import Engine
 import Ink
 import SwiftUI
 
@@ -81,17 +82,17 @@ private struct MenuStyleSample: View {
             switch style {
             case .signature:
                 centred(39, 9, 40, ink, 2.2)
-                for (x, y, hex) in [(CGFloat(20), CGFloat(18), "#E8A27A"), (58, 18, "#E4D693"),
-                                    (39, 44, "#C9A17C"), (20, 70, "#D99AAA"), (58, 70, "#9CC59A")] {
+                for (x, y, hex) in [(CGFloat(20), CGFloat(28), "#E8A27A"), (58, 28, "#E4D693"),
+                                    (39, 50, "#C9A17C"), (20, 70, "#D99AAA"), (58, 70, "#9CC59A")] {
                     wash(x - 2, y + 6, 7, hex); glass(x, y, 0.8)
                     centred(x, y + 16, 18, ink, 1.3); centred(x, y + 20, 22, soft, 0.7)
                 }
             case .signatureList:
                 centred(39, 9, 40, ink, 2.2)
                 for (index, y) in [CGFloat(18), 46, 74].enumerated() {
-                    let left = index % 2 == 1, x: CGFloat = left ? 16 : 62
+                    let left = index % 2 == 1, x: CGFloat = left ? 21 : 55
                     wash(x - 2, y + 8, 8, ["#E8A27A", "#9CC59A", "#C9A3D6"][index]); glass(x, y)
-                    let copy: CGFloat = left ? 30 : 8
+                    let copy: CGFloat = left ? 35 : 6
                     line(copy, y + 3, 24, ink, 1.8); line(copy, y + 8, 30, accent, 0.7); line(copy, y + 12, 27, soft, 0.7)
                 }
             case .handwritten:
@@ -131,6 +132,11 @@ private struct MenuStyleSample: View {
                 for y in [CGFloat(34), 55, 76] {
                     glass(18, y, 1, accent); line(33, y + 2, 31, ink, 2); line(33, y + 8, 27, soft); line(33, y + 13, 30, soft)
                 }
+            }
+        }
+        .overlay(alignment: .top) {
+            if style == .signature {
+                CoastArt(MenuComposition.landscape([], paper: paper)).aspectRatio(CGFloat(440) / 164, contentMode: .fit)
             }
         }
         .background(palette.paper).accessibilityHidden(true)
