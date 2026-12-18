@@ -24,52 +24,63 @@ public struct DrinkMenuArtPage: View {
         let entries = drinks.map { MenuEntry($0, in: menu, catalog: catalog) }
         let paper = menu.selectedPaper
         let theme = menu.selectedPaper.theme
-        let landscape = menu.selectedPosterStyle == .signature && menu.designOptions.stickers == nil
+        let landscape = menu.designOptions.showsTitle && menu.selectedPosterStyle == .signature && menu.designOptions.stickers == nil
             ? MenuComposition.landscape(entries.map { $0.caption(scale: 1, measures: false) }, paper: paper) : nil
-        VStack(spacing: 0) {
-            if menu.designOptions.showsTitle {
-                if menu.selectedPosterStyle == .cellar {
-                    ZStack {
-                        HStack {
-                            CoastArt("menu-flower").frame(width: 102, height: 102)
-                            Spacer()
-                            CoastArt("menu-flower").frame(width: 102, height: 102).scaleEffect(x: -1)
-                        }
-                        if let base = Self.base(of: drinks, in: catalog) {
-                            BottleIllustration(base).frame(width: 57, height: 95)
-                        }
-                    }.padding(.top, 6)
+        let cellar = menu.designOptions.showsTitle && menu.selectedPosterStyle == .cellar
+        MenuPrintLayout(width: Self.size.width, coast: landscape != nil, cellar: cellar) {
+            VStack(spacing: 0) {
+                if menu.designOptions.showsTitle {
+                    MenuPageTitle(menu: menu, coastal: landscape != nil).padding(.bottom, 12)
                 }
-                MenuPageTitle(menu: menu, coastal: landscape != nil)
-                    .padding(.bottom, landscape == nil ? 16 : 116)
-                    .background(alignment: .bottom) {
-                        if let landscape { CoastArt(landscape).frame(width: 440, height: 164) }
+                Group {
+                    switch menu.selectedPosterStyle {
+                    case .signature: SignatureSpread(entries: entries)
+                    case .signatureList: SignatureRows(entries: entries, layout: menu.designOptions.layout, page: page)
+                    case .handwritten: HandwrittenColumns(entries: entries)
+                    case .gilded: GildedGrid(entries: entries)
+                    case .cellar:
+                        CellarStillLife(entries: entries,
+                                        props: drinks.map { drink in
+                                            MenuStickerMatcher.ranked(for: [drink], catalog: catalog)
+                                                .first { ![.rosemary, .cinnamon].contains($0) }
+                                                .flatMap { ProduceIllustration.Kind(rawValue: $0.rawValue) }
+                                        })
+                    case .list:
+                        var portion = menu
+                        let _ = portion.drinks = drinks
+                        DrinkMenuPoster(menu: portion, catalog: catalog, showsHeaderAndFooter: false)
                     }
-            } else { Color.clear.frame(height: 32) }
-            Group {
-                switch menu.selectedPosterStyle {
-                case .signature: SignatureSpread(entries: entries)
-                case .signatureList: SignatureRows(entries: entries, layout: menu.designOptions.layout, page: page)
-                case .handwritten: HandwrittenColumns(entries: entries)
-                case .gilded: GildedGrid(entries: entries)
-                case .cellar:
-                    CellarStillLife(entries: entries,
-                                    props: drinks.map { drink in
-                                        MenuStickerMatcher.ranked(for: [drink], catalog: catalog)
-                                            .first { ![.rosemary, .cinnamon].contains($0) }
-                                            .flatMap { ProduceIllustration.Kind(rawValue: $0.rawValue) }
-                                    })
-                case .list:
-                    var portion = menu
-                    let _ = portion.drinks = drinks
-                    DrinkMenuPoster(menu: portion, catalog: catalog, showsHeaderAndFooter: false)
                 }
+                .padding(.vertical, 4)
+                MenuPageNotes(menu: menu)
             }
-            .padding(.vertical, 4)
-            MenuPageFooter(menu: menu, page: page, count: pages.count)
+            MenuImprint(page: page, count: pages.count)
+            if landscape == nil && !cellar && menu.designOptions.showsTitle && menu.designOptions.stickers == nil {
+                CoastArt("menu-crest").frame(width: 112, height: 44)
+            }
         }
         .frame(width: Self.size.width)
-        .frame(minHeight: 440)
+        .overlay(alignment: .top) {
+            if let landscape {
+                CoastArt(landscape).frame(height: 164).padding(.top, -20).clipped()
+            } else if cellar {
+                ZStack {
+                    HStack {
+                        CoastArt("menu-flower").frame(width: 102, height: 102)
+                        Spacer()
+                        CoastArt("menu-flower").frame(width: 102, height: 102).scaleEffect(x: -1)
+                    }
+                    if let base = Self.base(of: drinks, in: catalog) {
+                        BottleIllustration(base).frame(width: 57, height: 95)
+                    }
+                }.padding(.top, 6)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if let landscape {
+                CoastArt(landscape.replacingOccurrences(of: "menu-", with: "menu-tide-")).frame(height: 80)
+            }
+        }
         .foregroundStyle(paper.theme.ink)
         .background { MenuPaper(paper: paper).environment(\.inkTheme, theme) }
         .overlay {
@@ -184,9 +195,8 @@ struct MenuPageTitle: View {
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, coastal ? 86 : 44)
+        .padding(.horizontal, 44)
         .frame(maxWidth: .infinity)
-        .padding(.top, coastal ? 16 : template == .cellar ? 6 : 36)
     }
 
     private func headline(size: CGFloat) -> some View {
@@ -215,33 +225,73 @@ struct MenuPageTitle: View {
     }
 }
 
-/// The user's caption, the date when no title carries it, and the signature with the page count.
-struct MenuPageFooter: View {
+/// Measure all user copy as one unit. Only the printer's mark can fall
+/// inside the viewer controls. Stickers are positioned on the finished sheet.
+private struct MenuPrintLayout: Layout {
+    let width: CGFloat
+    let coast: Bool
+    let cellar: Bool
+
+    private func measure(_ width: CGFloat, _ views: Subviews) -> (body: CGFloat, top: CGFloat, bottom: CGFloat) {
+        let body = views[0].sizeThatFits(.init(width: width, height: nil)).height
+        let margins = MenuComposition.Margins(content: body, coast: coast, cellar: cellar)
+        let extra = max(0, width - body - margins.top - margins.bottom) / 2
+        return (body, margins.top + extra, margins.bottom + extra)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = measure(width, subviews)
+        return CGSize(width: width, height: sizes.top + sizes.body + sizes.bottom)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = measure(bounds.width, subviews)
+        let center = bounds.midX
+        subviews[0].place(at: CGPoint(x: center, y: bounds.minY + sizes.top), anchor: .top,
+                          proposal: .init(width: bounds.width, height: nil))
+        if subviews.count > 2 {
+            let crest = bounds.minY + max(49, sizes.top / 2)
+            subviews[2].place(at: CGPoint(x: center, y: crest), anchor: .center, proposal: .unspecified)
+        }
+        let offset = max(26, (sizes.bottom - (coast ? 80 : 0)) * 0.42)
+        subviews[1].place(at: CGPoint(x: center, y: bounds.minY + sizes.top + sizes.body + offset),
+                          anchor: .center, proposal: .unspecified)
+    }
+}
+
+private struct MenuPageNotes: View {
     let menu: DrinkMenu
-    let page: Int
-    let count: Int
     @Environment(\.inkTheme) private var theme
 
     var body: some View {
         VStack(spacing: 10) {
             if !menu.designOptions.caption.isEmpty {
                 Text(menu.designOptions.caption).font(InkFont.menuBody(14)).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 14)
             }
             if !menu.designOptions.showsTitle, let date = menu.date {
                 Text(verbatim: L10n.date(date, template: "yMMMd")).font(InkFont.menuBody(12))
             }
-            BrandWordmark(size: 16)
-                .frame(maxWidth: .infinity)
-                .overlay(alignment: .trailing) {
-                    if count > 1 { Text(verbatim: "\(page + 1) / \(count)").font(.custom(InkFont.hand, fixedSize: 17)) }
-                }
-                .environment(\.layoutDirection, .leftToRight)
         }
         .foregroundStyle(theme.inkSoft)
-        .padding(.horizontal, menu.selectedPosterStyle == .gilded ? 40 : 30)
-        .padding(.top, 18)
-        .padding(.bottom, 30)
+        .padding(.horizontal, 40)
+    }
+}
+
+private struct MenuImprint: View {
+    let page: Int
+    let count: Int
+    @Environment(\.inkTheme) private var theme
+
+    var body: some View {
+        HStack(spacing: 12) {
+            BrandWordmark(size: 17)
+            if count > 1 {
+                Text(verbatim: "\(page + 1) / \(count)").font(.custom(InkFont.hand, fixedSize: 17))
+                    .foregroundStyle(theme.inkSoft)
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
     }
 }
 

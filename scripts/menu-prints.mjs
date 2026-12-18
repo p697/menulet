@@ -124,3 +124,41 @@ plate('flower',120,120,({path,line,group,circle,rand})=>{
     })
   }
 })
+
+// The waterline returns below the imprint. Leave the middle open for the signature.
+for (const [name,deep,sea,far,foam] of [
+  ['cove','163f41','318b93','79b6ac','fff1c9'],
+  ['dusk','39324f','70678c','dd9581','ffe7ae'],
+  ['moon','335772','367083','65958d','fcd889'],
+]) plate('tide-'+name,440,80,({path,line,rand})=>{
+  const ripples = (color,base,amplitude,phase) => {
+    const y = x => base + amplitude * Math.sin(x / 56 + phase) + 2*Math.cos(x/18)
+    let band = 'M0 80'
+    for(let x=0;x<=440;x+=2) band += `L${x} ${y(x)}`
+    path(color,band+'L440 80Z')
+    for(let i=0;i<260;i++){
+      const x = rand()*440, v = y(x) + rand()*16
+      line(foam,`M${x} ${v}l${2+rand()*16} ${rand()*1.7-.85}`,.3+rand()*.8,.2+rand()*.6)
+    }
+  }
+  ripples(far,41,9,-2.1)
+  ripples(sea,55,7,1.2)
+  ripples(deep,71,7,-.3)
+  for(const x of [32,62,349,380,401]){
+    const y=rand()*12+11
+    path(sea,`M${x} ${y}q6 -2 9 1q3 -6 10 -5q-7 2 -9 8q-6 -5 -10 -4`)
+  }
+})
+
+// A small brass sun for text-led editions.
+plate('crest',156,62,({line,path,group})=>{
+  const gold='b08a45'
+  for(let i=0;i<=32;i++) group(`translate(78 40) rotate(${i*180/32})`,()=>{
+    line(gold,'M-19 0h'+(i%2?-8:i%4?-13:-18),.84)
+  })
+  path(gold,'M62 41a16 16 0 0 1 32 0Z',.74)
+  for(let i=0;i<4;i++){
+    const start=i*16+4
+    line(gold,`M${start} ${44+4*i}h${156-start*2}`,i===0?1:.6)
+  }
+})

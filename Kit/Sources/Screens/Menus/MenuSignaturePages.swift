@@ -10,7 +10,8 @@ struct SignatureSpread: View {
     var body: some View {
         let captions = entries.map { $0.caption(scale: typography.scale, measures: typography.measures, fallback: true) }
         let rows = MenuComposition.rows(captions, columns: 2)
-        VStack(spacing: 14 * typography.spacing) {
+        let pairSize: CGFloat = rows.count >= 3 ? 120 : rows.count == 2 ? 158 : 190
+        VStack(spacing: 10 * typography.spacing) {
             ForEach(rows.indices, id: \.self) { index in
                 let row = entries[rows[index]]
                 HStack(alignment: .top, spacing: 18) {
@@ -18,13 +19,13 @@ struct SignatureSpread: View {
                         let hero = row.count == 1
                         if hero && entries.count > 1 && captions[row.startIndex].fitsSideNotes {
                             HStack(spacing: 2) {
-                                SignatureLabel(entry: entry, size: 20, section: .name).frame(width: 120)
-                                MenuGlass(entry: entry, width: 162)
-                                SignatureLabel(entry: entry, size: 20, section: .detail).frame(width: 120)
+                                SignatureLabel(entry: entry, size: 18, section: .name).frame(width: 96)
+                                MenuGlass(entry: entry, width: 108)
+                                SignatureLabel(entry: entry, size: 18, section: .detail).frame(width: 96)
                             }
                         } else {
                             VStack(spacing: 0) {
-                                MenuGlass(entry: entry, width: hero ? (entries.count == 1 ? 270 : 182) : rows.count == 1 ? 190 : 158)
+                                MenuGlass(entry: entry, width: hero ? (entries.count == 1 ? 270 : 182) : pairSize)
                                 SignatureLabel(entry: entry, size: hero ? 26 : 19)
                             }
                             .frame(width: hero ? 320 : 190)
@@ -52,7 +53,7 @@ private struct SignatureLabel: View {
             if section != .detail {
                 Text(verbatim: entry.name).font(InkFont.menuTitle(size * scale))
                 if let english = entry.english {
-                    Text(verbatim: english).font(.custom(InkFont.serifItalic, fixedSize: 18 * scale))
+                    Text(verbatim: english).font(.custom(InkFont.serifItalic, fixedSize: (section == .name ? 16 : 18) * scale))
                         .foregroundStyle(theme.accent)
                 }
                 if typography.strength || (list && entry.personal) {

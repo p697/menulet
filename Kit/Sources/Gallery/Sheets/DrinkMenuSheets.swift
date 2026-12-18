@@ -51,7 +51,15 @@ enum DrinkMenuSheets {
                 }
             }
         }
-        return papers + DrinkMenu.PosterStyle.allCases.flatMap { style in
+        let classic = GallerySheet("proof-classic-five") {
+            var value = DrinkMenu(title: L10n.tr("酒吧经典五杯"))
+            value.subtitle = L10n.tr("从清爽酸甜到醇厚微苦，把经典带回家。")
+            for id in ["margarita", "negroni", "daiquiri", "whiskey_sour", "espresso_martini"] {
+                if let recipe = Sample.catalog.recipe(id) { value.add(recipe, catalog: Sample.catalog) }
+            }
+            return page(.signature, value, page: 0)
+        }
+        return papers + [classic] + DrinkMenu.PosterStyle.allCases.flatMap { style in
             (1...style.capacity).map { count in
                 GallerySheet("proof-\(style.rawValue)-\(count)") {
                     var value = DrinkMenu(title: L10n.isChinese ? "海边的午后" : "An afternoon by the sea")

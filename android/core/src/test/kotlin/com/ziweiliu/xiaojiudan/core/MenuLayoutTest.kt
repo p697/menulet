@@ -31,7 +31,8 @@ class MenuLayoutTest {
         val menu = menu()
         val signature = MenuLayoutPlanner(glassHeadroom = { 10.0 }).plan(menu, catalog).single()
         assertEquals(listOf(2, 1, 2), signature.rows.map { it.entries.size })
-        assertEquals(158.0, signature.entries.first().illustration.width)
+        assertEquals(120.0, signature.entries.first().illustration.width)
+        assertEquals(158.0, MenuLayoutPlanner().plan(menu(4), catalog).single().entries.first().illustration.width)
         assertTrue(signature.entries.first().illustration.y < signature.rows.first().bounds.y)
         val handwritten = MenuLayoutPlanner().plan(menu.withPosterStyle(MenuPosterStyle.handwritten), catalog).single()
         assertEquals(listOf(2, 1, 2), handwritten.rows.map { it.entries.size })
@@ -50,8 +51,11 @@ class MenuLayoutTest {
         for ((paper, asset) in listOf(MenuPaper.kraft to "menu-dusk", MenuPaper.chalkboard to "menu-moon")) {
             val source = menu().withPaper(paper)
             val page = MenuLayoutPlanner().plan(source, catalog).single()
-            assertEquals(asset, page.decorations.single().asset)
-            assertTrue(page.decorations.single().bounds.bottom < page.contentBounds.y)
+            val coast = page.decorations.single { it.asset == asset }
+            val tide = page.decorations.single { it.asset == asset.replace("menu-", "menu-tide-") }
+            assertTrue(coast.bounds.bottom <= page.header.first().bounds.y)
+            assertEquals(page.height, tide.bounds.bottom, .01)
+            assertTrue(tide.bounds.y > page.footer.last().bounds.bottom)
             val manual = source.copy(design = MenuDesign(stickers = emptyList()))
             assertTrue(MenuLayoutPlanner().plan(manual, catalog).single().decorations.isEmpty())
         }
@@ -64,6 +68,25 @@ class MenuLayoutTest {
             assertEquals(count, rows.sum())
             assertTrue(rows.all { it in 1..3 })
         }
+    }
+
+    @Test fun measuredPagesProtectCopyFromViewerControls() {
+        for (style in MenuPosterStyle.entries) for (count in listOf(1, 3, 5, 9)) for (title in listOf(true, false)) {
+            val source = menu(count).withPosterStyle(style).copy(subtitle = "今晚五杯",
+                design = MenuDesign(showsTitle = title, caption = "留给朋友的落款"))
+            for (page in MenuLayoutPlanner().plan(source, catalog)) {
+                val copy = page.texts.filterNot { it.role == "brand" || it.role == "pageNumber" }
+                assertTrue(copy.any { it.role == "caption" })
+                val boxes = copy.map { it.bounds } + page.entries.map { it.illustration }
+                val top = boxes.minOf { it.y }
+                val bottom = page.height - boxes.maxOf { it.bottom }
+                // Very long images scroll, so cap the allowance at a single viewport.
+                assertTrue(top + 1 >= minOf(182.0, page.height * .14), "$style top $top")
+                assertTrue(bottom + 1 >= minOf(221.0, page.height * .17), "$style bottom $bottom")
+            }
+        }
+        val center = MenuLayoutPlanner().plan(menu(), catalog).single().entries[2]
+        assertTrue(center.texts.all { it.bounds.x >= 68 && it.bounds.right <= 372 })
     }
 
     @Test fun injectedNativeMeasurementGrowsPagesAndIsUsedForEveryTextBlock() {

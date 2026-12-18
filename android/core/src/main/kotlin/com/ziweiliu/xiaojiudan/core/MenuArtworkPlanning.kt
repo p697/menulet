@@ -32,6 +32,15 @@ object MenuPagination {
 
 /** Keep the same bounded row search and paper palette as MenuComposition.swift. */
 object MenuComposition {
+    /** See MenuComposition.Margins on iOS. Reserve 14% for the header and 17%
+     * for floating actions, capped for scrolling long images. */
+    class Margins(content: Double, coast: Boolean, cellar: Boolean) {
+        private val body = min(900.0, content)
+        private val minimumTop = if (coast) 144.0 else if (cellar) 120.0 else 76.0
+        val top = max(minimumTop, ceil(body * 14 / 69))
+        val bottom = max(if (coast) 128.0 else 78.0, ceil((top + body) * 17 / 83))
+    }
+
     class Caption(name: String, detail: String, scale: Double, colors: List<String>) {
         private val lengths = listOf(name, detail).flatMapIndexed { index, field ->
             field.split('\n').map { line ->
