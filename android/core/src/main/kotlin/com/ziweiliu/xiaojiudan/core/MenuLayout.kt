@@ -121,18 +121,19 @@ class MenuLayoutPlanner(
         val header = mutableListOf<MenuTextLayout>(); val footer = mutableListOf<MenuTextLayout>()
         val decorations = mutableListOf<MenuDecoration>()
         val hasSubtitle = menu.subtitle.isNotEmpty() && menu.subtitle != menu.displayTitle(l10n)
-        val coastal = style == MenuPosterStyle.signature && design.stickers == null
-        var y = if (!design.showsTitle) 32.0 else if (coastal) 16.0 else 36.0
+        val coastal = design.showsTitle && style == MenuPosterStyle.signature && design.stickers == null
+        val cellar = design.showsTitle && style == MenuPosterStyle.cellar
+        // Measure user content relative to zero and translate once the margins are known.
+        var y = 0.0
         val latin = l10n.language in setOf("en", "de", "es", "es-419", "fr-FR", "it-IT", "pt-BR", "pt-PT", "tr")
         if (design.showsTitle) {
             val title = menu.displayTitle(l10n)
-            if (style == MenuPosterStyle.cellar) {
+            if (cellar) {
                 decorations += MenuDecoration(MenuDecorationKind.print, MenuRect(0.0, 6.0, 102.0, 102.0), "menu-flower")
                 decorations += MenuDecoration(MenuDecorationKind.print, MenuRect(338.0, 6.0, 102.0, 102.0), "menu-flower", rotation = 90.0)
                 MenuArtworkPlanning.base(drinks, catalog)?.let {
                     decorations += MenuDecoration(MenuDecorationKind.bottle, MenuRect(191.5, 9.5, 57.0, 95.0), ingredient = it)
                 }
-                y = 114.0
             }
             val size = when (style) {
                 MenuPosterStyle.handwritten -> if (latin) 40.0 else 30.0
@@ -143,7 +144,7 @@ class MenuLayoutPlanner(
             val titleText = if (style == MenuPosterStyle.handwritten && !latin) "「$title」" else title
             val titleFont = if (latin && style in setOf(MenuPosterStyle.handwritten, MenuPosterStyle.cellar)) MenuFont.hand else if (latin) MenuFont.serif else MenuFont.title
             val tracking = if (latin || l10n.isRTL) 0.0 else size * .07
-            val margin = if (coastal) 86.0 else 44.0
+            val margin = 44.0
             // If a single line only just misses, tighten the headline before
             // handing genuine multiline headings to native balanced wrapping.
             val available = width - margin * 2
@@ -161,11 +162,7 @@ class MenuLayoutPlanner(
                 header += subtitle; y = subtitle.bounds.bottom
             }
             if (menu.date != null) { val date = text("date", date(menu, l10n), 44.0, y + 7, 352.0, 12.0, alignment = MenuAlignment.center, ink = MenuInk.soft); header += date; y = date.bounds.bottom }
-            if (coastal) {
-                y += 116
-                decorations += MenuDecoration(MenuDecorationKind.print, MenuRect(0.0, y - 164, width, 164.0),
-                    MenuComposition.landscape(captions(entries, menu), menu.selectedPaper))
-            } else y += 16
+            y += 12
         }
         val contentTop = y + 4
         val relativeRows = when (style) {
@@ -176,25 +173,48 @@ class MenuLayoutPlanner(
             MenuPosterStyle.cellar -> cellar(entries, drinks, menu, catalog, l10n, latin)
             MenuPosterStyle.list -> list(entries, menu, l10n)
         }
-        val rows = relativeRows.map { it.translated(0.0, contentTop) }
         val contentHeight = relativeRows.lastOrNull()?.bounds?.bottom ?: 0.0
         y = contentTop + contentHeight + 4
         if (style == MenuPosterStyle.list && design.showsStrength) {
             val note = text("strengthDisclaimer", l10n.tr("酒精度为估算值，实际随用料和融水变化。"), 30.0, y + 15, 380.0, 10.0, ink = MenuInk.soft)
             footer += note; y = note.bounds.bottom + 20
         }
-        y += 18
-        val inset = if (style == MenuPosterStyle.gilded) 40.0 else 30.0
-        if (design.caption.isNotEmpty()) { val caption = text("caption", design.caption, inset, y, width - inset * 2, 14.0, alignment = MenuAlignment.center, ink = MenuInk.soft); footer += caption; y = caption.bounds.bottom + 10 }
-        if (!design.showsTitle && menu.date != null) { val date = text("date", date(menu, l10n), inset, y, width - inset * 2, 12.0, alignment = MenuAlignment.center, ink = MenuInk.soft); footer += date; y = date.bounds.bottom + 10 }
-        val brand = text("brand", l10n.tr("小酒单"), inset, y, width - inset * 2, 18.0, MenuFont.title, MenuAlignment.center, MenuInk.soft)
-        footer += brand
-        if (count > 1) footer += text("pageNumber", "${page + 1} / $count", width - inset - 60, y, 60.0, 17.0, MenuFont.hand, MenuAlignment.trailing, MenuInk.soft)
-        y = max(brand.bounds.bottom, footer.maxOfOrNull { it.bounds.bottom } ?: y) + 30
+        if (design.caption.isNotEmpty()) {
+            val caption = text("caption", design.caption, 40.0, y + 14, width - 80, 14.0, alignment = MenuAlignment.center, ink = MenuInk.soft)
+            footer += caption
+            y = caption.bounds.bottom
+        }
+        if (!design.showsTitle && menu.date != null) {
+            val date = text("date", date(menu, l10n), 40.0, y + 10, width - 80, 12.0, alignment = MenuAlignment.center, ink = MenuInk.soft)
+            footer += date
+            y = date.bounds.bottom
+        }
+        val margins = MenuComposition.Margins(y, coastal, cellar)
         val floor = 440.0
-        val height = max(floor, y)
+        val extra = max(0.0, floor - y - margins.top - margins.bottom) / 2
+        val top = margins.top + extra
+        val bottom = margins.bottom + extra
+        val height = top + y + bottom
+        val rows = relativeRows.map { it.translated(0.0, top + contentTop) }
+        val markY = y + max(26.0, (bottom - if (coastal) 80 else 0) * .42)
+        val brand = text("brand", l10n.tr("小酒单"), if (count > 1) 70.0 else 100.0,
+            markY, 240.0, 17.0, MenuFont.title, MenuAlignment.center, MenuInk.soft)
+        footer += brand.translated(0.0, -brand.bounds.height / 2)
+        if (count > 1) {
+            val number = text("pageNumber", "${page + 1} / $count", 260.0, markY, 74.0, 17.0, MenuFont.hand, MenuAlignment.leading, MenuInk.soft)
+            footer += number.translated(0.0, -number.bounds.height / 2)
+        }
+        if (coastal) {
+            val scene = MenuComposition.landscape(captions(entries, menu), menu.selectedPaper)
+            decorations += MenuDecoration(MenuDecorationKind.print, MenuRect(0.0, -20.0, width, 164.0), scene)
+            decorations += MenuDecoration(MenuDecorationKind.print, MenuRect(0.0, height - 80, width, 80.0),
+                scene.replace("menu-", "menu-tide-"))
+        }
+        if (design.showsTitle && !coastal && !cellar && design.stickers == null) {
+            decorations += MenuDecoration(MenuDecorationKind.print, MenuRect(164.0, max(27.0, (top - 44) / 2), 112.0, 44.0), "menu-crest")
+        }
         if (style == MenuPosterStyle.gilded && hasSubtitle && design.showsTitle) {
-            val center = header.first { it.role == "subtitle" }.bounds.let { it.y + it.height / 2 }
+            val center = top + header.first { it.role == "subtitle" }.bounds.let { it.y + it.height / 2 }
             decorations += MenuDecoration(MenuDecorationKind.rule, MenuRect(44.0, center, 34.0, .8), seed = "flourish-left")
             decorations += MenuDecoration(MenuDecorationKind.rule, MenuRect(362.0, center, 34.0, .8), seed = "flourish-right")
         }
@@ -204,7 +224,8 @@ class MenuLayoutPlanner(
         }
         val frames = if (style == MenuPosterStyle.gilded) listOf(MenuFrame(MenuRect(14.0, 14.0, 412.0, height - 28), 13.0, 1.2, 1.0), MenuFrame(MenuRect(19.0, 19.0, 402.0, height - 38), 9.0, .6, .7)) else emptyList()
         return MenuPageLayout(page, count, width, height, floor, style, menu.selectedPaper, MenuPalette.forPaper(menu.selectedPaper),
-            header, footer, MenuRect(0.0, contentTop, width, contentHeight), rows, decorations, frames)
+            header.map { it.translated(0.0, top) }, footer.map { it.translated(0.0, top) },
+            MenuRect(0.0, top + contentTop, width, contentHeight), rows, decorations, frames)
     }
 
     private fun captions(entries: List<MenuEntry>, menu: DrinkMenu) = entries.map {
@@ -228,34 +249,35 @@ class MenuLayoutPlanner(
         val s = menu.designOptions.textScale
         return sizes.map { count ->
             val hero = count == 1
-            val split = hero && entries.size > 1 && copy[index].height(120) <= 6
+            val split = hero && entries.size > 1 && copy[index].height(96) <= 6
             val glass = when {
-                split -> 162.0
+                split -> 108.0
                 hero -> if (entries.size == 1) 270.0 else 182.0
                 sizes.size == 1 -> 190.0
-                else -> 158.0
+                sizes.size == 2 -> 158.0
+                else -> 120.0
             }
-            val cellWidth = if (split) 406.0 else if (hero) 320.0 else 190.0
+            val cellWidth = if (split) 304.0 else if (hero) 320.0 else 190.0
             val start = (width - count * cellWidth - (count - 1) * 18) / 2
             val cells = entries.subList(index, index + count).mapIndexed { column, entry ->
                 val top = if (split) 0.0 else safeHeadroom(entry.recipe) * glass / 100
-                val name = TextStack(if (split) 120.0 else cellWidth, MenuAlignment.center)
+                val name = TextStack(if (split) 96.0 else cellWidth, MenuAlignment.center)
                 name.y = if (split) 0.0 else glass - top
-                name.add("name", entry.name, (if (split) 20.0 else if (hero) 26.0 else 19.0) * s, MenuFont.title)
-                entry.english?.let { name.add("english", it, 18 * s, MenuFont.english, 3.0, MenuInk.accent) }
+                name.add("name", entry.name, (if (split) 18.0 else if (hero) 26.0 else 19.0) * s, MenuFont.title)
+                entry.english?.let { name.add("english", it, (if (split) 16 else 18) * s, MenuFont.english, 3.0, MenuInk.accent) }
                 if (menu.designOptions.showsStrength) name.add("strength", entry.strength, 12 * s, gap = 3.0, ink = MenuInk.accent)
-                val detail = if (split) TextStack(120.0, MenuAlignment.center) else name
+                val detail = if (split) TextStack(96.0, MenuAlignment.center) else name
                 entry.note?.let { detail.add("note", it, 13 * s, gap = 5.0, ink = MenuInk.soft, lineSpacing = 2.0) }
                 if (menu.showsMeasures || entry.note == null) detail.add("composition", entry.composition(" · ", l10n), 12.5 * s, gap = 3.0, ink = MenuInk.soft)
                 val h = if (split) maxOf(glass, name.y, detail.y) else name.y
                 val texts = if (!split) name.items else name.items.map { it.translated(0.0, (h - name.y) / 2) } +
-                    detail.items.map { it.translated(286.0, (h - detail.y) / 2) }
+                    detail.items.map { it.translated(cellWidth - detail.width, (h - detail.y) / 2) }
                 val art = MenuRect((cellWidth - glass) / 2, if (split) (h - glass) / 2 else -top, glass, glass)
                 MenuEntryLayout(entry, MenuRect(0.0, 0.0, cellWidth, h), art, texts).translated(start + column * (cellWidth + 18), y)
             }
             index += count
             MenuRowLayout(MenuRect(start, y, width - 2 * start, cells.maxOf { it.bounds.height }), cells)
-                .also { y = it.bounds.bottom + 14 * menu.designOptions.spacing }
+                .also { y = it.bounds.bottom + 10 * menu.designOptions.spacing }
         }
     }
 

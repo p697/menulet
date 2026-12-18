@@ -56,7 +56,10 @@ internal data class PreparedMenuPage(val layout: MenuPageLayout, val text: List<
         fun measure(request: MenuTextRequest, constrained: Boolean = true): TextLayoutResult = measurer.measure(
             text = AnnotatedString(request.text), style = TextStyle(fontFamily = fonts[request.font], fontSize = request.fontSize.sp,
                 lineHeight = (request.fontSize * 1.25 + request.lineSpacing).sp, letterSpacing = request.tracking.sp,
-                lineBreak = if (request.fontSize >= 27) LineBreak.Heading else LineBreak.Simple,
+                // Balance short centered notes, especially in the narrow column beside a glass.
+                lineBreak = if (request.fontSize >= 27 ||
+                    (request.font == MenuFont.body && request.alignment == MenuAlignment.center && request.text.length <= 120)
+                ) LineBreak.Heading else LineBreak.Simple,
                 textDirection = if (words.isRTL) TextDirection.Rtl else TextDirection.Ltr,
                 textAlign = when (request.alignment) { MenuAlignment.leading -> TextAlign.Start; MenuAlignment.center -> TextAlign.Center; MenuAlignment.trailing -> TextAlign.End }),
             constraints = if (constrained) floor(request.width).toInt().coerceAtLeast(1).let { Constraints(minWidth = it, maxWidth = it) } else Constraints(),

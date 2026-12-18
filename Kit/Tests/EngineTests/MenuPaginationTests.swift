@@ -71,6 +71,20 @@ struct MenuPaginationTests {
         #expect(MenuComposition.landscape([long], paper: .chalkboard) == "menu-moon")
     }
 
+    @Test func viewerMarginsProtectCopyAndCapScrollingSheets() {
+        for (coast, cellar) in [(true, false), (false, false), (false, true)] {
+            for content in stride(from: 200.0, through: 900, by: 5) {
+                let margins = MenuComposition.Margins(content: content, coast: coast, cellar: cellar)
+                let height = margins.top + content + margins.bottom
+                #expect(margins.top + 1 >= height * 0.14)
+                #expect(margins.bottom + 1 >= height * 0.17)
+                if coast { #expect(margins.top >= 144 && margins.bottom >= 128) }
+            }
+            let long = MenuComposition.Margins(content: 16_000, coast: coast, cellar: cellar)
+            #expect(long.top <= 183 && long.bottom <= 222)
+        }
+    }
+
     @Test func savedSettingsRoundTripAndOldMenusDecode() throws {
         var design = MenuDesign()
         design.pageCount = 3

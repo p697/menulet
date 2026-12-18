@@ -2,6 +2,21 @@ import Catalog
 import Foundation
 
 public enum MenuComposition {
+    /// In a centered phone viewer reserve 14% above and 17% below the copy.
+    /// The printed coast needs its own depth on short sheets. Stop growing
+    /// the margins once a sheet is long enough to scroll.
+    public struct Margins {
+        public let top: Double
+        public let bottom: Double
+
+        public init(content: Double, coast: Bool, cellar: Bool) {
+            let body = min(900, content)
+            let minimumTop = coast ? 144.0 : cellar ? 120.0 : 76.0
+            top = max(minimumTop, ceil(body * 14 / 69))
+            bottom = max(coast ? 128 : 78, ceil((top + body) * 17 / 83))
+        }
+    }
+
     /// Relative line lengths at the size at which the copy will actually print.
     public struct Caption {
         let lines: [Double]
@@ -23,7 +38,8 @@ public enum MenuComposition {
             lines.reduce(0) { $0 + ceil($1 / width) }
         }
 
-        public var fitsSideNotes: Bool { height(120) <= 6 }
+        // 68 points on either edge leave room for a floating navigation arrow.
+        public var fitsSideNotes: Bool { height(96) <= 6 }
 
         var sunset: Bool {
             let red = pigment >> 16 & 255, green = pigment >> 8 & 255, blue = pigment & 255

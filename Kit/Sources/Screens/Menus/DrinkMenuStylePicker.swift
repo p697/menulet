@@ -81,9 +81,9 @@ private struct MenuStyleSample: View {
             }
             switch style {
             case .signature:
-                centred(39, 9, 40, ink, 2.2)
-                for (x, y, hex) in [(CGFloat(20), CGFloat(28), "#E8A27A"), (58, 28, "#E4D693"),
-                                    (39, 50, "#C9A17C"), (20, 70, "#D99AAA"), (58, 70, "#9CC59A")] {
+                centred(39, 29, 36, ink, 1.6)
+                for (x, y, hex) in [(CGFloat(20), CGFloat(34), "#E8A27A"), (58, 34, "#E4D693"),
+                                    (39, 54, "#C9A17C"), (20, 70, "#D99AAA"), (58, 70, "#9CC59A")] {
                     wash(x - 2, y + 6, 7, hex); glass(x, y, 0.8)
                     centred(x, y + 16, 18, ink, 1.3); centred(x, y + 20, 22, soft, 0.7)
                 }
@@ -136,7 +136,15 @@ private struct MenuStyleSample: View {
         }
         .overlay(alignment: .top) {
             if style == .signature {
-                CoastArt(MenuComposition.landscape([], paper: paper)).aspectRatio(CGFloat(440) / 164, contentMode: .fit)
+                let scene = MenuComposition.landscape([], paper: paper)
+                GeometryReader { box in
+                    VStack(spacing: 0) {
+                        CoastArt(scene).frame(height: box.size.height * 0.26)
+                        Spacer()
+                        CoastArt(scene.replacingOccurrences(of: "menu-", with: "menu-tide-"))
+                            .frame(height: box.size.height * 0.09)
+                    }
+                }
             }
         }
         .background(palette.paper).accessibilityHidden(true)
