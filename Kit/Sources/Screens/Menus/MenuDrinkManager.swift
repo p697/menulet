@@ -64,6 +64,7 @@ struct MenuDrinkManager: View {
                 }
                 .onMove { offsets, target in menu.drinks.move(fromOffsets: offsets, toOffset: target) }
                 .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 6, leading: 18, bottom: 6, trailing: 18))
             }
             .listStyle(.plain).scrollContentBackground(.hidden)
             #if os(iOS)

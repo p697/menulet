@@ -260,10 +260,20 @@ private struct BottleManager: View {
 }
 
 private extension View {
-    @ViewBuilder func cabinetActions(active: Bool, canSelect: Bool,
-                                     select: @escaping () -> Void, add: @escaping () -> Void) -> some View {
+    func cabinetActions(active: Bool, canSelect: Bool,
+                        select: @escaping () -> Void, add: @escaping () -> Void) -> some View {
+        BarEdgeReader { edge in
+            cabinetActions(active: active, canSelect: canSelect, beside: edge != nil, select: select, add: add)
+        }
+    }
+
+    @ViewBuilder private func cabinetActions(active: Bool, canSelect: Bool, beside: Bool,
+                                             select: @escaping () -> Void, add: @escaping () -> Void) -> some View {
         let choose = ToolbarItem(placement: .topBarTrailing) {
-            Button(L10n.tr("选择"), action: select)
+            Button(action: select) {
+                // iPhone Duo's vertical bar takes symbols only.
+                if beside { Image(systemName: "checkmark.circle") } else { Text(L10n.tr("选择")) }
+            }.accessibilityLabel(L10n.tr("选择"))
         }
         let create = ToolbarItem(placement: .topBarTrailing) {
             Button(action: add) { Image(systemName: "plus") }

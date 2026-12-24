@@ -76,25 +76,46 @@ struct PaperCounter: View {
     let close: () -> Void
     let wide: Bool
     let compact: Bool
+    /// iPhone Duo: the glass on one side of the fold, everything the hands reach for on the other.
+    var fold = PaperFold()
     var record: (() -> Void)? = nil
     @State private var tools = false
     @State private var early = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            if wide {
-                HStack(spacing: 8) {
+        VStack(spacing: fold.bend.map { $0.upperBound - $0.lowerBound } ?? 0) {
+            VStack(spacing: 0) {
+                header
+                if wide {
+                    HStack(spacing: fold.span.map { $0.upperBound - $0.lowerBound } ?? 8) {
+                        CoastStage(game: game, close: close, paper: true).frame(width: fold.span?.lowerBound)
+                        if fold.span == nil {
+                            ScrollView { workbench }.containerRelativeFrame(.horizontal) { size, _ in size * 0.47 }
+                        } else {
+                            // The counter fills its page: ingredients at the thumb, the words above them.
+                            ViewThatFits(in: .vertical) {
+                                VStack(spacing: 0) {
+                                    guidance
+                                    if game.served { Spacer(minLength: 0) }
+                                    footer.padding(.top, 24).padding(.bottom, 12)
+                                }
+                                ScrollView { workbench }
+                            }
+                        }
+                    }
+                } else {
                     CoastStage(game: game, close: close, paper: true)
-                    ScrollView { workbench }.containerRelativeFrame(.horizontal) { size, _ in size * 0.47 }
+                        .overlay(alignment: .top) { guidance }
                 }
-            } else {
-                CoastStage(game: game, close: close, paper: true)
-                    .overlay(alignment: .top) { guidance }
-                footer
+            }
+            .frame(height: fold.bend?.lowerBound)
+            if !wide {
+                footer.frame(maxHeight: fold.bend == nil ? nil : .infinity)
             }
         }
-        .frame(maxWidth: wide ? .infinity : 620)
+        .frame(maxWidth: wide || fold.bend != nil ? .infinity : 620)
+        .paperGutter()
+        .environment(\.paperFold, fold)
         .font(InkFont.item(16))
         .onAppear {
             game.page = game.page * game.traySize / 4
@@ -105,6 +126,9 @@ struct PaperCounter: View {
             Button(CoastOrder.tr("出杯")) { game.setGuidance(false); game.serve() }
         }
     }
+
+    /// With a whole page of an open iPhone Duo to themselves, the bottles stand taller and further apart.
+    private var roomy: Bool { fold != PaperFold() }
 
     private var workbench: some View {
         VStack(spacing: 0) { guidance; footer }
@@ -194,8 +218,8 @@ struct PaperCounter: View {
         if game.served {
             CoastResult(game: game)
         } else {
-            VStack(spacing: compact ? 0 : 6) {
-                HStack(spacing: 14) {
+            VStack(spacing: compact ? 0 : roomy ? 14 : 6) {
+                HStack(spacing: roomy ? 28 : 14) {
                     glass
                     Divider().frame(height: 14)
                     ice
@@ -203,7 +227,9 @@ struct PaperCounter: View {
                     mix
                 }.frame(height: 44)
                 PaperContents(game: game)
+                if roomy { Spacer(minLength: 0) }
                 shelf
+                if roomy { Spacer(minLength: 0) }
                 navigation
             }.padding(.horizontal, compact ? 12 : 20).padding(.bottom, 5)
         }
@@ -261,12 +287,12 @@ struct PaperCounter: View {
                 toolItem("tool-orangeWheel", "装饰") { game.selectShelf(.garnish); tools = false }
             } else {
                 ForEach(visible) { item in
-                    CoastObject(game: game, item: item, pages: pages, compact: compact)
+                    CoastObject(game: game, item: item, pages: pages, compact: compact, roomy: roomy)
                 }
                 ForEach(0..<(4 - visible.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) }
             }
         }
-        .frame(height: compact ? 96 : 124)
+        .frame(height: compact ? 96 : roomy ? 194 : 124)
         .overlay(alignment: .bottom) {
             if !tools && pages > 1 {
                 Capsule().fill(BarInk.dark.opacity(0.13)).frame(width: 44, height: 2)
@@ -280,7 +306,7 @@ struct PaperCounter: View {
     private func toolItem(_ art: String, _ key: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 0) {
-                FolioPlate(art).frame(height: compact ? 66 : 94)
+                FolioPlate(art).frame(height: compact ? 66 : roomy ? 150 : 94)
                 Text(CoastOrder.tr(key)).font(InkFont.item(14)).frame(height: 30)
             }.frame(maxWidth: .infinity)
         }
@@ -420,9 +446,12 @@ private struct PaperContents: View {
                 Image(systemName: "chevron.forward").font(.caption)
             }
             .font(InkFont.item(14)).frame(height: 60).contentShape(Rectangle())
-            .overlay(alignment: .top) { Divider() }.overlay(alignment: .bottom) { Divider() }
+            .overlay(alignment: .top) { rule }.overlay(alignment: .bottom) { rule }
         }.accessibilityIdentifier("bar.contents")
     }
+
+    /// Drawn rather than a `Divider`, which stands upright beside the glass in the wide layout.
+    private var rule: some View { Rectangle().fill(BarInk.dark.opacity(0.16)).frame(height: 0.5) }
 
     private func summary(_ cup: CoastCup, _ id: IngredientID?, _ addition: Double) -> Text {
         var result = AttributedString()

@@ -59,16 +59,19 @@ struct CoastCounter: View {
     let close: () -> Void
     var record: (() -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.layoutDirection) private var direction
     @Environment(Router.self) private var router
     @State private var nextCreation: String?
 
     var body: some View {
         GeometryReader { proxy in
+            let fold = PaperFold(in: proxy, leaving: 320, direction: direction)
             let wide = proxy.size.width > proxy.size.height * 1.1
-            let compact = proxy.size.height < 680
+            // Standing half open, or open like a book, each half has room for full-size tools.
+            let compact = proxy.size.height < 680 && fold == PaperFold()
             ZStack {
                 if game.usesPaper {
-                    PaperCounter(game: game, close: close, wide: wide, compact: compact, record: record)
+                    PaperCounter(game: game, close: close, wide: wide, compact: compact, fold: fold, record: record)
                 } else {
                     backdrop(wide: wide)
                     if wide {

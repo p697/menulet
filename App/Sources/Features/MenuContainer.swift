@@ -14,10 +14,29 @@ struct MenuContainer: View {
         MenuScreen(model: model.menuPage, search: search, zeroCollection: {
             router.push(.collection(MenuCollection.alcoholFree.id), in: .menu)
         }) { openRecipe($0.id) }
+        .facingDailyDrink()
         .toolbarVisibility(.hidden, for: .navigationBar)
     }
 
     private func search() { router.push(.find, in: .menu) }
+}
+
+/// Opened on iPhone Duo, whatever is browsed in 酒谱 keeps to the left page, with the drink of the day beside it.
+private struct FacingDailyDrink: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openRecipe) private var openRecipe
+
+    func body(content: Content) -> some View {
+        PaperSpread {
+            content
+        } facing: {
+            DailyPlate(model: model.menuPage) { openRecipe($0.id) }
+        }
+    }
+}
+
+extension View {
+    func facingDailyDrink() -> some View { modifier(FacingDailyDrink()) }
 }
 
 /// Search opens from the phone masthead and has a dedicated place in the tablet sidebar.

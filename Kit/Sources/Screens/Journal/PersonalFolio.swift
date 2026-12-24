@@ -31,6 +31,7 @@ public struct PersonalFolio: View {
     @Environment(\.inkTheme) private var theme
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.openHomeBar) private var bar
+    @Environment(\.isOpenSpread) private var isOpenSpread
 
     public init(catalog: Catalog, favorites: [Recipe], creations: [Recipe], revisions: [String: Date],
                 entries: [LogEntry], open: @escaping (Recipe) -> Void, browse: @escaping () -> Void,
@@ -50,17 +51,46 @@ public struct PersonalFolio: View {
     }
 
     public var body: some View {
+        PaperSpread { page } facing: { facing }
+    }
+
+    /// The open chapter's latest drink, printed on the facing page.
+    @ViewBuilder private var facing: some View {
+        let recent = entries.first
+        switch chapter {
+        case .favorites where !favorites.isEmpty:
+            FacingPlate(eyebrow: chapter.name, recipe: favorites[0], catalog: catalog) { open(favorites[0]) }
+        case .creations where !creations.isEmpty:
+            FacingPlate(eyebrow: chapter.name, recipe: creations[0], catalog: catalog) { open(creations[0]) }
+        case .journal:
+            if let recent, let recipe = recent.recordedRecipe(in: catalog) {
+                FacingPlate(eyebrow: L10n.date(recent.date, template: "MMMd"), recipe: recipe, catalog: catalog, watches: false) {
+                    read(recent.id)
+                }
+            } else { frontispiece }
+        default: frontispiece
+        }
+    }
+
+    /// Nothing kept yet: the folio's own cover.
+    private var frontispiece: some View {
+        prints.scaleEffect(2.4).padding(.leading, 6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(PaperBackground())
+    }
+
+    private var page: some View {
         InkScroll {
             MenuColumn {
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(verbatim: "My Folio").font(InkFont.english(45))
+                        Text(verbatim: "My Folio").font(InkFont.english(45)).lineLimit(1).minimumScaleFactor(0.7)
                         if L10n.language != "en" {
                             Text(L10n.tr("私人画册")).font(InkFont.body(19))
                         }
                     }
                     Spacer()
-                    if !type.isAccessibilitySize { prints }
+                    if !type.isAccessibilitySize && !isOpenSpread { prints }
                     Button(action: settings) {
                         Image(systemName: "gearshape").foregroundStyle(theme.inkSoft).frame(width: 44, height: 44)
                     }.accessibilityLabel(L10n.tr("设置")).accessibilityIdentifier("menu.settings")

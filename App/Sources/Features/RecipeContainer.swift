@@ -17,6 +17,7 @@ struct RecipeContainer: View {
     @State private var letter: Feedback.Letter?
     @State private var editing = false
     @State private var choosingMenu = false
+    @State private var showingMore = false
     @State private var batching = false
     @State private var batchFollow: (Recipe, Int)?
     @State private var sharing: ShareItem?
@@ -33,6 +34,10 @@ struct RecipeContainer: View {
     }
 
     var body: some View {
+        BarEdgeReader { edge in page(verticalBar: edge != nil) }
+    }
+
+    @ViewBuilder private func page(verticalBar: Bool) -> some View {
         if let recipe = model.catalog.recipe(selectedID ?? recipeID) {
             let isFavorite = model.isFavorite(recipe.id)
             RecipeDetailScreen(
@@ -62,10 +67,11 @@ struct RecipeContainer: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .inkToolbar {
-                ToolbarItem(placement: .principal) {
+                // With the icons down the side, the page starts at the top with the drink's own name.
+                if !verticalBar { ToolbarItem(placement: .principal) {
                     Text(recipe.isPersonal ? CoastOrder.tr("我的创作") : L10n.tr("配方"))
                         .font(InkFont.body(18)).foregroundStyle(theme.ink)
-                }
+                } }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { toggleFavorite(recipe) } label: {
                         Image(systemName: isFavorite ? "heart.fill" : "heart")
@@ -85,11 +91,7 @@ struct RecipeContainer: View {
                     .accessibilityIdentifier("recipe.share")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    PaperMenu {
-                        Button(L10n.tr("加入酒单"), systemImage: "menucard") { choosingMenu = true }
-                        Button(recipe.isPersonal ? L10n.tr("编辑我的版本") : L10n.tr("存为我的版本"),
-                               systemImage: recipe.isPersonal ? "pencil" : "plus.square.on.square") { editing = true }
-                    } label: {
+                    Button { showingMore = true } label: {
                         Image(systemName: "ellipsis").foregroundStyle(theme.ink)
                     }
                     .accessibilityLabel(L10n.tr("更多"))
@@ -100,6 +102,11 @@ struct RecipeContainer: View {
                 guard showsFavoriteHint else { return }
                 try? await Task.sleep(for: .seconds(2))
                 withAnimation(.easeOut(duration: 0.4)) { showsFavoriteHint = false }
+            }
+            .paperMenu(isPresented: $showingMore) {
+                Button(L10n.tr("加入酒单"), systemImage: "menucard") { choosingMenu = true }
+                Button(recipe.isPersonal ? L10n.tr("编辑我的版本") : L10n.tr("存为我的版本"),
+                       systemImage: recipe.isPersonal ? "pencil" : "plus.square.on.square") { editing = true }
             }
             .sheet(isPresented: $choosingMenu) { MenuDestinationPicker(recipe: recipe) }
             .sheet(isPresented: $editing) {

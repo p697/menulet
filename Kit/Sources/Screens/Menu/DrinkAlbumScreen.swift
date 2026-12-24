@@ -8,6 +8,14 @@ struct DrinkAlbumScreen: View {
     let close: () -> Void
     let open: (Recipe) -> Void
 
+    var body: some View { DrinkAlbumPages(album: album, close: close, open: open).readsPaperFold() }
+}
+
+private struct DrinkAlbumPages: View {
+    let album: DrinkAlbum
+    let close: () -> Void
+    let open: (Recipe) -> Void
+
     @Environment(\.inkTheme) private var theme
     @Environment(\.layoutDirection) private var direction
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -17,6 +25,7 @@ struct DrinkAlbumScreen: View {
     @SceneStorage("menu.album.start") private var mark = 0
     @SceneStorage("menu.album.small") private var small = false
     @GestureState private var pull: CGFloat = 0
+    @Environment(\.paperFold) private var paper
     @State private var forward = true
 
     private var topic: DrinkAlbum.Topic { DrinkAlbum.Topic(rawValue: heading) ?? .all }
@@ -136,17 +145,20 @@ struct DrinkAlbumScreen: View {
         GeometryReader { surface in
             let height = max(210, surface.size.height - 24)
             let tall = wide && surface.size.height > surface.size.width * 1.04
+            let seam = wide ? paper.span : nil
             let fold = wide && !small && (spread.topic == .variants ? spread.ids.count.isMultiple(of: 2) : !tall && spread.ids.count > 1)
             ZStack {
-                if fold {
+                if seam != nil {
+                    Color.clear.paperGutter()
+                } else if fold {
                     LinearGradient(colors: [.clear, theme.ink.opacity(0.05), theme.ink.opacity(0.12), .clear],
                                    startPoint: .leading, endPoint: .trailing)
                         .frame(width: 20)
                         .allowsHitTesting(false)
                 }
                 InkScroll {
-                    layout(spread, wide: wide, tall: tall, height: height)
-                        .padding(.horizontal, wide ? 24 : 14)
+                    layout(spread, wide: wide, tall: tall, height: height, seam: seam)
+                        .padding(.horizontal, seam != nil ? 0 : wide ? 24 : 14)
                         .padding(.vertical, 12)
                         .frame(maxWidth: .infinity, minHeight: surface.size.height)
                         .contentShape(.rect)
@@ -166,8 +178,11 @@ struct DrinkAlbumScreen: View {
         .clipped()
     }
 
-    @ViewBuilder private func layout(_ spread: DrinkAlbum.Spread, wide: Bool, tall: Bool, height: CGFloat) -> some View {
-        if small, spread.ids.count > 1 {
+    @ViewBuilder private func layout(_ spread: DrinkAlbum.Spread, wide: Bool, tall: Bool, height: CGFloat,
+                                     seam: ClosedRange<CGFloat>?) -> some View {
+        if let seam {
+            facingPages(spread, seam: seam, height: height)
+        } else if small, spread.ids.count > 1 {
             let columns = large ? 1 : wide ? (tall && spread.topic != .variants ? 3 : 4) : 2
             grid(spread.ids, columns: columns, style: .thumbnail, height: height)
         } else if spread.topic == .variants {
@@ -193,6 +208,41 @@ struct DrinkAlbumScreen: View {
                 drawing(first, .cover, height: height)
                     .frame(maxWidth: 580)
             }
+        }
+    }
+
+    /// Lying open, each of iPhone Duo's halves is one page of the album and nothing is printed across the fold.
+    private func facingPages(_ spread: DrinkAlbum.Spread, seam: ClosedRange<CGFloat>, height: CGFloat) -> some View {
+        let ids = spread.ids
+        let thumbnails = small && ids.count > 1
+        let variants = spread.topic == .variants && !thumbnails
+        // Read across the spread, as the columns are: the first half of each row lies on the left page.
+        let left = thumbnails ? ids.enumerated().filter { $0.offset % 4 < 2 }.map(\.element)
+            : variants ? ids.enumerated().filter { $0.offset % 2 == 0 }.map(\.element) : Array(ids.prefix(1))
+        let right = ids.filter { !left.contains($0) }
+        return HStack(alignment: .top, spacing: seam.upperBound - seam.lowerBound) {
+            Group {
+                if thumbnails {
+                    grid(left, columns: min(2, left.count), style: .thumbnail, height: height)
+                } else if variants {
+                    grid(left, columns: 1, style: .paired, height: height)
+                } else if let first = left.first {
+                    drawing(first, .cover, height: height)
+                }
+            }
+            .padding(.horizontal, 20)
+            .frame(width: seam.lowerBound)
+            Group {
+                if thumbnails {
+                    grid(right, columns: 2, style: .thumbnail, height: height)
+                } else if variants {
+                    grid(right, columns: 1, style: .paired, height: height)
+                } else if !right.isEmpty {
+                    grid(right, columns: 2, style: .side, height: height)
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity)
         }
     }
 

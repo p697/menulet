@@ -32,6 +32,7 @@ public struct DrinkMenuLibrary: View {
     @Environment(\.inkTheme) private var theme
     @Environment(\.isStaticRender) private var isStatic
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.isOpenSpread) private var isOpenSpread
 
     public init(menus: [DrinkMenu], catalog: Catalog, archived: Bool = false, pending: [UUID: Int] = [:], actions: Actions) {
         self.menus = DrinkMenu.sorted(menus, archived: archived)
@@ -39,7 +40,23 @@ public struct DrinkMenuLibrary: View {
         self.archived = archived; self.catalog = catalog; self.pending = pending; self.actions = actions
     }
 
+    /// The menu in use, printed on the facing page while iPhone Duo lies open.
+    private var lead: DrinkMenu? { archived ? nil : menus.first }
+
     public var body: some View {
+        PaperSpread {
+            page
+        } facing: {
+            if let lead {
+                LeadMenu(menu: lead, catalog: catalog, pending: pending[lead.id] ?? 0, actions: actions, facing: true)
+                    .foregroundStyle(theme.ink)
+            } else {
+                FolioPlate("post1").frame(height: 260).opacity(CoastArt.available ? 1 : 0).accessibilityHidden(true)
+            }
+        }
+    }
+
+    private var page: some View {
         InkScroll {
             VStack(alignment: .leading, spacing: 0) {
                 if archived {
@@ -50,8 +67,7 @@ public struct DrinkMenuLibrary: View {
                 if menus.isEmpty {
                     empty
                 } else {
-                    let lead = archived ? nil : menus.first
-                    if let lead {
+                    if !isOpenSpread, let lead {
                         LeadMenu(menu: lead, catalog: catalog, pending: pending[lead.id] ?? 0, actions: actions)
                             .padding(.top, 18).padding(.bottom, 26)
                         HandRule(seed: 731, color: theme.inkFaint)
@@ -188,70 +204,100 @@ private struct LeadMenu: View {
     let catalog: Catalog
     let pending: Int
     let actions: DrinkMenuLibrary.Actions
+    /// Fills iPhone Duo's facing page: the cover above, larger, and the words under it.
+    var facing = false
     @Environment(\.inkTheme) private var theme
     @Environment(\.inkZoom) private var zoom
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        if facing {
+            ViewThatFits(in: .vertical) {
+                poster
+                InkScroll { poster }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            card
+        }
+    }
+
+    private var poster: some View {
+        VStack(alignment: .leading, spacing: 26) {
+            cover.frame(width: 256).frame(maxWidth: .infinity)
+            words
+        }
+        .frame(maxWidth: 330)
+        .padding(.horizontal, 24).padding(.vertical, 20)
+    }
+
+    private var card: some View {
         let large = typeSize.isAccessibilitySize
         let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 20)) : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
-        layout {
-            VStack(alignment: .leading, spacing: 0) {
-                if menu.isPinned {
-                    Text(verbatim: "✳︎ " + L10n.tr("常用"))
-                        .font(InkFont.body(14)).foregroundStyle(theme.accent).padding(.bottom, 8)
-                }
-                HStack(alignment: .top, spacing: 0) {
-                    Button(action: open) {
-                        VStack(alignment: .leading, spacing: 5) {
-                            BalancedText(menu.displayTitle, evenLines: true) { $0.font(InkFont.title(27)) }
-                            if !menu.subtitle.isEmpty && menu.subtitle != menu.displayTitle {
-                                let latin = menu.subtitle.unicodeScalars.allSatisfy(\.isASCII)
-                                Text(verbatim: menu.subtitle)
-                                    .font(latin ? InkFont.english(18) : InkFont.body(15))
-                                    .foregroundStyle(latin ? theme.accent : theme.inkSoft)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            Text(verbatim: caption(menu)).font(InkFont.caption(13)).foregroundStyle(theme.inkSoft).padding(.top, 4)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("menus.open.\(menu.id)")
-                    MenuDocumentActions(menu: menu, actions: actions).padding(.trailing, -10).padding(.top, -10)
-                }
-                if !menu.drinks.isEmpty, let order = actions.order {
-                    Button { order(menu) } label: {
-                        HStack(spacing: 7) {
-                            Image(systemName: "menucard").font(.system(size: 15))
-                            if pending > 0 {
-                                CountText("{0} 杯", count: pending).monospacedDigit()
-                            } else {
-                                Text(L10n.tr("给朋友点酒"))
-                            }
-                        }
-                    }
-                    .buttonStyle(.ink)
-                    .padding(.top, 18)
-                    .accessibilityLabel(L10n.tr("给朋友点酒"))
-                    .accessibilityValue(pending > 0 ? L10n.count("{0} 杯", pending) : "")
-                    .accessibilityHint(Text(verbatim: menu.displayTitle))
-                    .accessibilityIdentifier("menus.order.\(menu.id)")
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: open) {
-                MenuCover(menu: menu, catalog: catalog)
-                    .inkZoomSource(coverSource(menu))
-                    .rotationEffect(.degrees(1.5))
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.plain)
-            .frame(width: large ? 230 : 158)
-            .accessibilityHidden(true)
+        return layout {
+            words
+            cover.frame(width: large ? 230 : 158)
         }
         .frame(maxWidth: 640, alignment: .leading)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if menu.isPinned {
+                Text(verbatim: "✳︎ " + L10n.tr("常用"))
+                    .font(InkFont.body(14)).foregroundStyle(theme.accent).padding(.bottom, 8)
+            }
+            HStack(alignment: .top, spacing: 0) {
+                Button(action: open) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        BalancedText(menu.displayTitle, evenLines: true) { $0.font(InkFont.title(27)) }
+                        if !menu.subtitle.isEmpty && menu.subtitle != menu.displayTitle {
+                            let latin = menu.subtitle.unicodeScalars.allSatisfy(\.isASCII)
+                            Text(verbatim: menu.subtitle)
+                                .font(latin ? InkFont.english(18) : InkFont.body(15))
+                                .foregroundStyle(latin ? theme.accent : theme.inkSoft)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Text(verbatim: caption(menu)).font(InkFont.caption(13)).foregroundStyle(theme.inkSoft).padding(.top, 4)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("menus.open.\(menu.id)")
+                MenuDocumentActions(menu: menu, actions: actions).padding(.trailing, -10).padding(.top, -10)
+            }
+            if !menu.drinks.isEmpty, let order = actions.order {
+                Button { order(menu) } label: {
+                    HStack(spacing: 7) {
+                        Image(systemName: "menucard").font(.system(size: 15))
+                        if pending > 0 {
+                            CountText("{0} 杯", count: pending).monospacedDigit()
+                        } else {
+                            Text(L10n.tr("给朋友点酒"))
+                        }
+                    }
+                }
+                .buttonStyle(.ink)
+                .padding(.top, 18)
+                .accessibilityLabel(L10n.tr("给朋友点酒"))
+                .accessibilityValue(pending > 0 ? L10n.count("{0} 杯", pending) : "")
+                .accessibilityHint(Text(verbatim: menu.displayTitle))
+                .accessibilityIdentifier("menus.order.\(menu.id)")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var cover: some View {
+        Button(action: open) {
+            MenuCover(menu: menu, catalog: catalog)
+                .inkZoomSource(coverSource(menu))
+                .rotationEffect(.degrees(1.5))
+                .padding(.vertical, 6)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHidden(true)
     }
 
     private func open() { zoom.from(coverSource(menu)) { actions.open(menu) } }
