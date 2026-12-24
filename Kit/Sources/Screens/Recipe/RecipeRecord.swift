@@ -407,12 +407,14 @@ public struct RecipeRecord: View {
             .accessibilityHint(saveHint)
             .frame(maxWidth: 480)
         }
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 22)
         .padding(.top, 14)
         .padding(.bottom, 8)
         .background {
             // Fades the page out under the button; taps fall through it to the page.
-            LinearGradient(colors: [theme.paper.opacity(0), theme.paper], startPoint: .top, endPoint: .init(x: 0.5, y: 0.35))
+            PaperBackground()
+                .mask(LinearGradient(colors: [.clear, .black, .black], startPoint: .top, endPoint: .bottom))
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
         }

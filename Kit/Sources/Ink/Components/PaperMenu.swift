@@ -89,7 +89,8 @@ private struct OptionStyle: PrimitiveButtonStyle {
                 .foregroundStyle(configuration.role == .destructive ? theme.accent : theme.ink)
                 .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
                 .contentShape(Rectangle())
-                .overlay(alignment: .bottom) { Divider() }
+                // In a stack of its own: a button style's label would stand a bare divider upright.
+                .overlay(alignment: .bottom) { VStack(spacing: 0) { Divider() } }
         }
         .buttonStyle(.plain)
     }

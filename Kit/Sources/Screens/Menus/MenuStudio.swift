@@ -93,7 +93,7 @@ public struct MenuStudio: View {
                         VStack(spacing: 0) {
                             HStack {
                                 Text(designing ? (section ?? lastSection).name : L10n.tr("酒款：{0}", draft.drinks.count))
-                                    .font(InkFont.headline(16))
+                                    .font(InkFont.headline(16)).foregroundStyle(theme.ink)
                                 Spacer()
                                 if !wide && !faced {
                                     Button(expanded ? L10n.tr("收起") : L10n.tr("展开")) { expanded.toggle() }

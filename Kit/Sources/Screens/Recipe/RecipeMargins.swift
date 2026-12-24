@@ -79,7 +79,8 @@ struct RecipeMargins: View {
                     .font(InkFont.item(13.5))
                     .foregroundStyle(theme.inkSoft)
                     .lineLimit(small ? 1 : 2).minimumScaleFactor(0.78)
-                Text(verbatim: Text.readableVolumes(in: written))
+                // The handwriting leans past its own width, which would cut off its last stroke: a space gives it room.
+                Text(verbatim: latin ? " \(Text.readableVolumes(in: written)) " : Text.readableVolumes(in: written))
                     .font(latin ? InkFont.hand(small ? 18 : 20) : InkFont.item(14))
                     .foregroundStyle(theme.accent)
                     .lineLimit(1).minimumScaleFactor(0.8)
