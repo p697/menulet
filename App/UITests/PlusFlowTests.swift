@@ -56,7 +56,7 @@ final class PlusFlowTests: XCTestCase {
         // The composer is still presented underneath; close only the topmost paywall.
         app.buttons.matching(identifier: "sheet.close").allElementsBoundByIndex.last!.tap()
         XCTAssertTrue(name.waitForExistence(timeout: 5))
-        XCTAssertEqual(name.value as? String, "Third draft")
+        assertValue(name, "Third draft")
         XCTAssertTrue(app.buttons["金酒用量"].exists)
         app.buttons["recipe-save"].tap()
         XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 5), "Dismissing the paywall must not accidentally save a third recipe")
@@ -85,7 +85,7 @@ final class PlusFlowTests: XCTestCase {
         inspect(app, name: "海岸酒馆_第三杯_作品与权益")
         app.buttons.matching(identifier: "sheet.close").allElementsBoundByIndex.last?.tap()
         XCTAssertTrue(title.waitForExistence(timeout: 6))
-        XCTAssertEqual(title.value as? String, "Blue Hour")
+        assertValue(title, "Blue Hour")
         tap("sheet.close")
         tap("resume")
         tap("item.mint")
@@ -93,7 +93,7 @@ final class PlusFlowTests: XCTestCase {
         tap("serve")
         tap("save")
         XCTAssertTrue(title.waitForExistence(timeout: 5))
-        XCTAssertEqual(title.value as? String, "Blue Hour")
+        assertValue(title, "Blue Hour")
         tap("confirmSave")
         XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 6))
     }

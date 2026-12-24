@@ -47,7 +47,7 @@ final class GuestMenuFlowTests: XCTestCase {
         pour.tap()
         let order = app.descendants(matching: .any)["guest.count.gin_tonic"]
         XCTAssertTrue(order.waitForExistence(timeout: 5))
-        XCTAssertEqual(order.value as? String, "1 杯")
+        assertValue(order, "1 杯")
         capture(app, "从书架直接点酒")
         app.buttons["guest.close"].tap()
         let resume = app.buttons["menu.guests"]
@@ -55,13 +55,13 @@ final class GuestMenuFlowTests: XCTestCase {
         // Back on the shelf the round is still waiting, and it is there again in the poster.
         app.navigationBars.buttons["返回"].firstMatch.tap()
         XCTAssertTrue(guest.waitForExistence(timeout: 8))
-        XCTAssertEqual(guest.value as? String, "1 杯")
+        assertValue(guest, "1 杯")
         capture(app, "酒单架_待调一杯")
         app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"].tap()
         XCTAssertTrue(resume.waitForExistence(timeout: 8))
         resume.tap()
         XCTAssertTrue(order.waitForExistence(timeout: 6))
-        XCTAssertEqual(order.value as? String, "1 杯")
+        assertValue(order, "1 杯")
     }
 
     @MainActor func testRecipeMarginNotesScaleAndJumpToTheIngredient() {
@@ -77,7 +77,8 @@ final class GuestMenuFlowTests: XCTestCase {
         XCTAssertFalse(before?.isEmpty ?? true)
         capture(app, "尼格罗尼的三味")
         stepper.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5)).tap()
-        XCTAssertNotEqual(before, side.value as? String)
+        let scaled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", before ?? ""), object: side)
+        XCTAssertEqual(XCTWaiter.wait(for: [scaled], timeout: 5), .completed, "The margin note keeps the amount for one glass")
         capture(app, "尼格罗尼双杯")
         side.tap()
         let item = app.buttons["recipe.ingredient.sweet_vermouth"]
@@ -97,9 +98,9 @@ final class GuestMenuFlowTests: XCTestCase {
         pour.tap()
         let count = app.descendants(matching: .any)["guest.count.gin_tonic"]
         XCTAssertTrue(count.waitForExistence(timeout: 5))
-        XCTAssertEqual(count.value as? String, "1 杯")
+        assertValue(count, "1 杯")
         count.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-        XCTAssertEqual(count.value as? String, "2 杯")
+        assertValue(count, "2 杯")
         XCTAssertTrue(review.isEnabled)
         capture(app, "点单_金汤力两杯")
         review.tap()

@@ -84,6 +84,7 @@ jobs:
           -only-testing:XiaojiudanUITests/StudioFlowTests/testPhoneKeepsOnlyPaperTabs
           -only-testing:XiaojiudanUITests/CoastFlowTests/testCounterOpensDirectlyAndReturnsToPreviousTab
           -only-testing:XiaojiudanUITests/HomeBarFlowTests/testCreateRecipeManually
+          -only-testing:XiaojiudanUITests/MenuInteractionFlowTests/testDraftDiscardAndPasteReplacementStayAtToolbar
           -only-testing:XiaojiudanUITests/GuestMenuFlowTests/testFirstVisitBrowseWatchTryAndReturn
           -parallel-testing-enabled NO
       - name: Verify Plus catalog and transaction handling on the configured simulator

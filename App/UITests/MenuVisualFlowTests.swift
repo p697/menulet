@@ -39,7 +39,7 @@ final class MenuVisualFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["清除筛选"].waitForExistence(timeout: 5))
         capture(app, "选酒_组合筛选无结果")
         app.buttons["清除筛选"].tap()
-        XCTAssertEqual(search.value as? String, "cuba libre")
+        assertValue(search, "cuba libre")
         XCTAssertTrue(app.buttons["menu.pick.cuba_libre"].waitForExistence(timeout: 5))
         app.buttons["menu.pick.cuba_libre"].tap()
         XCTAssertTrue(app.buttons["menu.confirm-drinks"].label.contains("2"))
@@ -51,14 +51,14 @@ final class MenuVisualFlowTests: XCTestCase {
         app.buttons["黑板"].tap()
         app.buttons["menu.panel.copy"].tap()
         let measures = app.switches["用量"]
-        XCTAssertTrue(measures.exists); measures.tap(); XCTAssertEqual(measures.value as? String, "1")
-        app.switches["介绍"].tap(); XCTAssertEqual(app.switches["介绍"].value as? String, "0")
+        XCTAssertTrue(measures.exists); measures.tap(); assertValue(measures, "1")
+        app.switches["介绍"].tap(); assertValue(app.switches["介绍"], "0")
         app.buttons["menu.design-done"].tap(); app.buttons["menu.design"].tap()
         XCTAssertTrue(app.buttons["menu.panel.layout"].waitForExistence(timeout: 12))
         app.buttons["menu.panel.style"].tap()
         XCTAssertTrue(app.buttons["黑板"].isSelected)
         app.buttons["menu.panel.copy"].tap()
-        XCTAssertEqual(app.switches["用量"].value as? String, "1")
+        assertValue(app.switches["用量"], "1")
         capture(app, "分享_圈选样式与手绘勾选")
     }
 

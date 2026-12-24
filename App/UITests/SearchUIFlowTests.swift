@@ -56,7 +56,7 @@ final class SearchUIFlowTests: XCTestCase {
         capture(app, "搜索输入")
         field.typeText("\n")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(field.value as? String, "negroni")
+        assertValue(field, "negroni")
         let drink = app.buttons["shelf.recipe.negroni"]
         XCTAssertTrue(drink.waitForExistence(timeout: 5))
         drink.tap()
@@ -64,7 +64,7 @@ final class SearchUIFlowTests: XCTestCase {
         XCTAssertFalse(field.isHittable)
         app.buttons["detail.close"].tap()
         XCTAssertTrue(app.buttons["detail.close"].waitForNonExistence(timeout: 5))
-        XCTAssertEqual(field.value as? String, "negroni")
+        assertValue(field, "negroni")
         app.buttons["search.clear"].tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         field.typeText("gin")

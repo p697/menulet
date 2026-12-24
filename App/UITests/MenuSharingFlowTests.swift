@@ -54,7 +54,7 @@ final class MenuSharingFlowTests: XCTestCase {
         // The ink checkbox keeps native switch semantics for accessibility.
         let measures = app.switches["用量"]
         measures.tap()
-        XCTAssertEqual(measures.value as? String, "1")
+        assertValue(measures, "1")
         XCTAssertTrue(app.buttons["menu.design-done"].isEnabled)
         capture(app, "酒单_统一黑板图片")
         app.buttons["menu.design-done"].tap()
@@ -70,7 +70,7 @@ final class MenuSharingFlowTests: XCTestCase {
         app.buttons["menu.panel.style"].tap()
         XCTAssertTrue(app.buttons["黑板"].isSelected)
         app.buttons["menu.panel.copy"].tap()
-        XCTAssertEqual(app.switches["用量"].value as? String, "1")
+        assertValue(app.switches["用量"], "1")
     }
 
     @MainActor func testCancelDoesNotLeaveDraftsAndAllSelectedDrinksSurvive() {

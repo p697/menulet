@@ -53,9 +53,13 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         app.buttons["清空"].firstMatch.tap()
         title.tap()
         title.typeText("Friday Home Bar")
-        XCTAssertEqual(title.value as? String, "Friday Home Bar")
+        assertValue(title, "Friday Home Bar")
         app.buttons["menu.metadata-done"].tap()
-        XCTAssertTrue(app.staticTexts["Friday Home Bar"].waitForExistence(timeout: 5))
+        // The poster is a picture; the page of drinks carries the name as text.
+        XCTAssertTrue(app.buttons["menu.metadata-done"].waitForNonExistence(timeout: 5))
+        app.buttons["menu.drinks"].tap()
+        XCTAssertTrue(app.buttons["menu.rename"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["menu.rename"].label.contains("Friday Home Bar"))
         app.buttons["menu.guests"].tap()
         let close = app.buttons["guest.close"]
         XCTAssertTrue(close.waitForExistence(timeout: 5))

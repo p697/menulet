@@ -68,8 +68,10 @@ final class LocalizationFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 10))
         app.buttons["menu.settings"].tap()
         app.buttons["settings.language"].tap()
-        XCTAssertTrue(app.staticTexts["لغة التطبيق"].waitForExistence(timeout: 5))
-        XCTAssertGreaterThan(app.staticTexts["لغة التطبيق"].frame.midX, app.frame.midX)
+        // The page's own heading, not the centred title above it.
+        let heading = app.scrollViews.staticTexts["لغة التطبيق"].firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(heading.frame.midX, app.frame.midX)
         XCTAssertTrue(app.buttons["language.en"].isHittable)
         let settings = XCTAttachment(screenshot: app.screenshot())
         settings.name = "阿拉伯语_语言选择器"; settings.lifetime = .keepAlways; add(settings)

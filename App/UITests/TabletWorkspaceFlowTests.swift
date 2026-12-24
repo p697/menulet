@@ -102,7 +102,7 @@ final class TabletWorkspaceFlowTests: XCTestCase {
         XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: 5))
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 5))
-        XCTAssertEqual(field.value as? String, "gin tonic")
+        assertValue(field, "gin tonic")
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
         XCTAssertTrue(drink.isHittable)
@@ -125,10 +125,10 @@ final class TabletWorkspaceFlowTests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         capture(app, "iPad_06_酒单工作台")
         XCUIDevice.shared.orientation = .portrait
-        XCTAssertEqual(field.value as? String, "iPad Garden")
+        assertValue(field, "iPad Garden")
         capture(app, "iPad_07_酒单竖屏")
         XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertEqual(field.value as? String, "iPad Garden")
+        assertValue(field, "iPad Garden")
         app.buttons["menu.design-done"].tap()
         XCTAssertTrue(app.buttons["menu.export-actions"].isEnabled)
     }
@@ -145,9 +145,9 @@ final class TabletWorkspaceFlowTests: XCTestCase {
         // A native navigation toolbar remains reachable with the keyboard visible.
         capture(app, "iPad_08_配方创作")
         XCUIDevice.shared.orientation = .portrait
-        XCTAssertEqual(name.value as? String, "Twilight Garden")
+        assertValue(name, "Twilight Garden")
         XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertEqual(name.value as? String, "Twilight Garden")
+        assertValue(name, "Twilight Garden")
         XCTAssertTrue(app.buttons["recipe.more"].isHittable)
     }
 

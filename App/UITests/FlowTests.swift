@@ -24,7 +24,8 @@ final class FlowTests: XCTestCase {
     @MainActor
     func testNewUserBrowsesFirstThenSetsUpTheCabinet() {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing"]
+        // A glass left at the counter by an earlier test counts as someone returning, and skips the welcome.
+        app.launchArguments = ["-ui-testing", "-reset-coast"]
         app.launch()
 
         // Entering is itself the age confirmation, and the button says so (the age follows the simulator's region).
@@ -108,8 +109,8 @@ final class HomeBarFlowTests: XCTestCase {
         adjust.tap()
         let servings = app.descendants(matching: .any)["measure-servings"]
         XCTAssertTrue(servings.waitForExistence(timeout: 5))
-        XCTAssertEqual(servings.value as? String, "2 杯")
-        XCTAssertTrue((app.buttons["金酒用量"].value as? String)?.contains("25") == true)
+        assertValue(servings, "2 杯")
+        assertValue(app.buttons["金酒用量"], contains: "25")
         XCTAssertTrue(app.buttons.matching(identifier: "measure-brand").firstMatch.label.contains("Test Gin"))
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "复现历史配方_这次换一下"; shot.lifetime = .keepAlways; add(shot)
     }
@@ -125,7 +126,7 @@ final class HomeBarFlowTests: XCTestCase {
         app.buttons["follow-adjust"].tap()
         let servings = app.descendants(matching: .any)["measure-servings"]
         XCTAssertTrue(servings.waitForExistence(timeout: 5)); tapPlus(on: servings)
-        XCTAssertEqual(servings.value as? String, "2 杯")
+        assertValue(servings, "2 杯")
         let sheet = XCTAttachment(screenshot: app.screenshot()); sheet.name = "这次换一下"; sheet.lifetime = .keepAlways; add(sheet)
         app.buttons["measure-confirm"].tap()
         XCTAssertTrue(app.buttons["measure-confirm"].waitForNonExistence(timeout: 5))
@@ -203,7 +204,7 @@ final class HomeBarFlowTests: XCTestCase {
         XCTAssertTrue(keep.waitForExistence(timeout: 8))
         XCTAssertTrue(app.staticTexts["糖浆 15 ml → 20 ml"].exists)
         keep.tap()
-        XCTAssertEqual(keep.value as? String, "1")
+        assertValue(keep, "1")
         let log = XCTAttachment(screenshot: app.screenshot()); log.name = "尝一口_记下这个比例"; log.lifetime = .keepAlways; add(log)
         app.buttons["记下这一杯"].tap()
         XCTAssertTrue(keep.waitForNonExistence(timeout: 5))
@@ -261,7 +262,8 @@ final class HomeBarFlowTests: XCTestCase {
             let name = app.textFields.matching(NSPredicate(format: "placeholderValue == '比如：自泡青梅酒'")).firstMatch
             XCTAssertTrue(name.waitForExistence(timeout: 5)); name.typeText(typed)
             let page = XCTAttachment(screenshot: app.screenshot()); page.name = "写配方时新建材料：\(typed)"; page.lifetime = .keepAlways; add(page)
-            app.buttons[done].tap()
+            // The recipe page underneath has its own 保存.
+            app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != 'recipe-save'", done)).firstMatch.tap()
             XCTAssertTrue(app.buttons[line].waitForExistence(timeout: 5))
         }
     }
@@ -296,7 +298,7 @@ final class HomeBarFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["log-edit-measures"].waitForExistence(timeout: 5)); app.buttons["log-edit-measures"].tap()
         let servings = app.descendants(matching: .any)["measure-servings"]
         XCTAssertTrue(servings.waitForExistence(timeout: 5)); tapPlus(on: servings)
-        XCTAssertEqual(servings.value as? String, "2 杯")
+        assertValue(servings, "2 杯")
         XCTAssertTrue(app.buttons["measure-confirm"].isEnabled)
         app.buttons["measure-confirm"].tap()
         XCTAssertTrue(app.buttons["measure-confirm"].waitForNonExistence(timeout: 5))

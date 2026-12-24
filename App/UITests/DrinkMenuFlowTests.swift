@@ -81,8 +81,10 @@ final class DrinkMenuFlowTests: XCTestCase {
         let search = app.textFields["ink.search"]
         XCTAssertTrue(search.waitForExistence(timeout: 5)); search.tap(); search.typeText("Garden Cordial")
         app.buttons["新建材料"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["保存"].waitForExistence(timeout: 5))
-        app.buttons["保存"].tap()
+        // The recipe page underneath has its own 保存.
+        let keep = app.buttons.matching(NSPredicate(format: "label == '保存' AND identifier != 'recipe-save'")).firstMatch
+        XCTAssertTrue(keep.waitForExistence(timeout: 5))
+        keep.tap()
         XCTAssertTrue(app.buttons["recipe-save"].waitForExistence(timeout: 5))
         app.buttons["recipe-save"].tap()
         XCTAssertTrue(app.staticTexts["Garden Signature"].waitForExistence(timeout: 10))

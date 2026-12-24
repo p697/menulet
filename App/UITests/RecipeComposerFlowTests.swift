@@ -61,7 +61,7 @@ final class RecipeComposerFlowTests: XCTestCase {
         XCTAssertTrue(paste.isEnabled)
         capture(app, "写配方_原生粘贴菜单")
         paste.tap()
-        XCTAssertEqual(app.textFields["recipe-name"].value as? String, "Menu paste")
+        assertValue(app.textFields["recipe-name"], "Menu paste")
         XCTAssertTrue(app.buttons["recipe-save"].isEnabled)
         app.buttons["recipe.more"].tap()
         paste.tap()
@@ -69,7 +69,7 @@ final class RecipeComposerFlowTests: XCTestCase {
         // iOS 26 presents this as a popover and omits the cancel row; tapping outside dismisses it.
         app.otherElements["PopoverDismissRegion"].coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.2)).tap()
         XCTAssertTrue(app.buttons["替换"].waitForNonExistence(timeout: 5))
-        XCTAssertEqual(app.textFields["recipe-name"].value as? String, "Menu paste")
+        assertValue(app.textFields["recipe-name"], "Menu paste")
     }
 
     @MainActor func testCategoryPickReturnsToDraftAndAppearsInRecents() {
@@ -114,7 +114,8 @@ final class RecipeComposerFlowTests: XCTestCase {
         app.buttons["新建材料"].firstMatch.tap()
         XCTAssertTrue(app.textFields.matching(NSPredicate(format: "value == %@", "Pandan QA")).firstMatch.waitForExistence(timeout: 5))
         capture(app, "选择材料_新建材料保留搜索词")
-        app.buttons["保存"].tap()
+        // The recipe page underneath has its own 保存.
+        app.buttons.matching(NSPredicate(format: "label == '保存' AND identifier != 'recipe-save'")).firstMatch.tap()
         XCTAssertTrue(app.buttons["Pandan QA用量"].waitForExistence(timeout: 5))
     }
 }
