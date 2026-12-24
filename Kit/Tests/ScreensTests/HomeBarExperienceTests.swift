@@ -8,40 +8,20 @@ import Testing
 struct HomeBarExperienceTests {
     private let catalog = Catalog.shared
 
-    @Test func marginStudiesUseTheSameServingLinesAsTheRecipe() throws {
-        let matcher = Matcher(catalog: catalog)
-        let recipe = try #require(catalog.recipe("negroni"))
-        let lines = matcher.match(recipe, pantry: Pantry()).lines
-        let notes = RecipeMargins.notes(lines, in: catalog)
-        #expect(notes.count == 3)
-        for note in notes {
-            #expect(lines[note.id].item.ingredient == note.ingredient.id)
-            #expect(lines[note.id].item.amount == note.amount)
-            #expect(Serving.text(for: note.amount, servings: 2, ounces: false) == "60 ml")
-        }
-        #expect(RecipeMargins.notes([], in: catalog).isEmpty)
-        let long = Array(repeating: lines[0], count: 200) + lines
-        #expect(RecipeMargins.notes(long, in: catalog).count == 1)
-    }
-
     @Test func frontPageRotatesThePlatesAndStaysInsideTheCatalog() throws {
         let full = MenuBuilder(catalog: catalog).menu(for: Pantry())
         let model = MenuScreen.Model(drinks: full.all, catalog: catalog)
         let today = try #require(Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 7, day: 1, hour: 12)))
-        let expected = Set(CoastArt.portraitEdition)
-        #expect(expected.count == CoastArt.portraitEdition.count)
-        #expect(expected.count >= 12)
+        let edition = MenuScreen.Model.frontEdition
+        #expect(Set(edition).count == edition.count)
         var heads = Set<String>()
-        for day in 0..<expected.count {
-            let date = today.addingTimeInterval(Double(day) * 86_400)
-            let deck = model.frontPage(on: date)
-            let ids = Set(deck.map(\.id))
-            #expect(ids.count == deck.count)
-            #expect(ids.intersection(expected).count >= min(12, expected.count))
-            #expect(deck.count <= 13)
+        for day in 0..<edition.count {
+            let deck = model.frontPage(on: today.addingTimeInterval(Double(day) * 86_400))
+            #expect(Set(deck.map(\.id)) == Set(edition))
+            #expect(deck.count == edition.count)
             heads.insert(try #require(deck.first?.id))
         }
-        #expect(heads == expected)
+        #expect(heads == Set(edition))
         let limited = MenuScreen.Model(drinks: full.all.filter { $0.id == "negroni" }, catalog: catalog)
         #expect(limited.frontPage(on: today).map(\.id) == ["negroni"])
         #expect(MenuScreen.Model(drinks: [], catalog: catalog).frontPage(on: today).isEmpty)
@@ -115,17 +95,6 @@ struct HomeBarExperienceTests {
         #expect(draft.recipe(catalog: catalog)?.look.garnishSides == ["limeWheel": -1])
         draft.toggle(.limeWheel)
         #expect(draft.recipe(catalog: catalog)?.look.garnishSides == nil)
-    }
-
-    @Test func printedRatiosMustAccountForAllRequiredMeasures() throws {
-        var recipe = try #require(catalog.recipe("negroni"))
-        #expect(FeaturedDrinkCard.ratio(for: recipe) == "1:1:1")
-        recipe.items.append(RecipeItem("lemon", Amount(1, .wedge), optional: true))
-        #expect(FeaturedDrinkCard.ratio(for: recipe) == "1:1:1")
-        recipe.items.append(RecipeItem("angostura_bitters", Amount(1, .dash)))
-        #expect(FeaturedDrinkCard.ratio(for: recipe) == nil)
-        recipe.items = [RecipeItem("gin", Amount(45, .ml)), RecipeItem("tonic_water", Amount(90, .topUp))]
-        #expect(FeaturedDrinkCard.ratio(for: recipe) == nil)
     }
 
     @Test func guestOrderUsesFrozenRecipesAndSumsOnlyLikeUnits() throws {

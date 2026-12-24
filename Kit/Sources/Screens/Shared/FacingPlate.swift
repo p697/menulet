@@ -73,11 +73,15 @@ struct FacingPlate: View {
     }
 }
 
-/// Today's drink on the facing page, beside anything browsed in 酒谱.
+/// The first page's drink on the facing page of an open book, beside anything browsed in 酒谱. It is the same glass, so
+/// opening iPhone Duo halfway through a pour changes nothing but the room around it.
 public struct DailyPlate: View {
     private let model: MenuScreen.Model
     private let date: Date
     private let open: (Recipe) -> Void
+    private let stage = PaintStage.shared
+    @State private var scroll = PaintScroll()
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     public init(model: MenuScreen.Model, date: Date = .now, open: @escaping (Recipe) -> Void) {
         self.model = model
@@ -86,10 +90,17 @@ public struct DailyPlate: View {
     }
 
     public var body: some View {
-        if let pick = model.frontPage(on: date).first {
-            FacingPlate(eyebrow: L10n.tr("今日特选"), recipe: pick.recipe, catalog: model.catalog) { open(pick.recipe) }
-        } else {
-            PaperBackground()
+        let deck = PaintDeck(model.frontPage(on: date), catalog: model.catalog)
+        PaintPage { page in
+            DrinkFront(deck: deck.drinks, recipes: deck.recipes, stage: stage, facing: true, open: open)
+                .padding(.horizontal, 24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(alignment: .top) {
+                    PaintBackdrop(stage: stage, page: page, area: DrinkFront.area(size: page.size, large: typeSize.isAccessibilitySize),
+                                  fade: page.size.height * 0.24, scroll: scroll)
+                }
         }
+        .modifier(PaintOpening(stage: stage, deck: deck.drinks))
+        .background(PaperBackground())
     }
 }

@@ -1,0 +1,115 @@
+import Accelerate
+import Catalog
+import CoreGraphics
+import Foundation
+import ImageIO
+
+/// What `scripts/animation/pour-masks/cut.py` measured on a print, in hundredths of its side.
+public struct PaintCut: Decodable, Sendable {
+    let cx: Double
+    /// How round the liquid's surface looks: height over width of its ellipse.
+    let k: Double
+    let foot: Double
+    let top: Double
+    /// Row and half width of the liquid, from its surface down.
+    let profile: [[Double]]
+
+    static let all: [String: PaintCut] = {
+        guard let url = Bundle.drinkArt.url(forResource: "pour", withExtension: "json", subdirectory: "Coast"),
+              let data = try? Data(contentsOf: url) else { return [:] }
+        return (try? JSONDecoder().decode([String: PaintCut].self, from: data)) ?? [:]
+    }()
+
+    func halfWidth(at row: Double) -> Double {
+        for (above, below) in zip(profile, profile.dropFirst()) where row <= below[0] {
+            let run = max(below[0] - above[0], 0.001)
+            return above[1] + (below[1] - above[1]) * max(0, (row - above[0]) / run)
+        }
+        return profile.last?[1] ?? 0
+    }
+
+    /// Where the surface stands once `share` of the drink is in the glass. A martini fills fast at the point and slowly
+    /// at the rim, as the real one does.
+    func levels(steps: Int = 80) -> [Double] {
+        guard let first = profile.first?[0], let last = profile.last?[0], last > first else { return [0.5, 0.5] }
+        let rows = (0...steps).map { last - (last - first) * Double($0) / Double(steps) }
+        var sum = [0.0]
+        for row in rows.dropFirst() { sum.append(sum[sum.count - 1] + max(0.01, pow(halfWidth(at: row), 2))) }
+        let total = sum[steps]
+        var at = 0
+        return (0...steps).map { step in
+            let share = total * Double(step) / Double(steps)
+            while at < steps - 1, sum[at + 1] < share { at += 1 }
+            let part = (share - sum[at]) / (sum[at + 1] - sum[at])
+            return (rows[at] + (rows[at + 1] - rows[at]) * min(1, max(0, part))) / 100
+        }
+    }
+}
+
+/// The one picture `Paint.metal` reads: the print, and beside it its cut (object, liquid, garnish) over its soft light and
+/// a tile of noise.
+enum PaintSheet {
+    private static let side = 864, half = 432
+
+    /// Decoded away from the main thread; `PaintStage` keeps the last few.
+    @concurrent static func load(_ id: String) async -> CGImage? {
+        guard let art = CoastArt.master(id),
+              let url = Bundle.drinkArt.url(forResource: id, withExtension: "webp", subdirectory: "Coast/pour"),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil), let cut = CGImageSourceCreateImageAtIndex(source, 0, nil),
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let page = CGContext(data: nil, width: side + half, height: side, bitsPerComponent: 8, bytesPerRow: (side + half) * 4,
+                                   space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
+              let small = CGContext(data: nil, width: half, height: half, bitsPerComponent: 8, bytesPerRow: half,
+                                    space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue),
+              let pixels = page.data?.assumingMemoryBound(to: UInt8.self), let light = small.data else { return nil }
+        page.interpolationQuality = .high
+        page.draw(art, in: CGRect(x: 0, y: 0, width: side, height: side))
+        page.draw(cut, in: CGRect(x: side, y: half, width: half, height: half))
+        small.interpolationQuality = .high
+        small.draw(art, in: CGRect(x: 0, y: 0, width: half, height: half))
+        // Three box blurs come close to a wide gaussian.
+        var a = vImage_Buffer(data: light, height: vImagePixelCount(half), width: vImagePixelCount(half), rowBytes: half)
+        let spare = UnsafeMutableRawPointer.allocate(byteCount: half * half, alignment: 16)
+        defer { spare.deallocate() }
+        var b = vImage_Buffer(data: spare, height: a.height, width: a.width, rowBytes: half)
+        for _ in 0..<2 {
+            vImageBoxConvolve_Planar8(&a, &b, nil, 0, 0, 13, 13, 0, vImage_Flags(kvImageEdgeExtend))
+            vImageBoxConvolve_Planar8(&b, &a, nil, 0, 0, 13, 13, 0, vImage_Flags(kvImageEdgeExtend))
+        }
+        let soft = light.assumingMemoryBound(to: UInt8.self)
+        for y in 0..<half {
+            let row = pixels + ((half + y) * (side + half) + side) * 4
+            for x in 0..<half {
+                row[x * 4] = soft[y * half + x]
+                row[x * 4 + 1] = 0
+                row[x * 4 + 2] = noise[y * half + x]
+                row[x * 4 + 3] = 255
+            }
+        }
+        return page.makeImage()
+    }
+
+    /// Four octaves of soft noise that tile without a seam.
+    private static let noise: [UInt8] = {
+        var seed = 11
+        func random() -> Float { seed = seed * 16_807 % 2_147_483_647; return Float(seed) / 2_147_483_647 }
+        let octaves = [8, 16, 32, 64].map { size in (size, (0..<size * size).map { _ in random() }) }
+        var tile = [UInt8](repeating: 0, count: half * half)
+        for y in 0..<half {
+            for x in 0..<half {
+                var value: Float = 0, weight: Float = 0.5
+                for (size, grid) in octaves {
+                    let u = Float(x * size) / Float(half), v = Float(y * size) / Float(half)
+                    let i = Int(u), j = Int(v), i1 = (i + 1) % size, j1 = (j + 1) % size
+                    let f = (u - Float(i)) * (u - Float(i)) * (3 - 2 * (u - Float(i))), h = (v - Float(j)) * (v - Float(j)) * (3 - 2 * (v - Float(j)))
+                    let top = grid[j * size + i] * (1 - f) + grid[j * size + i1] * f
+                    let low = grid[j1 * size + i] * (1 - f) + grid[j1 * size + i1] * f
+                    value += weight * (top * (1 - h) + low * h)
+                    weight *= 0.5
+                }
+                tile[y * half + x] = UInt8(min(255, value / 0.9375 * 255))
+            }
+        }
+        return tile
+    }()
+}

@@ -78,14 +78,19 @@ public struct CoastArt: View {
 
     private static func bitmap(_ name: String) -> CGImage? {
         if let image = cache.object(forKey: name as NSString) { return image }
+        guard let image = master(name) else { return nil }
+        cache.setObject(image, forKey: name as NSString, cost: image.bytesPerRow * image.height)
+        return image
+    }
+
+    /// The bundled original, decoded afresh.
+    nonisolated static func master(_ name: String) -> CGImage? {
         let ext = portraits.contains(name) ? "jpg" : "webp"
         let folder = plates.contains(name) ? "Coast/plates" : "Coast"
         guard available, !name.contains("/"),
               let url = Bundle.drinkArt.url(forResource: name, withExtension: ext, subdirectory: folder),
-              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
-        cache.setObject(image, forKey: name as NSString, cost: image.bytesPerRow * image.height)
-        return image
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 
     public var body: some View {

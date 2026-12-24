@@ -213,6 +213,7 @@ final class TabletWorkspaceFlowTests: XCTestCase {
     @MainActor func testWideDemonstrationRetainsPlaybackAcrossRotation() throws {
         let app = try launch(route: "xiaojiudan://recipe/margarita")
         XCTAssertTrue(app.buttons["recipe.demonstration"].waitForExistence(timeout: 10))
+        for _ in 0..<5 where !app.buttons["recipe.demonstration"].isHittable { app.swipeUp() }
         app.buttons["recipe.demonstration"].tap()
         XCTAssertTrue(app.buttons["mixing.pause"].waitForExistence(timeout: 10))
         app.buttons["mixing.pause"].tap()

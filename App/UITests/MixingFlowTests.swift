@@ -337,11 +337,13 @@ final class MixingFlowTests: XCTestCase {
         assertAdvances(app.sliders["mixing.progress"])
     }
 
-    @MainActor func testFirstScreenExposesFilmAndJournalWithoutHeroButton() {
+    @MainActor func testRecipeExposesFilmAndJournalWithoutHeroButton() {
         let app = launch(recipe: "cosmopolitan")
         XCTAssertTrue(app.buttons["recipe.demonstration"].waitForExistence(timeout: 10))
-        for id in ["recipe.demonstration", "recipe.follow", "recipe.log"] {
-            XCTAssertTrue(app.buttons[id].isHittable, id + " should be visible without scrolling")
+        XCTAssertTrue(app.buttons["recipe.follow"].isHittable, "Following along is visible without scrolling")
+        for id in ["recipe.log", "recipe.demonstration"] {
+            for _ in 0..<5 where !app.buttons[id].isHittable { app.swipeUp() }
+            XCTAssertTrue(app.buttons[id].isHittable, id)
         }
         attach(app, named: "配方首屏_大都会")
         XCTAssertFalse(app.buttons["recipe.hero-demonstration"].exists)
@@ -462,9 +464,7 @@ final class MixingFlowTests: XCTestCase {
             let watch = app.buttons["recipe.demonstration"]
             XCTAssertTrue(watch.waitForExistence(timeout: 10))
             attach(app, named: "配方入口_" + language + (large ? "_大字号" : ""))
-            if large {
-                for _ in 0..<5 where !watch.isHittable { app.swipeUp() }
-            }
+            for _ in 0..<8 where !watch.isHittable { app.swipeUp() }
             XCTAssertTrue(watch.isHittable)
             watch.tap()
             XCTAssertTrue(app.sliders["mixing.progress"].waitForExistence(timeout: 5))
@@ -497,7 +497,8 @@ final class MixingFlowTests: XCTestCase {
     @MainActor private func openPreview(_ app: XCUIApplication) {
         let demonstration = app.buttons["recipe.demonstration"]
         XCTAssertTrue(demonstration.waitForExistence(timeout: 10))
-        XCTAssertTrue(demonstration.isHittable, "The full film must open directly from the first screen")
+        for _ in 0..<5 where !demonstration.isHittable { app.swipeUp() }
+        XCTAssertTrue(demonstration.isHittable, "The full film opens from the heading of the steps")
         demonstration.tap()
         XCTAssertTrue(app.sliders["mixing.progress"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["mixing.close"].exists)

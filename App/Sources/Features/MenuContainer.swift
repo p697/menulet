@@ -13,6 +13,11 @@ struct MenuContainer: View {
     var body: some View {
         MenuScreen(model: model.menuPage, search: search, zeroCollection: {
             router.push(.collection(MenuCollection.alcoholFree.id), in: .menu)
+        }, hand: router.detailsInline ? nil : { recipe in
+            // The glass is already where the recipe page has it, so the page is simply there.
+            var cut = Transaction()
+            cut.disablesAnimations = true
+            withTransaction(cut) { openRecipe(recipe.id) }
         }) { openRecipe($0.id) }
         .facingDailyDrink()
         .toolbarVisibility(.hidden, for: .navigationBar)

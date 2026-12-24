@@ -137,8 +137,9 @@ final class GuestMenuFlowTests: XCTestCase {
         let picture = app.buttons["home.recipe"]
         XCTAssertTrue(picture.waitForExistence(timeout: 8))
         let first = picture.label
-        let left = picture.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
-        let right = picture.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        let sheet = app.descendants(matching: .any)["home.glass"].firstMatch
+        let left = sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        let right = sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
         right.press(forDuration: 0.08, thenDragTo: left)
         let changed = app.buttons.matching(identifier: "home.recipe")
             .matching(NSPredicate(format: "label != %@", first)).firstMatch

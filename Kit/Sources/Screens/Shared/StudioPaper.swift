@@ -124,3 +124,13 @@ struct StudioPlay: View {
         }
     }
 }
+
+/// The native plain button fires when a horizontal drag ends inside its generous
+/// bounds. A tap recognizer cancels on movement, leaving the swipe to turn the page.
+struct FolioActivation: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(.rect)
+            .onTapGesture { configuration.trigger() }
+    }
+}

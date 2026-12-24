@@ -146,8 +146,8 @@ final class PlusPurchaseFlowTests: XCTestCase {
         defer { session.clearTransactions() }
         let app = launch()
         let collection = app.buttons["collection.alcohol-free"]
-        XCTAssertTrue(app.buttons["home.watch"].waitForExistence(timeout: 10))
-        app.swipeUp()
+        XCTAssertTrue(app.buttons["home.shelf"].waitForExistence(timeout: 10))
+        app.buttons["home.shelf"].tap()
         for _ in 0..<5 where !collection.isHittable {
             let rail = app.scrollViews["home.spirits"]
             rail.swipeLeft()

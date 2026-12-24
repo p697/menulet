@@ -50,8 +50,8 @@ final class DetailNavigationFlowTests: XCTestCase {
 
     @MainActor func testTonightDetailPreservesTheFilteredPage() {
         let app = launch()
-        XCTAssertTrue(app.buttons["home.watch"].waitForExistence(timeout: 10))
-        app.swipeUp()
+        XCTAssertTrue(app.buttons["home.shelf"].waitForExistence(timeout: 10))
+        app.buttons["home.shelf"].tap()
         app.buttons["home.family.gin"].tap()
         let drink = app.buttons["shelf.recipe.gin_tonic"]
         XCTAssertTrue(drink.waitForExistence(timeout: 5))

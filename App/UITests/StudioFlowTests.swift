@@ -73,8 +73,8 @@ import XCTest
 
     func testCombinedFilter() {
         let app = launch()
-        XCTAssertTrue(app.buttons["home.watch"].waitForExistence(timeout: 10))
-        app.swipeUp()
+        XCTAssertTrue(app.buttons["home.shelf"].waitForExistence(timeout: 10))
+        app.buttons["home.shelf"].tap()
         let family = app.buttons["home.family.gin"]
         XCTAssertTrue(family.waitForExistence(timeout: 5))
         family.tap()
