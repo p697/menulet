@@ -695,7 +695,8 @@ private struct StepPage: View {
     private var doings: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let seconds = step.seconds {
-                StepTimer(seconds: seconds, clock: clock, time: time).padding(.top, 8)
+                StepTimer(seconds: seconds, clock: clock, time: time, large: fold.bend != nil && step.measures.isEmpty)
+                    .padding(.top, 8)
             }
             if !step.measures.isEmpty {
                 HandRule(seed: UInt64(80 + number), color: theme.ink.opacity(0.7)).padding(.top, 24).padding(.bottom, 4)
@@ -1089,15 +1090,42 @@ private struct StepTimer: View {
     let clock: FollowAlongScreen.StepClock?
     let time: (Int?) -> Void
     var tasting = false
+    /// iPhone Duo standing half open: a dial as big as a kitchen timer, lying flat under wet hands.
+    var large = false
     @Environment(\.inkTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        if large { kitchenTimer } else { line }
+    }
+
+    private var kitchenTimer: some View {
+        let running = clock.map { !$0.rang } ?? false
+        return Button { time(running ? nil : seconds) } label: {
+            VStack(spacing: 16) {
+                TimerDial(clock: running ? clock : nil, seconds: seconds, figures: 64).frame(width: 196, height: 196)
+                if clock?.rang == true {
+                    InkStatus(L10n.tr("好了"))
+                } else {
+                    Text(running ? L10n.tr("轻点停下") : L10n.tr("计时 {0} 秒", seconds))
+                        .font(InkFont.caption(16)).foregroundStyle(theme.inkSoft)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(running ? L10n.tr("轻点停下") : clock?.rang == true ? L10n.tr("再计时 {0} 秒", seconds) : L10n.tr("计时 {0} 秒", seconds))
+        .accessibilityIdentifier(running ? "follow.timer.stop" : "follow.timer.start")
+        .frame(maxWidth: .infinity)
+    }
+
+    private var line: some View {
         HStack(spacing: 14) {
             if let clock, !clock.rang {
                 Button { time(nil) } label: {
                     HStack(spacing: 14) {
-                        TimerDial(clock: clock).frame(width: 64, height: 64)
+                        TimerDial(clock: clock, seconds: seconds).frame(width: 64, height: 64)
                         Text(L10n.tr("轻点停下")).font(InkFont.caption(14)).foregroundStyle(theme.inkSoft)
                     }
                     .contentShape(.rect)
@@ -1129,7 +1157,10 @@ private struct StepTimer: View {
 /// The time left inside a pen ring that draws itself round as it runs. Under Reduce Motion the ring stands still and
 /// only the figures change.
 private struct TimerDial: View {
-    let clock: FollowAlongScreen.StepClock
+    /// Nil before it starts, when the dial shows the whole `seconds`.
+    let clock: FollowAlongScreen.StepClock?
+    let seconds: Int
+    var figures: CGFloat = 24
     @Environment(\.inkTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -1138,14 +1169,20 @@ private struct TimerDial: View {
     var body: some View {
         ZStack {
             ring(color: theme.inkFaint, progress: 1)
-            if !reduceMotion {
+            if let clock, !reduceMotion {
                 TimelineView(.animation(minimumInterval: 1.0 / 20)) { context in
                     let elapsed = context.date.timeIntervalSince(clock.started) / clock.ends.timeIntervalSince(clock.started)
                     ring(color: theme.ink, progress: min(max(elapsed, 0), 1))
                 }
             }
-            Text(timerInterval: clock.started...clock.ends, countsDown: true)
-                .font(InkFont.hand(24))
+            Group {
+                if let clock {
+                    Text(timerInterval: clock.started...clock.ends, countsDown: true)
+                } else {
+                    Text(verbatim: Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
+                }
+            }
+                .font(InkFont.hand(figures))
                 .monospacedDigit()
                 .foregroundStyle(theme.ink)
         }

@@ -30,7 +30,17 @@ public struct InkScroll<Content: View>: View {
                 .scrollIndicators(.hidden)
                 .modifier(PaperScrollEdge(clipsTop: axes.contains(.vertical)))
                 .modifier(BarTitle(enabled: axes == .vertical))
+                // A row of choices ends at the page, not under iPhone Duo's vertical bar.
+                .modifier(RowEdge(enabled: axes == .horizontal))
         }
+    }
+}
+
+private struct RowEdge: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled { content.clipped() } else { content }
     }
 }
 
