@@ -51,8 +51,11 @@ final class FlowTests: XCTestCase {
         }
         app.buttons["放进酒柜"].tap()
 
-        // The three bottles make a Negroni and a Milano-Torino; so few that the cabinet names the bottle that adds the most.
+        // The three bottles make a Negroni and a Milano-Torino; so few that the cabinet has something to suggest.
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '今晚能调 2 杯'")).firstMatch.waitForExistence(timeout: 8))
+        // The kitchen is asked before the shop; putting that note away leaves the next bottle.
+        XCTAssertTrue(app.buttons["收起这条"].waitForExistence(timeout: 5))
+        app.buttons["收起这条"].tap()
         let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '下一瓶：'")).firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         next.tap()

@@ -66,7 +66,8 @@ final class GuestMenuFlowTests: XCTestCase {
 
     @MainActor func testRecipeMarginNotesScaleAndJumpToTheIngredient() {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-skip-onboarding", "-app-language", "zh-Hans",
+        // The studies beside the glass come with a cabinet; without one the drink has the page to itself.
+        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-app-language", "zh-Hans",
                                "-route", "xiaojiudan://recipe/negroni"]
         app.launch()
         let side = app.buttons["recipe.margin.2"]
@@ -93,12 +94,12 @@ final class GuestMenuFlowTests: XCTestCase {
         XCTAssertFalse(review.isEnabled)
         // The first glass is poured from its picture; the stepper that appears takes the second.
         let pour = app.buttons["guest.pour.gin_tonic"]
-        XCTAssertTrue(pour.waitForExistence(timeout: 5))
-        for _ in 0..<4 where !pour.isHittable { app.swipeUp() }
+        bringClear(pour, of: review, in: app)
         pour.tap()
         let count = app.descendants(matching: .any)["guest.count.gin_tonic"]
         XCTAssertTrue(count.waitForExistence(timeout: 5))
         assertValue(count, "1 杯")
+        bringClear(count, of: review, in: app)
         count.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         assertValue(count, "2 杯")
         XCTAssertTrue(review.isEnabled)

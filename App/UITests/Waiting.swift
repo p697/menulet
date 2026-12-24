@@ -18,16 +18,22 @@ import XCTest
     XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: timeout) == .completed
 }
 
-/// 跟着调 and 记一杯 follow a recipe's ingredients. The buttons along the bottom lie over the page, so one that is only
-/// partly past them counts as hittable while the tap lands on the button above it: bring it clear first.
+/// 跟着调 and 记一杯 follow a recipe's ingredients.
 @MainActor func tapRecipeTool(_ id: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-    let tool = app.buttons[id].firstMatch, bar = app.buttons["recipe.mix"].firstMatch
-    XCTAssertTrue(tool.waitForExistence(timeout: 10), file: file, line: line)
+    let tool = app.buttons[id].firstMatch
+    bringClear(tool, of: app.buttons["recipe.mix"].firstMatch, in: app, file: file, line: line)
+    tool.tap()
+}
+
+/// The buttons along the bottom lie over the page, so something only partly past them counts as hittable while the tap
+/// lands on the button above it. Scrolls until all of it is past them.
+@MainActor func bringClear(_ element: XCUIElement, of bar: XCUIElement, in app: XCUIApplication,
+                           file: StaticString = #filePath, line: UInt = #line) {
+    XCTAssertTrue(element.waitForExistence(timeout: 10), file: file, line: line)
     XCTAssertTrue(bar.waitForExistence(timeout: 5), file: file, line: line)
-    for _ in 0..<4 where tool.frame.maxY > bar.frame.minY {
+    for _ in 0..<4 where element.frame.maxY > bar.frame.minY {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(forDuration: 0.1,
             thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)), withVelocity: .slow, thenHoldForDuration: 0.3)
     }
-    XCTAssertLessThanOrEqual(tool.frame.maxY, bar.frame.minY, "\(id) stays under the bottom buttons", file: file, line: line)
-    tool.tap()
+    XCTAssertLessThanOrEqual(element.frame.maxY, bar.frame.minY, "Still under the bottom buttons", file: file, line: line)
 }
