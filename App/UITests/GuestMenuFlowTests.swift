@@ -54,7 +54,7 @@ final class GuestMenuFlowTests: XCTestCase {
         let resume = app.buttons["menu.guests"]
         XCTAssertTrue(resume.waitForExistence(timeout: 8))
         // Back on the shelf the round is still waiting, and it is there again in the poster.
-        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons["返回"].firstMatch.tap()
         XCTAssertTrue(guest.waitForExistence(timeout: 8))
         XCTAssertEqual(guest.value as? String, "1 杯")
         capture(app, "酒单架_待调一杯")

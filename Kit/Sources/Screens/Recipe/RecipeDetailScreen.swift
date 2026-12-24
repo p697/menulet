@@ -81,6 +81,7 @@ public struct RecipeDetailScreen: View {
     /// The page's visible height, and how far below the drawing the second ingredient ends: together they say how tall
     /// the drawing can be with the first two ingredients still on the first screen. 0 until measured.
     @State private var visibleHeight: CGFloat = 0
+    @State private var fold: ClosedRange<CGFloat>?
     @State private var heroBottom: CGFloat = 0
     @State private var firstLinesBottom: CGFloat = 0
     /// The drink has been poured: the seal goes down after it.
@@ -104,60 +105,73 @@ public struct RecipeDetailScreen: View {
     }
 
     private var recipe: Recipe { model.recipe }
+    /// The gap between two open pages, margins included, inside the page's own margins.
+    private var spread: ClosedRange<CGFloat>? {
+        guard !typeSize.isAccessibilitySize else { return nil }
+        return fold.map { ($0.lowerBound - Self.margin * 2)...$0.upperBound }
+    }
+    private static let margin: CGFloat = 19
 
     public var body: some View {
         ScrollViewReader { scroller in
             InkScroll {
-                VStack(alignment: .leading, spacing: 0) {
-                    frontispiece { line in point(at: line, with: scroller) }
-                    if !recipe.isPersonal && model.versions.count > 1 { versionPicker.padding(.top, 14) }
-                    if typeSize.isAccessibilitySize { actionButtons.padding(.top, 20) }
-                    if recipe.isPersonal {
-                        HStack {
-                            Text(verbatim: recipe.glass.name).font(InkFont.body(19))
-                            Text(verbatim: recipe.ice.name).font(InkFont.english(19)).foregroundStyle(theme.inkSoft)
-                        }.padding(.top, 16)
-                    }
-                    ingredients.padding(.top, 14)
-                    if recipe.isPersonal, let add = actions.addToMenu {
-                        Button(action: add) {
-                            Text(verbatim: "＋ " + L10n.tr("加入酒单")).font(InkFont.body(16))
-                                .padding(.horizontal, 20).frame(minHeight: 44)
-                                .overlay(Capsule().stroke(theme.accent.opacity(0.5), lineWidth: 0.7))
-                        }.buttonStyle(.plain).foregroundStyle(theme.accent).frame(maxWidth: .infinity)
-                            .padding(.top, 10).accessibilityIdentifier("recipe.menu")
-                    }
-                    if recipe.isPersonal {
-                        HStack {
-                            if let batch = actions.batch { batchButton(batch) }
-                            Spacer()
-                            ServingsStepper(servings: $servings)
+                // Read across the whole of an open iPhone Duo, the drink stays on the left page while its recipe turns
+                // on the right.
+                PaperColumns(enabled: spread != nil, breakpoint: 0, fold: spread) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        frontispiece { line in point(at: line, with: scroller) }
+                        if !recipe.isPersonal && model.versions.count > 1 { versionPicker.padding(.top, 14) }
+                        if typeSize.isAccessibilitySize { actionButtons.padding(.top, 20) }
+                        if recipe.isPersonal {
+                            HStack {
+                                Text(verbatim: recipe.glass.name).font(InkFont.body(19))
+                                Text(verbatim: recipe.ice.name).font(InkFont.english(19)).foregroundStyle(theme.inkSoft)
+                            }.padding(.top, 16)
                         }
                     }
-                    SpecStrip(recipe: recipe, strength: model.strength).padding(.top, 14)
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 12) { recipeTools }.fixedSize(horizontal: true, vertical: false)
-                        VStack { recipeTools }
-                    }.frame(maxWidth: .infinity).padding(.top, 10)
-                    if recipe.isPersonal && model.versions.count > 1 { versionPicker.padding(.top, 14) }
-                    if !model.tweaks.isEmpty {
-                        RecipeTweaks(entries: model.tweaks, catalog: model.catalog, replay: actions.replay).padding(.top, 30)
+                    .staysOnPage(spread != nil)
+                    VStack(alignment: .leading, spacing: 0) {
+                        ingredients.padding(.top, 14)
+                        if recipe.isPersonal, let add = actions.addToMenu {
+                            Button(action: add) {
+                                Text(verbatim: "＋ " + L10n.tr("加入酒单")).font(InkFont.body(16))
+                                    .padding(.horizontal, 20).frame(minHeight: 44)
+                                    .overlay(Capsule().stroke(theme.accent.opacity(0.5), lineWidth: 0.7))
+                            }.buttonStyle(.plain).foregroundStyle(theme.accent).frame(maxWidth: .infinity)
+                                .padding(.top, 10).accessibilityIdentifier("recipe.menu")
+                        }
+                        if recipe.isPersonal {
+                            HStack {
+                                if let batch = actions.batch { batchButton(batch) }
+                                Spacer()
+                                ServingsStepper(servings: $servings)
+                            }
+                        }
+                        SpecStrip(recipe: recipe, strength: model.strength).padding(.top, 14)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 12) { recipeTools }.fixedSize(horizontal: true, vertical: false)
+                            VStack { recipeTools }
+                        }.frame(maxWidth: .infinity).padding(.top, 10)
+                        if recipe.isPersonal && model.versions.count > 1 { versionPicker.padding(.top, 14) }
+                        if !model.tweaks.isEmpty {
+                            RecipeTweaks(entries: model.tweaks, catalog: model.catalog, replay: actions.replay).padding(.top, 30)
+                        }
+                        steps.padding(.top, 30)
+                        if !recipe.tips.isEmpty { tips.padding(.top, 28) }
+                        if let story = recipe.story { StoryNote(text: story).padding(.top, 28) }
+                        if !model.similar.isEmpty { similar.padding(.top, 34) }
+                        source.padding(.top, 30)
+                        if let report = actions.reportProblem, !recipe.isPersonal {
+                            InkTextLink(L10n.tr("配方有不对的地方？"), title: L10n.tr("报告配方问题"), action: report)
+                                .frame(maxWidth: .infinity)
+                                .padding(.top, 24)
+                        }
+                        Color.clear.frame(height: 120)
                     }
-                    steps.padding(.top, 30)
-                    if !recipe.tips.isEmpty { tips.padding(.top, 28) }
-                    if let story = recipe.story { StoryNote(text: story).padding(.top, 28) }
-                    if !model.similar.isEmpty { similar.padding(.top, 34) }
-                    source.padding(.top, 30)
-                    if let report = actions.reportProblem, !recipe.isPersonal {
-                        InkTextLink(L10n.tr("配方有不对的地方？"), title: L10n.tr("报告配方问题"), action: report)
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, 24)
-                    }
-                    Color.clear.frame(height: 120)
                 }
-                .frame(maxWidth: 720)
+                .frame(maxWidth: spread == nil ? 720 : nil)
                 .frame(maxWidth: .infinity)
-                .padding(.horizontal, 19)
+                .padding(.horizontal, Self.margin)
                 .coordinateSpace(.named(Self.page))
             }
             // The scroll view's own frame lies between the navigation bar and the buttons.
@@ -166,11 +180,14 @@ public struct RecipeDetailScreen: View {
             .frame(minHeight: isStatic ? 0 : nil, maxHeight: isStatic ? .infinity : nil, alignment: .top)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if isStatic { visibleHeight = $0 } }
         }
+        .paperGutter()
+        .environment(\.paperFold, PaperFold(span: spread == nil ? nil : fold))
         .background(PaperBackground())
         .overlay(alignment: .topTrailing) { favoriteHint }
         .safeAreaInset(edge: .bottom) {
-            if !typeSize.isAccessibilitySize { actionBar }
+            if !typeSize.isAccessibilitySize { actionBar.padding(.leading, fold?.upperBound ?? 0) }
         }
+        .readsFold($fold, leaving: 320)
         .sheet(isPresented: $showingDemonstration, onDismiss: {
             if followAfterDemonstration { followAfterDemonstration = false; actions.followAlong(servings) }
         }) {
@@ -210,7 +227,7 @@ public struct RecipeDetailScreen: View {
     }
 
     private func hero(point: @escaping (Int) -> Void) -> some View {
-        let height = recipe.isPersonal ? min(250, max(190, visibleHeight * 0.37)) : min(198, Self.heroHeight(visible: visibleHeight, below: firstLinesBottom - heroBottom))
+        let height = spread != nil ? min(340, max(190, visibleHeight * 0.52)) : recipe.isPersonal ? min(250, max(190, visibleHeight * 0.37)) : min(198, Self.heroHeight(visible: visibleHeight, below: firstLinesBottom - heroBottom))
         return ZStack {
             if FolioDrink.hasPlate(for: recipe, theme: theme) || shouldPrintPersonal {
                 Group {
@@ -431,7 +448,7 @@ public struct RecipeDetailScreen: View {
             ForEach(Array(recipe.steps.enumerated()), id: \.offset) { index, step in
                 HStack(alignment: .firstTextBaseline, spacing: 14) {
                     Text("\(index + 1)")
-                        .font(InkFont.hand(26))
+                        .font(InkFont.hand(26)).handRoom()
                         .foregroundStyle(theme.accent)
                         .frame(width: 18, alignment: .center)
                     Text(amounts: step, size: 17)
@@ -919,6 +936,15 @@ struct PersonalPlate: View {
                 image = picture
                 finished = true
             }
+        }
+    }
+}
+
+private extension View {
+    /// Holds a short left page still while the right one scrolls past it.
+    func staysOnPage(_ stays: Bool) -> some View {
+        visualEffect { content, page in
+            content.offset(y: stays ? max(0, -page.frame(in: .scrollView).minY) : 0)
         }
     }
 }

@@ -99,24 +99,31 @@ struct TabPane: View {
     let tab: AppTab
     @Binding var searchQuery: String
     @Environment(Router.self) private var router
+    @Environment(\.layoutDirection) private var direction
+    @Environment(\.foldReading) private var foldReading
 
     var body: some View {
         GeometryReader { geometry in
+            let _ = foldReading
             let target = router.tab == tab ? router.detailTarget.flatMap { $0.inline ? $0 : nil } : nil
             let alongside = geometry.size.width >= TabletWorkspace.splitThreshold
             // Side by side, the panes meet at iPhone Duo's fold rather than reading across it.
-            let fold = Fold.span(in: geometry, leaving: 320) ?? (geometry.size.width / 2)...(geometry.size.width / 2)
+            let spine = Fold.span(in: geometry, leaving: 320, direction: direction)
+            let fold = spine ?? (geometry.size.width / 2)...(geometry.size.width / 2)
             let covered = target != nil && !alongside
             // Unclipped, so pages still scroll beneath the tab bar; a covered browser is only hidden.
             ZStack(alignment: .leading) {
                 browser
+                    .environment(\.isOpenSpread, spine != nil)
                     .frame(width: target != nil && alongside ? fold.lowerBound : nil)
                     .opacity(covered ? 0 : 1)
                     .accessibilityHidden(covered)
                     .allowsHitTesting(!covered)
                 if let target {
                     HStack(spacing: 0) {
-                        if alongside {
+                        if spine != nil {
+                            PaperGutter(width: fold.upperBound - fold.lowerBound)
+                        } else if alongside {
                             Divider().frame(width: max(fold.upperBound - fold.lowerBound, 1))
                         }
                         DetailPresentation(target: target, close: { router.closeInlineDetail() })
@@ -135,7 +142,7 @@ struct TabPane: View {
             switch tab {
             case .menu: MenuContainer()
             case .counter: Color.clear
-            case .cabinet: CabinetContainer()
+            case .cabinet: CabinetContainer().facingDailyDrink()
             case .drinkMenus: DrinkMenusContainer()
             case .journal: JournalContainer()
             case .search: SearchContainer(query: $searchQuery)

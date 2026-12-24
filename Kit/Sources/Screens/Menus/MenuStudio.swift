@@ -60,13 +60,18 @@ public struct MenuStudio: View {
     public var body: some View {
         GeometryReader { geometry in
             let wide = geometry.size.width >= 820 && !typeSize.isAccessibilitySize
+            // On iPhone Duo the menu keeps to the left page or the upper half, and its tools take the other.
+            let fold = typeSize.isAccessibilitySize ? PaperFold()
+                : PaperFold(in: geometry, leaving: 320, direction: direction)
+            let faced = fold != PaperFold()
+            let inspects = showsInspector || faced && !draft.drinks.isEmpty
             VStack(spacing: 0) {
                 let layout = wide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
                 layout {
                     VStack(spacing: 0) {
                         if draft.drinks.isEmpty { emptyMenu }
                         else {
-                            MenuZoomCanvas(identity: page, fitsPage: designing ? fitsPage : (wide ? true : nil), content: AnyView(canvas))
+                            MenuZoomCanvas(identity: page, fitsPage: designing ? fitsPage : (wide || faced ? true : nil), content: AnyView(canvas))
                                 .clipped().accessibilityIdentifier("menu.image-preview")
                             HStack(spacing: 0) {
                                 MenuPageNavigation(page: $page, count: pages.count)
@@ -78,32 +83,38 @@ public struct MenuStudio: View {
                                 }
                             }
                         }
-                    }.frame(maxWidth: .infinity, maxHeight: .infinity)
-                    if showsInspector {
+                    }
+                    .frame(width: inspects ? fold.span?.lowerBound : nil, height: inspects ? fold.bend?.lowerBound : nil)
+                    .frame(maxWidth: fold.span == nil || !inspects ? .infinity : nil,
+                           maxHeight: fold.bend == nil || !inspects ? .infinity : nil)
+                    if inspects, let span = fold.span { PaperGutter(width: span.upperBound - span.lowerBound) }
+                    if inspects, let bend = fold.bend { Color.clear.frame(height: bend.upperBound - bend.lowerBound) }
+                    if inspects {
                         VStack(spacing: 0) {
                             HStack {
-                                Text(designing ? (section?.name ?? "") : L10n.tr("酒款：{0}", draft.drinks.count))
-                                    .font(InkFont.headline(16))
+                                Text(designing ? (section ?? lastSection).name : L10n.tr("酒款：{0}", draft.drinks.count))
+                                    .font(InkFont.headline(16)).foregroundStyle(theme.ink)
                                 Spacer()
-                                if !wide {
+                                if !wide && !faced {
                                     Button(expanded ? L10n.tr("收起") : L10n.tr("展开")) { expanded.toggle() }
                                         .font(InkFont.caption(12)).buttonStyle(.plain).frame(minHeight: 44)
                                         .accessibilityIdentifier("menu.inspector-expand")
                                 }
-                                StudioRoundButton(icon: "chevron.down", title: L10n.tr("收起")) {
-                                    section = nil; managingDrinks = false
-                                }.accessibilityIdentifier("menu.inspector-close")
-                            }.padding(.leading, 20).padding(.trailing, 8)
+                                if !faced {
+                                    StudioRoundButton(icon: "chevron.down", title: L10n.tr("收起")) {
+                                        section = nil; managingDrinks = false
+                                    }.accessibilityIdentifier("menu.inspector-close")
+                                }
+                            }.frame(minHeight: 48).padding(.leading, 20).padding(.trailing, faced ? 20 : 8)
                             HandRule(seed: 719, color: theme.inkFaint.opacity(0.45)).padding(.horizontal, 20)
                             if designing {
                                 ScrollView {
                                     Group {
-                                        switch section {
+                                        switch section ?? lastSection {
                                         case .style: styleControls
                                         case .layout: layoutControls
                                         case .copy: copyControls
                                         case .stickers: stickerControls
-                                        case nil: EmptyView()
                                         }
                                     }.padding(.horizontal, 18).padding(.vertical, 10)
                                 }
@@ -112,36 +123,16 @@ public struct MenuStudio: View {
                             } else {
                                 MenuDrinkManager(menu: $draft, catalog: catalog, actions: actions)
                             }
+                            if fold.span != nil { tools(faced: faced) }
                         }
-                        .frame(width: wide ? 330 : nil)
-                        .frame(height: wide ? nil : inspectorHeight(in: geometry.size.height))
-                        .frame(maxHeight: wide ? .infinity : nil)
+                        .frame(width: wide && !faced ? 330 : nil)
+                        .frame(height: wide || faced ? nil : inspectorHeight(in: geometry.size.height))
+                        .frame(maxWidth: faced ? .infinity : nil, maxHeight: wide || faced ? .infinity : nil)
                         .background { PaperBackground() }
                         .transition(.move(edge: wide ? .trailing : .bottom).combined(with: .opacity))
                     }
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
-                HStack(spacing: 0) {
-                    if designing {
-                        ForEach(Section.allCases, id: \.self) { item in
-                            workspaceButton(item.name, icon: item.icon, selected: section == item,
-                                            identifier: "menu.panel." + String(describing: item)) {
-                                section = item
-                                lastSection = item; expanded = false
-                                if item == .copy { selectedDrink = nil }
-                            }
-                        }
-                    } else {
-                        workspaceButton(L10n.tr("酒款"), icon: "wineglass", selected: managingDrinks, identifier: "menu.drinks") {
-                            managingDrinks.toggle(); expanded = false
-                        }
-                        workspaceButton(L10n.tr("设计"), icon: "paintpalette", selected: false, identifier: "menu.design") {
-                            designing = true
-                        }
-                        workspaceButton(L10n.tr("本次原料"), icon: "shippingbox", selected: false, identifier: "menu.ingredients", action: actions.ingredients)
-                    }
-                }.padding(.horizontal, 12).padding(.top, 7).padding(.bottom, 2)
-                    .background { PaperBackground() }
-                    .overlay(alignment: .top) { HandRule(seed: 711, color: theme.inkFaint.opacity(0.45)).padding(.horizontal, 18) }
+                if !inspects || fold.span == nil { tools(faced: faced) }
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: section)
@@ -164,6 +155,34 @@ public struct MenuStudio: View {
                 page = pages.firstIndex { $0.contains { $0.id == id } } ?? page
             }
         }
+    }
+
+    /// `faced` when the drinks already lie open beside the menu, so nothing is needed to bring them up.
+    private func tools(faced: Bool) -> some View {
+        HStack(spacing: 0) {
+            if designing {
+                ForEach(Section.allCases, id: \.self) { item in
+                    workspaceButton(item.name, icon: item.icon, selected: section == item || faced && section == nil && lastSection == item,
+                                    identifier: "menu.panel." + String(describing: item)) {
+                        section = item
+                        lastSection = item; expanded = false
+                        if item == .copy { selectedDrink = nil }
+                    }
+                }
+            } else {
+                if !faced {
+                    workspaceButton(L10n.tr("酒款"), icon: "wineglass", selected: managingDrinks, identifier: "menu.drinks") {
+                        managingDrinks.toggle(); expanded = false
+                    }
+                }
+                workspaceButton(L10n.tr("设计"), icon: "paintpalette", selected: false, identifier: "menu.design") {
+                    designing = true
+                }
+                workspaceButton(L10n.tr("本次原料"), icon: "shippingbox", selected: false, identifier: "menu.ingredients", action: actions.ingredients)
+            }
+        }.padding(.horizontal, 12).padding(.top, 7).padding(.bottom, 2)
+            .background { PaperBackground() }
+            .overlay(alignment: .top) { HandRule(seed: 711, color: theme.inkFaint.opacity(0.45)).padding(.horizontal, 18) }
     }
 
     private var showsInspector: Bool { designing ? section != nil : managingDrinks }
@@ -260,7 +279,7 @@ public struct MenuStudio: View {
                     Spacer(minLength: 0)
                     StudioRoundButton(icon: "minus", title: L10n.tr("减小{0}", L10n.tr("张数"))) { draft.designOptions.pageCount = pages.count - 1 }
                         .disabled(pages.count <= 1).accessibilityIdentifier("menu.page-less")
-                    Text(verbatim: String(pages.count)).font(InkFont.hand(24)).monospacedDigit().frame(minWidth: 24)
+                    Text(verbatim: String(pages.count)).font(InkFont.hand(24)).monospacedDigit().handRoom().frame(minWidth: 24)
                     StudioRoundButton(icon: "plus", title: L10n.tr("增大{0}", L10n.tr("张数"))) { draft.designOptions.pageCount = pages.count + 1 }
                         .disabled(pages.count >= draft.drinks.count).accessibilityIdentifier("menu.page-more")
                 }

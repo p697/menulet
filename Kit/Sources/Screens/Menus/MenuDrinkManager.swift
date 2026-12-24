@@ -50,6 +50,7 @@ struct MenuDrinkManager: View {
                                 }
                             }
                         }.padding(.vertical, 5).contentShape(.rect)
+                            .alignmentGuide(.listRowSeparatorTrailing) { $0.width }
                     }.buttonStyle(.plain).accessibilityIdentifier("menu.drink.\(drink.snapshot.recipe.id)")
                 }
                 .onDelete { offsets in
@@ -64,8 +65,12 @@ struct MenuDrinkManager: View {
                 }
                 .onMove { offsets, target in menu.drinks.move(fromOffsets: offsets, toOffset: target) }
                 .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 6, leading: 18, bottom: 6, trailing: 18))
             }
             .listStyle(.plain).scrollContentBackground(.hidden)
+            // The last line fades into the paper instead of being cut by the button.
+            .contentMargins(.bottom, 24, for: .scrollContent)
+            .overlay(alignment: .bottom) { PaperFade(edge: .bottom).frame(height: 24) }
             #if os(iOS)
             .environment(\.editMode, $editing)
             #endif

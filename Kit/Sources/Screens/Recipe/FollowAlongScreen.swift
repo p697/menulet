@@ -135,10 +135,16 @@ public struct FollowAlongScreen: View {
     public var body: some View {
         VStack(spacing: 0) {
             topBar.frame(maxWidth: 1180)
-            Pager(index: index, count: lastIndex + 1, go: go) { page($0) }
-                .overlay(alignment: .bottom) { PaperFade() }
-            bottomBar.frame(maxWidth: 850)
+            PagesAndBar {
+                Pager(index: index, count: lastIndex + 1, go: go) { page($0) }
+                    .overlay(alignment: .bottom) { PaperFade() }
+                    .readsPaperFold()
+            } bar: {
+                bottomBar
+            }
         }
+        .paperGutter()
+        .readsPaperFold()
         .background(PaperBackground())
         .sheet(isPresented: $showingDemonstration) {
             if let demonstration {
@@ -395,6 +401,8 @@ private struct PrepPage: View {
     let demonstration: MixingPlan?
     let watch: () -> Void
     @Environment(\.inkTheme) private var theme
+    @Environment(\.paperFold) private var fold
+    @Environment(\.facingBar) private var bar
 
     private var recipe: Recipe { plan.servedRecipe }
     /// Rows keep a column for cart buttons when any line has one, so every amount ends on the same edge.
@@ -402,53 +410,65 @@ private struct PrepPage: View {
 
     var body: some View {
         InkScroll {
-            VStack(alignment: .leading, spacing: 0) {
-                header
-                if let demonstration {
-                    Button(action: watch) {
-                        Label(L10n.tr("先看完整演示 · {0} 秒", Int(ceil(demonstration.storyboard.duration))), systemImage: "play.circle")
-                            .labelStyle(InkLabelStyle())
+            PaperColumns(enabled: fold.span != nil, breakpoint: 0, spacing: 48, fold: fold.inset(by: 24).map {
+                ($0.lowerBound - 24)...($0.upperBound + 24)
+            }) {
+                gathering
+                VStack(alignment: .leading, spacing: 0) {
+                    if !recipe.garnish.isEmpty {
+                        section(L10n.tr("装饰"), english: "Garnish", seed: 73)
+                        ForEach(recipe.garnish, id: \.self) { GarnishRow(garnish: $0) }
                     }
-                    .buttonStyle(.inkQuiet)
-                    .padding(.leading, -12)
-                    .padding(.top, 8)
-                    .accessibilityIdentifier("follow.prep-demonstration")
+                    section(L10n.tr("工具"), english: "Tools", seed: 72, below: 16)
+                    ToolShelf(tools: plan.tools, glasses: model.servings)
+                    Color.clear.frame(height: PaperFade.height + 8 + bar)
                 }
-                if !plan.makeAhead.isEmpty {
-                    MakeAheadNote(lines: plan.makeAhead, keep: plan.names).padding(.top, 26)
-                }
-                if !plan.measures.isEmpty {
-                    section(L10n.tr("材料"), english: "Ingredients", seed: 71) {
-                        if let adjust {
-                            Button(action: adjust) {
-                                Label(L10n.tr("这次换一下"), systemImage: "pencil").labelStyle(InkLabelStyle())
-                            }
-                            .buttonStyle(.inkQuiet)
-                            // The quiet button's own inset, so its text ends on the margin.
-                            .padding(.trailing, -12)
-                            .accessibilityIdentifier("follow-adjust")
-                        }
-                    }
-                    ServingNote(recipe: recipe, servings: model.servings)
-                    ForEach(plan.measures) { measure in
-                        MeasureRow(measure: measure, servings: model.servings, onStep: false) { cart(for: measure) }
-                    }
-                    if let missingNote {
-                        BalancedText(missingNote, keeping: plan.names) { $0.font(InkFont.body(15)).foregroundStyle(theme.inkSoft) }
-                            .padding(.top, 8)
-                    }
-                }
-                if !recipe.garnish.isEmpty {
-                    section(L10n.tr("装饰"), english: "Garnish", seed: 73)
-                    ForEach(recipe.garnish, id: \.self) { GarnishRow(garnish: $0) }
-                }
-                section(L10n.tr("工具"), english: "Tools", seed: 72, below: 16)
-                ToolShelf(tools: plan.tools, glasses: model.servings)
-                Color.clear.frame(height: PaperFade.height + 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 24)
             .padding(.top, 12)
         }
+    }
+
+    private var gathering: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            if let demonstration {
+                Button(action: watch) {
+                    Label(L10n.tr("先看完整演示 · {0} 秒", Int(ceil(demonstration.storyboard.duration))), systemImage: "play.circle")
+                        .labelStyle(InkLabelStyle())
+                }
+                .buttonStyle(.inkQuiet)
+                .padding(.leading, -12)
+                .padding(.top, 8)
+                .accessibilityIdentifier("follow.prep-demonstration")
+            }
+            if !plan.makeAhead.isEmpty {
+                MakeAheadNote(lines: plan.makeAhead, keep: plan.names).padding(.top, 26)
+            }
+            if !plan.measures.isEmpty {
+                section(L10n.tr("材料"), english: "Ingredients", seed: 71) {
+                    if let adjust {
+                        Button(action: adjust) {
+                            Label(L10n.tr("这次换一下"), systemImage: "pencil").labelStyle(InkLabelStyle())
+                        }
+                        .buttonStyle(.inkQuiet)
+                        // The quiet button's own inset, so its text ends on the margin.
+                        .padding(.trailing, -12)
+                        .accessibilityIdentifier("follow-adjust")
+                    }
+                }
+                ServingNote(recipe: recipe, servings: model.servings)
+                ForEach(plan.measures) { measure in
+                    MeasureRow(measure: measure, servings: model.servings, onStep: false) { cart(for: measure) }
+                }
+                if let missingNote {
+                    BalancedText(missingNote, keeping: plan.names) { $0.font(InkFont.body(15)).foregroundStyle(theme.inkSoft) }
+                        .padding(.top, 8)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var header: some View {
@@ -565,6 +585,7 @@ private struct StepPage: View {
 
     @Environment(\.atelierCounter) private var counter
     @Environment(\.isStaticRender) private var isStatic
+    @Environment(\.paperFold) private var fold
 
     /// The glass is drawn as tall as the page leaves room for, within these heights.
     private static let glassHeight: ClosedRange<CGFloat> = 150...210
@@ -572,6 +593,38 @@ private struct StepPage: View {
     private var textSize: CGFloat { step.text.count > 30 ? 28 : 34 }
 
     var body: some View {
+        FoldedPage {
+            if fold.span != nil {
+                // The words read down the left page; the glass has the right one.
+                FillOrScroll { content(fills: false) }.frame(maxWidth: .infinity)
+            } else {
+                standing
+            }
+        } work: {
+            if fold.span != nil {
+                GeometryReader { room in centeredIllustration(in: room.size) }.padding(.horizontal, 12)
+            } else {
+                FillOrScroll { doings.padding(.horizontal, 32).padding(.top, 10) }
+            }
+        } flat: {
+            flat
+        }
+    }
+
+    /// Facing the reader across the counter: what to do on the left, how it looks on the right.
+    private var standing: some View {
+        GeometryReader { room in
+            let art = room.size.width * 0.46
+            HStack(spacing: 0) {
+                FillOrScroll { words.frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 32).padding(.trailing, 12) }
+                    .frame(width: room.size.width - art)
+                centeredIllustration(in: CGSize(width: art, height: room.size.height - 12))
+            }
+            .frame(maxHeight: .infinity)
+        }
+    }
+
+    private var flat: some View {
         GeometryReader { geometry in
             let size = geometry.size
             let roomy = size.width >= 600 && size.height >= 500
@@ -607,7 +660,8 @@ private struct StepPage: View {
     /// Center the painted glass, not that transparent margin. Film frames already
     /// center their own subjects.
     private func centeredIllustration(in size: CGSize) -> some View {
-        let height = min(480, size.width * 0.77, size.height)
+        // A page to itself on iPhone Duo; beside the words it leaves them some air.
+        let height = min(480, size.width * (fold == PaperFold() ? 0.77 : 1.12), size.height)
         let margin = demonstration == nil && (counter == nil || isStatic) ? height * (1 - CounterScene.glassShare) : 0
         return illustration(availableHeight: height)
             .frame(width: size.width, height: height)
@@ -615,11 +669,12 @@ private struct StepPage: View {
             .frame(width: size.width, height: size.height)
     }
 
-    private func content(fills: Bool, centered: Bool = false) -> some View {
+    /// The step's number, what to do, and the bartender's aside.
+    private var words: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .lastTextBaseline, spacing: 6) {
                 StepNumeral(number: number).foregroundStyle(theme.accent)
-                Text(verbatim: "/\(count)").font(InkFont.hand(24)).foregroundStyle(theme.inkSoft)
+                Text(verbatim: "/\(count)").font(InkFont.hand(24)).handRoom().foregroundStyle(theme.inkSoft)
             }
             .environment(\.layoutDirection, .leftToRight)
             .accessibilityHidden(true)
@@ -633,13 +688,27 @@ private struct StepPage: View {
                 BalancedText(note, keeping: keep) { $0.font(InkFont.body(17)).foregroundStyle(theme.inkSoft) }
                     .padding(.top, 12)
             }
+        }
+    }
+
+    /// The timer to start and what to pour.
+    private var doings: some View {
+        VStack(alignment: .leading, spacing: 0) {
             if let seconds = step.seconds {
-                StepTimer(seconds: seconds, clock: clock, time: time).padding(.top, 8)
+                StepTimer(seconds: seconds, clock: clock, time: time, large: fold.bend != nil && step.measures.isEmpty)
+                    .padding(.top, 8)
             }
             if !step.measures.isEmpty {
                 HandRule(seed: UInt64(80 + number), color: theme.ink.opacity(0.7)).padding(.top, 24).padding(.bottom, 4)
                 ForEach(step.measures) { MeasureRow(measure: $0, servings: servings, onStep: true, perGlass: perGlass) }
             }
+        }
+    }
+
+    private func content(fills: Bool, centered: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            words
+            doings
             if fills && centered {
                 GeometryReader { room in centeredIllustration(in: room.size) }
                     .frame(minHeight: demonstration == nil ? Self.glassHeight.lowerBound / CounterScene.glassShare : 288)
@@ -691,14 +760,30 @@ private struct TastePage: View {
     private var fix: TasteFix.Fix? { taste.fixes.first { $0.verdict == verdict } }
 
     var body: some View {
-        // Center the scale in spare space. Small screens keep the full instruction and controls.
-        ViewThatFits(in: .vertical) {
-            content(fills: true)
-            InkScroll { content(fills: false) }
+        FoldedPage {
+            VStack(alignment: .leading, spacing: 0) {
+                heading
+                Spacer(minLength: 12)
+                balance
+                Spacer(minLength: 12)
+            }
+            .padding(.horizontal, 24)
+        } work: {
+            FillOrScroll { choices.padding(.horizontal, 24).padding(.top, 20) }
+        } flat: {
+            // Center the scale in spare space. Small screens keep the full instruction and controls.
+            ViewThatFits(in: .vertical) {
+                content(fills: true)
+                InkScroll { content(fills: false) }
+            }
         }
     }
 
-    private func content(fills: Bool) -> some View {
+    private var balance: some View {
+        TasteBalance(taste: taste, recipe: plan.servedRecipe, verdict: verdict).frame(maxWidth: .infinity)
+    }
+
+    private var heading: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(L10n.tr("尝一口"))
                 .font(InkFont.display(34))
@@ -707,6 +792,11 @@ private struct TastePage: View {
                 .padding(.top, 20)
             BalancedText(Self.advice) { $0.font(InkFont.body(17)).foregroundStyle(theme.inkSoft) }
                 .padding(.top, 8)
+        }
+    }
+
+    private var choices: some View {
+        VStack(alignment: .leading, spacing: 0) {
             WordFlow(lineSpacing: 0) {
                 ForEach(taste.fixes, id: \.verdict) { fix in
                     CircleChoice(fix.verdict.name, selected: verdict == fix.verdict) {
@@ -728,10 +818,16 @@ private struct TastePage: View {
                     addition(id, ml: ml)
                 }
             }
+        }
+    }
+
+    private func content(fills: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            heading
+            choices
             if fills {
                 Spacer(minLength: 16)
-                TasteBalance(taste: taste, recipe: plan.servedRecipe, verdict: verdict)
-                    .frame(maxWidth: .infinity)
+                balance
                 Spacer(minLength: 4)
             }
             Color.clear.frame(height: 16)
@@ -871,6 +967,20 @@ private struct DonePage: View {
     }
 
     var body: some View {
+        FoldedPage {
+            GeometryReader { room in
+                finishedGlass
+                    .frame(width: min(room.size.width - 48, room.size.height - 40, 380), height: min(room.size.height - 40, 380))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        } work: {
+            FillOrScroll { VStack(spacing: 0) { lines }.padding(24).frame(maxWidth: .infinity) }
+        } flat: {
+            flat
+        }
+    }
+
+    private var flat: some View {
         GeometryReader { room in
             InkScroll {
                 receipt(pictureHeight: min(300, max(146, room.size.height * (swaps.isEmpty ? 0.50 : 0.44))))
@@ -887,46 +997,50 @@ private struct DonePage: View {
                 finishedGlass
                     .frame(maxWidth: pictureHeight)
                     .frame(height: pictureHeight)
-                Text(L10n.tr("调成"))
-                    .font(InkFont.isLatin ? InkFont.english(32) : InkFont.title(26))
-                    .foregroundStyle(theme.accent)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 16)
-                    .opacity(revealed ? 1 : 0)
-                    .offset(y: revealed || reduceMotion ? 0 : 6)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.25).delay(0.1), value: revealed)
-                Text(recipe.name)
-                    .font(InkFont.title(34))
-                    .foregroundStyle(theme.ink)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 22)
-                    .accessibilityAddTraits(.isHeader)
-                OriginalName(recipe.name, original: recipe.nameEn)
-                    .font(InkFont.english(20))
-                    .foregroundStyle(theme.inkSoft)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 2)
-                if !swaps.isEmpty {
-                    Text(verbatim: swaps.map { $0.summary(rightToLeft: direction == .rightToLeft) }.joined(separator: " · "))
-                        .font(InkFont.item(18))
-                        .foregroundStyle(theme.accent)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 10)
-                        .accessibilityLabel(swaps.map(\.spoken).joined(separator: L10n.listSeparator))
-                        .accessibilityIdentifier("follow.swaps")
-                }
-                BalancedText(strength.followReminder(servings: servings), alignment: .center) {
-                    $0.font(InkFont.caption(14)).foregroundStyle(theme.inkSoft).multilineTextAlignment(.center)
-                }
-                .padding(.top, 16)
+                lines
             }
             .layoutPriority(1)
             Spacer(minLength: 8)
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 24)
+    }
+
+    @ViewBuilder private var lines: some View {
+        Text(L10n.tr("调成"))
+            .font(InkFont.isLatin ? InkFont.english(32) : InkFont.title(26))
+            .foregroundStyle(theme.accent)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 16)
+            .opacity(revealed ? 1 : 0)
+            .offset(y: revealed || reduceMotion ? 0 : 6)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.25).delay(0.1), value: revealed)
+        Text(recipe.name)
+            .font(InkFont.title(34))
+            .foregroundStyle(theme.ink)
+            .multilineTextAlignment(.center)
+            .padding(.top, 22)
+            .accessibilityAddTraits(.isHeader)
+        OriginalName(recipe.name, original: recipe.nameEn)
+            .font(InkFont.english(20))
+            .foregroundStyle(theme.inkSoft)
+            .multilineTextAlignment(.center)
+            .padding(.top, 2)
+        if !swaps.isEmpty {
+            Text(verbatim: swaps.map { $0.summary(rightToLeft: direction == .rightToLeft) }.joined(separator: " · "))
+                .font(InkFont.item(18))
+                .foregroundStyle(theme.accent)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 10)
+                .accessibilityLabel(swaps.map(\.spoken).joined(separator: L10n.listSeparator))
+                .accessibilityIdentifier("follow.swaps")
+        }
+        BalancedText(strength.followReminder(servings: servings), alignment: .center) {
+            $0.font(InkFont.caption(14)).foregroundStyle(theme.inkSoft).multilineTextAlignment(.center)
+        }
+        .padding(.top, 16)
     }
 }
 
@@ -976,15 +1090,42 @@ private struct StepTimer: View {
     let clock: FollowAlongScreen.StepClock?
     let time: (Int?) -> Void
     var tasting = false
+    /// iPhone Duo standing half open: a dial as big as a kitchen timer, lying flat under wet hands.
+    var large = false
     @Environment(\.inkTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        if large { kitchenTimer } else { line }
+    }
+
+    private var kitchenTimer: some View {
+        let running = clock.map { !$0.rang } ?? false
+        return Button { time(running ? nil : seconds) } label: {
+            VStack(spacing: 16) {
+                TimerDial(clock: running ? clock : nil, seconds: seconds, figures: 64).frame(width: 196, height: 196)
+                if clock?.rang == true {
+                    InkStatus(L10n.tr("好了"))
+                } else {
+                    Text(running ? L10n.tr("轻点停下") : L10n.tr("计时 {0} 秒", seconds))
+                        .font(InkFont.caption(16)).foregroundStyle(theme.inkSoft)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(running ? L10n.tr("轻点停下") : clock?.rang == true ? L10n.tr("再计时 {0} 秒", seconds) : L10n.tr("计时 {0} 秒", seconds))
+        .accessibilityIdentifier(running ? "follow.timer.stop" : "follow.timer.start")
+        .frame(maxWidth: .infinity)
+    }
+
+    private var line: some View {
         HStack(spacing: 14) {
             if let clock, !clock.rang {
                 Button { time(nil) } label: {
                     HStack(spacing: 14) {
-                        TimerDial(clock: clock).frame(width: 64, height: 64)
+                        TimerDial(clock: clock, seconds: seconds).frame(width: 64, height: 64)
                         Text(L10n.tr("轻点停下")).font(InkFont.caption(14)).foregroundStyle(theme.inkSoft)
                     }
                     .contentShape(.rect)
@@ -1016,7 +1157,10 @@ private struct StepTimer: View {
 /// The time left inside a pen ring that draws itself round as it runs. Under Reduce Motion the ring stands still and
 /// only the figures change.
 private struct TimerDial: View {
-    let clock: FollowAlongScreen.StepClock
+    /// Nil before it starts, when the dial shows the whole `seconds`.
+    let clock: FollowAlongScreen.StepClock?
+    let seconds: Int
+    var figures: CGFloat = 24
     @Environment(\.inkTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -1025,17 +1169,33 @@ private struct TimerDial: View {
     var body: some View {
         ZStack {
             ring(color: theme.inkFaint, progress: 1)
-            if !reduceMotion {
+            if let clock, !reduceMotion {
                 TimelineView(.animation(minimumInterval: 1.0 / 20)) { context in
                     let elapsed = context.date.timeIntervalSince(clock.started) / clock.ends.timeIntervalSince(clock.started)
                     ring(color: theme.ink, progress: min(max(elapsed, 0), 1))
                 }
             }
-            Text(timerInterval: clock.started...clock.ends, countsDown: true)
-                .font(InkFont.hand(24))
-                .monospacedDigit()
-                .foregroundStyle(theme.ink)
+            // Written out second by second: the system's countdown text cuts handwritten figures off at the right. The
+            // full time holds the place, so the figures stay put as they change.
+            figure(seconds).hidden().overlay(alignment: .leading) {
+                if let clock {
+                    TimelineView(.periodic(from: clock.started, by: 1)) { context in
+                        figure(max(0, Int(clock.ends.timeIntervalSince(context.date).rounded())))
+                    }
+                } else {
+                    figure(seconds)
+                }
+            }
         }
+    }
+
+    private func figure(_ seconds: Int) -> some View {
+        Text(verbatim: Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
+            .font(InkFont.hand(figures))
+            .monospacedDigit()
+            .handRoom()
+            .foregroundStyle(theme.ink)
+            .fixedSize()
     }
 
     /// Round from twelve o'clock, the way a clock hand goes.
@@ -1390,6 +1550,27 @@ private struct PaperFade: View {
     }
 }
 
+/// The pages with their buttons below; on an open iPhone Duo the buttons stand on the right page only, and the words
+/// on the left run the whole height.
+private struct PagesAndBar<Pages: View, Bar: View>: View {
+    @ViewBuilder let pages: Pages
+    @ViewBuilder let bar: Bar
+    @State private var height: CGFloat = 0
+    @Environment(\.paperFold) private var fold
+
+    var body: some View {
+        let layout = fold.span == nil ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(ZStackLayout(alignment: .bottomTrailing))
+        layout {
+            pages.environment(\.facingBar, fold.span == nil ? 0 : height)
+            bar
+                .frame(maxWidth: fold.span == nil ? 850 : .infinity)
+                .background { if fold.span != nil { PaperBackground().overlay(alignment: .top) { PaperFade().offset(y: -PaperFade.height) } } }
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
+                .padding(.leading, fold.span?.upperBound ?? 0)
+        }
+    }
+}
+
 /// A bottom-bar button: the standard ink button, full width, with its icon on either side.
 private struct PageButton: View {
     let title: String
@@ -1397,6 +1578,7 @@ private struct PageButton: View {
     var iconTrailing = false
     let primary: Bool
     let action: () -> Void
+    @Environment(\.paperFold) private var fold
 
     var body: some View {
         Button(action: action) {
@@ -1408,7 +1590,8 @@ private struct PageButton: View {
                     Text(title).lineLimit(1)
                 }
             }
-            .frame(maxWidth: .infinity)
+            // Lying flat under a half-open iPhone Duo, a bigger target for wet hands.
+            .frame(maxWidth: .infinity, minHeight: fold.bend == nil ? nil : 46)
         }
         .buttonStyle(primary ? .ink : .inkSecondary)
     }

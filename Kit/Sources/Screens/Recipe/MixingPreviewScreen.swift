@@ -15,6 +15,7 @@ public struct MixingPreviewScreen: View {
     @State private var replayRequest = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.inkTheme) private var theme
+    @Environment(\.layoutDirection) private var direction
 
     public init(plan: MixingPlan, initialTime: Double? = nil, close: @escaping () -> Void, follow: (() -> Void)? = nil)
     {
@@ -30,6 +31,7 @@ public struct MixingPreviewScreen: View {
                 VStack(spacing: 4) {
                     MixingFilm(
                         plan: plan, initialTime: initialTime,
+                        fold: PaperFold(in: viewport, leaving: 240, direction: direction),
                         availableHeight: viewport.size.height - 16,
                         replayRequest: replayRequest, completionChanged: { finished = $0 })
                 }
@@ -134,6 +136,7 @@ struct MixingPlayback: Equatable {
 struct MixingFilm: View {
     let plan: MixingPlan
     let compact: Bool
+    let fold: PaperFold
     let availableHeight: CGFloat?
     let active: Bool
     let replayRequest: Int?
@@ -154,11 +157,12 @@ struct MixingFilm: View {
 
     init(
         plan: MixingPlan, interval: ClosedRange<Double>? = nil, compact: Bool = false,
-        active: Bool = true, initialTime: Double? = nil, availableHeight: CGFloat? = nil,
+        active: Bool = true, initialTime: Double? = nil, fold: PaperFold = PaperFold(), availableHeight: CGFloat? = nil,
         replayRequest: Int? = nil, completionChanged: ((Bool) -> Void)? = nil
     ) {
         self.plan = plan
         self.compact = compact
+        self.fold = fold
         self.availableHeight = availableHeight
         self.active = active
         self.replayRequest = replayRequest
@@ -179,7 +183,7 @@ struct MixingFilm: View {
                     MixingFilmLayout(
                         allowsColumns: !typeSize.isAccessibilitySize,
                         sceneAspectRatio: 0.75,
-                        availableHeight: availableHeight))
+                        availableHeight: availableHeight, fold: fold))
             layout {
                 Group {
                     if let film {

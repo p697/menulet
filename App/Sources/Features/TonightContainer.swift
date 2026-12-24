@@ -33,10 +33,13 @@ struct TonightContainer: View {
         }
     }
 
-    var body: some View {
+    var body: some View { BarEdgeReader { page(beside: $0 != nil) } }
+
+    /// `beside` when iPhone Duo keeps the bar at the side, where only symbols fit.
+    private func page(beside: Bool) -> some View {
         // Nothing ready: before buying the one thing missing, the kitchen.
         let kitchenHelps = model.menu.ready.isEmpty && !model.cabinet.isEmpty && kitchenGain(model) > 0
-        TonightScreen(
+        return TonightScreen(
             model: .init(ready: model.menu.ready, almost: model.menu.almost, onShoppingList: model.onShoppingList, catalog: model.catalog),
             mood: $mood,
             spirit: $spirit,
@@ -55,9 +58,13 @@ struct TonightContainer: View {
             let choices = TonightScreen.shown(model.menu.ready, mood: mood, spirit: spirit, in: model.catalog)
             if !choices.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(L10n.tr("制作酒单")) {
+                    Button {
                         draft = MenuDraft(choices: choices, catalog: model.catalog, pantry: model.pantry)
-                    }.accessibilityIdentifier("tonight.create-menu")
+                    } label: {
+                        if beside { Image(systemName: "menucard") } else { Text(L10n.tr("制作酒单")) }
+                    }
+                    .accessibilityLabel(L10n.tr("制作酒单"))
+                    .accessibilityIdentifier("tonight.create-menu")
                 }
             }
         }

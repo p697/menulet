@@ -22,6 +22,7 @@ struct DrinkMenuWorkspace: View {
     @State private var exportedCount = 0
     @State private var saved = false
     @State private var sharing = false
+    @State private var showingExports = false
     @State private var error: String?
     @State private var files: [URL] = []
     @State private var cover: MenuShareCover?
@@ -33,7 +34,9 @@ struct DrinkMenuWorkspace: View {
         Binding(get: { [model, id = menu.id] in model.guestOrders[id] ?? HouseOrder() },
                 set: { [model, id = menu.id] in model.guestOrders[id] = $0.total > 0 ? $0 : nil })
     }
-    var body: some View {
+    var body: some View { BarEdgeReader { studio(edge: $0) } }
+
+    private func studio(edge: HorizontalEdge?) -> some View {
         MenuStudio(menu: $menu, catalog: model.catalog, designing: $designing, actions: actions)
             .disabled(exporting)
             .overlay(alignment: .top) {
@@ -56,19 +59,26 @@ struct DrinkMenuWorkspace: View {
                     }
                 } else {
                     if !menu.drinks.isEmpty {
-                        ToolbarItem(placement: .principal) {
+                        // A title in the middle would sit on the fold; beside the vertical bar it reads as an icon.
+                        ToolbarItem(placement: edge == nil ? .principal : .topBarTrailing) {
                             Button { ordering = true } label: {
-                                ViewThatFits(in: .horizontal) {
-                                    HStack(spacing: 6) {
+                                Group {
+                                    if edge != nil {
                                         Image(systemName: "menucard")
-                                        Text(order.wrappedValue.total > 0 ? L10n.count("{0} 杯", order.wrappedValue.total) : L10n.tr("给朋友点酒"))
-                                    }.fixedSize()
-                                    Image(systemName: "menucard")
+                                    } else {
+                                        ViewThatFits(in: .horizontal) {
+                                            HStack(spacing: 6) {
+                                                Image(systemName: "menucard")
+                                                Text(order.wrappedValue.total > 0 ? L10n.count("{0} 杯", order.wrappedValue.total) : L10n.tr("给朋友点酒"))
+                                            }.fixedSize()
+                                            Image(systemName: "menucard")
+                                        }
+                                        .font(InkFont.item(16))
+                                        .frame(minWidth: 44, minHeight: 44)
+                                        .contentShape(.rect)
+                                    }
                                 }
-                                .font(InkFont.item(16))
                                 .foregroundStyle(interfaceTheme.accent)
-                                .frame(minWidth: 44, minHeight: 44)
-                                .contentShape(.rect)
                             }
                             .accessibilityLabel(L10n.tr("给朋友点酒"))
                             .accessibilityValue(order.wrappedValue.total > 0 ? L10n.count("{0} 杯", order.wrappedValue.total) : "")
@@ -77,18 +87,19 @@ struct DrinkMenuWorkspace: View {
                         }
                     }
                     ToolbarItem(placement: .topBarTrailing) {
-                        PaperMenu {
-                            Button { startExport(save: true) } label: {
-                                Label(saved ? L10n.tr("已保存") : L10n.tr("存到相册"), systemImage: "arrow.down.to.line")
-                            }.disabled(saved).accessibilityIdentifier("menu.save-image")
-                            Button { startExport(save: false) } label: {
-                                Label(L10n.tr("分享"), systemImage: "square.and.arrow.up")
-                            }.accessibilityIdentifier("menu.share-image")
-                        } label: { Label(L10n.tr("分享"), systemImage: "square.and.arrow.up") }
+                        Button { showingExports = true } label: { Label(L10n.tr("分享"), systemImage: "square.and.arrow.up") }
                             .disabled(exporting || !menu.isValid || menu.drinks.isEmpty || !isSaved)
                             .accessibilityIdentifier("menu.export-actions")
                     }
                 }
+            }
+            .paperMenu(isPresented: $showingExports) {
+                Button { startExport(save: true) } label: {
+                    Label(saved ? L10n.tr("已保存") : L10n.tr("存到相册"), systemImage: "arrow.down.to.line")
+                }.disabled(saved).accessibilityIdentifier("menu.save-image")
+                Button { startExport(save: false) } label: {
+                    Label(L10n.tr("分享"), systemImage: "square.and.arrow.up")
+                }.accessibilityIdentifier("menu.share-image")
             }
             .onChange(of: menu) { _, changed in
                 saved = false

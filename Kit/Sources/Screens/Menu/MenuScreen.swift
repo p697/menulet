@@ -233,10 +233,12 @@ public struct MenuScreen: View {
     @State private var filtering = false
     @State private var scrollPosition = ScrollPosition()
     @State private var pinned = false
+    @State private var scrollOffset = ShelfOffset()
     @State private var pickerRest = CGFloat.infinity
     @Environment(\.inkTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.isStaticRender) private var isStaticRender
+    @Environment(\.isOpenSpread) private var isOpenSpread
     static let fewReady = 5
     private nonisolated static let column = "menu-column"
 
@@ -255,7 +257,8 @@ public struct MenuScreen: View {
         InkScroll {
             MenuColumn {
                 StudioHeader("Menulet", search: search)
-                if let pick = model.frontPage(on: date).first {
+                // Open on iPhone Duo, the drink of the day has the facing page to itself (`DailyPlate`).
+                if !isOpenSpread, let pick = model.frontPage(on: date).first {
                     FeaturedDrinkCard(drink: pick, catalog: model.catalog, open: open)
                 }
                 lightPicks
@@ -272,6 +275,7 @@ public struct MenuScreen: View {
         .onScrollGeometryChange(for: Bool.self) { [rest = pickerRest] geometry in
             geometry.contentOffset.y + geometry.contentInsets.top >= rest - 0.5
         } action: { _, value in pinned = value }
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, value in scrollOffset.y = value }
         .background(PaperBackground())
     }
 
@@ -302,7 +306,7 @@ public struct MenuScreen: View {
         let list = RecipeShelf.edition.select(filters, family: family, includingZero: includingZero)
         StudioHeading(L10n.tr("酒谱"), "Cocktails", count: list.count)
         Color.clear.frame(height: 0)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.column)).minY } action: { pickerRest = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.column)).minY } action: { keepShelf(from: pickerRest, to: $0) }
         Section {
             if list.isEmpty {
                 VStack(spacing: 12) {
@@ -380,6 +384,13 @@ public struct MenuScreen: View {
         .accessibilityIdentifier("home.family." + (item?.rawValue ?? "all"))
     }
 
+    /// The cover card comes and goes above the shelf as iPhone Duo opens and closes; the drink being read stays put.
+    private func keepShelf(from old: CGFloat, to new: CGFloat) {
+        pickerRest = new
+        guard pinned, old.isFinite, old != new, let offset = scrollOffset.y else { return }
+        scrollPosition.scrollTo(y: max(new, offset + new - old))
+    }
+
     private func selectFamily(_ selection: DrinkFamily?) {
         // Capture the old scroll state before filtering can shorten the content and clamp its offset.
         let listOffset = pinned && pickerRest.isFinite ? pickerRest : nil
@@ -388,6 +399,9 @@ public struct MenuScreen: View {
         if let listOffset { scrollPosition.scrollTo(y: listOffset) }
     }
 }
+
+/// How far the page has scrolled, kept without redrawing it.
+private final class ShelfOffset { var y: CGFloat? }
 
 // MARK: - Pieces
 

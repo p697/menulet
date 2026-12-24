@@ -80,6 +80,7 @@ struct XiaojiudanApp: App {
 
     private var application: some View {
         RootView()
+            .refreshesFold()
             .preferredColorScheme(appearance == .system ? nil : appearance == .dark ? .dark : .light)
             .onChange(of: appearance) { _, _ in WidgetCenter.shared.reloadAllTimelines() }
             .environment(model)

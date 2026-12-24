@@ -62,6 +62,7 @@ public struct RecipeRecord: View {
     @State private var partSize = ""
     @FocusState private var focus: Field?
     @State private var wide = false
+    @State private var fold: ClosedRange<CGFloat>?
     nonisolated private static let columnThreshold: CGFloat = 780
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.inkTheme) private var theme
@@ -80,7 +81,7 @@ public struct RecipeRecord: View {
 
     public var body: some View {
         InkScroll {
-            PaperColumns(enabled: !typeSize.isAccessibilitySize, breakpoint: Self.columnThreshold) {
+            PaperColumns(enabled: !typeSize.isAccessibilitySize, breakpoint: Self.columnThreshold, fold: fold) {
                 VStack(alignment: .leading, spacing: 0) {
                     stage
                     nameBlock.padding(.horizontal, 22).padding(.top, 6)
@@ -108,6 +109,7 @@ public struct RecipeRecord: View {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
+        .readsFold($fold, leaving: 320)
         .background(PaperBackground())
         .safeAreaInset(edge: .bottom) { saveBar }
         .sheetCloseButton(cancel, confirmation: L10n.tr("放弃这次编辑？"), isPresented: $confirmingCancel) {
@@ -405,12 +407,14 @@ public struct RecipeRecord: View {
             .accessibilityHint(saveHint)
             .frame(maxWidth: 480)
         }
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 22)
         .padding(.top, 14)
         .padding(.bottom, 8)
         .background {
             // Fades the page out under the button; taps fall through it to the page.
-            LinearGradient(colors: [theme.paper.opacity(0), theme.paper], startPoint: .top, endPoint: .init(x: 0.5, y: 0.35))
+            PaperBackground()
+                .mask(LinearGradient(colors: [.clear, .black, .black], startPoint: .top, endPoint: .bottom))
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
         }

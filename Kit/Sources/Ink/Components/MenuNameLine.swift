@@ -64,6 +64,7 @@ public struct MenuNameLine: View {
                 .font(InkFont.hand(20))
                 .foregroundStyle(theme.ink)
                 .monospacedDigit()
+                .handRoom()
                 .fixedSize()
                 .layoutPriority(3)
         }

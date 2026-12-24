@@ -52,6 +52,8 @@ struct FeaturedDrinkCard: View {
             }.accessibilityHidden(true)
         }
         .buttonStyle(.plain).foregroundStyle(theme.ink)
+        // A name on two lines outgrows the card's usual height; keep it off the rules above and below.
+        .padding(.top, 12)
         .frame(maxWidth: 560, minHeight: 220).frame(maxWidth: .infinity)
         .sheet(item: $movie) { $0.player { movie = nil } }
     }

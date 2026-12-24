@@ -111,6 +111,7 @@ struct CoastObject: View {
     let item: CoastPalette.Item
     let pages: Int
     let compact: Bool
+    var roomy = false
     @State private var press: Task<Void, Never>?
     @State private var touch = false
     @State private var sliding = false
@@ -157,7 +158,7 @@ struct CoastObject: View {
                         .accessibilityHidden(true)
                 }
             }
-            .frame(height: compact ? 66 : 94)
+            .frame(height: compact ? 66 : roomy ? 158 : 94)
             Text(label)
                 .font(InkFont.headline(13.5))
                 .foregroundStyle(game.usesPaper ? (suggested ? BarInk.red : BarInk.dark) : (suggested ? BarInk.gilt : BarInk.chalk))

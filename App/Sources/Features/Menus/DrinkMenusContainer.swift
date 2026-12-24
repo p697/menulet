@@ -81,6 +81,7 @@ struct DrinkMenuContainer: View {
     @State private var awaitingPlus = false
     @State private var error: String?
     @State private var deleting = false
+    @State private var managing = false
 
     private var menu: DrinkMenu? { unsavedMenu ?? model.drinkMenus.first { $0.id == id } }
 
@@ -91,23 +92,24 @@ struct DrinkMenuContainer: View {
                                    designing: $designing, exporting: $exporting, ordering: $ordering, isSaved: unsavedMenu == nil,
                                    actions: .init(ingredients: { sheet = .ingredients }, add: { sheet = .drinks },
                                                   open: { sheet = .drink($0) }, rename: { sheet = .metadata(focusName: true) }))
+                .paperMenu(isPresented: $managing) {
+                    Button(L10n.tr("编辑酒单"), systemImage: "pencil") { sheet = .metadata(focusName: false) }
+                    Button(L10n.tr("复制酒单"), systemImage: "doc.on.doc") {
+                        do { try model.saveDrinkMenu(menu.duplicate()); dismiss() } catch { saveError() }
+                    }
+                    Button(menu.isPinned ? L10n.tr("取消置顶") : L10n.tr("置顶"), systemImage: "pin") { update { $0.isPinned.toggle() } }
+                    Button(menu.isArchived ? L10n.tr("移出归档") : L10n.tr("归档"), systemImage: "archivebox") {
+                        if update({ $0.isArchived.toggle() }) { dismiss() }
+                    }
+                    Button(L10n.tr("删除"), systemImage: "trash", role: .destructive) { deleting = true }
+                }
                 .paperBack(enabled: !designing && !exporting && unsavedMenu == nil)
                 .toolbar(.hidden, for: .tabBar)
                 .toolbarBackground(.hidden, for: .navigationBar)
                 .inkToolbar {
                     if !designing {
                         ToolbarItem(placement: .topBarTrailing) {
-                            PaperMenu {
-                                Button(L10n.tr("编辑酒单"), systemImage: "pencil") { sheet = .metadata(focusName: false) }
-                                Button(L10n.tr("复制酒单"), systemImage: "doc.on.doc") {
-                                    do { try model.saveDrinkMenu(menu.duplicate()); dismiss() } catch { saveError() }
-                                }
-                                Button(menu.isPinned ? L10n.tr("取消置顶") : L10n.tr("置顶"), systemImage: "pin") { update { $0.isPinned.toggle() } }
-                                Button(menu.isArchived ? L10n.tr("移出归档") : L10n.tr("归档"), systemImage: "archivebox") {
-                                    if update({ $0.isArchived.toggle() }) { dismiss() }
-                                }
-                                Button(L10n.tr("删除"), systemImage: "trash", role: .destructive) { deleting = true }
-                            } label: { Label(L10n.tr("管理酒单"), systemImage: "ellipsis") }
+                            Button { managing = true } label: { Label(L10n.tr("管理酒单"), systemImage: "ellipsis") }
                             .accessibilityIdentifier("menu.manage")
                             .confirmationDialog(L10n.tr("删除这份酒单？"), isPresented: $deleting, titleVisibility: .visible) {
                                 Button(L10n.tr("删除"), role: .destructive) {

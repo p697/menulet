@@ -12,6 +12,7 @@ public struct GuestMenuScreen: View {
     let follow: (RecipeSnapshot) -> Void
     @State private var ticket: HouseOrder.Ticket?
     @Environment(\.inkTheme) private var theme
+    @Environment(\.layoutDirection) private var direction
 
     public init(menu: DrinkMenu, catalog: Catalog, order: Binding<HouseOrder>, close: @escaping () -> Void,
                 follow: @escaping (RecipeSnapshot) -> Void) {
@@ -33,23 +34,20 @@ public struct GuestMenuScreen: View {
         }
     }
 
+    /// Opened like a real menu on iPhone Duo: the cover on the left, the drinks on the right.
     private var page: some View {
-        VStack(spacing: 0) {
-            InkScroll {
-                LazyVStack(spacing: 0) {
-                    invitation
-                    ForEach(menu.drinks) { drink in
-                        GuestMenuLine(drink: drink, menu: menu, catalog: catalog, count: Binding(
-                            get: { order[drink] }, set: { order[drink] = $0 }
-                        ))
-                        Divider()
-                    }
+        GeometryReader { geometry in
+            let fold = Fold.span(in: geometry, leaving: 320, direction: direction)
+            HStack(spacing: 0) {
+                if let fold {
+                    invitation(art: max(200, geometry.size.height * 0.5))
+                        .padding(.horizontal, 24)
+                        .frame(width: fold.lowerBound)
+                        .frame(maxHeight: .infinity)
+                    PaperGutter(width: fold.upperBound - fold.lowerBound)
                 }
-                .frame(maxWidth: 640)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 19).padding(.bottom, 16)
+                drinks(headed: fold == nil)
             }
-            review.padding(.horizontal, 19).padding(.vertical, 9)
         }
         .background(PaperBackground())
         .sensoryFeedback(.selection, trigger: order.total)
@@ -68,10 +66,30 @@ public struct GuestMenuScreen: View {
         }
     }
 
-    private var invitation: some View {
+    private func drinks(headed: Bool) -> some View {
+        VStack(spacing: 0) {
+            InkScroll {
+                LazyVStack(spacing: 0) {
+                    if headed { invitation(art: 148) }
+                    ForEach(menu.drinks) { drink in
+                        GuestMenuLine(drink: drink, menu: menu, catalog: catalog, count: Binding(
+                            get: { order[drink] }, set: { order[drink] = $0 }
+                        ))
+                        Divider()
+                    }
+                }
+                .frame(maxWidth: 640)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 19).padding(.bottom, 16)
+            }
+            review.padding(.horizontal, 19).padding(.vertical, 9)
+        }
+    }
+
+    private func invitation(art height: CGFloat) -> some View {
         VStack(spacing: 3) {
             if CoastArt.available {
-                Color.clear.frame(height: 148)
+                Color.clear.frame(height: height)
                     .overlay { CoastArt(menu.frontispiece).scaledToFill() }.clipped()
                     .mask(LinearGradient(stops: [
                         .init(color: .clear, location: 0), .init(color: .black, location: 0.13),

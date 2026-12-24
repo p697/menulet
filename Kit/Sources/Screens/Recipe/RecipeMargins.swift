@@ -83,6 +83,7 @@ struct RecipeMargins: View {
                     .font(latin ? InkFont.hand(small ? 18 : 20) : InkFont.item(14))
                     .foregroundStyle(theme.accent)
                     .lineLimit(1).minimumScaleFactor(0.8)
+                    .handRoom()
                     .rotationEffect(.degrees(leading ? -4 : 3))
             }
             .frame(width: width)

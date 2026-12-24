@@ -110,58 +110,34 @@ struct RootView: View {
         }
     }
 
-    @ViewBuilder private var phoneTabs: some View {
-        VStack(spacing: 0) {
-            // A native TabView can restore its own bar during navigation. Keep only
-            // the paper bar and lazily retain each visited stack for the return trip.
-            ZStack {
-                ForEach([AppTab.menu, .drinkMenus, .journal], id: \.self) { chapter in
-                    let selected = router.tab == .cabinet ? AppTab.menu : router.tab
-                    let visible = selected == chapter && !router.counterTabVisible
-                    if selected == chapter || visitedChapters.contains(chapter) {
-                        TabPane(tab: chapter == .menu && router.tab == .cabinet ? .cabinet : chapter,
-                                searchQuery: $searchQuery)
-                            .opacity(visible ? 1 : 0)
-                            .allowsHitTesting(visible)
-                            .accessibilityHidden(!visible)
-                            .onAppear { visitedChapters.insert(chapter) }
+    private var phoneTabs: some View {
+        BarEdgeReader { edge in
+            let showsTabs = !router.counterTabVisible && router.paths[router.tab, default: []].isEmpty
+            VStack(spacing: 0) {
+                // A native TabView can restore its own bar during navigation. Keep only
+                // the paper bar and lazily retain each visited stack for the return trip.
+                ZStack {
+                    ForEach([AppTab.menu, .drinkMenus, .journal], id: \.self) { chapter in
+                        let selected = router.tab == .cabinet ? AppTab.menu : router.tab
+                        let visible = selected == chapter && !router.counterTabVisible
+                        if selected == chapter || visitedChapters.contains(chapter) {
+                            TabPane(tab: chapter == .menu && router.tab == .cabinet ? .cabinet : chapter,
+                                    searchQuery: $searchQuery)
+                                .opacity(visible ? 1 : 0)
+                                .allowsHitTesting(visible)
+                                .accessibilityHidden(!visible)
+                                .onAppear { visitedChapters.insert(chapter) }
+                        }
+                    }
+                    if router.counterTabVisible {
+                        CoastRoom(recipe: nil, closeTab: router.closeCounterTab)
+                            .localizedInterface()
                     }
                 }
-                if router.counterTabVisible {
-                    CoastRoom(recipe: nil, closeTab: router.closeCounterTab)
-                        .localizedInterface()
-                }
+                if showsTabs && edge == nil { ChapterTabs() }
             }
-            if !router.counterTabVisible && router.paths[router.tab, default: []].isEmpty {
-                HStack(spacing: 0) {
-                    chapter(.menu, "酒谱", Image("StudioHome"))
-                    chapter(.counter, "调酒台", Image("StudioLab"))
-                    chapter(.drinkMenus, "酒单", Image("StudioMenu"))
-                    chapter(.journal, "收藏", Image("StudioFav"))
-                }
-                .padding(.horizontal, 19).padding(.top, 5)
-                .background(PaperBackground().ignoresSafeArea(edges: .bottom))
-                .overlay(alignment: .top) { Divider().padding(.horizontal, 19) }
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("studio.tabs")
-            }
+            .overlay { if showsTabs && edge != nil { SideTabs() } }
         }
-    }
-
-    private func chapter(_ tab: AppTab, _ title: String, _ icon: Image) -> some View {
-        let selected = router.phoneSelection == tab
-        return Button { router.selectPhoneTab(tab) } label: {
-            VStack(spacing: 3) {
-                icon.renderingMode(.template).resizable().scaledToFit().frame(width: 25, height: 25)
-                Text(L10n.tr(title)).font(InkFont.body(13)).lineLimit(2).minimumScaleFactor(0.8)
-            }
-            .foregroundStyle(selected ? theme.accent : theme.inkSoft)
-            .frame(maxWidth: .infinity, minHeight: 53).contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(L10n.tr(title))
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("studio.tab." + tab.rawValue)
     }
 
     /// Someone who already set up 小酒单 on another device (or before a reinstall) skips the welcome.
@@ -215,10 +191,10 @@ struct TabStack<Content: View>: View {
             content.accessibilityHidden(router.phoneSelection != tab)
                 .navigationDestination(for: Route.self) { route in
                     switch route {
-                    case .collection(let id, let source): MenuCollectionContainer(collectionID: id).paperBack().inkZoomDestination(source)
-                    case .tonight: TonightContainer().paperBack()
-                    case .find: SearchContainer(query: $searchQuery)
-                    case .nextBottle: NextBottleContainer().paperBack()
+                    case .collection(let id, let source): MenuCollectionContainer(collectionID: id).facingDailyDrink().paperBack().inkZoomDestination(source)
+                    case .tonight: TonightContainer().facingDailyDrink().paperBack()
+                    case .find: SearchContainer(query: $searchQuery).facingDailyDrink()
+                    case .nextBottle: NextBottleContainer().facingDailyDrink().paperBack()
                     case .drinkMenu(let id, let ingredients, let guests, let source):
                         DrinkMenuContainer(id: id, startsWithIngredients: ingredients, startsWithGuests: guests).inkZoomDestination(source)
                     }
