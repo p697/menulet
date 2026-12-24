@@ -17,3 +17,17 @@ import XCTest
 @MainActor private func settled(_ element: XCUIElement, _ predicate: NSPredicate, _ timeout: TimeInterval) -> Bool {
     XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: timeout) == .completed
 }
+
+/// 跟着调 and 记一杯 follow a recipe's ingredients. The buttons along the bottom lie over the page, so one that is only
+/// partly past them counts as hittable while the tap lands on the button above it: bring it clear first.
+@MainActor func tapRecipeTool(_ id: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    let tool = app.buttons[id].firstMatch, bar = app.buttons["recipe.mix"].firstMatch
+    XCTAssertTrue(tool.waitForExistence(timeout: 10), file: file, line: line)
+    XCTAssertTrue(bar.waitForExistence(timeout: 5), file: file, line: line)
+    for _ in 0..<4 where tool.frame.maxY > bar.frame.minY {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(forDuration: 0.1,
+            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)), withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+    XCTAssertLessThanOrEqual(tool.frame.maxY, bar.frame.minY, "\(id) stays under the bottom buttons", file: file, line: line)
+    tool.tap()
+}

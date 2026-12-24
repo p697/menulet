@@ -119,7 +119,7 @@ final class HomeBarFlowTests: XCTestCase {
     /// changes this drink only, and the prep list follows.
     @MainActor func testFollowAlongStartsOnTheRealCabinet() {
         let app = launch(route: "xiaojiudan://recipe/negroni")
-        XCTAssertTrue(app.buttons["跟着调"].waitForExistence(timeout: 10)); app.buttons["跟着调"].tap()
+        tapRecipeTool("recipe.follow", in: app)
         XCTAssertTrue(app.buttons["follow-adjust"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["把甜味美思加入购物清单"].exists)
         XCTAssertTrue(app.buttons["开始调"].exists)
@@ -294,7 +294,7 @@ final class HomeBarFlowTests: XCTestCase {
 
     @MainActor func testLogWithoutPhotoAndAdjustTwoServings() {
         let app = launch(route: "xiaojiudan://recipe/negroni")
-        XCTAssertTrue(app.buttons["记一杯"].waitForExistence(timeout: 10)); app.buttons["记一杯"].tap()
+        tapRecipeTool("recipe.log", in: app)
         XCTAssertTrue(app.buttons["log-edit-measures"].waitForExistence(timeout: 5)); app.buttons["log-edit-measures"].tap()
         let servings = app.descendants(matching: .any)["measure-servings"]
         XCTAssertTrue(servings.waitForExistence(timeout: 5)); tapPlus(on: servings)
