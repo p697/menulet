@@ -20,11 +20,15 @@ public struct PaintDrink: Identifiable, Sendable {
     public let paints: [Paint]
     /// How full the glass is once each paint is in.
     let marks: [Double]
+    /// Seconds each paint takes by hand. A dash is over quickly, but not before its name can be read.
+    let beats: [Double]
     let cut: PaintCut
     let levels: [Double]
     let washes: [Wash]
     /// The colour the drink is known by: its shadow, and the light around it at night.
-    let signature: RGB
+    public let signature: RGB
+    /// The colour its drop has on the card, half way up.
+    let drop: RGB
     private let finished: RGB
     let band: Band?
 
@@ -68,17 +72,36 @@ public struct PaintDrink: Identifiable, Sendable {
         let total = paints.reduce(0) { $0 + $1.volume }
         var filled = 0.0
         marks = paints.map { filled += $0.volume; return min(1, filled / total) }
+        let whole = min(8, max(5, 3.5 + 0.8 * Double(paints.count)))
+        beats = paints.map { max(0.55, whole * $0.volume / total) }
         levels = cut.levels()
         let bySize = paints.indices.sorted { paints[$0].volume > paints[$1].volume }
-        let angles = [2.75, -0.35, -2.35, 0.75, -1.2, 1.9]
+        // The largest wash leans out to one side, low or high as the drink has it; the rest gather around its edge and
+        // leave the other side of the sheet bare. Every drink has its own arrangement, and always the same one.
+        var seed = recipe.id.unicodeScalars.reduce(UInt64(7)) { ($0 &* 31) &+ UInt64($1.value) }
+        func random() -> Double {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Double(seed >> 40) / Double(1 << 24)
+        }
+        let side = random() < 0.5 ? -1.0 : 1.0, tilt = (random() - 0.5) * 0.9, way = random() < 0.5 ? -1.0 : 1.0
+        let turns = [0, 0.95, -0.85, 1.75, 2.5, -1.6]
+        let jitter = paints.map { _ in (random(), random()) }
         washes = paints.enumerated().map { index, paint in
-            let angle = angles[(bySize.firstIndex(of: index) ?? 0) % 6]
-            return Wash(x: cut.cx / 100 + cos(angle) * 0.265, y: 0.47 + sin(angle) * 0.17,
-                        radius: 0.075 + 0.235 * (paint.volume / total).squareRoot(), density: paint.isClear ? 0.42 : 0.80)
+            let rank = bySize.firstIndex(of: index) ?? 0, part = (paint.volume / total).squareRoot()
+            let angle = tilt + way * turns[rank % 6] + (jitter[index].0 - 0.5) * 0.35
+            let out = rank == 0 ? 0.30 : 0.27 + 0.07 * jitter[index].1
+            // Three washes at most, and only of what there is enough of; a dash or a leaf is a splash further out.
+            guard rank < 3, paint.volume / total >= 0.05 else {
+                return Wash(x: cut.cx / 100 + side * cos(angle) * 0.42, y: 0.44 + sin(angle) * 0.34,
+                            radius: paint.isClear ? 0 : 0.007 + 0.008 * jitter[index].1, density: 0.8)
+            }
+            return Wash(x: cut.cx / 100 + side * cos(angle) * out, y: 0.47 + sin(angle) * out * 0.78,
+                        radius: rank == 0 ? 0.13 + 0.23 * part : 0.045 + 0.21 * part, density: paint.isClear ? -0.8 : 0.85)
         }
         let look = recipe.look.colors.map(RGB.init(hex:))
         func chroma(_ c: RGB) -> Double { max(c.r, c.g, c.b) - min(c.r, c.g, c.b) }
         signature = look.max { chroma($0) < chroma($1) } ?? RGB(hex: "#E2C79A")
+        drop = (look.first ?? signature).mix(look.last ?? signature, 0.4)
         let share = 1 / Double(max(look.count, 1))
         finished = look.reduce(RGB(r: 0, g: 0, b: 0)) { RGB(r: $0.r + $1.r * share, g: $0.g + $1.g * share, b: $0.b + $1.b * share) }
         func distance(_ a: RGB, _ b: RGB) -> Double { abs(a.r - b.r) + abs(a.g - b.g) + abs(a.b - b.b) }
@@ -93,6 +116,12 @@ public struct PaintDrink: Identifiable, Sendable {
     func level(_ poured: Double) -> Double {
         let at = min(1, max(0, poured)) * Double(levels.count - 1), i = min(levels.count - 2, Int(at))
         return levels[i] + (levels[i + 1] - levels[i]) * (at - Double(i))
+    }
+
+    /// How high the surface stands, 0 at the bottom and 1 when full.
+    func height(_ poured: Double) -> Double {
+        guard let floor = levels.first, let top = levels.last, floor > top else { return poured }
+        return (floor - level(poured)) / (floor - top)
     }
 
     /// The paint going in at this point.

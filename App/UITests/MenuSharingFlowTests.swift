@@ -7,13 +7,11 @@ final class MenuSharingFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-cabinet"]
         app.launch()
-        XCTAssertTrue(app.buttons["写配方"].waitForExistence(timeout: 12))
-        XCTAssertFalse(app.buttons["分享今晚的酒单"].exists)
         return app
     }
 
     @MainActor private func openTonight(_ app: XCUIApplication) {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH '今晚能调'")).firstMatch.tap()
+        app.openChapter(.tonight)
         XCTAssertTrue(app.buttons["tonight.create-menu"].waitForExistence(timeout: 5))
     }
 
@@ -24,7 +22,6 @@ final class MenuSharingFlowTests: XCTestCase {
 
     @MainActor func testFilteredTonightBecomesAnEditableSavedMenu() {
         let app = launch()
-        capture(app, "配方_只保留写配方")
         openTonight(app)
         app.buttons["金酒"].firstMatch.tap()
         capture(app, "今晚能调_制作酒单入口")
@@ -88,9 +85,10 @@ final class MenuSharingFlowTests: XCTestCase {
             app.buttons["sheet.close"].tap()
             XCTAssertTrue(app.buttons["tonight.create-menu"].waitForExistence(timeout: 5))
         }
-        app.tabBars.buttons["酒单"].tap()
+        app.openChapter(.drinkMenus)
+        XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open.")).count, 0)
-        app.tabBars.buttons["配方"].tap()
+        openTonight(app)
         app.buttons["tonight.create-menu"].tap()
         app.buttons["menu.select-all"].tap()
         let confirm = app.buttons["menu.confirm-drinks"]

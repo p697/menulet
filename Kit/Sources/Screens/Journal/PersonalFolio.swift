@@ -74,7 +74,7 @@ public struct PersonalFolio: View {
 
     /// Nothing kept yet: the folio's own cover.
     private var frontispiece: some View {
-        prints.scaleEffect(2.4).padding(.leading, 6)
+        prints(of: ["clover_club", "mojito", "negroni"].compactMap { catalog.recipe($0) }).scaleEffect(2.4).padding(.leading, 6)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(PaperBackground())
     }
@@ -90,7 +90,7 @@ public struct PersonalFolio: View {
                         }
                     }
                     Spacer()
-                    if !type.isAccessibilitySize && !isOpenSpread { prints }
+                    if !type.isAccessibilitySize && !isOpenSpread { prints(of: Array((favorites + creations).prefix(3))) }
                     Button(action: settings) {
                         Image(systemName: "gearshape").foregroundStyle(theme.inkSoft).frame(width: 44, height: 44)
                     }.accessibilityLabel(L10n.tr("设置")).accessibilityIdentifier("menu.settings")
@@ -146,9 +146,9 @@ public struct PersonalFolio: View {
         .buttonStyle(.plain).foregroundStyle(theme.ink).background(PaperBackground())
     }
 
-    private var prints: some View {
-        let samples = ["clover_club", "mojito", "negroni"].compactMap { catalog.recipe($0) }
-        return HStack(spacing: -37) {
+    /// What is kept here, fanned out beside the title.
+    private func prints(of samples: [Recipe]) -> some View {
+        HStack(spacing: -37) {
             ForEach(Array(samples.enumerated()), id: \.element.id) { index, recipe in
                 FolioDrink(recipe: recipe).frame(width: 64, height: 84).padding(5)
                     .background(theme.paper).overlay(Rectangle().stroke(theme.inkFaint.opacity(0.4), lineWidth: 0.5))

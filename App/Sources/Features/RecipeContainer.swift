@@ -44,7 +44,6 @@ struct RecipeContainer: View {
                 model: .init(recipe: recipe, strength: model.strength(of: recipe), lines: model.lines(for: recipe), catalog: model.catalog,
                              isFavorite: isFavorite, onShoppingList: model.onShoppingList,
                              versions: model.catalog.versions(of: recipe.cocktailID),
-                             similar: SimilarDrinks.pick(for: recipe, among: model.menu.all + model.menu.nonAlcoholic, catalog: model.catalog),
                              showsFavoriteHint: showsFavoriteHint,
                              tweaks: RecipeTweak.history(for: recipe, entries: model.logs, catalog: model.catalog)),
                 actions: .init(
@@ -56,7 +55,6 @@ struct RecipeContainer: View {
                         InkFeedback.added()
                     },
                     openIngredient: { detail = IngredientRoute(id: $0.id) },
-                    openRecipe: { openRecipe($0.id) },
                     reportProblem: { letter = Feedback.problem(with: recipe) },
                     batch: { batching = true },
                     addToMenu: { choosingMenu = true }, stamp: stamp(recipe),
@@ -147,6 +145,6 @@ struct RecipeContainer: View {
         guard keeping, !hasKeptAFavorite else { return }
         hasKeptAFavorite = true
         withAnimation(.easeOut(duration: 0.3)) { showsFavoriteHint = true }
-        AccessibilityNotification.Announcement(L10n.tr("收进了 配方 › 我的收藏")).post()
+        AccessibilityNotification.Announcement(L10n.tr("我的收藏")).post()
     }
 }

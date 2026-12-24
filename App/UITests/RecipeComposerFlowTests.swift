@@ -8,14 +8,8 @@ final class RecipeComposerFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet"]
         app.launch()
-        XCTAssertTrue(app.buttons["studio.tab.journal"].waitForExistence(timeout: 12))
-        app.buttons["studio.tab.journal"].tap()
-        app.buttons["folio.creations"].tap()
-        XCTAssertTrue(app.buttons["写配方"].waitForExistence(timeout: 10))
-        app.buttons["写配方"].tap()
-        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
+        app.writeRecipe(record: record)
         if !record { return app }
-        app.buttons["recipe.record"].tap()
         XCTAssertTrue(app.buttons["recipe.more"].waitForExistence(timeout: 5))
         return app
     }

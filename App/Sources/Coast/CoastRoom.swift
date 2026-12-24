@@ -8,7 +8,6 @@ import SwiftUI
 struct CoastRoom: View {
     let recipe: Recipe?
     var entry: Router.CounterEntry? = nil
-    var closeTab: (() -> Void)? = nil
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
@@ -18,7 +17,7 @@ struct CoastRoom: View {
     var body: some View {
         Group {
             if let session {
-                CoastCounter(game: session, close: closeTab ?? { dismiss() })
+                CoastCounter(game: session, close: { dismiss() })
             } else {
                 BarInk.ivory.ignoresSafeArea()
             }

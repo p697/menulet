@@ -411,17 +411,19 @@ import Testing
         }
     }
 
-    @Test func phoneCounterReturnsToTheSameStackAndHandsOffToRecipes() {
+    @Test func counterReturnsToTheSameStackAndHandsOffToRecipes() {
         let router = Router()
-        router.show(.menu, at: .find)
-        router.selectPhoneTab(.counter)
-        #expect(router.phoneSelection == .counter && router.tab == .menu && router.barTarget == nil)
+        router.show(.menu, at: .colours)
+        router.openBar()
+        #expect(router.tab == .menu && router.barTarget != nil)
         #expect(router.isPresentingChildFlow)
-        router.closeCounterTab()
-        #expect(!router.isPresentingChildFlow && router.paths[.menu] == [.find])
-        router.selectPhoneTab(.counter)
+        router.barTarget = nil
+        router.coverDismissed()
+        #expect(!router.isPresentingChildFlow && router.paths[.menu] == [.colours])
+        router.openBar()
         router.visitRecipeFromBar("mojito")
-        #expect(router.phoneSelection == .menu && !router.isPresentingChildFlow)
+        router.coverDismissed()
+        #expect(router.tab == .menu && !router.isPresentingChildFlow)
         #expect(router.detailTarget?.route == .recipe("mojito"))
     }
 

@@ -32,8 +32,6 @@ public struct StudioHeader: View {
         HStack(spacing: 4) {
             Text(verbatim: title).font(.custom(InkFont.serif, size: 44, relativeTo: .largeTitle))
                 .tracking(-1).lineLimit(1).minimumScaleFactor(0.65).accessibilityAddTraits(.isHeader)
-            FolioPlate("tool-mintLeaves").frame(width: 42, height: 42)
-                .rotationEffect(.degrees(-16)).padding(.top, 7)
             Spacer()
             Button(action: action) {
                 HStack(spacing: 7) {

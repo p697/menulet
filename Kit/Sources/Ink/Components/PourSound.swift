@@ -37,6 +37,8 @@ import Foundation
         private let pitch = AVAudioUnitVarispeed()
         private var loop: AVAudioPCMBuffer?, ending: AVAudioPCMBuffer?
         private var ready = false, sounding = false
+        /// Nothing may stop the engine before this: the last drop of a pour, or the bell of a finished one.
+        private var quiet = ContinuousClock.now
 
         private func prepare() {
             guard !ready else { return }
@@ -68,23 +70,26 @@ import Foundation
             bell.volume = 0.55
             bell.scheduleBuffer(ending, at: nil)
             bell.play()
+            quiet = max(quiet, .now + .seconds(Double(ending.frameLength) / ending.format.sampleRate + 0.1))
         }
 
         func fade() async {
-            guard sounding else { return }
-            sounding = false
-            for step in 1...6 {
+            if sounding {
+                sounding = false
+                quiet = max(quiet, .now + .milliseconds(1_200))
+                for step in 1...6 {
+                    guard !sounding else { return }
+                    voice.volume = 0.7 * (1 - Float(step) / 6)
+                    try? await Task.sleep(for: .milliseconds(14))
+                }
                 guard !sounding else { return }
-                voice.volume = 0.7 * (1 - Float(step) / 6)
-                try? await Task.sleep(for: .milliseconds(14))
+                voice.stop()
             }
-            guard !sounding else { return }
-            voice.stop()
-            try? await Task.sleep(for: .milliseconds(1_200))
+            while quiet > .now, !sounding { try? await Task.sleep(until: quiet) }
         }
 
         func rest() {
-            guard !sounding, engine.isRunning else { return }
+            guard !sounding, quiet <= .now, engine.isRunning else { return }
             bell.stop()
             engine.stop()
         }

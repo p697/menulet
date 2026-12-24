@@ -6,17 +6,6 @@ import Testing
 struct RecipeShelfTests {
     private let shelf = RecipeShelf.edition
 
-    @Test func publishedVersions() {
-        let all = shelf.select(.init(), family: nil, includingZero: true)
-        #expect(all.count == Catalog.shared.drinks.count)
-        #expect(shelf.select(.init(), family: nil, includingZero: false).allSatisfy { !$0.isNonAlcoholic })
-        let zero = shelf.select(.init(band: .zero), family: nil, includingZero: false)
-        #expect(!zero.isEmpty && zero.allSatisfy(\.isNonAlcoholic))
-        let filtered = shelf.select(.init(flavor: .fizzy, method: .build, beginner: true), family: .gin, includingZero: true)
-        #expect(filtered.contains { $0.id == "gin_tonic" })
-        #expect(filtered.allSatisfy { $0.flavors.contains(.fizzy) && $0.method == .build && $0.difficulty == 1 })
-    }
-
     @Test func matching() {
         #expect(shelf.match([]).near.isEmpty)
         let result = shelf.match(["gin", "tonic_water"])

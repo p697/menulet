@@ -69,7 +69,7 @@ import Testing
         stage.hold()
         run(stage, seconds: 9)
         #expect(stage.poured == 1)
-        #expect(stage.finishes == 1)
+        #expect(stage.isPractised)
         stage.release()
         run(stage, seconds: 8)
         #expect(stage.step(1 / 60) == false)
@@ -80,7 +80,7 @@ import Testing
         #expect(stage.poured > 0 && stage.poured < 0.4)
         stage.finish()
         #expect(stage.poured == 1)
-        #expect(stage.finishes == 1)
+        #expect(stage.isPractised)
     }
 
     @Test func turningBringsInAFinishedDrink() async throws {

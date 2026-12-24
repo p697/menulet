@@ -38,8 +38,13 @@ final class AppModel {
     private(set) var favoriteRecipes: [Recipe] = []
     /// Journal entries, newest first. `photo` holds the small list thumbnail; see `fullPhoto(for:)`.
     private(set) var logs: [LogEntry] = [] {
-        didSet { lastLikedRecipe = logs.first { $0.rating >= 4 && $0.snapshot != nil }?.snapshot }
+        didSet {
+            lastLikedRecipe = logs.first { $0.rating >= 4 && $0.snapshot != nil }?.snapshot
+            hadCocktails = Set(logs.compactMap { $0.recordedRecipe(in: catalog)?.cocktailID })
+        }
     }
+    /// What the journal says the reader has drunk; these have their colour on the card (`ColourScreen`).
+    private(set) var hadCocktails: Set<String> = []
     /// Journal writes already rebuild the date-ordered entries. Avoid searching
     /// them again on each home update, including while a postcard arrives.
     private(set) var lastLikedRecipe: RecipeSnapshot?

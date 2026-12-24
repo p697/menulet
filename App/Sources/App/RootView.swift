@@ -16,7 +16,6 @@ struct RootView: View {
     @Environment(\.legibilityWeight) private var legibilityWeight
     @AppStorage(Preferences.onboarded) private var onboarded = false
     @State private var searchQuery = ""
-    @State private var visitedChapters: Set<AppTab> = []
     @Namespace private var zoomNamespace
 
     private var theme: InkTheme {
@@ -39,14 +38,7 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var router = router
-        Group {
-            // Keep one navigation stack per chapter, including when unfolding a phone.
-            if UIDevice.current.userInterfaceIdiom == .pad {
-                TabletWorkspace(searchQuery: $searchQuery)
-            } else {
-                phoneTabs
-            }
-        }
+        Chapters(searchQuery: $searchQuery)
         .modifier(FlowPresentations(owner: .tabs, zoom: zoom))
         .tint(theme.ink)
         .environment(\.inkTheme, theme)
@@ -111,36 +103,6 @@ struct RootView: View {
         }
     }
 
-    private var phoneTabs: some View {
-        BarEdgeReader { edge in
-            let showsTabs = !router.counterTabVisible && router.paths[router.tab, default: []].isEmpty
-            VStack(spacing: 0) {
-                // A native TabView can restore its own bar during navigation. Keep only
-                // the paper bar and lazily retain each visited stack for the return trip.
-                ZStack {
-                    ForEach([AppTab.menu, .drinkMenus, .journal], id: \.self) { chapter in
-                        let selected = router.tab == .cabinet ? AppTab.menu : router.tab
-                        let visible = selected == chapter && !router.counterTabVisible
-                        if selected == chapter || visitedChapters.contains(chapter) {
-                            TabPane(tab: chapter == .menu && router.tab == .cabinet ? .cabinet : chapter,
-                                    searchQuery: $searchQuery)
-                                .opacity(visible ? 1 : 0)
-                                .allowsHitTesting(visible)
-                                .accessibilityHidden(!visible)
-                                .onAppear { visitedChapters.insert(chapter) }
-                        }
-                    }
-                    if router.counterTabVisible {
-                        CoastRoom(recipe: nil, closeTab: router.closeCounterTab)
-                            .localizedInterface()
-                    }
-                }
-                if showsTabs && edge == nil { ChapterTabs() }
-            }
-            .overlay { if showsTabs && edge != nil { SideTabs() } }
-        }
-    }
-
     /// Someone who already set up 小酒单 on another device (or before a reinstall) skips the welcome.
     private func skipOnboardingIfReturning() {
         guard !onboarded else { return }
@@ -156,7 +118,7 @@ struct RootView: View {
     private func handle(_ url: URL) {
         if let id = AppLink.recipeID(in: url) {
             guard model.catalog.recipe(id) != nil else { return }
-            router.open(recipeID: id, in: router.tab == .search ? .search : .menu)
+            router.open(recipeID: id, in: .menu)
         } else if let id = AppLink.followID(in: url) {
             guard model.catalog.recipe(id) != nil else { return }
             #if DEBUG
@@ -169,7 +131,7 @@ struct RootView: View {
             // 今晚能调 is a page of 酒单, linked by name like a tab.
             if name == "tonight" {
                 router.show(.menu, at: .tonight)
-            } else if name == "search" && UIDevice.current.userInterfaceIdiom != .pad {
+            } else if name == "search" {
                 router.show(.menu, at: .find)
             } else if let tab = AppTab(rawValue: name) {
                 router.show(tab)
@@ -189,10 +151,11 @@ struct TabStack<Content: View>: View {
         NavigationStack(path: Binding(get: { router.paths[tab] ?? [] }, set: { router.paths[tab] = $0 })) {
             // NavigationStack hosts its root in a separate accessibility tree.
             // Hide inactive controls here too, including when a sheet covers another chapter.
-            content.accessibilityHidden(router.phoneSelection != tab)
+            content.accessibilityHidden(router.tab != tab)
                 .navigationDestination(for: Route.self) { route in
                     switch route {
                     case .collection(let id, let source): MenuCollectionContainer(collectionID: id).facingDailyDrink().paperBack().inkZoomDestination(source)
+                    case .colours: ColourContainer().facingDailyDrink().toolbarVisibility(.hidden, for: .navigationBar)
                     case .tonight: TonightContainer().facingDailyDrink().paperBack()
                     case .find: SearchContainer(query: $searchQuery).facingDailyDrink()
                     case .nextBottle: NextBottleContainer().facingDailyDrink().paperBack()

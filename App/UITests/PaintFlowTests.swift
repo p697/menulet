@@ -25,9 +25,9 @@ import XCTest
         XCTAssertTrue(app.staticTexts["home.hint"].exists)
 
         // Left halfway, the drink waits.
-        glass.press(forDuration: 4)
+        glass.press(forDuration: 2.5)
         capture("half-poured")
-        XCTAssertTrue(app.staticTexts["home.hint"].exists)
+        XCTAssertTrue(app.staticTexts["home.hint"].waitForNonExistence(timeout: 5), "Poured once by hand, the hint has done its job")
         let first = recipe.label
         recipe.tap()
         XCTAssertTrue(app.buttons["detail.close"].waitForExistence(timeout: 10))
@@ -37,11 +37,10 @@ import XCTest
         XCTAssertEqual(recipe.label, first)
 
         glass.press(forDuration: 14)
-        XCTAssertTrue(app.staticTexts["home.hint"].waitForNonExistence(timeout: 5), "A drink poured to the end retires the hint")
         capture("poured")
     }
 
-    func testSwipingTurnsToAnotherDrinkAndScrollingStillWorks() {
+    func testSwipingTurnsToAnotherDrinkAndPushingItUpOpensTheRecipe() {
         continueAfterFailure = false
         let app = launch()
         let recipe = app.buttons["home.recipe"]
@@ -59,8 +58,11 @@ import XCTest
         XCTAssertTrue(back.waitForExistence(timeout: 8))
 
         glass.swipeUp()
-        XCTAssertTrue(app.buttons["home.family.gin"].waitForExistence(timeout: 5))
-        capture("scrolled")
-        XCTAssertFalse(app.buttons["detail.close"].exists)
+        let close = app.buttons["detail.close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 8), "Pushing the glass up opens its recipe")
+        capture("pushed-up")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 8))
+        XCTAssertEqual(recipe.label, first)
     }
 }

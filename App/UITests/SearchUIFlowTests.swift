@@ -11,7 +11,7 @@ final class SearchUIFlowTests: XCTestCase {
         add(attachment)
     }
 
-    @MainActor func testTabletPortraitSearchLinkOpensInVisibleNavigation() throws {
+    @MainActor func testTabletPortraitSearchLinkClosesAndReopens() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad workspace coverage")
         let previous = XCUIDevice.shared.orientation
         defer {
@@ -23,77 +23,53 @@ final class SearchUIFlowTests: XCTestCase {
         app.launch()
         let field = app.textFields["ink.search"]
         XCTAssertTrue(field.waitForExistence(timeout: 15))
-        guard app.windows.firstMatch.frame.width < 820 else { return }
         XCTAssertTrue(field.isHittable)
-        XCTAssertTrue(app.tabBars.firstMatch.exists)
-        app.buttons["BackButton"].firstMatch.tap()
-        let search = app.buttons["menu.search"]
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
-        search.tap()
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        app.closeSearch()
+        app.openSearch()
+        XCTAssertTrue(field.isHittable)
     }
 
-    @MainActor func testNativeTabsStayFullSizeAndSearchPreservesContext() {
+    @MainActor func testSearchKeepsItsWordsAcrossARecipeAndClosesToTheCard() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet"]
         app.launch()
-        let entry = app.buttons["menu.search"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
-        let tabFrame = app.tabBars.firstMatch.frame
-        let entryHeight = app.tabBars.buttons["酒柜"].frame.height
-        capture(app, "原生导航_搜索前")
-        entry.tap()
+        app.openSearch()
         let field = app.textFields["ink.search"]
         let surface = app.otherElements["ink.search.surface"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertFalse(app.keyboards.firstMatch.exists)
-        XCTAssertTrue(app.tabBars.buttons["酒柜"].isHittable)
-        XCTAssertEqual(app.tabBars.firstMatch.frame.height, tabFrame.height, accuracy: 1)
-        XCTAssertEqual(app.tabBars.buttons["酒柜"].frame.height, entryHeight, accuracy: 1)
         XCTAssertGreaterThanOrEqual(surface.frame.height, 63.5)
         let searchHeight = surface.frame.height
-        capture(app, "原生导航_搜索页")
+        capture(app, "搜索页")
         field.tap()
         field.typeText("negroni")
-        XCTAssertTrue(app.buttons["search.cancel"].waitForExistence(timeout: 5))
         XCTAssertEqual(surface.frame.height, searchHeight, accuracy: 1)
-        capture(app, "原生导航_搜索输入")
+        capture(app, "搜索页_输入")
         field.typeText("\n")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         XCTAssertEqual(field.value as? String, "negroni")
-        let drink = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '尼格罗尼，'")).firstMatch
+        let drink = app.buttons["shelf.recipe.negroni"]
         XCTAssertTrue(drink.waitForExistence(timeout: 5))
         drink.tap()
         XCTAssertTrue(app.buttons["detail.close"].waitForExistence(timeout: 5))
         XCTAssertFalse(field.isHittable)
         app.buttons["detail.close"].tap()
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["detail.close"].waitForNonExistence(timeout: 5))
         XCTAssertEqual(field.value as? String, "negroni")
-        app.tabBars.buttons["酒柜"].tap()
-        app.tabBars.buttons["配方"].tap()
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        XCTAssertEqual(field.value as? String, "negroni")
-        XCTAssertEqual(app.tabBars.buttons["酒柜"].frame.height, entryHeight, accuracy: 1)
         app.buttons["search.clear"].tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         field.typeText("gin")
-        app.buttons["search.cancel"].tap()
+        app.closeSearch()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["search.clear"].exists)
-        XCTAssertTrue(app.tabBars.buttons["酒柜"].isHittable)
+        XCTAssertTrue(app.buttons["colours.all"].isHittable)
+        app.openSearch()
+        XCTAssertFalse(app.buttons["search.clear"].exists, "Closing lets the words go")
     }
 
     @MainActor func testFloatingIngredientSearchKeepsHeightAndCanClearResults() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet"]
         app.launch()
-        let entry = app.buttons["menu.search"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
-        app.buttons["studio.tab.journal"].tap()
-        app.buttons["folio.creations"].tap()
-        app.buttons["写配方"].tap()
-        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
-        app.buttons["recipe.record"].tap()
+        app.writeRecipe()
         app.buttons["recipe.add-ingredient"].tap()
         let field = app.textFields["ink.search"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
@@ -149,10 +125,7 @@ final class SearchUIFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet"]
         app.launch()
-        let party = app.revealHomeCollection("party")
-        XCTAssertTrue(party.label.hasPrefix("朋友来了，"))
-        capture(app, "搜索_朋友来了专题入口")
-        party.tap()
+        app.openChapter(.tonight)
         XCTAssertTrue(app.buttons["朋友要来"].waitForExistence(timeout: 5))
         app.buttons["朋友要来"].tap()
         XCTAssertTrue(app.buttons["选择"].waitForExistence(timeout: 5))
@@ -184,26 +157,21 @@ final class SearchUIFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-app-language", "en",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        let entry = app.buttons["menu.search"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
-        let height = app.tabBars.buttons["Journal"].frame.height
-        entry.tap()
+        app.openSearch()
         let field = app.textFields["ink.search"]
         let surface = app.otherElements["ink.search.surface"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        XCTAssertEqual(app.tabBars.buttons["Journal"].frame.height, height, accuracy: 1)
-        XCTAssertTrue(app.tabBars.buttons["Journal"].isHittable)
         XCTAssertGreaterThanOrEqual(surface.frame.height, 95.5)
         capture(app, "搜索_英文最大字号")
         field.tap()
         field.typeText("gin")
-        XCTAssertTrue(app.buttons["search.cancel"].isHittable)
         XCTAssertTrue(app.buttons["search.clear"].isHittable)
         XCTAssertLessThanOrEqual(surface.frame.maxX, app.frame.maxX)
         capture(app, "搜索_英文最大字号_输入")
         app.buttons["search.clear"].tap()
         XCTAssertFalse(app.buttons["search.clear"].exists)
-        app.buttons["search.cancel"].tap()
+        app.closeSearch()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["colours.all"].isHittable)
     }
 }

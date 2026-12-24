@@ -1,5 +1,4 @@
 import XCTest
-import UIKit
 
 /// Run only on a fresh, isolated simulator with the Release configuration.
 final class ReleaseSmokeTests: XCTestCase {
@@ -16,16 +15,7 @@ final class ReleaseSmokeTests: XCTestCase {
         let welcome = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Let me in.'")).firstMatch
         XCTAssertTrue(welcome.waitForExistence(timeout: 15), "Release must ignore development flags on a fresh installation")
         welcome.tap()
-        let tablet = UIDevice.current.userInterfaceIdiom == .pad
-        let folio = app.buttons["studio.tab.journal"]
-        if !tablet {
-            XCTAssertTrue(folio.waitForExistence(timeout: 10))
-            folio.tap()
-        }
-        let settings = app.buttons[tablet ? "tablet.settings" : "menu.settings"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 10))
-        settings.tap()
-        XCTAssertTrue(app.buttons["settings.close"].waitForExistence(timeout: 5), app.debugDescription)
+        app.openSettings()
         let plus = app.buttons["settings.plus"]
         for _ in 0..<5 where !plus.isHittable { app.swipeUp() }
         XCTAssertTrue(plus.isHittable, app.debugDescription); plus.tap()
@@ -41,7 +31,7 @@ final class ReleaseSmokeTests: XCTestCase {
         XCTAssertNotNil(purchase.label.rangeOfCharacter(from: .decimalDigits), "Expected a localized price: \(purchase.label)")
         app.terminate()
         app.launch()
-        XCTAssertTrue((tablet ? settings : folio).waitForExistence(timeout: 10), "A normal relaunch preserves completed onboarding")
+        XCTAssertTrue(app.buttons["home.recipe"].waitForExistence(timeout: 10), "A normal relaunch preserves completed onboarding")
         XCTAssertFalse(welcome.exists)
         let home = XCTAttachment(screenshot: app.screenshot())
         home.name = "Release home after relaunch"; home.lifetime = .keepAlways; add(home)

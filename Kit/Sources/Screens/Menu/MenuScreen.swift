@@ -3,7 +3,8 @@ import Engine
 import Ink
 import SwiftUI
 
-/// One scrolling volume from the daily cover to the last printed recipe.
+/// The first page: one drink, and nothing under it. Pushed up it becomes its recipe; the rest of the menu is a sheet of
+/// colours away (`ColourScreen`).
 public struct MenuScreen: View {
     public struct Model: Sendable {
         /// Every drink on the menu, summarised for the current cabinet, in menu order.
@@ -53,6 +54,8 @@ public struct MenuScreen: View {
             (shelves, poses) = Self.shelves(from: ordered, everything: everything, catalog: catalog, eastAsia: eastAsia)
             famous = ordered.filter { Catalog.famousRank(of: $0.recipe.cocktailID) != nil }.sorted { MenuBuilder.familiarFirst($0.recipe, $1.recipe) }
         }
+
+        func recipe(_ id: String) -> Recipe? { byID[id]?.recipe }
 
         /// The drink to suggest when the cabinet can't make one yet: a classic most people order by name, a different one
         /// each day.
@@ -233,219 +236,100 @@ public struct MenuScreen: View {
     let open: (Recipe) -> Void
     /// Opens the first page's own drink without a transition, once its glass stands where the recipe page has it.
     let hand: ((Recipe) -> Void)?
-    let search: () -> Void
-    let zeroCollection: (() -> Void)?
-    @State private var family: DrinkFamily?
-    @State private var filters = RecipeShelf.Filter()
-    @State private var filtering = false
-    @State private var scrollPosition = ScrollPosition()
-    @State private var pinned = false
+    /// That recipe is still open over this page.
+    let isAway: Bool
+    let colours: () -> Void
     @State private var scroll = PaintScroll()
-    @State private var pickerRest = CGFloat.infinity
     @State private var leaving = false
+    /// The sheet follows a finger that pushes it up; 1 is where its recipe page has it.
+    @State private var pushed = 0.0
     private let stage = PaintStage.shared
-    @Environment(\.inkTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.isStaticRender) private var isStaticRender
-    @Environment(\.isOpenSpread) private var isOpenSpread
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     static let fewReady = 5
-    private nonisolated static let column = "menu-column"
 
-    public init(model: Model, date: Date = .now, family: DrinkFamily? = nil,
-                search: @escaping () -> Void = {}, zeroCollection: (() -> Void)? = nil,
-                hand: ((Recipe) -> Void)? = nil,
-                open: @escaping (Recipe) -> Void) {
+    public init(model: Model, date: Date = .now, isAway: Bool = false, colours: @escaping () -> Void = {},
+                hand: ((Recipe) -> Void)? = nil, open: @escaping (Recipe) -> Void) {
         self.model = model
         self.date = date
-        self.search = search
+        self.isAway = isAway
+        self.colours = colours
         self.open = open
-        self.zeroCollection = zeroCollection
         self.hand = hand
-        _family = State(initialValue: family)
     }
 
     public var body: some View {
         PaintPage { page in
-            let deck = PaintDeck(model.frontPage(on: date), catalog: model.catalog)
-            // Open on iPhone Duo, the drink of the day has the facing page to itself (`DailyPlate`).
-            let fronted = !isOpenSpread && !deck.drinks.isEmpty
-            InkScroll {
-                MenuColumn {
-                    if fronted {
-                        DrinkFront(deck: deck.drinks, recipes: deck.recipes, stage: stage, leaving: leaving, open: { enter($0) },
-                                   search: search, browse: { withAnimation(.ink(.smooth(duration: 0.5), reduceMotion: reduceMotion)) { scrollPosition.scrollTo(y: page.size.height) } })
-                            .frame(height: page.size.height)
-                    } else {
-                        StudioHeader("Menulet", search: search)
-                    }
-                    browse
-                    Color.clear.frame(height: 36)
-                }
-                .fixedSize(horizontal: false, vertical: isStaticRender)
-                .frame(maxWidth: 900, alignment: .topLeading)
-                .frame(maxWidth: .infinity, alignment: .top)
+            let deck = DrinkDeck.shared.recipes(model, on: date)
+            let large = typeSize.isAccessibilitySize
+            DrinkFront(deck: deck, catalog: model.catalog, stage: stage, leaving: leaving || DrinkDeck.shared.isArriving, pushed: pushed,
+                       lift: { push($0, $1) }, open: { enter($0) }, colours: colours)
                 .padding(.horizontal, 19)
-                .coordinateSpace(.named(Self.column))
-            }
-            .scrollPosition($scrollPosition)
-            .onScrollGeometryChange(for: Bool.self) { [rest = pickerRest] geometry in
-                geometry.contentOffset.y + geometry.contentInsets.top >= rest - 0.5
-            } action: { _, value in pinned = value }
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, value in scroll.y = value }
-            .background(alignment: .top) {
-                if fronted {
-                    PaintBackdrop(stage: stage, drink: deck.drinks.first, page: page, area: area(on: page), fade: leaving ? 96 : page.size.height * 0.24,
-                                  aside: leaving ? 0 : DrinkFront.aside(large: typeSize.isAccessibilitySize), scroll: scroll)
+                .frame(maxWidth: 900).frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(alignment: .top) {
+                    PaintBackdrop(stage: stage, drink: deck.first.flatMap { PaintDrink.of($0, catalog: model.catalog) }, page: page, area: area(on: page),
+                                  fade: page.size.height + (96 - page.size.height) * pushed, aside: DrinkFront.aside(large: large) * (1 - pushed), scroll: scroll)
                 }
-            }
-            .modifier(PaintOpening(stage: stage, deck: deck.drinks))
+                .modifier(PaintOpening(stage: stage, deck: deck, catalog: model.catalog))
         }
         .background(PaperBackground())
+        .task {
+            // The words fade by themselves; an animation here would also catch the page as it is first laid out.
+            guard DrinkDeck.shared.isArriving else { return }
+            try? await Task.sleep(for: .milliseconds(420))
+            DrinkDeck.shared.isArriving = false
+        }
+        .onChange(of: isAway) { _, away in
+            guard !away, leaving else { return }
+            withAnimation(.smooth(duration: 0.44)) { pushed = 0 }
+            // The words wait until the glass has made room for them.
+            Task { try? await Task.sleep(for: .milliseconds(200)); leaving = false }
+        }
     }
 
     private func area(on page: PaintFrame) -> CGRect {
-        guard leaving else { return DrinkFront.area(size: page.size, large: typeSize.isAccessibilitySize) }
+        let here = DrinkFront.area(size: page.size, large: typeSize.isAccessibilitySize)
+        guard pushed > 0 else { return here }
         // The recipe page's own frame, seen from here.
-        let bar: CGFloat = 54, tabs: CGFloat = 58
-        let next = RecipeStand.last ?? (page.origin.y + bar, page.size.height + tabs - bar)
-        return RecipeStand.area(width: page.size.width, page: next.height).offsetBy(dx: 0, dy: next.top - page.origin.y)
+        let bar: CGFloat = 54
+        let next = RecipeStand.last ?? (page.origin.y + bar, page.size.height - bar)
+        let there = RecipeStand.area(width: page.size.width, page: next.height).offsetBy(dx: 0, dy: next.top - page.origin.y)
+        func way(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * pushed }
+        return CGRect(x: way(here.minX, there.minX), y: way(here.minY, there.minY),
+                      width: way(here.width, there.width), height: way(here.height, there.height))
     }
 
-    /// The glass goes first, and its recipe opens around it.
+    /// The glass goes first, and its recipe opens around it. Closing the recipe brings it back the same way.
     private func enter(_ recipe: Recipe) {
         guard let hand, !reduceMotion, !leaving else { open(recipe); return }
-        withAnimation(.smooth(duration: 0.44)) { leaving = true } completion: {
-            hand(recipe)
-            Task {
-                try? await Task.sleep(for: .milliseconds(700))
-                leaving = false
-            }
+        leaving = true
+        withAnimation(.smooth(duration: 0.3)) { pushed = 1 } completion: { hand(recipe) }
+    }
+
+    /// Pushed far or fast enough the page goes on to the recipe; let go sooner, it comes back down.
+    private func push(_ lift: PaintLift, _ recipe: Recipe) {
+        guard !leaving else { return }
+        switch lift {
+        case .moved(let up):
+            if hand != nil, !reduceMotion { pushed = min(1, max(0, up / 260)) }
+        case .let(let up, let speed):
+            if up > 91 || speed > 600 { enter(recipe) } else { withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { pushed = 0 } }
         }
-    }
-
-    @ViewBuilder private var browse: some View {
-        let includingZero = model.offMenu.isEmpty
-        let list = RecipeShelf.edition.select(filters, family: family, includingZero: includingZero)
-        StudioHeading(L10n.tr("酒谱"), "Cocktails", count: list.count)
-        Color.clear.frame(height: 0)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.column)).minY } action: { keepShelf(from: pickerRest, to: $0) }
-        Section {
-            if list.isEmpty {
-                VStack(spacing: 12) {
-                    Text(L10n.tr("没有符合条件的酒谱")).font(InkFont.item())
-                    Button(L10n.tr("清除筛选")) { filters = .init(); selectFamily(nil) }.buttonStyle(.inkQuiet)
-                }.frame(maxWidth: .infinity).padding(.vertical, 36)
-            } else {
-                ShelfGrid(recipes: list, catalog: model.catalog, open: open)
-            }
-        } header: {
-            familyPicker
-        }
-        .sheet(isPresented: $filtering) {
-            ShelfFilters(draft: filters, family: family, includingZero: includingZero) {
-                filters = $0
-                selectFamily(family)
-            }
-            .presentationDetents([.fraction(0.73), .large])
-            .presentationDragIndicator(.hidden)
-            .presentationCornerRadius(24)
-        }
-    }
-
-    private var familyPicker: some View {
-        VStack(spacing: 0) {
-            Divider()
-            HStack(spacing: 0) {
-                Group {
-                    Button(action: search) {
-                        Image("StudioFind").resizable().frame(width: 19, height: 19).frame(width: 34, height: 44, alignment: .leading).contentShape(.rect)
-                    }.accessibilityLabel(L10n.tr("找一杯"))
-                }
-                InkScroll(.horizontal) {
-                    HStack(spacing: 20) {
-                        familyButton(nil)
-                        ForEach(RecipeShelf.order) { familyButton($0) }
-                        if let zeroCollection {
-                            Button(L10n.tr("无酒精"), action: zeroCollection)
-                                .font(InkFont.body(15)).frame(minHeight: 44)
-                                .accessibilityIdentifier("collection.alcohol-free")
-                        }
-                    }
-                }.accessibilityIdentifier("home.spirits")
-                Button { filtering = true } label: {
-                    Image("StudioTune").resizable().frame(width: 21, height: 21)
-                        .foregroundStyle(filters == .init() ? theme.ink : theme.accent)
-                        .frame(width: 34, height: 44, alignment: .trailing).contentShape(.rect)
-                }.accessibilityLabel(L10n.tr("调整筛选")).accessibilityIdentifier("shelf.filters")
-            }
-            Divider()
-            if filters != .init() {
-                Button { filters = .init(); selectFamily(family) } label: {
-                    let skill = filters.beginner.map { $0 ? L10n.tr("新手友好") : L10n.tr("进阶") }
-                    let labels = [filters.flavor?.name, filters.band?.title, filters.method?.name, skill].compactMap { $0 }
-                    HStack {
-                        Text(verbatim: labels.joined(separator: " · ")).font(InkFont.body(14))
-                        Spacer()
-                        Image(systemName: "xmark")
-                    }.frame(minHeight: 44).foregroundStyle(theme.accent)
-                }.accessibilityHint(L10n.tr("清除筛选"))
-            }
-        }
-        .buttonStyle(.plain).foregroundStyle(theme.ink)
-        .background(PaperBackground().padding(.horizontal, -22))
-    }
-
-    private func familyButton(_ item: DrinkFamily?) -> some View {
-        Button { selectFamily(item) } label: {
-            Text(verbatim: item?.name ?? L10n.tr("全部")).font(InkFont.body(15))
-                .fixedSize().frame(minHeight: 44).contentShape(.rect)
-                .foregroundStyle(item == family ? theme.accent : theme.ink)
-                .overlay(alignment: .bottom) { if item == family { theme.accent.frame(height: 2) } }
-        }
-        .accessibilityAddTraits(item == family ? .isSelected : [])
-        .accessibilityIdentifier("home.family." + (item?.rawValue ?? "all"))
-    }
-
-    /// The cover card comes and goes above the shelf as iPhone Duo opens and closes; the drink being read stays put.
-    private func keepShelf(from old: CGFloat, to new: CGFloat) {
-        pickerRest = new
-        guard pinned, old.isFinite, old != new else { return }
-        scrollPosition.scrollTo(y: max(new, scroll.y + new - old))
-    }
-
-    private func selectFamily(_ selection: DrinkFamily?) {
-        // Capture the old scroll state before filtering can shorten the content and clamp its offset.
-        let listOffset = pinned && pickerRest.isFinite ? pickerRest : nil
-        family = selection
-        // ScrollPosition uses the content's coordinates and applies the safe-area inset itself.
-        if let listOffset { scrollPosition.scrollTo(y: listOffset) }
-    }
-}
-
-/// The first page's drinks and their paint.
-@MainActor struct PaintDeck {
-    let drinks: [PaintDrink]
-    let recipes: [Recipe]
-
-    init(_ page: [DrinkSummary], catalog: Catalog) {
-        let pairs = page.compactMap { drink in PaintDrink.of(drink.recipe, catalog: catalog).map { ($0, drink.recipe) } }
-        drinks = pairs.map(\.0)
-        recipes = pairs.map(\.1)
     }
 }
 
 /// Puts the day's drink on the first page. It pours itself once each time the app starts, then waits to be touched.
 struct PaintOpening: ViewModifier {
     let stage: PaintStage
-    let deck: [PaintDrink]
+    let deck: [Recipe]
+    let catalog: Catalog
     @Environment(\.isPageCovered) private var isCovered
 
     func body(content: Content) -> some View {
         content
             .task(id: deck.first?.id) {
-                guard let first = deck.first, !deck.contains(where: { $0.id == stage.drink?.id }) else { return }
-                stage.show(first, entrance: stage.drink == nil ? .pencil : .painted)
+                guard stage.drink == nil, let first = deck.first.flatMap({ PaintDrink.of($0, catalog: catalog) }) else { return }
+                stage.show(first, entrance: .pencil)
                 if deck.count > 1 { stage.warm([deck[1].id, deck[deck.count - 1].id]) }
             }
             .task(id: isCovered) {

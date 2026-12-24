@@ -6,15 +6,18 @@ import SwiftUI
 /// The first page: one drink, painted. Hold to pour it, swipe for another, and its name opens the recipe. Used by the
 /// home page and by the facing page of an open iPhone Duo.
 struct DrinkFront: View {
-    let deck: [PaintDrink]
-    let recipes: [Recipe]
+    /// Everything a swipe goes through. All of them have a print.
+    let deck: [Recipe]
+    let catalog: Catalog
     let stage: PaintStage
     /// The glass is on its way to its recipe page; the words have already left.
     var leaving = false
     var facing = false
+    /// How far the sheet has been pushed up toward its recipe, 0–1.
+    var pushed = 0.0
+    var lift: ((PaintLift, Recipe) -> Void)?
     let open: (Recipe) -> Void
-    var search: (() -> Void)?
-    var browse: (() -> Void)?
+    var colours: (() -> Void)?
     /// Shown until the first drink has been poured by hand.
     @AppStorage("hasPouredADrink", store: L10n.defaults) private var hasPoured = false
     @Environment(\.inkTheme) private var theme
@@ -33,32 +36,40 @@ struct DrinkFront: View {
     static func aside(large: Bool) -> CGFloat { setsNamesUpright && !large ? 46 : 0 }
     private static var setsNamesUpright: Bool { L10n.isChinese || L10n.language == "ja" }
 
-    private var position: Int { deck.firstIndex { $0.id == stage.drink?.id } ?? 0 }
-    private var recipe: Recipe? { recipes.indices.contains(position) ? recipes[position] : nil }
+    private var position: Int? { stage.drink.flatMap { drink in deck.firstIndex { $0.id == drink.id } } }
+    /// The drink in the glass, which may have come from another page; before there is one, the first of the deck.
+    private var recipe: Recipe? {
+        if let position { return deck[position] }
+        return stage.drink.flatMap { catalog.recipe($0.id) } ?? deck.first
+    }
 
     var body: some View {
         if let recipe {
-            let hidden = leaving || stage.isTurning
+            let hidden = leaving || stage.isTurning, clear = max(0, 1 - pushed * 2.2)
             VStack(alignment: .leading, spacing: 0) {
-                title(recipe).opacity(hidden ? 0 : 1)
+                // The pour falls through the name, which steps back for it.
+                // The old name leaves with its glass and the new one comes up on its own; the two never cross.
+                title(recipe).id(recipe.id).transition(.identity)
+                    .opacity(hidden ? 0 : (stage.pouring == nil ? 1 : 0.12) * clear)
+                    .animation(.easeInOut(duration: reduceMotion ? 0 : 0.3), value: stage.pouring == nil)
                 Spacer(minLength: 0)
-                words(recipe).opacity(hidden ? 0 : 1)
+                words(recipe).id(recipe.id).transition(.identity).opacity(hidden ? 0 : clear)
                 if !facing || !typeSize.isAccessibilitySize { Spacer().frame(height: 14) }
-                actions(recipe).opacity(leaving ? 0 : 1)
+                actions(recipe).opacity(leaving ? 0 : clear)
             }
             .animation(.easeOut(duration: reduceMotion ? 0 : 0.24), value: hidden)
             .padding(.top, facing ? 18 : 6).padding(.bottom, 14)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .foregroundStyle(theme.ink)
             .background { touch(recipe) }
-            .onChange(of: stage.finishes) { hasPoured = true }
+            .onChange(of: stage.isPractised) { _, practised in if practised { hasPoured = true } }
         }
     }
 
     /// The sheet itself, for a finger or for VoiceOver.
     private func touch(_ recipe: Recipe) -> some View {
         Color.clear
-            .paintTouches(stage, turn: deck.count > 1 ? { step(by: Int($0)) } : nil)
+            .paintTouches(stage, turn: deck.count > 1 ? { step(by: Int($0), speed: $1) } : nil, lift: lift.map { lift in { lift($0, recipe) } })
             .accessibilityElement()
             .accessibilityLabel(recipe.name)
             .accessibilityHint(L10n.tr("按住倒酒，左右滑换一杯"))
@@ -67,11 +78,12 @@ struct DrinkFront: View {
             .accessibilityIdentifier(facing ? "facing.glass" : "home.glass")
     }
 
-    private func step(by count: Int) {
+    private func step(by count: Int, speed: Double = 0) {
         guard deck.count > 1 else { return }
-        stage.turn(to: deck[(position + count + deck.count) % deck.count], direction: Double(count))
-        let next = (position + 2 * count + deck.count * 2) % deck.count
-        stage.warm([deck[next].id])
+        let from = stage.heading.flatMap { drink in deck.firstIndex { $0.id == drink.id } } ?? (count > 0 ? -1 : 0), next = (from + count + deck.count) % deck.count
+        guard let drink = PaintDrink.of(deck[next], catalog: catalog) else { return }
+        stage.turn(to: drink, direction: Double(count), speed: speed)
+        stage.warm([deck[(next + count + deck.count) % deck.count].id])
     }
 
     private func title(_ recipe: Recipe) -> some View {
@@ -79,37 +91,24 @@ struct DrinkFront: View {
         let upright = echo && Self.setsNamesUpright && recipe.name.count <= 9 && !typeSize.isAccessibilitySize
         return HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: echo ? recipe.nameEn : recipe.name)
-                    .font(echo || InkFont.isLatin ? .custom(InkFont.serif, size: 54, relativeTo: .largeTitle) : InkFont.display(38))
-                    .tracking(echo || InkFont.isLatin ? -0.8 : 0).lineSpacing(-8)
-                    .lineLimit(2).minimumScaleFactor(0.55)
-                    .accessibilityAddTraits(.isHeader)
+                PaintTitle(echo ? recipe.nameEn : recipe.name, serif: echo || InkFont.isLatin)
                 if echo, !upright { Text(verbatim: recipe.name).font(InkFont.body(19)) }
             }
             .allowsHitTesting(false)
             Spacer(minLength: 0)
-            VStack(spacing: 10) {
-                if let search {
-                    Button(action: search) {
-                        Image("StudioFind").resizable().frame(width: 23, height: 23).frame(width: 44, height: 44).contentShape(.rect)
-                    }
-                    .buttonStyle(.plain).accessibilityLabel(L10n.tr("找酒")).accessibilityIdentifier("menu.search")
+            if upright {
+                VStack(spacing: 3) {
+                    ForEach(Array(recipe.name.enumerated()), id: \.offset) { Text(verbatim: String($0.element)) }
                 }
-                if upright {
-                    VStack(spacing: 3) {
-                        ForEach(Array(recipe.name.enumerated()), id: \.offset) { Text(verbatim: String($0.element)) }
-                    }
-                    .font(InkFont.body(18))
-                    .accessibilityElement(children: .ignore).accessibilityLabel(recipe.name)
-                    .allowsHitTesting(false)
-                }
+                .font(InkFont.body(18)).padding(.top, 14)
+                .accessibilityElement(children: .ignore).accessibilityLabel(recipe.name)
+                .allowsHitTesting(false)
             }
-            .padding(.trailing, search == nil ? 0 : -10)
         }
     }
 
     private func words(_ recipe: Recipe) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             ZStack(alignment: .bottomLeading) {
                 Text(verbatim: recipe.tagline).font(InkFont.body(15.5)).lineSpacing(3)
                     .foregroundStyle(theme.isNight ? theme.ink.opacity(0.86) : theme.ink.opacity(0.78))
@@ -118,7 +117,7 @@ struct DrinkFront: View {
                 PourLabel(stage: stage)
             }
             .animation(.easeOut(duration: 0.2), value: stage.pouring == nil)
-            if deck.indices.contains(position) { PaintBar(stage: stage, drink: deck[position]) }
+            if let drink = PaintDrink.of(recipe, catalog: catalog) { PaintBar(stage: stage, drink: drink) }
         }
         .frame(maxWidth: 460, alignment: .leading)
         .allowsHitTesting(false)
@@ -132,12 +131,17 @@ struct DrinkFront: View {
             .buttonStyle(.ink)
             .accessibilityLabel(L10n.tr("配方") + L10n.listSeparator + recipe.name)
             .accessibilityIdentifier(facing ? "facing.recipe" : "home.recipe")
-            if let browse {
-                Button(action: browse) {
-                    Label(L10n.tr("酒谱"), systemImage: "arrow.down").labelStyle(InkLabelStyle(iconTrailing: true)).lineLimit(1)
+            if let colours {
+                Button(action: colours) {
+                    HStack(spacing: 8) {
+                        // The way to the card is a drop of this drink.
+                        Circle().fill((stage.drink?.signature ?? RGB(hex: "#E2C79A")).color).frame(width: 13, height: 13)
+                            .overlay { Circle().stroke(theme.inkSoft.opacity(0.5), lineWidth: 0.6) }
+                        Text(L10n.tr("色谱")).lineLimit(1)
+                    }
                 }
                 .layoutPriority(1)
-                .buttonStyle(.inkQuiet).accessibilityIdentifier("home.shelf")
+                .buttonStyle(.inkQuiet).accessibilityIdentifier("home.colours")
             }
             Spacer(minLength: 0)
             if !hasPoured, !typeSize.isAccessibilitySize {
@@ -150,6 +154,46 @@ struct DrinkFront: View {
                 .accessibilityIdentifier("home.hint")
             }
         }
+    }
+}
+
+/// A drink's name, set large: on one line while it fits, else on two that sit close together, as on a poster.
+private struct PaintTitle: View {
+    let name: String
+    let serif: Bool
+
+    init(_ name: String, serif: Bool) {
+        self.name = name
+        self.serif = serif
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            line(name, 54)
+            line(name, 46)
+            if let (first, second) = halves {
+                VStack(alignment: .leading, spacing: serif ? -14 : 0) { line(first, 50); line(second, 50) }
+                VStack(alignment: .leading, spacing: serif ? -10 : 0) { line(first, 38); line(second, 38) }
+            }
+            line(name, 38).lineLimit(2).minimumScaleFactor(0.5).fixedSize(horizontal: false, vertical: false)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    /// Broken at the space nearest the middle.
+    private var halves: (String, String)? {
+        let words = name.split(separator: " ")
+        guard words.count > 1 else { return nil }
+        let breaks = (1..<words.count).map { (words[..<$0].joined(separator: " "), words[$0...].joined(separator: " ")) }
+        return breaks.min { max($0.0.count, $0.1.count) < max($1.0.count, $1.1.count) }
+    }
+
+    private func line(_ text: String, _ size: CGFloat) -> some View {
+        Text(verbatim: text)
+            .font(serif ? .custom(InkFont.serif, size: size, relativeTo: .largeTitle) : InkFont.display(size * 0.7))
+            .tracking(serif ? -0.8 : 0).lineLimit(1).fixedSize()
     }
 }
 
@@ -166,7 +210,7 @@ struct PourLabel: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(verbatim: Catalog.shared[item.ingredient]?.name ?? item.ingredient.rawValue).font(InkFont.item(18))
                 Text(amounts: Serving.text(for: whole ? item.amount : Amount(value, item.amount.unit)), size: 17)
-                    .font(InkFont.body(17)).foregroundStyle(theme.accent).monospacedDigit()
+                    .font(InkFont.body(17)).foregroundStyle(theme.inkSoft).monospacedDigit()
             }
             .lineLimit(1)
         }

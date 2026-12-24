@@ -90,18 +90,18 @@ public struct DailyPlate: View {
     }
 
     public var body: some View {
-        let deck = PaintDeck(model.frontPage(on: date), catalog: model.catalog)
+        let deck = DrinkDeck.shared.recipes(model, on: date)
         PaintPage { page in
-            DrinkFront(deck: deck.drinks, recipes: deck.recipes, stage: stage, facing: true, open: open)
+            DrinkFront(deck: deck, catalog: model.catalog, stage: stage, facing: true, open: open)
                 .padding(.horizontal, 24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(alignment: .top) {
-                    PaintBackdrop(stage: stage, drink: deck.drinks.first, page: page, area: DrinkFront.area(size: page.size, large: typeSize.isAccessibilitySize),
-                                  fade: page.size.height * 0.24, aside: DrinkFront.aside(large: typeSize.isAccessibilitySize), scroll: scroll)
+                    PaintBackdrop(stage: stage, drink: deck.first.flatMap { PaintDrink.of($0, catalog: model.catalog) }, page: page, area: DrinkFront.area(size: page.size, large: typeSize.isAccessibilitySize),
+                                  fade: page.size.height, aside: DrinkFront.aside(large: typeSize.isAccessibilitySize), scroll: scroll)
                 }
         }
         .environment(\.isFacingPane, true)
-        .modifier(PaintOpening(stage: stage, deck: deck.drinks))
+        .modifier(PaintOpening(stage: stage, deck: deck, catalog: model.catalog))
         .background(PaperBackground())
     }
 }

@@ -249,7 +249,7 @@ import UIKit
         let recipe = try #require(Catalog.shared.recipe("mojito"))
         let snapshot = RecipeSnapshot(recipe: recipe, servings: 2, brands: [:])
         router.follow(recipeID: "mojito", servings: 2, snapshot: snapshot)
-        router.open(recipeID: "negroni", in: .search)
+        router.open(recipeID: "negroni", in: .journal)
         router.finishFollowing(recipeID: "mojito", snapshot: snapshot)
         #expect(router.logTarget == nil)
         #expect(router.isPresentingChildFlow)
@@ -264,7 +264,7 @@ import UIKit
         router.detailTarget = nil
         #expect(router.tab == .menu)
         router.detailDismissed()
-        #expect(router.tab == .search)
+        #expect(router.tab == .journal)
         #expect(router.detailTarget?.route == .recipe("negroni"))
         #expect(router.detailPath.isEmpty)
     }
@@ -298,12 +298,12 @@ import UIKit
         router.detailTarget = nil
         router.detailDismissed()
         router.isAddingIngredients = true
-        router.open(recipeID: "mojito", in: .search)
+        router.open(recipeID: "mojito", in: .journal)
         router.isAddingIngredients = false
         #expect(router.detailTarget == nil)
         router.ingredientsDismissed()
         #expect(router.detailTarget?.route == .recipe("mojito"))
-        #expect(router.tab == .search)
+        #expect(router.tab == .journal)
     }
 
     @Test func zoomSourcesBelongToOneNavigationAndNeverLeakFromPickers() {

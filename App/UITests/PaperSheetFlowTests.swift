@@ -11,13 +11,7 @@ final class PaperSheetFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-skip-onboarding"]
         #endif
         app.launch()
-        XCTAssertTrue(app.buttons["studio.tab.journal"].waitForExistence(timeout: 12))
-        app.buttons["studio.tab.journal"].tap()
-        app.buttons["folio.creations"].tap()
-        XCTAssertTrue(app.buttons["写配方"].waitForExistence(timeout: 10))
-        app.buttons["写配方"].tap()
-        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
-        app.buttons["recipe.record"].tap()
+        app.writeRecipe()
         XCTAssertTrue(app.buttons["recipe.add-ingredient"].waitForExistence(timeout: 5))
         app.buttons["recipe.add-ingredient"].tap()
         XCTAssertTrue(app.buttons["按分类"].waitForExistence(timeout: 5))
@@ -43,8 +37,8 @@ final class PaperSheetFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-skip-onboarding"]
         #endif
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["配方"].waitForExistence(timeout: 10))
-        app.buttons["studio.tab.journal"].tap()
+        app.openChapter(.journal)
+        XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 5))
         app.buttons["menu.settings"].tap()
         XCTAssertTrue(app.buttons["settings.language"].waitForExistence(timeout: 5))
         app.buttons["settings.language"].tap()

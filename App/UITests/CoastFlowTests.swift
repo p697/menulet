@@ -19,9 +19,7 @@ final class CoastFlowTests: XCTestCase {
 
     @MainActor func testPaperLessonKeepsTheGlassWhenPaused() {
         let app = launch()
-        let counter = app.buttons["studio.tab.counter"]
-        XCTAssertTrue(counter.waitForExistence(timeout: 10))
-        counter.tap()
+        app.openCounter()
         tap(app, "lessons")
         tap(app, "lesson.negroni")
         tap(app, "ice")
@@ -40,26 +38,36 @@ final class CoastFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["bar.measure.gin"].waitForExistence(timeout: 5))
     }
 
+    /// The counter opens on the reader's own glass; the guests are one step further, in 海岸酒馆.
     @MainActor private func open(_ app: XCUIApplication) {
-        let bar = app.tabBars.buttons["调酒台"]
-        XCTAssertTrue(bar.waitForExistence(timeout: 8))
-        bar.tap()
+        app.openCounter()
+        openTavern(app)
+        tap(app, "mode.switch")
         XCTAssertTrue(app.buttons["bar.guest"].waitForExistence(timeout: 8))
     }
 
-    @MainActor func testCounterOpensDirectlyAndReturnsToPreviousTab() {
+    /// 海岸酒馆: straight from the sign over a guest's table, through the ⋯ menu on paper.
+    @MainActor private func openTavern(_ app: XCUIApplication) {
+        tap(app, "modes")
+        if !app.buttons["bar.mode.switch"].waitForExistence(timeout: 2) { app.buttons["海岸酒馆"].firstMatch.tap() }
+        XCTAssertTrue(app.buttons["bar.mode.switch"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor func testCounterReturnsToTheCardAndKeepsTheUnfinishedGlass() {
         let app = launch()
-        let cabinet = app.tabBars.buttons["酒柜"]
-        XCTAssertTrue(cabinet.waitForExistence(timeout: 8))
-        cabinet.tap()
-        open(app)
-        XCTAssertFalse(cabinet.isHittable)
+        app.openCounter()
+        let card = app.buttons["colours.all"]
+        XCTAssertFalse(card.isHittable)
         tap(app, "item.lemon_juice")
+        let total = app.staticTexts["bar.total"]
+        XCTAssertTrue(total.waitForExistence(timeout: 5))
+        let before = total.label
         tap(app, "close")
-        XCTAssertTrue(cabinet.waitForExistence(timeout: 8))
-        XCTAssertTrue(cabinet.isSelected)
-        open(app)
-        XCTAssertTrue(app.buttons["bar.gauge"].label.contains("苏打水"))
+        XCTAssertTrue(app.buttons["bar.close"].waitForNonExistence(timeout: 8))
+        XCTAssertTrue(card.isHittable)
+        app.openCounter()
+        XCTAssertTrue(total.waitForExistence(timeout: 5))
+        XCTAssertEqual(total.label, before)
         tap(app, "close")
     }
 
@@ -118,14 +126,12 @@ final class CoastFlowTests: XCTestCase {
         tap(app, "modes")
         XCTAssertTrue(app.buttons["bar.reply.petals"].waitForExistence(timeout: 5))
         tap(app, "mode.switch")
-        XCTAssertTrue(app.buttons["bar.freestyle"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["bar.lessons"].waitForExistence(timeout: 4))
     }
 
     @MainActor func testArtistGetsAnotherGlassAndWaitsForTheMint() {
         let app = launch()
-        open(app)
-        tap(app, "modes")
-        tap(app, "mode.switch")
+        app.openCounter()
         tap(app, "item.pea_tea")
         tap(app, "item.lemon_juice")
         tap(app, "serve")
@@ -230,7 +236,7 @@ final class CoastFlowTests: XCTestCase {
         tap(app, "ledger")
         XCTAssertTrue(app.buttons["bar.measure.orange_juice"].waitForExistence(timeout: 5))
         tap(app, "sheet.close")
-        tap(app, "modes")
+        openTavern(app)
         tap(app, "mode.switch")
         tap(app, "ledger")
         XCTAssertTrue(app.buttons["bar.measure.lemon_juice"].waitForExistence(timeout: 5))
@@ -269,7 +275,7 @@ extension CoastFlowTests {
         XCTAssertEqual(mix.value as? String, "已试调")
         XCTAssertFalse(app.buttons["bar.confirmSave"].exists)
         app.buttons["detail.close"].tap()
-        XCTAssertTrue(app.buttons["home.mix"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["home.recipe"].waitForExistence(timeout: 6))
     }
 
     @MainActor func testFlipTheCoasterThenReplayAndRevealWithoutLosingTheGuest() {
@@ -292,9 +298,7 @@ extension CoastFlowTests {
 extension CoastFlowTests {
     @MainActor func testFreestyleClueIsReversibleAndOpensTheMatchedEdition() {
         let app = launch()
-        open(app)
-        tap(app, "modes")
-        tap(app, "mode.switch")
+        app.openCounter()
         tap(app, "next")
         tap(app, "item.gin")
         tap(app, "item.campari")
@@ -344,73 +348,12 @@ extension CoastFlowTests {
         XCTAssertTrue(save.waitForExistence(timeout: 6))
         XCTAssertTrue(save.label.contains("看配方"))
     }
-
-    @MainActor func testAlbumOpensTheChosenVariantForPractice() {
-        let app = launch()
-        let album = app.buttons["home.album"]
-        XCTAssertTrue(album.waitForExistence(timeout: 6))
-        album.tap()
-        let versions = app.buttons["album.topic.variants"]
-        XCTAssertTrue(versions.waitForExistence(timeout: 6))
-        versions.tap()
-        let variant = app.buttons["album.plate.mojito_sugar"]
-        XCTAssertTrue(variant.waitForExistence(timeout: 5))
-        variant.tap()
-        let practice = app.buttons["recipe.mix"]
-        XCTAssertTrue(practice.waitForExistence(timeout: 7))
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "砂糖")).firstMatch.exists)
-        practice.tap()
-        XCTAssertTrue(app.buttons["bar.togglePractice"].waitForExistence(timeout: 6))
-        XCTAssertTrue(app.buttons["bar.item.mintLeaves"].exists)
-    }
-}
-
-extension CoastFlowTests {
-    @MainActor func testHomeLetterLeavesAnActualReplyInMyBook() {
-        let app = launch()
-        let letter = app.buttons["home.letter"].firstMatch
-        XCTAssertTrue(letter.waitForExistence(timeout: 8))
-        if !letter.isHittable { app.swipeUp() }
-        letter.tap()
-        tap(app, "item.jasmine_tea")
-        tap(app, "item.soda_water")
-        tap(app, "serve")
-        XCTAssertTrue(app.buttons["bar.album"].waitForExistence(timeout: 7))
-        tap(app, "close")
-        XCTAssertTrue(letter.waitForExistence(timeout: 8))
-        XCTAssertTrue(letter.label.contains("船长"), letter.label)
-        let album = app.buttons["home.album"].firstMatch
-        if !album.isHittable { app.swipeDown() }
-        XCTAssertTrue(album.waitForExistence(timeout: 8))
-        album.tap()
-        let house = app.buttons["album.house"].firstMatch
-        XCTAssertTrue(house.waitForExistence(timeout: 6))
-        XCTAssertFalse(app.buttons["house.reply"].exists)
-        house.tap()
-        let note = app.buttons["house.reply"].firstMatch
-        XCTAssertTrue(note.waitForExistence(timeout: 6))
-        note.tap()
-        let postcard = app.buttons["bar.postcard"].firstMatch
-        XCTAssertTrue(postcard.waitForExistence(timeout: 8))
-        tap(app, "turn")
-        XCTAssertTrue((postcard.value as? String)?.contains("茉莉") == true)
-        tap(app, "sheet.close")
-        XCTAssertTrue(postcard.waitForNonExistence(timeout: 6))
-        XCTAssertTrue(note.waitForExistence(timeout: 6))
-        app.buttons["house.next"].tap()
-        let invitation = app.buttons["house.invite"].firstMatch
-        XCTAssertTrue(invitation.waitForExistence(timeout: 6))
-        invitation.tap()
-        XCTAssertTrue(app.buttons["bar.wish.layers"].waitForExistence(timeout: 6))
-    }
 }
 
 extension CoastFlowTests {
     @MainActor func testFreestyleGuestLeavesTheCreatorsGlassEditableAndTheirOwnTableAlone() {
         let app = launch()
-        open(app)
-        tap(app, "modes")
-        tap(app, "mode.switch")
+        app.openCounter()
         tap(app, "item.pea_tea")
         tap(app, "item.soda_water")
         tap(app, "serve")
@@ -433,9 +376,7 @@ extension CoastFlowTests {
 extension CoastFlowTests {
     @MainActor func testPersonalPracticeReturnsToThePrivatePageInsteadOfAnUnrelatedStamp() {
         let app = launch()
-        open(app)
-        tap(app, "modes")
-        tap(app, "mode.switch")
+        app.openCounter()
         tap(app, "item.pea_tea")
         tap(app, "item.lemon_juice")
         tap(app, "serve")
@@ -467,7 +408,7 @@ extension CoastFlowTests {
         XCTAssertTrue(mix.waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["detail.close"].isHittable)
         mix.tap()
-        tap(app, "modes")
+        openTavern(app)
         tap(app, "creations")
         XCTAssertTrue(page.waitForExistence(timeout: 7))
         XCTAssertTrue(app.staticTexts["Violet Tide"].exists)

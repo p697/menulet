@@ -15,14 +15,12 @@ public struct RecipeDetailScreen: View {
         public var isFavorite: Bool
         /// Ingredients already on the shopping list (so their "+" turns into a tick).
         public var onShoppingList: Set<IngredientID>
-        /// Drinks like this one (`SimilarDrinks`), listed after the method.
-        public var similar: [DrinkSummary]
-        /// "收进了 配方 › 我的收藏" under the heart, the first time a drink is kept.
+        /// "我的收藏" under the heart, the first time a drink is kept.
         public var showsFavoriteHint: Bool
         public var tweaks: [RecipeTweak]
 
         public init(recipe: Recipe, strength: Strength, lines: [LineMatch], catalog: Catalog, isFavorite: Bool, onShoppingList: Set<IngredientID>,
-                    versions: [Recipe] = [], similar: [DrinkSummary] = [], showsFavoriteHint: Bool = false, tweaks: [RecipeTweak] = []) {
+                    versions: [Recipe] = [], showsFavoriteHint: Bool = false, tweaks: [RecipeTweak] = []) {
             self.versions = versions
             self.recipe = recipe
             self.strength = strength
@@ -30,7 +28,6 @@ public struct RecipeDetailScreen: View {
             self.catalog = catalog
             self.isFavorite = isFavorite
             self.onShoppingList = onShoppingList
-            self.similar = similar
             self.showsFavoriteHint = showsFavoriteHint
             self.tweaks = tweaks
         }
@@ -45,8 +42,6 @@ public struct RecipeDetailScreen: View {
         public var addToShoppingList: (Ingredient) -> Void
         /// Open an ingredient's page (`IngredientDetailScreen`), as the cabinet does.
         public var openIngredient: (Ingredient) -> Void
-        /// Open another drink, from "相近的几杯".
-        public var openRecipe: (Recipe) -> Void
         /// "报告配方问题": write to us about this recipe. Hidden when nil, and on the user's own recipes.
         public var reportProblem: (() -> Void)?
         public var batch: (() -> Void)?
@@ -56,7 +51,7 @@ public struct RecipeDetailScreen: View {
 
         public init(followAlong: @escaping (Int) -> Void, log: @escaping () -> Void, selectVersion: @escaping (Recipe) -> Void = { _ in },
                     addToShoppingList: @escaping (Ingredient) -> Void, openIngredient: @escaping (Ingredient) -> Void = { _ in },
-                    openRecipe: @escaping (Recipe) -> Void = { _ in }, reportProblem: (() -> Void)? = nil, batch: (() -> Void)? = nil,
+                    reportProblem: (() -> Void)? = nil, batch: (() -> Void)? = nil,
                     addToMenu: (() -> Void)? = nil, stamp: String? = nil,
                     replay: @escaping (RecipeSnapshot) -> Void = { _ in }) {
             self.followAlong = followAlong
@@ -64,7 +59,6 @@ public struct RecipeDetailScreen: View {
             self.selectVersion = selectVersion
             self.addToShoppingList = addToShoppingList
             self.openIngredient = openIngredient
-            self.openRecipe = openRecipe
             self.reportProblem = reportProblem
             self.batch = batch
             self.addToMenu = addToMenu
@@ -172,7 +166,6 @@ public struct RecipeDetailScreen: View {
                         steps.padding(.top, 30)
                         if !recipe.tips.isEmpty { tips.padding(.top, 28) }
                         if let story = recipe.story { StoryNote(text: story).padding(.top, 28) }
-                        if !model.similar.isEmpty { similar.padding(.top, 34) }
                         source.padding(.top, 30)
                         if let report = actions.reportProblem, !recipe.isPersonal {
                             InkTextLink(L10n.tr("配方有不对的地方？"), title: L10n.tr("报告配方问题"), action: report)
@@ -187,9 +180,12 @@ public struct RecipeDetailScreen: View {
                 .padding(.horizontal, Self.margin)
                 .coordinateSpace(.named(Self.page))
                 // The glass is already in place when the page arrives; the words come in around it.
-                .opacity(drink == nil || arrived || isStatic ? 1 : 0)
+                .opacity(isShown ? 1 : 0).offset(y: isShown || reduceMotion ? 0 : 8)
             }
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, value in scroll.y = spread == nil ? value : 0 }
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, value in
+                scroll.y = spread == nil ? value : 0
+                RecipeStand.isInSight = value < 60
+            }
             // The scroll view's own frame lies between the navigation bar and the buttons.
             .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height } action: { visibleHeight = $1 }
             // Laid out flat, the gallery has no scroll view to ask: the page's own frame, above the buttons, stands in.
@@ -204,16 +200,20 @@ public struct RecipeDetailScreen: View {
             }
         }
         .background(PaperBackground())
+        .onChange(of: page, initial: true) { _, page in
+            // Before its first layout the page has no height worth remembering.
+            if spread == nil, page.size.height > 240 { RecipeStand.last = (page.origin.y, page.size.height) }
+        }
         // Beside the first page, a swipe there takes the shared stage away and this page's glass moves to its own.
         .task(id: [recipe.id, stage === PaintStage.shared ? "shared" : "own"]) {
             guard let drink else { return }
-            if spread == nil { RecipeStand.last = (page.origin.y, page.size.height) }
+            RecipeStand.isInSight = spread == nil
             stage.show(drink, entrance: arrived ? .painted : .wet)
-            withAnimation(.easeOut(duration: isStatic || reduceMotion ? 0 : 0.36)) { arrived = true }
+            withAnimation(.easeOut(duration: isStatic || reduceMotion ? 0 : 0.24)) { arrived = true }
         }
         .overlay(alignment: .topTrailing) { favoriteHint }
         .safeAreaInset(edge: .bottom) {
-            if !typeSize.isAccessibilitySize { actionBar.padding(.leading, fold?.upperBound ?? 0) }
+            if !typeSize.isAccessibilitySize { actionBar.padding(.leading, fold?.upperBound ?? 0).opacity(isShown ? 1 : 0) }
         }
         .readsFold($fold, leaving: 320)
         .sheet(isPresented: $showingDemonstration, onDismiss: {
@@ -229,6 +229,8 @@ public struct RecipeDetailScreen: View {
             }
         }
     }
+
+    private var isShown: Bool { drink == nil || arrived || isStatic }
 
     /// Scrolls the ingredient list to `line` and pulses its mark, so the status line shows what it means.
     private func point(at line: Int, with scroller: ScrollViewProxy) {
@@ -441,7 +443,7 @@ public struct RecipeDetailScreen: View {
 
     private func batchButton(_ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(L10n.tr("整瓶预调")).font(InkFont.item(14)).foregroundStyle(theme.accent)
+            Text(L10n.tr("整瓶预调")).font(InkFont.item(14)).foregroundStyle(theme.inkSoft)
                 .fixedSize().padding(.horizontal, 5).frame(minHeight: 44).contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -522,7 +524,7 @@ public struct RecipeDetailScreen: View {
                 HStack(alignment: .firstTextBaseline, spacing: 14) {
                     Text("\(index + 1)")
                         .font(InkFont.hand(26)).handRoom()
-                        .foregroundStyle(theme.accent)
+                        .foregroundStyle(theme.inkSoft)
                         .frame(width: 18, alignment: .center)
                     Text(amounts: step, size: 17)
                         .font(InkFont.body(17))
@@ -555,24 +557,7 @@ public struct RecipeDetailScreen: View {
                 }
             }
         }
-        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: 3).fill(theme.paperShade)
-                .rotationEffect(.degrees(-0.6))
-        }
-    }
-
-    /// Three drinks like this one, the makeable ones first, in the menu's own lines.
-    private var similar: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            MenuSectionTitle(title: L10n.tr("相近的几杯"), english: "More like this")
-            HandRule(seed: 43, color: theme.ink.opacity(0.7)).padding(.top, 6).padding(.bottom, 4)
-            ForEach(model.similar) { drink in
-                Button { actions.openRecipe(drink.recipe) } label: { MenuRow(drink, showsStatus: true) }
-                    .buttonStyle(.plain)
-            }
-        }
     }
 
     /// Where the recipe comes from, as a footnote: the note, then the link out.
@@ -605,7 +590,7 @@ public struct RecipeDetailScreen: View {
 
     @ViewBuilder private var favoriteHint: some View {
         if model.showsFavoriteHint {
-            Text(L10n.tr("收进了 配方 › 我的收藏"))
+            Label(L10n.tr("我的收藏"), systemImage: "heart.fill").labelStyle(InkLabelStyle())
                 .font(InkFont.caption(14))
                 .foregroundStyle(theme.inkSoft)
                 .padding(.horizontal, 10)
@@ -880,7 +865,7 @@ struct IngredientLine: View {
     }
 
     private var quantity: some View {
-        Text(amounts: amount, size: 16).font(InkFont.body(16)).foregroundStyle(theme.accent).monospacedDigit()
+        Text(amounts: amount, size: 16).font(InkFont.body(16)).foregroundStyle(theme.inkSoft).monospacedDigit()
     }
 
     var body: some View {

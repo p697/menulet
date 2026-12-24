@@ -69,7 +69,9 @@ struct PaintBackdrop: View {
 
 /// How a recipe page frames its glass. The first page works out the same frame before it hands the glass over, so the
 /// drink moves once and the page turns around it.
-enum RecipeStand {
+public enum RecipeStand {
+    /// The glass is in sight, so the page it came from can take it back.
+    @MainActor public internal(set) static var isInSight = true
     /// The recipe page as it was last laid out on this phone: its safe top and its height.
     @MainActor static var last: (top: CGFloat, height: CGFloat)?
 
@@ -92,7 +94,8 @@ struct PaintMeasure: View {
         let poured = stage?.drink?.id == drink.id ? stage?.poured ?? 1 : 1
         let left = poured < 1 ? 1 - drink.share(of: index, poured: poured) : 1
         PaintStroke(drink.paints[index].color, seed: index + drink.id.count, left: left)
-            .frame(width: max(15, room * share), height: 9)
+            .animation(.easeOut(duration: 0.5), value: poured >= 1)
+            .frame(width: max(15, room * share), height: 11)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -114,7 +117,9 @@ struct PaintBar: View {
                 }
             }
         }
-        .frame(height: 9)
+        // A glass that is full puts the paint back on the brushes.
+        .animation(.easeOut(duration: 0.5), value: poured >= 1)
+        .frame(height: 11)
         .accessibilityHidden(true)
     }
 }
