@@ -295,7 +295,8 @@ public struct MenuScreen: View {
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, value in scroll.y = value }
             .background(alignment: .top) {
                 if fronted {
-                    PaintBackdrop(stage: stage, page: page, area: area(on: page), fade: leaving ? 96 : page.size.height * 0.24, scroll: scroll)
+                    PaintBackdrop(stage: stage, drink: deck.drinks.first, page: page, area: area(on: page), fade: leaving ? 96 : page.size.height * 0.24,
+                                  aside: leaving ? 0 : DrinkFront.aside(large: typeSize.isAccessibilitySize), scroll: scroll)
                 }
             }
             .modifier(PaintOpening(stage: stage, deck: deck.drinks))
@@ -307,8 +308,8 @@ public struct MenuScreen: View {
         guard leaving else { return DrinkFront.area(size: page.size, large: typeSize.isAccessibilitySize) }
         // The recipe page's own frame, seen from here.
         let bar: CGFloat = 54, tabs: CGFloat = 58
-        let next = RecipeStand.last ?? (page.insets.top + bar, page.size.height + tabs - bar)
-        return RecipeStand.area(width: page.size.width, page: next.height).offsetBy(dx: 0, dy: next.top - page.insets.top)
+        let next = RecipeStand.last ?? (page.origin.y + bar, page.size.height + tabs - bar)
+        return RecipeStand.area(width: page.size.width, page: next.height).offsetBy(dx: 0, dy: next.top - page.origin.y)
     }
 
     /// The glass goes first, and its recipe opens around it.
@@ -438,17 +439,21 @@ public struct MenuScreen: View {
 struct PaintOpening: ViewModifier {
     let stage: PaintStage
     let deck: [PaintDrink]
+    @Environment(\.isPageCovered) private var isCovered
 
     func body(content: Content) -> some View {
-        content.task(id: deck.first?.id) {
-            guard let first = deck.first, !deck.contains(where: { $0.id == stage.drink?.id }) else { return }
-            let opening = stage.drink == nil
-            stage.show(first, entrance: opening ? .pencil : .painted)
-            if deck.count > 1 { stage.warm([deck[1].id, deck[deck.count - 1].id]) }
-            guard opening else { return }
-            try? await Task.sleep(for: .milliseconds(700))
-            stage.pourItself()
-        }
+        content
+            .task(id: deck.first?.id) {
+                guard let first = deck.first, !deck.contains(where: { $0.id == stage.drink?.id }) else { return }
+                stage.show(first, entrance: stage.drink == nil ? .pencil : .painted)
+                if deck.count > 1 { stage.warm([deck[1].id, deck[deck.count - 1].id]) }
+            }
+            .task(id: isCovered) {
+                guard !isCovered else { return }
+                try? await Task.sleep(for: .milliseconds(700))
+                guard !Task.isCancelled else { return }
+                stage.pourItself()
+            }
     }
 }
 

@@ -155,7 +155,8 @@ def cut(job):
     liq = (Y > y0 - e) & (Y < floor + (0 if stemmed else b)) & (np.abs(X - cx) < inner[:, None]) & m
     if fix.get('opaque'): liq[:] = False
     ys = np.linspace(y0, floor, 9); prof = [[round(y / N * 100, 1), round(float(inner[int(y)]) / N * 100, 1)] for y in ys]
-    geo = dict(cx=round(cx / N * 100, 1), k=round(k, 3), foot=round(bottom / N * 100, 1), top=round(float(np.nonzero(m.any(1))[0][0]) / N * 100, 1), profile=prof)
+    reach = np.nonzero(m.any(0))[0]
+    geo = dict(left=round(reach[0] / N * 100, 1), right=round(reach[-1] / N * 100, 1), cx=round(cx / N * 100, 1), k=round(k, 3), foot=round(bottom / N * 100, 1), top=round(float(np.nonzero(m.any(1))[0][0]) / N * 100, 1), profile=prof)
     return id, np.dstack([m, liq, gar]).astype(float), geo, a
 
 def polygon(p):
@@ -177,7 +178,9 @@ if __name__ == '__main__':
     os.makedirs(out, exist_ok=True); os.makedirs(ART + 'pour', exist_ok=True) if write else None
     R = recipes(); ids = args[1:] or sorted(R, key=lambda i: (i not in PAINTED, R[i]['glass'], i))
     with ProcessPoolExecutor(6) as ex: done = list(ex.map(tile, [(i, R[i], write) for i in ids], chunksize=6))
-    if write: json.dump({i: g for i, g, _ in done}, open(ART + 'pour.json', 'w'), separators=(',', ':'), sort_keys=True)
+    if write:
+        kept = json.load(open(ART + 'pour.json')) if args[1:] else {}
+        json.dump(kept | {i: g for i, g, _ in done}, open(ART + 'pour.json', 'w'), separators=(',', ':'), sort_keys=True)
     W, c = 17, 116
     for part in range(0, len(done), 136):
         chunk = done[part:part+136]

@@ -22,12 +22,16 @@ struct DrinkFront: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Room kept for the name above the glass and for the words below it.
-    static let head: CGFloat = 122
+    static func head(large: Bool) -> CGFloat { large ? 184 : 122 }
     static func foot(large: Bool) -> CGFloat { large ? 250 : 178 }
 
     static func area(size: CGSize, large: Bool) -> CGRect {
-        CGRect(x: 0, y: head, width: size.width, height: max(120, size.height - head - foot(large: large) - 26))
+        CGRect(x: 0, y: head(large: large), width: size.width, height: max(120, size.height - head(large: large) - foot(large: large) - 26))
     }
+
+    /// The column of an upright name.
+    static func aside(large: Bool) -> CGFloat { setsNamesUpright && !large ? 46 : 0 }
+    private static var setsNamesUpright: Bool { L10n.isChinese || L10n.language == "ja" }
 
     private var position: Int { deck.firstIndex { $0.id == stage.drink?.id } ?? 0 }
     private var recipe: Recipe? { recipes.indices.contains(position) ? recipes[position] : nil }
@@ -43,7 +47,7 @@ struct DrinkFront: View {
                 actions(recipe).opacity(leaving ? 0 : 1)
             }
             .animation(.easeOut(duration: reduceMotion ? 0 : 0.24), value: hidden)
-            .padding(.top, 6).padding(.bottom, 14)
+            .padding(.top, facing ? 18 : 6).padding(.bottom, 14)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .foregroundStyle(theme.ink)
             .background { touch(recipe) }
@@ -72,7 +76,7 @@ struct DrinkFront: View {
 
     private func title(_ recipe: Recipe) -> some View {
         let echo = !recipe.nameEn.isEmpty && L10n.showsEnglishEcho(recipe.nameEn, title: recipe.name)
-        let upright = echo && (L10n.isChinese || L10n.language == "ja") && recipe.name.count <= 9 && !typeSize.isAccessibilitySize
+        let upright = echo && Self.setsNamesUpright && recipe.name.count <= 9 && !typeSize.isAccessibilitySize
         return HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: echo ? recipe.nameEn : recipe.name)
@@ -132,13 +136,18 @@ struct DrinkFront: View {
                 Button(action: browse) {
                     Label(L10n.tr("酒谱"), systemImage: "arrow.down").labelStyle(InkLabelStyle(iconTrailing: true)).lineLimit(1)
                 }
+                .layoutPriority(1)
                 .buttonStyle(.inkQuiet).accessibilityIdentifier("home.shelf")
             }
             Spacer(minLength: 0)
             if !hasPoured, !typeSize.isAccessibilitySize {
-                Text(L10n.tr("按住倒酒，左右滑换一杯")).font(InkFont.caption(13)).foregroundStyle(theme.inkSoft)
-                    .multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.8)
-                    .accessibilityHidden(true)
+                let hint = L10n.tr("按住倒酒，左右滑换一杯")
+                ViewThatFits(in: .horizontal) {
+                    Text(hint).font(InkFont.caption(13)).fixedSize()
+                    BalancedText(hint) { $0.font(InkFont.caption(13)) }.lineLimit(2).minimumScaleFactor(0.8)
+                }
+                .foregroundStyle(theme.inkSoft)
+                .accessibilityIdentifier("home.hint")
             }
         }
     }

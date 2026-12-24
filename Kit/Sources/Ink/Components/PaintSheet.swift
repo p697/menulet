@@ -11,6 +11,9 @@ public struct PaintCut: Decodable, Sendable {
     let k: Double
     let foot: Double
     let top: Double
+    /// How far the drawing reaches to either side, garnish and handle included.
+    let left: Double
+    let right: Double
     /// Row and half width of the liquid, from its surface down.
     let profile: [[Double]]
 

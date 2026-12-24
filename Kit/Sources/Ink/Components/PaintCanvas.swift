@@ -12,14 +12,21 @@ public struct PaintStand: Equatable, Sendable {
     /// Below this the canvas has given way to the page's paper.
     public var fade: CGFloat
 
-    /// Stands the glass (its garnish included) as large as `area` allows, its foot at the bottom.
-    public init(_ drink: PaintDrink?, in area: CGRect, fade: CGFloat) {
+    /// Stands the glass (its garnish included) as large as `area` allows, its foot at the bottom. `aside` is kept free along
+    /// the right for a name set upright; a garnish that would reach it moves the glass over.
+    public init(_ drink: PaintDrink?, in area: CGRect, fade: CGFloat, aside: CGFloat = 0) {
         let cut = drink?.cut
         let top = (cut?.top ?? 10) / 100, foot = (cut?.foot ?? 90) / 100, axis = (cut?.cx ?? 50) / 100
         // The coloured shadow falls below the foot and still belongs to the drawing.
-        let side = min(area.height / (foot - top), area.width * 1.24)
+        var side = min(area.height / (foot - top), area.width * 1.24)
+        if aside > 0, let cut { side = min(side, (area.width - aside - 8) / (cut.right - cut.left) * 100) }
         self.side = side
-        center = CGPoint(x: area.midX + (0.5 - axis) * side, y: area.maxY - (foot - 0.5) * side)
+        var x = area.midX + (0.5 - axis) * side
+        if aside > 0, let cut {
+            let over = x + (cut.right / 100 - 0.5) * side - (area.maxX - aside), spare = x + (cut.left / 100 - 0.5) * side - area.minX - 8
+            x -= max(0, min(over, spare))
+        }
+        center = CGPoint(x: x, y: area.maxY - (foot - 0.5) * side)
         self.fade = fade
     }
 }
@@ -28,12 +35,15 @@ public struct PaintStand: Equatable, Sendable {
 public struct PaintCanvas: View {
     private let stage: PaintStage
     private let stand: PaintStand
+    private let print: String?
     @Environment(\.inkTheme) private var theme
     @Environment(\.isStaticRender) private var isStatic
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(_ stage: PaintStage, stand: PaintStand) {
+    /// `print` names the finished plate, for a page laid out before its stage is set.
+    public init(_ stage: PaintStage, stand: PaintStand, print: String? = nil) {
         self.stage = stage
+        self.print = print
         self.stand = stand
     }
 
@@ -55,7 +65,9 @@ public struct PaintCanvas: View {
                     .onChange(of: theme.isNight, initial: true) { _, night in
                         stage.light(night: night, hour: Calendar.current.component(.hour, from: .now))
                     }
-            } else if let id = stage.drink?.id {
+                    // Another stage is another film: the clock runs for the stages on screen.
+                    .id(ObjectIdentifier(stage))
+            } else if let id = stage.drink?.id ?? print {
                 FolioPlate(id).frame(width: stand.side, height: stand.side).position(stand.center)
             }
         }
@@ -117,7 +129,7 @@ private struct PaintFilm: View, Animatable {
 /// Hold to pour, swipe for the next glass, tap to touch it. Built on UIKit so a page underneath still scrolls: the hold
 /// gives up as soon as the finger travels, and the swipe only begins sideways.
 public struct PaintTouch: UIGestureRecognizerRepresentable {
-    public enum Kind { case hold, swipe }
+    public enum Kind { case hold, swipe, tap }
     let kind: Kind
     let stage: PaintStage
     let turn: ((Double) -> Void)?
@@ -146,6 +158,8 @@ public struct PaintTouch: UIGestureRecognizerRepresentable {
             press.minimumPressDuration = 0.17
             press.allowableMovement = 12
             recognizer = press
+        case .tap:
+            recognizer = UITapGestureRecognizer()
         case .swipe:
             let pan = UIPanGestureRecognizer()
             pan.maximumNumberOfTouches = 1
@@ -156,7 +170,7 @@ public struct PaintTouch: UIGestureRecognizerRepresentable {
     }
 
     public func updateUIGestureRecognizer(_ recognizer: UIGestureRecognizer, context: Context) {
-        let enabled = kind == .hold || turn != nil
+        let enabled = kind != .swipe || turn != nil
         if recognizer.isEnabled != enabled { recognizer.isEnabled = enabled }
     }
 
@@ -171,6 +185,8 @@ public struct PaintTouch: UIGestureRecognizerRepresentable {
                 if abs(thrown) > 0.2 { turn?(thrown < 0 ? 1 : -1) }
             default: stage.endDrag()
             }
+        } else if kind == .tap {
+            if recognizer.state == .ended { stage.nudge() }
         } else {
             switch recognizer.state {
             case .began: stage.hold()
@@ -187,7 +203,7 @@ extension View {
     @ViewBuilder public func paintTouches(_ stage: PaintStage, turn: ((Double) -> Void)? = nil) -> some View {
         #if os(iOS)
         contentShape(.rect)
-            .onTapGesture { stage.nudge() }
+            .gesture(PaintTouch(.tap, stage: stage))
             .gesture(PaintTouch(.hold, stage: stage))
             .gesture(PaintTouch(.swipe, stage: stage, turn: turn))
             .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: stage.pouring) { _, new in new != nil }

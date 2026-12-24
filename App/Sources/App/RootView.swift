@@ -51,6 +51,7 @@ struct RootView: View {
         .tint(theme.ink)
         .environment(\.inkTheme, theme)
         .environment(\.inkZoom, zoom)
+        .environment(\.isPageCovered, !onboarded)
         .localizedInterface()
         .fullScreenCover(item: Binding(get: { router.detailTarget.flatMap { $0.inline ? nil : $0 } }, set: { router.detailTarget = $0 }), onDismiss: router.detailDismissed) { target in
             DetailPresentation(target: target)

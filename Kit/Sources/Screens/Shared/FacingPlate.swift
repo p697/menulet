@@ -96,10 +96,11 @@ public struct DailyPlate: View {
                 .padding(.horizontal, 24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(alignment: .top) {
-                    PaintBackdrop(stage: stage, page: page, area: DrinkFront.area(size: page.size, large: typeSize.isAccessibilitySize),
-                                  fade: page.size.height * 0.24, scroll: scroll)
+                    PaintBackdrop(stage: stage, drink: deck.drinks.first, page: page, area: DrinkFront.area(size: page.size, large: typeSize.isAccessibilitySize),
+                                  fade: page.size.height * 0.24, aside: DrinkFront.aside(large: typeSize.isAccessibilitySize), scroll: scroll)
                 }
         }
+        .environment(\.isFacingPane, true)
         .modifier(PaintOpening(stage: stage, deck: deck.drinks))
         .background(PaperBackground())
     }

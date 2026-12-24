@@ -47,7 +47,7 @@ public struct PaintDrink: Identifiable, Sendable {
 
     /// A drink with no print of its own still has its strokes.
     public static func sketch(_ recipe: Recipe, catalog: Catalog) -> PaintDrink? {
-        PaintDrink(recipe, catalog: catalog, cut: PaintCut(cx: 50, k: 0.2, foot: 90, top: 10, profile: [[20, 20], [80, 20]]))
+        PaintDrink(recipe, catalog: catalog, cut: PaintCut(cx: 50, k: 0.2, foot: 90, top: 10, left: 20, right: 80, profile: [[20, 20], [80, 20]]))
     }
 
     /// Which stroke belongs to each line, leaving out what is optional.

@@ -102,6 +102,7 @@ public struct RecipeDetailScreen: View {
     /// A page of its own stage: only the first page's drink arrives with its paint as it was left there.
     @State private var ownStage = PaintStage()
     @State private var arrived = false
+    @State private var strokeRoom: CGFloat = 345
 
     public init(model: Model, actions: Actions) {
         self.model = model
@@ -129,7 +130,6 @@ public struct RecipeDetailScreen: View {
             InkScroll {
                 // Read across the whole of an open iPhone Duo, the drink stays on the left page while its recipe turns
                 // on the right.
-                // Arriving with the glass already in place, the words come in around it.
                 PaperColumns(enabled: spread != nil, breakpoint: 0, fold: spread) {
                     VStack(alignment: .leading, spacing: 0) {
                         frontispiece(on: page) { line in point(at: line, with: scroller) }
@@ -186,6 +186,7 @@ public struct RecipeDetailScreen: View {
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, Self.margin)
                 .coordinateSpace(.named(Self.page))
+                // The glass is already in place when the page arrives; the words come in around it.
                 .opacity(drink == nil || arrived || isStatic ? 1 : 0)
             }
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, value in scroll.y = spread == nil ? value : 0 }
@@ -198,15 +199,16 @@ public struct RecipeDetailScreen: View {
         .paperGutter()
         .environment(\.paperFold, PaperFold(span: spread == nil ? nil : fold))
         .background(alignment: .top) {
-            if drink != nil {
-                PaintBackdrop(stage: stage, page: page, area: glassArea(on: page), scroll: scroll)
+            if let drink {
+                PaintBackdrop(stage: stage, drink: drink, page: page, area: glassArea(on: page), scroll: scroll)
             }
         }
         .background(PaperBackground())
-        .task(id: recipe.id) {
+        // Beside the first page, a swipe there takes the shared stage away and this page's glass moves to its own.
+        .task(id: [recipe.id, stage === PaintStage.shared ? "shared" : "own"]) {
             guard let drink else { return }
-            if spread == nil { RecipeStand.last = (page.insets.top, page.size.height) }
-            stage.show(drink, entrance: .wet)
+            if spread == nil { RecipeStand.last = (page.origin.y, page.size.height) }
+            stage.show(drink, entrance: arrived ? .painted : .wet)
             withAnimation(.easeOut(duration: isStatic || reduceMotion ? 0 : 0.36)) { arrived = true }
         }
         .overlay(alignment: .topTrailing) { favoriteHint }
@@ -473,7 +475,7 @@ public struct RecipeDetailScreen: View {
             ServingNote(recipe: recipe, servings: servings)
             ForEach(Array(model.lines.enumerated()), id: \.offset) { index, line in
                 IngredientLine(line: line, catalog: model.catalog, servings: servings, localizeRecipeNote: !recipe.isPersonal,
-                               paint: paints.flatMap { paints in marks[index].map { .init(stage: drink == nil ? nil : stage, drink: paints, index: $0, share: paints.paints[$0].volume / fullest) } },
+                               paint: paints.flatMap { paints in marks[index].map { .init(stage: drink == nil ? nil : stage, drink: paints, index: $0, share: paints.paints[$0].volume / fullest, room: strokeRoom - (showAvailability ? 90 : 0)) } },
                                showAvailability: showAvailability, isOnList: model.onShoppingList.contains(line.item.ingredient), pointedOut: pointedOut[index, default: 0],
                                add: actions.addToShoppingList, open: actions.openIngredient)
                     .id(Self.lineID(index))
@@ -488,6 +490,8 @@ public struct RecipeDetailScreen: View {
                     .padding(.top, 6)
             }
         }
+        // Strokes compare across rows, so they share one length whatever else a row holds.
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { strokeRoom = $0 }
     }
 
     /// "1 抖 ≈ 0.8 ml · 1 吧勺 ≈ 5 ml": what the bar's own measures come to, in the units the rest is read in. A footnote
@@ -929,10 +933,10 @@ struct IngredientLine: View {
                 Text(amounts: note, size: 13)
                     .font(InkFont.caption(13))
                     .foregroundStyle(theme.inkSoft)
-                    .padding(.leading, 28)
+                    .padding(.leading, showAvailability ? 28 : 0)
                     .fixedSize(horizontal: false, vertical: true)
                     // Tucked under its line, past the room the line keeps for a finger.
-                    .padding(.top, -9)
+                    .padding(.top, paint == nil ? -9 : -4)
                     .padding(.bottom, 7)
             }
         }

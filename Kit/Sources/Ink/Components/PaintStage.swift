@@ -66,6 +66,7 @@ import UIKit
     @ObservationIgnored private var target = Light.noon
     @ObservationIgnored private var held = false
     @ObservationIgnored private var auto = false
+    @ObservationIgnored private var opened = false
     @ObservationIgnored private var rinsing = false
     @ObservationIgnored private var dragging = false
     @ObservationIgnored private var streamHead = -0.7
@@ -130,7 +131,8 @@ import UIKit
 
     /// The first drink of the day pours itself, once.
     public func pourItself() {
-        guard !still, poured < 1, !held else { return }
+        guard !still, !opened, poured < 1, !held else { return }
+        opened = true
         auto = true
         wake()
     }
@@ -151,6 +153,7 @@ import UIKit
 
     public func hold() {
         guard turn == nil, sheet != nil else { return }
+        opened = true
         if poured >= 1 { rinsing = true }
         held = true
         auto = false

@@ -1,0 +1,66 @@
+import XCTest
+
+/// The painted glass of the first page: poured by hand, swapped by a swipe, and carried over to its recipe.
+@MainActor final class PaintFlowTests: XCTestCase {
+    private func launch(_ arguments: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-default-menus", "-app-language", "zh-Hans"] + arguments
+        app.launch()
+        return app
+    }
+
+    private func capture(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    func testHoldingPoursTheDrinkAndItsRecipeKeepsIt() {
+        continueAfterFailure = false
+        let app = launch()
+        let glass = app.descendants(matching: .any)["home.glass"].firstMatch
+        let recipe = app.buttons["home.recipe"]
+        XCTAssertTrue(recipe.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["home.hint"].exists)
+
+        // Left halfway, the drink waits.
+        glass.press(forDuration: 4)
+        capture("half-poured")
+        XCTAssertTrue(app.staticTexts["home.hint"].exists)
+        let first = recipe.label
+        recipe.tap()
+        XCTAssertTrue(app.buttons["detail.close"].waitForExistence(timeout: 10))
+        capture("half-poured-recipe")
+        app.buttons["detail.close"].tap()
+        XCTAssertTrue(app.buttons["detail.close"].waitForNonExistence(timeout: 10))
+        XCTAssertEqual(recipe.label, first)
+
+        glass.press(forDuration: 14)
+        XCTAssertTrue(app.staticTexts["home.hint"].waitForNonExistence(timeout: 5), "A drink poured to the end retires the hint")
+        capture("poured")
+    }
+
+    func testSwipingTurnsToAnotherDrinkAndScrollingStillWorks() {
+        continueAfterFailure = false
+        let app = launch()
+        let recipe = app.buttons["home.recipe"]
+        XCTAssertTrue(recipe.waitForExistence(timeout: 20))
+        let first = recipe.label
+        let glass = app.descendants(matching: .any)["home.glass"].firstMatch
+        let left = glass.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5))
+        let right = glass.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
+        right.press(forDuration: 0.01, thenDragTo: left)
+        let next = app.buttons.matching(identifier: "home.recipe").matching(NSPredicate(format: "label != %@", first)).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 8))
+        capture("next-drink")
+        left.press(forDuration: 0.01, thenDragTo: right)
+        let back = app.buttons.matching(identifier: "home.recipe").matching(NSPredicate(format: "label == %@", first)).firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 8))
+
+        glass.swipeUp()
+        XCTAssertTrue(app.buttons["home.family.gin"].waitForExistence(timeout: 5))
+        capture("scrolled")
+        XCTAssertFalse(app.buttons["detail.close"].exists)
+    }
+}

@@ -128,6 +128,7 @@ struct TabPane: View {
                         }
                         DetailPresentation(target: target, close: { router.closeInlineDetail() })
                             .id(target.id)
+                            .environment(\.isFacingPane, alongside)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                     .padding(.leading, alongside ? fold.lowerBound : 0)

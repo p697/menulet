@@ -8,7 +8,8 @@ import SwiftUI
 
 struct PaintFrame: Equatable {
     var size = CGSize(width: 393, height: 700)
-    var insets = EdgeInsets()
+    /// The top left of the safe area, on the screen.
+    var origin = CGPoint.zero
 }
 
 /// The page's own size, known before anything on it is laid out. A gallery sheet has no window to ask and gets a phone's.
@@ -20,7 +21,7 @@ struct PaintPage<Content: View>: View {
         if isStatic {
             content(PaintFrame())
         } else {
-            GeometryReader { content(PaintFrame(size: $0.size, insets: $0.safeAreaInsets)) }
+            GeometryReader { content(PaintFrame(size: $0.size, origin: $0.frame(in: .global).origin)) }
         }
     }
 }
@@ -29,26 +30,40 @@ struct PaintPage<Content: View>: View {
 /// is out of sight.
 struct PaintBackdrop: View {
     let stage: PaintStage
+    /// What the stage is about to show.
+    let drink: PaintDrink?
     let page: PaintFrame
     /// Where the glass stands, from the top left of the page inside its safe area.
     let area: CGRect
     var fade: CGFloat = 96
+    var aside: CGFloat = 0
     let scroll: PaintScroll
+    @Environment(\.isFacingPane) private var isFacingPane
     @Environment(\.layoutDirection) private var direction
 
     var body: some View {
-        let insets = page.insets
-        let left = direction == .rightToLeft ? insets.trailing : insets.leading
-        let stand = PaintStand(stage.drink, in: area.offsetBy(dx: left, dy: insets.top), fade: insets.top + area.maxY + fade)
-        let gone = scroll.y > stand.fade
-        PaintCanvas(stage, stand: stand)
-            // Coordinates on the sheet run from the left in every language.
-            .environment(\.layoutDirection, .leftToRight)
-            .frame(width: page.size.width + insets.leading + insets.trailing, height: stand.fade)
+        // The sheet runs to every edge, under the bars and the tabs beside the page; only it knows how far that is.
+        GeometryReader { sheet in
+            let corner = sheet.frame(in: .global).origin
+            let left = page.origin.x - corner.x, top = page.origin.y - corner.y
+            let stand = PaintStand(stage.drink ?? drink, in: area.offsetBy(dx: left, dy: top), fade: top + area.maxY + fade, aside: aside)
+            Group {
+                let canvas = PaintCanvas(stage, stand: stand, print: drink?.id)
+                if isFacingPane { canvas.mask { thinning } } else { canvas }
+            }
+            .frame(width: sheet.size.width, height: stand.fade)
             .offset(y: -max(0, scroll.y))
-            .opacity(gone ? 0 : 1)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .ignoresSafeArea()
+            .opacity(scroll.y > stand.fade ? 0 : 1)
+        }
+        // Coordinates on the sheet run from the left in every language.
+        .environment(\.layoutDirection, .leftToRight)
+        .ignoresSafeArea()
+    }
+
+    /// Beside another page the paint thins out before the fold.
+    private var thinning: some View {
+        let mirrored = direction == .rightToLeft
+        return LinearGradient(colors: [.clear, .black], startPoint: mirrored ? .trailing : .leading, endPoint: UnitPoint(x: mirrored ? 0.82 : 0.18, y: 0.5))
     }
 }
 
@@ -69,17 +84,16 @@ struct PaintMeasure: View {
     let stage: PaintStage?
     let drink: PaintDrink
     let index: Int
-    /// The room a full stroke takes, 0–1 of the row.
+    /// Its length beside the longest stroke, 0–1, and how long that one is.
     let share: Double
+    let room: CGFloat
 
     var body: some View {
         let poured = stage?.drink?.id == drink.id ? stage?.poured ?? 1 : 1
         let left = poured < 1 ? 1 - drink.share(of: index, poured: poured) : 1
-        GeometryReader { row in
-            PaintStroke(drink.paints[index].color, seed: index + drink.id.count, left: left)
-                .frame(width: max(15, row.size.width * share))
-        }
-        .frame(height: 9)
+        PaintStroke(drink.paints[index].color, seed: index + drink.id.count, left: left)
+            .frame(width: max(15, room * share), height: 9)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

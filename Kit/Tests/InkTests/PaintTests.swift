@@ -1,0 +1,101 @@
+import Catalog
+import Foundation
+import Testing
+@testable import Ink
+
+/// Pouring a drink is painting it. These hold the paint to the recipe and the glass to its cut.
+@MainActor struct PaintTests {
+    private let catalog = Catalog.shared
+
+    @Test func everyPrintHasACutToFill() {
+        let printed = catalog.recipes.filter { FolioPlate.original(for: $0) != nil }
+        #expect(!printed.isEmpty)
+        for recipe in printed {
+            guard let drink = PaintDrink.of(recipe, catalog: catalog) else { Issue.record("\(recipe.id) has no cut"); continue }
+            #expect(zip(drink.levels, drink.levels.dropFirst()).allSatisfy { $0 >= $1 }, "\(recipe.id) fills upwards")
+            #expect(drink.cut.profile.contains { $0[1] > 1 }, "\(recipe.id) has room for a drink")
+            #expect(drink.cut.top < drink.cut.foot)
+            // The narrow page of a closed iPhone Duo: no garnish runs into the upright name.
+            let page = CGRect(x: 0, y: 122, width: 366, height: 290), stand = PaintStand(drink, in: page, fade: 0, aside: 46)
+            #expect(stand.center.x + (drink.cut.right / 100 - 0.5) * stand.side <= page.maxX - 45, "\(recipe.id) leaves its name alone")
+            #expect(drink.paints.count == recipe.items.filter { !$0.optional }.count)
+            #expect(Bundle.drinkArt.url(forResource: recipe.id, withExtension: "webp", subdirectory: "Coast/pour") != nil, "\(recipe.id)")
+        }
+    }
+
+    @Test func paintGoesInByTheRecipe() throws {
+        let negroni = try #require(catalog.recipe("negroni"))
+        let drink = try #require(PaintDrink.of(negroni, catalog: catalog))
+        #expect(drink.index(at: 0) == 0)
+        #expect(drink.index(at: 0.5) == 1)
+        #expect(drink.index(at: 1) == 2)
+        #expect(abs(drink.share(of: 1, poured: 0.5) - 0.5) < 0.01)
+        #expect(drink.share(of: 2, poured: 0.5) == 0)
+        #expect(PaintDrink.positions(of: negroni.items, in: drink).count == drink.paints.count)
+    }
+
+    private func drink(_ id: String) throws -> PaintDrink {
+        let recipe = try #require(catalog.recipe(id))
+        return try #require(PaintDrink.of(recipe, catalog: catalog))
+    }
+
+    private func stage(_ id: String) async throws -> PaintStage {
+        let stage = PaintStage()
+        stage.show(try drink(id), entrance: .pencil)
+        for _ in 0..<400 where stage.sheet == nil { try await Task.sleep(for: .milliseconds(20)) }
+        _ = try #require(stage.sheet)
+        return stage
+    }
+
+    private func run(_ stage: PaintStage, seconds: Double) {
+        for _ in 0..<Int(seconds * 60) { stage.step(1 / 60) }
+    }
+
+    @Test func holdingPoursAndLettingGoWaits() async throws {
+        let stage = try await stage("negroni")
+        #expect(stage.poured == 0)
+        stage.hold()
+        run(stage, seconds: 4)
+        #expect(stage.pouring != nil)
+        stage.release()
+        run(stage, seconds: 1)
+        let half = stage.poured
+        #expect(half > 0.2 && half < 0.8)
+        #expect(stage.pouring == nil)
+        run(stage, seconds: 6)
+        #expect(stage.poured == half)
+        #expect(stage.step(1 / 60) == false, "A glass left alone stops the clock")
+
+        stage.hold()
+        run(stage, seconds: 9)
+        #expect(stage.poured == 1)
+        #expect(stage.finishes == 1)
+        stage.release()
+        run(stage, seconds: 8)
+        #expect(stage.step(1 / 60) == false)
+
+        // Held again, a finished drink starts over.
+        stage.hold()
+        run(stage, seconds: 2)
+        #expect(stage.poured > 0 && stage.poured < 0.4)
+        stage.finish()
+        #expect(stage.poured == 1)
+        #expect(stage.finishes == 1)
+    }
+
+    @Test func turningBringsInAFinishedDrink() async throws {
+        let stage = try await stage("negroni")
+        let next = try drink("bramble")
+        stage.turn(to: next, direction: 1)
+        #expect(stage.isTurning)
+        for _ in 0..<400 where stage.isTurning {
+            stage.step(1 / 60)
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(stage.drink?.id == "bramble")
+        run(stage, seconds: 6)
+        #expect(stage.poured == 1)
+        #expect(abs(stage.pose.x) < 0.001)
+        #expect(stage.step(1 / 60) == false)
+    }
+}
