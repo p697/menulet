@@ -171,7 +171,7 @@ public struct PersonalFolio: View {
             Button { chapter = section } label: {
                 HStack(spacing: 5) {
                     Text(verbatim: section.name).font(InkFont.item(16))
-                    Text(verbatim: "\(count) ").font(InkFont.hand(17))
+                    Text(String(count)).font(InkFont.hand(17)).handRoom()
                 }.fixedSize().frame(maxWidth: .infinity, minHeight: 48).contentShape(.rect)
                     .foregroundStyle(chapter == section ? theme.accent : theme.ink)
                     .overlay(alignment: .bottom) { if chapter == section { theme.accent.frame(height: 2) } }

@@ -400,6 +400,7 @@ private struct DayCell: View {
         VStack(spacing: 0) {
             Text("\(day)")
                 .font(InkFont.hand(20))
+                .handRoom()
                 .foregroundStyle(isFuture ? theme.inkFaint : featured == nil ? theme.inkSoft : theme.ink)
                 .lineLimit(1)
                 .fixedSize()
@@ -448,7 +449,7 @@ private struct DayHeading: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text("\(JournalDate.day(date))").font(InkFont.hand(24)).foregroundStyle(theme.ink)
+            Text("\(JournalDate.day(date))").font(InkFont.hand(24)).foregroundStyle(theme.ink).handRoom()
             Text(JournalDate.relativeDay(date, today: today) ?? JournalDate.weekday(date))
                 .font(InkFont.caption(13))
                 .foregroundStyle(theme.inkSoft)

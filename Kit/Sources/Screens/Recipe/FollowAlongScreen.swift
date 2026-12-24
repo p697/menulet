@@ -674,7 +674,7 @@ private struct StepPage: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .lastTextBaseline, spacing: 6) {
                 StepNumeral(number: number).foregroundStyle(theme.accent)
-                Text(verbatim: "/\(count)").font(InkFont.hand(24)).foregroundStyle(theme.inkSoft)
+                Text(verbatim: "/\(count)").font(InkFont.hand(24)).handRoom().foregroundStyle(theme.inkSoft)
             }
             .environment(\.layoutDirection, .leftToRight)
             .accessibilityHidden(true)
@@ -1175,17 +1175,27 @@ private struct TimerDial: View {
                     ring(color: theme.ink, progress: min(max(elapsed, 0), 1))
                 }
             }
-            Group {
+            // Written out second by second: the system's countdown text cuts handwritten figures off at the right. The
+            // full time holds the place, so the figures stay put as they change.
+            figure(seconds).hidden().overlay(alignment: .leading) {
                 if let clock {
-                    Text(timerInterval: clock.started...clock.ends, countsDown: true)
+                    TimelineView(.periodic(from: clock.started, by: 1)) { context in
+                        figure(max(0, Int(clock.ends.timeIntervalSince(context.date).rounded())))
+                    }
                 } else {
-                    Text(verbatim: Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
+                    figure(seconds)
                 }
             }
-                .font(InkFont.hand(figures))
-                .monospacedDigit()
-                .foregroundStyle(theme.ink)
         }
+    }
+
+    private func figure(_ seconds: Int) -> some View {
+        Text(verbatim: Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
+            .font(InkFont.hand(figures))
+            .monospacedDigit()
+            .handRoom()
+            .foregroundStyle(theme.ink)
+            .fixedSize()
     }
 
     /// Round from twelve o'clock, the way a clock hand goes.

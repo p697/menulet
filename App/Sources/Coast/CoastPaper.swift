@@ -189,7 +189,7 @@ struct PaperCounter: View {
                         Text(game.title)
                         Image(systemName: "chevron.down").font(.caption2)
                         Spacer()
-                        Text("\(min(count, service.completed + 1))/\(count)").font(InkFont.hand(21)).foregroundStyle(BarInk.red)
+                        Text("\(min(count, service.completed + 1))/\(count)").font(InkFont.hand(21)).handRoom().foregroundStyle(BarInk.red)
                     }
                     .foregroundStyle(BarInk.brown).frame(minHeight: 30).contentShape(Rectangle())
                 }
@@ -380,11 +380,10 @@ struct PaperLevel: View {
                 let point = surface(cup, ml: ml)
                 VStack(spacing: 0) {
                     if let id {
-                        Text("+" + CoastVolume.label(addition, id: id, live: true) + " ").font(InkFont.hand(17))
+                        Text("+" + CoastVolume.label(addition, id: id, live: true)).font(InkFont.hand(17)).handRoom()
                             .foregroundStyle(BarInk.brown).accessibilityIdentifier("bar.pouring")
                     }
-                    // The handwriting leans past its own width; the space keeps its last stroke from being cut off.
-                    Text(CoastVolume.live(ml) + " ").font(InkFont.hand(23))
+                    Text(CoastVolume.live(ml)).font(InkFont.hand(23)).handRoom()
                         .accessibilityLabel(CoastVolume.live(ml)).accessibilityIdentifier("bar.total")
                     Path { p in
                         p.move(to: CGPoint(x: 42, y: 1))

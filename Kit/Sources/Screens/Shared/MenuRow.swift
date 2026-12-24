@@ -37,6 +37,7 @@ public struct MenuRow: View {
                         .font(InkFont.hand(20))
                         .foregroundStyle(theme.ink)
                         .monospacedDigit()
+                        .handRoom()
                 }
                 Text(drink.recipe.tagline)
                     .font(InkFont.caption(14))
@@ -115,7 +116,7 @@ public struct MenuSectionHeader: View {
                 }
                 Spacer()
                 if let count {
-                    Text("\(count)").font(InkFont.hand(22)).foregroundStyle(theme.inkSoft)
+                    Text("\(count)").font(InkFont.hand(22)).foregroundStyle(theme.inkSoft).handRoom()
                 }
             }
             HandRule(seed: InkRandom.hash(title), color: theme.ink.opacity(0.7))

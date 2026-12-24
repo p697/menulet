@@ -279,7 +279,7 @@ public struct MenuStudio: View {
                     Spacer(minLength: 0)
                     StudioRoundButton(icon: "minus", title: L10n.tr("减小{0}", L10n.tr("张数"))) { draft.designOptions.pageCount = pages.count - 1 }
                         .disabled(pages.count <= 1).accessibilityIdentifier("menu.page-less")
-                    Text(verbatim: String(pages.count)).font(InkFont.hand(24)).monospacedDigit().frame(minWidth: 24)
+                    Text(verbatim: String(pages.count)).font(InkFont.hand(24)).monospacedDigit().handRoom().frame(minWidth: 24)
                     StudioRoundButton(icon: "plus", title: L10n.tr("增大{0}", L10n.tr("张数"))) { draft.designOptions.pageCount = pages.count + 1 }
                         .disabled(pages.count >= draft.drinks.count).accessibilityIdentifier("menu.page-more")
                 }

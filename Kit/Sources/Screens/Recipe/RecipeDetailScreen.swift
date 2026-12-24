@@ -448,7 +448,7 @@ public struct RecipeDetailScreen: View {
             ForEach(Array(recipe.steps.enumerated()), id: \.offset) { index, step in
                 HStack(alignment: .firstTextBaseline, spacing: 14) {
                     Text("\(index + 1)")
-                        .font(InkFont.hand(26))
+                        .font(InkFont.hand(26)).handRoom()
                         .foregroundStyle(theme.accent)
                         .frame(width: 18, alignment: .center)
                     Text(amounts: step, size: 17)

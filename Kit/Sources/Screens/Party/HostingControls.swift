@@ -15,7 +15,7 @@ struct HostingNumberStepper: View {
             Spacer(minLength: 4)
             Button { value = max(range.lowerBound, value - 1) } label: { Image(systemName: "minus").frame(width: 44, height: 44) }
                 .disabled(value <= range.lowerBound)
-            Text(value, format: .number.locale(L10n.locale)).font(InkFont.hand(26)).monospacedDigit()
+            Text(value, format: .number.locale(L10n.locale)).font(InkFont.hand(26)).monospacedDigit().handRoom()
             Button { value = min(range.upperBound, value + 1) } label: { Image(systemName: "plus").frame(width: 44, height: 44) }
                 .disabled(value >= range.upperBound)
         }
