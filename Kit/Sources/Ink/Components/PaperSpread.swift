@@ -12,6 +12,7 @@ public struct PaperSpread<Page: View, Facing: View>: View {
     private let page: Page
     private let facing: Facing
     @Environment(\.layoutDirection) private var direction
+    @Environment(\.foldReading) private var foldReading
 
     public init(@ViewBuilder page: () -> Page, @ViewBuilder facing: () -> Facing) {
         self.page = page()
@@ -20,6 +21,7 @@ public struct PaperSpread<Page: View, Facing: View>: View {
 
     public var body: some View {
         GeometryReader { geometry in
+            let _ = foldReading
             let fold = Fold.span(in: geometry, leaving: Self.side, direction: direction)
             HStack(spacing: 0) {
                 page.frame(width: fold?.lowerBound)

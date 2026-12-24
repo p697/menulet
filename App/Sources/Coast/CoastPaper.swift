@@ -380,10 +380,12 @@ struct PaperLevel: View {
                 let point = surface(cup, ml: ml)
                 VStack(spacing: 0) {
                     if let id {
-                        Text("+" + CoastVolume.label(addition, id: id, live: true)).font(InkFont.hand(17))
+                        Text("+" + CoastVolume.label(addition, id: id, live: true) + " ").font(InkFont.hand(17))
                             .foregroundStyle(BarInk.brown).accessibilityIdentifier("bar.pouring")
                     }
-                    Text(CoastVolume.live(ml)).font(InkFont.hand(23)).accessibilityIdentifier("bar.total")
+                    // The handwriting leans past its own width; the space keeps its last stroke from being cut off.
+                    Text(CoastVolume.live(ml) + " ").font(InkFont.hand(23))
+                        .accessibilityLabel(CoastVolume.live(ml)).accessibilityIdentifier("bar.total")
                     Path { p in
                         p.move(to: CGPoint(x: 42, y: 1))
                         p.addQuadCurve(to: CGPoint(x: 2, y: 15), control: CGPoint(x: 36, y: 14))
@@ -456,10 +458,10 @@ private struct PaperContents: View {
     private func summary(_ cup: CoastCup, _ id: IngredientID?, _ addition: Double) -> Text {
         var result = AttributedString()
         func add(_ name: String, _ amount: String = "") {
-            if !result.characters.isEmpty { result.append(AttributedString("   ")) }
+            if !result.characters.isEmpty { result.append(AttributedString("  ")) }
             result.append(AttributedString(name))
             if !amount.isEmpty {
-                var number = AttributedString(" " + amount)
+                var number = AttributedString(" " + amount + " ")
                 number.foregroundColor = BarInk.red
                 number.font = InkFont.hand(18)
                 result.append(number)

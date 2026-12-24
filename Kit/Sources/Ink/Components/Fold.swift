@@ -42,10 +42,12 @@ private struct FoldReader: ViewModifier {
     @Binding var fold: ClosedRange<CGFloat>?
     let side: CGFloat
     @Environment(\.layoutDirection) private var direction
+    @Environment(\.foldReading) private var reading
 
     func body(content: Content) -> some View {
-        content.onGeometryChange(for: ClosedRange<CGFloat>?.self) { [side, direction] in
-            Fold.span(in: $0, leaving: side, direction: direction)
+        content.onGeometryChange(for: ClosedRange<CGFloat>?.self) { [side, direction, reading] in
+            _ = reading
+            return Fold.span(in: $0, leaving: side, direction: direction)
         } action: { fold = $0 }
     }
 }
@@ -87,12 +89,41 @@ private struct PaperFoldReader: ViewModifier {
     let side: CGFloat
     @State private var fold = PaperFold()
     @Environment(\.layoutDirection) private var direction
+    @Environment(\.foldReading) private var reading
 
     func body(content: Content) -> some View {
         content
             .environment(\.paperFold, fold)
-            .onGeometryChange(for: PaperFold.self) { [side, direction] in
-                PaperFold(in: $0, leaving: side, direction: direction)
+            .onGeometryChange(for: PaperFold.self) { [side, direction, reading] in
+                _ = reading
+                return PaperFold(in: $0, leaving: side, direction: direction)
             } action: { fold = $0 }
+    }
+}
+
+extension EnvironmentValues {
+    /// Counts up whenever the fold may have to be read again (see `refreshesFold`). Whatever reads the fold reads this.
+    @Entry public var foldReading = 0
+}
+
+extension View {
+    /// Has every page read the fold again when the hinge reports in. At launch the system says where the fold is only
+    /// after the first pages are laid out, and a busy device can miss that: the book would open as one wide page.
+    public func refreshesFold() -> some View { modifier(FoldRefresher()) }
+}
+
+private struct FoldRefresher: ViewModifier {
+    @State private var reading = 0
+
+    func body(content: Content) -> some View {
+        if #available(iOS 27.1, macOS 27.1, *) {
+            content
+                .environment(\.foldReading, reading)
+                .onHingeChange { old, new in
+                    if old.hinge?.status != new.hinge?.status { reading += 1 }
+                }
+        } else {
+            content
+        }
     }
 }

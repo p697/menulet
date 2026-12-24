@@ -60,11 +60,13 @@ struct CoastCounter: View {
     var record: (() -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var size
     @Environment(\.layoutDirection) private var direction
+    @Environment(\.foldReading) private var foldReading
     @Environment(Router.self) private var router
     @State private var nextCreation: String?
 
     var body: some View {
         GeometryReader { proxy in
+            let _ = foldReading
             let fold = PaperFold(in: proxy, leaving: 320, direction: direction)
             let wide = proxy.size.width > proxy.size.height * 1.1
             // Standing half open, or open like a book, each half has room for full-size tools.

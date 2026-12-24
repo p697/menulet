@@ -100,9 +100,11 @@ struct TabPane: View {
     @Binding var searchQuery: String
     @Environment(Router.self) private var router
     @Environment(\.layoutDirection) private var direction
+    @Environment(\.foldReading) private var foldReading
 
     var body: some View {
         GeometryReader { geometry in
+            let _ = foldReading
             let target = router.tab == tab ? router.detailTarget.flatMap { $0.inline ? $0 : nil } : nil
             let alongside = geometry.size.width >= TabletWorkspace.splitThreshold
             // Side by side, the panes meet at iPhone Duo's fold rather than reading across it.
