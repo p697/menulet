@@ -47,6 +47,16 @@ jobs:
           xcodebuild test -project Xiaojiudan.xcodeproj -scheme XiaojiudanReleaseAcceptance \
             -destination "platform=iOS Simulator,id=$device" -derivedDataPath .build/release \
             -parallel-testing-enabled NO
+      # The first launch on a cold simulator can outlast the test runner's own timeout, so it is up before the tests are built.
+      - name: Start the test simulator
+        run: |
+          device=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          version = lambda runtime: [int(n) for n in runtime.split("iOS-")[1].split("-") if n.isdigit()]
+          found = [(version(r), d["udid"]) for r, ds in devices.items() if "SimRuntime.iOS-" in r for d in ds if d["name"] == "iPhone 18 Pro"]
+          print(max(found)[1])')
+          xcrun simctl bootstatus "$device" -b
       # The UI runner configures the local StoreKit service before launching the app on a fresh simulator.
       - name: Exercise Plus purchases through the UI
         run: >-
