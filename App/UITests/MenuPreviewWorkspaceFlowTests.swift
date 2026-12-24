@@ -25,7 +25,7 @@ final class MenuPreviewWorkspaceFlowTests: XCTestCase {
         let title = app.staticTexts["海边的午后"]
         XCTAssertTrue(title.isHittable, "The preview must open at the top, with its title visible")
         XCTAssertFalse(app.buttons["menu.export"].exists)
-        XCTAssertFalse(app.tabBars.firstMatch.isHittable)
+        XCTAssertFalse(app.buttons["studio.tab.drinkMenus"].exists)
         XCTAssertFalse(app.buttons["menu.panel.style"].exists)
         XCTAssertTrue(app.buttons["menu.export-actions"].isEnabled)
         capture(app, "合并酒单_进入即预览")
@@ -78,7 +78,8 @@ final class MenuPreviewWorkspaceFlowTests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         title.tap(); title.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30) + "周末的五杯")
         app.buttons["menu.design-done"].tap()
-        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["返回"].waitForExistence(timeout: 5))
+        app.buttons["返回"].tap()
         app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"].tap()
         app.buttons["menu.drinks"].tap()
         XCTAssertTrue(app.buttons["menu.rename"].label.contains("周末的五杯"))

@@ -131,8 +131,10 @@ import XCTest
         XCTAssertTrue(book.waitForNonExistence(timeout: 5))
         app.buttons["detail.close"].tap()
         app.buttons["studio.tab.drinkMenus"].tap()
-        app.swipeUp()
+        app.buttons["menus.order.DC27A301-6373-4E04-983D-38A8A0B2D101"].tap()
+        XCTAssertTrue(app.buttons["guest.review"].waitForExistence(timeout: 8))
         let custom = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'guest.add.' AND NOT (identifier IN %@)", ["guest.add.spritz", "guest.add.mojito", "guest.add.tequila_sunrise", "guest.add.gin_tonic", "guest.add.daiquiri"])).firstMatch
+        for _ in 0..<4 where !custom.exists { app.swipeUp() }
         XCTAssertTrue(custom.waitForExistence(timeout: 5))
     }
 
@@ -140,6 +142,9 @@ import XCTest
         let app = launch()
         XCTAssertTrue(app.buttons["studio.tab.drinkMenus"].waitForExistence(timeout: 10))
         app.buttons["studio.tab.drinkMenus"].tap()
+        let order = app.buttons["menus.order.DC27A301-6373-4E04-983D-38A8A0B2D101"]
+        XCTAssertTrue(order.waitForExistence(timeout: 8))
+        order.tap()
         let spritz = app.buttons["guest.add.spritz"]
         XCTAssertTrue(spritz.waitForExistence(timeout: 8))
         capture("menu")

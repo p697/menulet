@@ -73,6 +73,8 @@ final class MenuVisualFlowTests: XCTestCase {
         app.buttons["特调"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["没有找到合适的配方"].waitForExistence(timeout: 5))
         app.buttons["menu.new-special"].tap()
+        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
+        app.buttons["recipe.record"].tap()
         XCTAssertTrue(app.textFields["recipe-name"].waitForExistence(timeout: 5))
     }
 

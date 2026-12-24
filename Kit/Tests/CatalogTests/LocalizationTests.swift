@@ -69,6 +69,15 @@ struct LocalizationTests {
         #expect(missing.isEmpty, "Count sentences missing plural forms:\n\(missing.joined(separator: "\n"))")
     }
 
+    /// The paper close and back controls are icons: their names are only ever heard, so a missing one goes unseen.
+    @Test func closeAndBackAreNamedInEveryLanguage() {
+        for language in L10n.languages.map(\.id) where !language.hasPrefix("zh") {
+            L10n.$override.withValue(language) {
+                for word in ["关闭", "返回"] { #expect(L10n.tr(word) != word, "\(language): \(word)") }
+            }
+        }
+    }
+
     @Test func englishEchoesOnlyBesideOtherScripts() {
         for language in ["zh-Hans", "zh-Hant", "ja", "ko", "th-TH", "hi-IN", "ar", "ru-RU", "uk-UA"] {
             L10n.$override.withValue(language) {

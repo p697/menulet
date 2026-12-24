@@ -30,8 +30,9 @@ struct RecipeEditorContainer: View {
 
     var body: some View {
         Group {
-            if let draft = Binding($draft) {
-                NavigationStack { composer(draft) }
+            if let page = draft {
+                // `Binding($draft)` unwraps by force, so the page still on its way out crashes once 放弃编辑 clears the draft.
+                NavigationStack { composer(Binding(get: { draft ?? page }, set: { if draft != nil { draft = $0 } })) }
             } else if let counter {
                 CoastCounter(game: counter, close: {
                     if counter.canUndo { discarding = true } else { dismiss() }

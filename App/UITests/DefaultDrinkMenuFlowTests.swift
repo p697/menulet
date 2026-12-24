@@ -42,7 +42,8 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
             XCTAssertTrue(app.buttons["menu.design-done"].isEnabled)
             capture(app, "默认酒单_\(title)_图片预览")
             app.buttons["menu.design-done"].tap()
-            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.buttons["返回"].waitForExistence(timeout: 5))
+            app.buttons["返回"].tap()
         }
         app.buttons["menus.open.\(ids[0])"].tap()
         app.buttons["menu.manage"].tap(); app.buttons["编辑酒单"].tap()

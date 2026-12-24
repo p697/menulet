@@ -4,11 +4,10 @@ import XCTest
 final class GuestMenuFlowTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
-    @MainActor private func launch(stocked: Bool = false, language: String = "zh-Hans") -> XCUIApplication {
+    @MainActor private func launch() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-default-menus",
-                               "-app-language", language, "-route", "xiaojiudan://tab/drinkMenus"]
-        if stocked { app.launchArguments.append("-seed-cabinet") }
+                               "-app-language", "zh-Hans", "-route", "xiaojiudan://tab/drinkMenus"]
         app.launch()
         XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 12))
         return app
@@ -91,11 +90,15 @@ final class GuestMenuFlowTests: XCTestCase {
         openGuests(app)
         let review = app.buttons["guest.review"]
         XCTAssertFalse(review.isEnabled)
+        // The first glass is poured from its picture; the stepper that appears takes the second.
+        let pour = app.buttons["guest.pour.gin_tonic"]
+        XCTAssertTrue(pour.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !pour.isHittable { app.swipeUp() }
+        pour.tap()
         let count = app.descendants(matching: .any)["guest.count.gin_tonic"]
         XCTAssertTrue(count.waitForExistence(timeout: 5))
-        let more = count.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
-        more.tap()
-        more.tap()
+        XCTAssertEqual(count.value as? String, "1 杯")
+        count.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         XCTAssertEqual(count.value as? String, "2 杯")
         XCTAssertTrue(review.isEnabled)
         capture(app, "点单_金汤力两杯")
@@ -113,41 +116,7 @@ final class GuestMenuFlowTests: XCTestCase {
         capture(app, "点单_跟调两杯")
     }
 
-    @MainActor func testCabinetMenuIsImmediatelyReadyForGuests() {
-        let app = launch(stocked: true, language: "en")
-        let build = app.buttons["menus.from-bar"]
-        XCTAssertTrue(build.waitForExistence(timeout: 6))
-        build.tap()
-        let guests = app.buttons["menu.guests"]
-        XCTAssertTrue(guests.waitForExistence(timeout: 8))
-        guests.tap()
-        XCTAssertTrue(app.buttons["guest.close"].waitForExistence(timeout: 6))
-        XCTAssertFalse(app.buttons["guest.review"].isEnabled)
-        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'guest.count.'"))
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
-        capture(app, "英文_从酒柜直接点单")
-        app.buttons["guest.close"].tap()
-        XCTAssertTrue(app.buttons["menu.design"].waitForExistence(timeout: 6))
-    }
-
-    @MainActor func testTurnThePageInsideTheIllustrationWithoutOpeningTheDrink() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-skip-onboarding", "-app-language", "zh-Hans"]
-        app.launch()
-        let picture = app.buttons["home.recipe"]
-        XCTAssertTrue(picture.waitForExistence(timeout: 8))
-        let first = picture.label
-        let left = picture.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
-        let right = picture.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
-        right.press(forDuration: 0.08, thenDragTo: left)
-        let changed = app.buttons.matching(identifier: "home.recipe")
-            .matching(NSPredicate(format: "label != %@", first)).firstMatch
-        XCTAssertTrue(changed.waitForExistence(timeout: 4))
-        XCTAssertFalse(app.buttons["detail.close"].exists)
-        changed.tap()
-        XCTAssertTrue(app.buttons["detail.close"].waitForExistence(timeout: 6))
-    }
-
+    /// A first visit from the front door: watch the drink of the day, keep it, try it at the bar, and find it again.
     @MainActor func testFirstVisitBrowseWatchTryAndReturn() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-reset-coast", "-app-language", "zh-Hans"]
@@ -158,27 +127,28 @@ final class GuestMenuFlowTests: XCTestCase {
         start.tap()
         let featured = app.buttons["home.recipe"]
         XCTAssertTrue(featured.waitForExistence(timeout: 8))
-        let first = featured.label
-        capture(app, "初见_今日推荐")
-        app.buttons["home.next"].tap()
-        let next = app.buttons.matching(identifier: "home.recipe")
-            .matching(NSPredicate(format: "label != %@", first)).firstMatch
-        XCTAssertTrue(next.waitForExistence(timeout: 4))
-        let selected = next.label
-        app.buttons["home.favorite"].tap()
-        XCTAssertEqual(app.buttons["home.favorite"].label, "取消收藏")
+        capture(app, "初见_今日特选")
         app.buttons["home.watch"].tap()
         let closeFilm = app.buttons["mixing.close"]
         XCTAssertTrue(closeFilm.waitForExistence(timeout: 8))
         closeFilm.tap()
         XCTAssertTrue(closeFilm.waitForNonExistence(timeout: 5))
-        app.buttons["home.mix"].tap()
+        featured.tap()
+        let favorite = app.buttons["recipe.favorite"]
+        XCTAssertTrue(favorite.waitForExistence(timeout: 8))
+        favorite.tap()
+        XCTAssertEqual(favorite.label, "取消收藏")
+        app.buttons["recipe.mix"].tap()
         let closeBar = app.buttons["bar.close"]
         XCTAssertTrue(closeBar.waitForExistence(timeout: 8))
         capture(app, "初见_带入配方")
         closeBar.tap()
         XCTAssertTrue(closeBar.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(featured.label, selected)
-        XCTAssertEqual(app.buttons["home.favorite"].label, "取消收藏")
+        XCTAssertEqual(favorite.label, "取消收藏")
+        app.buttons["detail.close"].tap()
+        XCTAssertTrue(app.buttons["studio.tab.journal"].wait(for: \.isHittable, toEqual: true, timeout: 5))
+        app.buttons["studio.tab.journal"].tap()
+        XCTAssertEqual(app.buttons["folio.favorites"].label.filter(\.isNumber), "1")
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'shelf.recipe.'")).count, 1)
     }
 }

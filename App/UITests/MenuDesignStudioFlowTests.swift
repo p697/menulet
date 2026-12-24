@@ -34,7 +34,11 @@ final class MenuDesignStudioFlowTests: XCTestCase {
         reveal(name, in: app)
         name.tap(); name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20) + "海边青柠")
         app.buttons["menu.panel.copy"].tap()
-        app.buttons["menu.design-done"].tap(); app.buttons["menu.design"].tap()
+        app.buttons["menu.design-done"].tap()
+        // The tools ride on the keyboard, so they are in place once it has gone.
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        app.buttons["menu.design"].tap()
+        XCTAssertTrue(app.buttons["menu.panel.copy"].waitForExistence(timeout: 5))
         app.buttons["menu.panel.copy"].tap(); reveal(name, in: app)
         XCTAssertEqual(name.value as? String, "海边青柠")
     }

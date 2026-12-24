@@ -12,6 +12,16 @@ concurrency:
   group: ios-release-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # The shared code and its data, on the Mac itself: beside the app job, so it adds no waiting.
+  kit:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the shared code
+        run: swift test --package-path Kit
   verify:
     runs-on: xcode-27
     timeout-minutes: 45
@@ -64,7 +74,7 @@ jobs:
           -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest' -derivedDataPath .build/catalog-tests
           -only-testing:XiaojiudanUITests/PlusFlowTests -only-testing:XiaojiudanUITests/PlusPurchaseFlowTests
           -parallel-testing-enabled NO
-      - name: Verify paper counter and guided mixing
+      - name: Verify the main pages, writing a recipe and guided mixing
         run: >-
           xcodebuild test-without-building -project Xiaojiudan.xcodeproj -scheme XiaojiudanStoreKit
           -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest' -derivedDataPath .build/catalog-tests
@@ -72,6 +82,9 @@ jobs:
           -only-testing:XiaojiudanTests/CoastSessionTests
           -only-testing:XiaojiudanUITests/CoastFlowTests/testPaperLessonKeepsTheGlassWhenPaused
           -only-testing:XiaojiudanUITests/StudioFlowTests/testPhoneKeepsOnlyPaperTabs
+          -only-testing:XiaojiudanUITests/CoastFlowTests/testCounterOpensDirectlyAndReturnsToPreviousTab
+          -only-testing:XiaojiudanUITests/HomeBarFlowTests/testCreateRecipeManually
+          -only-testing:XiaojiudanUITests/GuestMenuFlowTests/testFirstVisitBrowseWatchTryAndReturn
           -parallel-testing-enabled NO
       - name: Verify Plus catalog and transaction handling on the configured simulator
         run: >-
