@@ -18,10 +18,14 @@ import XCTest
     XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: timeout) == .completed
 }
 
-/// 跟着调 and 记一杯 follow a recipe's ingredients.
+/// 跟着调 stands with the buttons along the bottom; 记一杯 and 看调酒 come after the ingredients, on the page behind them.
 @MainActor func tapRecipeTool(_ id: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
     let tool = app.buttons[id].firstMatch
-    bringClear(tool, of: app.buttons["recipe.mix"].firstMatch, in: app, file: file, line: line)
+    let bar = app.buttons["recipe.mix"].firstMatch
+    XCTAssertTrue(tool.waitForExistence(timeout: 10), file: file, line: line)
+    XCTAssertTrue(bar.waitForExistence(timeout: 5), file: file, line: line)
+    if id != "recipe.follow" { bringClear(tool, of: bar, in: app, file: file, line: line) }
+    XCTAssertTrue(tool.isHittable, "\(id) cannot be touched", file: file, line: line)
     tool.tap()
 }
 
@@ -31,9 +35,11 @@ import XCTest
                            file: StaticString = #filePath, line: UInt = #line) {
     XCTAssertTrue(element.waitForExistence(timeout: 10), file: file, line: line)
     XCTAssertTrue(bar.waitForExistence(timeout: 5), file: file, line: line)
-    for _ in 0..<4 where element.frame.maxY > bar.frame.minY {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(forDuration: 0.1,
-            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)), withVelocity: .slow, thenHoldForDuration: 0.3)
+    // Beside another page on iPad, the drag has to be on the element's own.
+    let column = min(max(element.frame.midX / max(app.frame.width, 1), 0.1), 0.9)
+    for _ in 0..<8 where element.frame.maxY > bar.frame.minY {
+        app.coordinate(withNormalizedOffset: CGVector(dx: column, dy: 0.7)).press(forDuration: 0.1,
+            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: column, dy: 0.45)), withVelocity: .slow, thenHoldForDuration: 0.3)
     }
     XCTAssertLessThanOrEqual(element.frame.maxY, bar.frame.minY, "Still under the bottom buttons", file: file, line: line)
 }

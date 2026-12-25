@@ -156,9 +156,7 @@ final class GuestMenuFlowTests: XCTestCase {
         let heart = app.buttons["recipe.favorite"]
         if heart.label == "收藏" { heart.tap() }
         XCTAssertEqual(heart.label, "取消收藏")
-        let film = app.buttons["recipe.demonstration"]
-        for _ in 0..<6 where !film.isHittable { app.swipeUp() }
-        film.tap()
+        tapRecipeTool("recipe.demonstration", in: app)
         let closeFilm = app.buttons["mixing.close"]
         XCTAssertTrue(closeFilm.waitForExistence(timeout: 8))
         closeFilm.tap()

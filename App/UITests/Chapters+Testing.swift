@@ -22,7 +22,7 @@ extension XCUIApplication {
             let way = buttons.matching(identifier: "chapter.back").shown
                 ?? buttons.matching(identifier: "home.colours").shown
                 ?? searchClose
-                ?? navigationBars.buttons.shown
+                ?? buttons.matching(identifier: "page.back").shown
             if let way { way.tap() } else { _ = card.firstMatch.waitForExistence(timeout: 0.5) }
         }
         XCTFail("No way to the colour card from here", file: file, line: line)

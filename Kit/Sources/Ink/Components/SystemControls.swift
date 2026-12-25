@@ -75,6 +75,7 @@ private struct PaperBack: ViewModifier {
                                 .frame(width: 44, height: 44).contentShape(Rectangle())
                         }.buttonStyle(.plain).foregroundStyle(theme.ink)
                         .accessibilityLabel(L10n.tr("返回"))
+                        .accessibilityIdentifier("page.back")
                     }
                 }
             }

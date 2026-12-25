@@ -59,7 +59,7 @@ final class TabletWorkspaceFlowTests: XCTestCase {
         app.backToGlass()
         XCTAssertTrue(card.waitForExistence(timeout: 5)); card.tap()
         XCTAssertTrue(close.waitForExistence(timeout: 5))
-        app.buttons["recipe.log"].tap()
+        tapRecipeTool("recipe.log", in: app)
         XCTAssertTrue(app.buttons["sheet.close"].waitForExistence(timeout: 5))
         app.buttons["sheet.close"].tap()
         XCTAssertTrue(app.buttons["sheet.close"].waitForNonExistence(timeout: 5))
@@ -193,8 +193,7 @@ final class TabletWorkspaceFlowTests: XCTestCase {
     @MainActor func testWideDemonstrationRetainsPlaybackAcrossRotation() throws {
         let app = try launch(route: "xiaojiudan://recipe/margarita")
         XCTAssertTrue(app.buttons["recipe.demonstration"].waitForExistence(timeout: 10))
-        for _ in 0..<5 where !app.buttons["recipe.demonstration"].isHittable { app.swipeUp() }
-        app.buttons["recipe.demonstration"].tap()
+        tapRecipeTool("recipe.demonstration", in: app)
         XCTAssertTrue(app.buttons["mixing.pause"].waitForExistence(timeout: 10))
         app.buttons["mixing.pause"].tap()
         let progress = app.sliders["mixing.progress"]
