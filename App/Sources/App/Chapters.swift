@@ -55,6 +55,7 @@ private struct ChapterReturn: View {
     @Environment(Router.self) private var router
     @State private var fold: ClosedRange<CGFloat>?
     @Environment(\.inkTheme) private var theme
+    private static let fade: CGFloat = 28
 
     var body: some View {
         Button { router.backToColours() } label: {
@@ -67,12 +68,25 @@ private struct ChapterReturn: View {
         }
         .buttonStyle(.plain).foregroundStyle(theme.ink)
         .padding(.horizontal, 19)
-        .overlay(alignment: .leading) {
-            // Under a chapter that reads across both pages, the gutter runs on to the foot.
-            if let fold { PaperGutter(width: fold.upperBound - fold.lowerBound).padding(.leading, fold.lowerBound) }
-        }
         // The page above fades into the bar instead of ending at a line.
-        .background { PaperFade(edge: .bottom, length: 28).padding(.top, -28) }
+        .background {
+            PaperFade(edge: .bottom, length: Self.fade)
+                .overlay(alignment: .leading) {
+                    // Under a chapter that reads across both pages, the gutter runs on to the foot, coming in as the page's own goes.
+                    if let fold {
+                        PaperGutter(width: fold.upperBound - fold.lowerBound).padding(.leading, fold.lowerBound)
+                            .mask {
+                                VStack(spacing: 0) {
+                                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: Self.fade)
+                                    Color.black
+                                }
+                                .ignoresSafeArea()
+                            }
+                            .allowsHitTesting(false)
+                    }
+                }
+                .padding(.top, -Self.fade)
+        }
         .readsFold($fold, leaving: 320)
         .accessibilityLabel(L10n.tr("返回") + L10n.listSeparator + L10n.tr("色谱"))
         .accessibilityIdentifier("chapter.back")
