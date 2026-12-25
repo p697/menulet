@@ -132,10 +132,32 @@ final class SearchUIFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["选择"].waitForExistence(timeout: 5))
         app.buttons["选择"].tap()
         chooseNegroni(app, screenshot: "搜索_聚会选酒")
-        XCTAssertTrue(app.buttons["尼格罗尼"].waitForExistence(timeout: 5))
+        assertGathering(app, serves: ["尼格罗尼"])
     }
 
-    @MainActor private func chooseNegroni(_ app: XCUIApplication, screenshot: String) {
+    /// The picker still answers taps while it slides away: a quick second tap must not pick whatever is under it.
+    @MainActor func testTappingAPartyDrinkTwiceAddsOnlyThatDrink() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-seed-cabinet"]
+        app.launch()
+        app.openChapter(.tonight)
+        XCTAssertTrue(app.buttons["朋友要来"].waitForExistence(timeout: 5))
+        app.buttons["朋友要来"].tap()
+        XCTAssertTrue(app.buttons["选择"].waitForExistence(timeout: 5))
+        app.buttons["选择"].tap()
+        chooseNegroni(app, screenshot: "搜索_聚会连点") { $0.doubleTap() }
+        assertGathering(app, serves: ["尼格罗尼"])
+    }
+
+    /// Each drink in the plan has its own whole-bottle link, so these are all of its drinks.
+    @MainActor private func assertGathering(_ app: XCUIApplication, serves names: [String], file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(app.buttons[names[0]].waitForExistence(timeout: 5), file: file, line: line)
+        let bottles = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '整瓶预调 · '"))
+        XCTAssertEqual(bottles.allElementsBoundByIndex.map(\.label), names.map { "整瓶预调 · " + $0 }, file: file, line: line)
+    }
+
+    @MainActor private func chooseNegroni(_ app: XCUIApplication, screenshot: String,
+                                          pick: (XCUIElement) -> Void = { $0.tap() }) {
         let field = app.textFields["ink.search"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         let height = app.otherElements["ink.search.surface"].frame.height
@@ -147,9 +169,11 @@ final class SearchUIFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["search.cancel"].isHittable)
         field.typeText("\n")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
-        let drink = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '尼格罗尼，'")).firstMatch
+        // By its own name: 今晚能调, under the party's sheets, lists a 尼格罗尼 of its own, which a label would find first.
+        let drink = app.buttons["menu.line.negroni"]
         XCTAssertTrue(drink.waitForExistence(timeout: 5))
-        drink.tap()
+        XCTAssertTrue(drink.isHittable)
+        pick(drink)
         XCTAssertTrue(field.waitForNonExistence(timeout: 5))
     }
 

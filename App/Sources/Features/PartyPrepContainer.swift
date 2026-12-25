@@ -12,7 +12,7 @@ struct PartyPrepContainer: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.inkTheme) private var theme
     @State private var draft: PartyDraft
-    @State private var picker: PickerKind?
+    @State private var picker: PickerRoute?
     @State private var batch: BatchRoute?
     @State private var shareImage: ShareImage?
     @State private var added = false
@@ -40,7 +40,7 @@ struct PartyPrepContainer: View {
         let plan = self.plan
         NavigationStack {
             PartyPrepScreen(catalog: model.catalog, plan: plan, draft: $draft, shoppingAdded: added,
-                            choose: { picker = $0 ? .alcoholFree : .cocktail },
+                            choose: { picker = pickerRoute(alcoholFree: $0) },
                             batch: { batch = BatchRoute(recipe: $0, servings: $1) },
                             addShopping: { addShopping(plan) })
                 .sheetCloseButton { dismiss() }
@@ -77,13 +77,10 @@ struct PartyPrepContainer: View {
             }
             persist()
         }
-        .sheet(item: $picker) { kind in
-            let excluded = Set(draft.recipeIDs.compactMap { model.catalog.recipe($0)?.cocktailID })
-            let choices = (model.menu.all + model.menu.nonAlcoholic).filter {
-                $0.recipe.isNonAlcoholic == (kind == .alcoholFree) && !excluded.contains($0.recipe.cocktailID)
-                    && (kind != .alcoholFree || ($0.strength.isKnown && $0.strength.abv == 0))
-            }
-            PartyRecipePicker(page: .init(drinks: choices, catalog: model.catalog)) { recipe in
+        .sheet(item: $picker) { route in
+            PartyRecipePicker(page: route.page) { recipe in
+                // One pick per opening: the page still answers taps while it slides away.
+                guard picker != nil else { return }
                 if recipe.isNonAlcoholic { draft.alcoholFreeID = recipe.id; draft.alcoholFreeGuests = max(1, draft.alcoholFreeGuests) }
                 else if draft.recipeIDs.count < 3 { draft.recipeIDs.append(recipe.id) }
                 picker = nil
@@ -93,6 +90,17 @@ struct PartyPrepContainer: View {
             BatchContainer(recipe: route.recipe, container: .servings(route.servings), follow: follow, allowsParty: false)
         }
         .sheet(item: $shareImage) { item in ActivitySheet(items: [item.image]) { shareImage = nil } }
+    }
+
+    /// The choices are settled when the picker opens. Were they to follow the draft, the drink just picked would leave the
+    /// list and the lines below would move up under the finger.
+    private func pickerRoute(alcoholFree: Bool) -> PickerRoute {
+        let excluded = Set(draft.recipeIDs.compactMap { model.catalog.recipe($0)?.cocktailID })
+        let choices = (model.menu.all + model.menu.nonAlcoholic).filter {
+            $0.recipe.isNonAlcoholic == alcoholFree && !excluded.contains($0.recipe.cocktailID)
+                && (!alcoholFree || ($0.strength.isKnown && $0.strength.abv == 0))
+        }
+        return PickerRoute(page: .init(drinks: choices, catalog: model.catalog))
     }
 
     private func persist() { UserDefaults.standard.set(draft.data, forKey: Self.draftKey) }
@@ -115,7 +123,7 @@ struct PartyPrepContainer: View {
         if let image = renderShareImage(note, theme: theme, scale: 2) { shareImage = ShareImage(image: UIImage(cgImage: image)) }
     }
 
-    private enum PickerKind: String, Identifiable { case cocktail, alcoholFree; var id: String { rawValue } }
+    private struct PickerRoute: Identifiable { let id = UUID(); let page: MenuScreen.Model }
     private struct ShareImage: Identifiable { let id = UUID(); let image: UIImage }
     private struct BatchRoute: Identifiable { var id: String { recipe.id }; let recipe: Recipe; let servings: Int }
 }
