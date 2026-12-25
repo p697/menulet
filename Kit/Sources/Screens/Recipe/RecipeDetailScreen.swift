@@ -614,6 +614,8 @@ public struct RecipeDetailScreen: View {
                     LinearGradient(colors: [theme.paper.opacity(0), theme.paper], startPoint: .top, endPoint: .bottom)
                         .frame(height: 28)
                         .offset(y: -28)
+                        // What shows through the fade still answers a tap.
+                        .allowsHitTesting(false)
                 }
                 .ignoresSafeArea(edges: .bottom)
         }

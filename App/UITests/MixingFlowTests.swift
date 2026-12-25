@@ -460,7 +460,10 @@ final class MixingFlowTests: XCTestCase {
             let watch = app.buttons["recipe.demonstration"]
             XCTAssertTrue(watch.waitForExistence(timeout: 10))
             attach(app, named: "配方入口_" + language + (large ? "_大字号" : ""))
-            tapRecipeTool("recipe.demonstration", in: app)
+            // At the largest sizes the buttons belong to the page and scroll away with it.
+            for _ in 0..<8 where !watch.isHittable { app.swipeUp() }
+            XCTAssertTrue(watch.isHittable)
+            watch.tap()
             XCTAssertTrue(app.sliders["mixing.progress"].waitForExistence(timeout: 5))
             attach(app, named: "完整演示_" + language + (large ? "_大字号" : ""))
             app.buttons["mixing.follow"].tap()
