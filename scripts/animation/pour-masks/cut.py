@@ -3,8 +3,8 @@
     python scripts/animation/pour-masks/cut.py <proof dir> [--write] [id ...]
 
 Needs numpy, scipy and pillow. Proof sheets go to <proof dir>; --write also replaces the masks in the app
-(Coast/pour/<id>.webp: R object, G liquid, B garnish) and Coast/pour.json. Every glass is traced from its own picture:
-those of painted-plates/first-edition.txt by their heavy strokes, the rest by the evenest outline their fine line gives.
+(Coast/pour/<id>.webp: R object, G liquid, B garnish) and Coast/pour.json. Every glass is traced from its own picture
+by the evenest outline its fine line gives; those of painted-plates/first-edition.txt may carry garnishes their recipe leaves out.
 shapes.json holds the hand corrections.
 """
 import glob, json, os, sys
@@ -16,7 +16,7 @@ from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(HERE + '/../../..')
 ART = ROOT + '/Kit/Sources/Ink/Resources/Coast/'
-REPAINTED = set(open(ROOT + '/scripts/animation/painted-plates/painted.txt').read().split())
+DRESSED = set(open(ROOT + '/scripts/animation/painted-plates/first-edition.txt').read().split())  # carry more than their recipe lists
 FIX = json.load(open(HERE + '/shapes.json'))['fixes']
 STEM = {'coupe', 'martini', 'wine', 'nickAndNora', 'flute', 'hurricane', 'margarita'}
 N = 540
@@ -119,7 +119,7 @@ def surface(a, cx, half, rim, floor, guess):
 def cut(job):
     id, r = job; fix = FIX.get(id, {}); glass = r['glass']; stemmed = glass in STEM; a = load(id)
     hsv = a.max(2) - a.min(2); lum = a @ np.array([.3, .59, .11]); ink = strokes(a)
-    fresh = id in REPAINTED; known = 'shape' in fix
+    known = 'shape' in fix; dressed = bool(r['garnish']) or id in DRESSED
     more = np.zeros((N, N), bool)
     for p in fix.get('add', []) + fix.get('shape', {}).get('add', []): more |= polygon(p)
     for x, y, w, h in fix.get('round', []): more |= ((X - x * N / 100) / (w * N / 100))**2 + ((Y - y * N / 100) / (h * N / 100))**2 <= 1
@@ -127,13 +127,13 @@ def cut(job):
         t = drawn(fix['shape'])
         s = t['s']; m = t['m'].copy(); cx, half, rim, bottom = t['cx'], t['half'], t['top'], t['bottom']
         floor, k, guess = int(s['floor'] * N / 100), s['k'], int(s['top'] * N / 100)
-    elif fresh:
-        m, cx, half = outline(id, stemmed, bool(r['garnish'])); ys = np.nonzero(half > 0)[0]; top, bottom = ys[0], ys[-1]; span = bottom - top
+    else:
+        m, cx, half = outline(id, stemmed, dressed); ys = np.nonzero(half > 0)[0]; top, bottom = ys[0], ys[-1]; span = bottom - top
         if not stemmed:  # straight sides, whatever leans over them
             ys = np.arange(int(top + span * .30), int(bottom - span * .12)); slope, start = np.polyfit(ys, half[ys], 1); run = slope * np.arange(N) + start
             # Herbs may stand above the rim: it is where both sides are first drawn.
             side = nd.maximum_filter(ink, 9); at = np.arange(N); left, right = (side[at, np.clip(cx + d * run, 0, N - 1).astype(int)] for d in (-1, 1))
-            both = nd.uniform_filter1d(np.minimum(left, right), 24, origin=-12); from_ = next((y for y in range(top, int(top + span * .3)) if both[y] > .22), top) if r['garnish'] else top
+            both = nd.uniform_filter1d(np.minimum(left, right), 24, origin=-12); from_ = next((y for y in range(top, int(top + span * .3)) if both[y] > .22), top) if dressed else top
             high = at < top + span * .35; half = np.where(high, np.where(at >= from_ + run[top] * .10, run, 0), half)
         elif half[int(bottom - span * .10):].max() < half.max() * .48:  # a foot too pale to close: read its faint line
             near = (np.abs(X - cx) < half.max() * 1.15) & (Y > bottom - span * .06) & (Y < N * .955); faint = big((ink > .12) & near, 40)
@@ -143,28 +143,13 @@ def cut(job):
                 foot = wide_ * np.sqrt(np.clip(1 - ((np.arange(N) - (low - tall)) / tall)**2, 0, 1)); half = np.maximum(half, foot); bottom = low
                 gap = (np.arange(N) > bottom - span * .25) & (np.arange(N) < low - tall); half[gap] = np.maximum(half[gap], 5)
         half = np.where(half > 0, nd.gaussian_filter1d(nd.median_filter(half, 15), 2), 0); glass_ = np.abs(X - cx) <= half[:, None]
-        lean = nd.binary_opening(m & ~nd.binary_dilation(glass_, disk(3)) & (Y < top + span * .55), disk(3)); lean = big(lean, 260) if r['garnish'] else lean & False
-        lab, n = nd.label(lean); lean = np.isin(lab, [i for i in range(1, n + 1) if np.percentile(hsv[lab == i], 70) > .34])
+        lean = nd.binary_opening(m & ~nd.binary_dilation(glass_, disk(3)) & (Y < top + span * .55), disk(3)); lean = big(lean, 260 if r['garnish'] else 120) if dressed else lean & False
+        lab, n = nd.label(lean); lean = np.isin(lab, [i for i in range(1, n + 1) if np.percentile(hsv[lab == i], 70) > .34 or id in DRESSED and lum[lab == i].mean() < .6])
         m = nd.binary_opening(glass_, disk(3)) | (nd.binary_dilation(lean, disk(4)) & m) | more
         upper = half[:int(N * .5)].max(); rim = int(np.nonzero(half > upper * .86)[0][0]); k = .2
         if stemmed: low = [y for y in range(int(rim + (bottom - rim) * .25), bottom) if half[y] < upper * .16]; floor = low[0] if low else bottom
         else: floor = int(bottom - (bottom - rim) * .09 - half[int(bottom - (bottom - rim) * .2)] * .16)
         guess = rim + (floor - rim) * (1.04 - r['look'].get('fill', .78))
-    else:
-        mark = big((ink > .42) | (nd.gaussian_filter(lum, .7) < .46) | (nd.gaussian_filter(hsv, 1) > .46), 70)
-        for close in (5, 8, 11, 15, 19):
-            m = filled(mark, close); m = big(m, max(500, m.sum() * .045))
-            if m.sum() < 9000: continue
-            l, rr = spans(m); solid = m.sum() / np.maximum(rr - l + 1, 0)[l >= 0].sum()
-            if solid > .9 and np.ptp(np.nonzero(m.any(1))[0]) > 190: break
-        m |= more; cx, top, bottom = axis(m, stemmed); half = body(m, cx, stemmed)
-        if not half.any(): cx = float(X[m].mean()); half = body(m, cx, stemmed)
-        rim = int(np.nonzero(half > half.max() * (.80 if stemmed else .88))[0][0]); k = .2
-        if stemmed or glass == 'irishCoffee':
-            waist = .45 if glass in ('hurricane', 'irishCoffee') else .16
-            low = [y for y in range(int(rim + (bottom - rim) * .4), bottom) if half[y] < half.max() * waist]; floor = low[0] if low else bottom
-        else: floor = int(bottom - (bottom - rim) * .115 - half[int(bottom - (bottom - rim) * .2)] * .16)
-        guess = rim + (floor - rim) * .13
     wide = half[:floor].max(); room = floor - rim
     y0 = guess if known else int(fix['top'] * N / 100) if 'top' in fix else int(surface(a, cx, half, rim, floor, guess))
     inner = np.maximum(half * .955 - 1, 0); gar = np.zeros((N, N), bool)
@@ -174,7 +159,7 @@ def cut(job):
     # what floats: strong colour above the surface, unlike the drink itself
     drink = np.median(a[y0 + int(room*.15):floor][:, int(cx - wide*.3):int(cx + wide*.3)].reshape(-1, 3), 0)
     e = k * half[y0] * np.sqrt(np.clip(1 - ((X - cx) / max(half[y0], 1))**2, 0, 1))
-    if r['garnish']:
+    if dressed:
         odd = big((nd.gaussian_filter(np.abs(a - drink).sum(2) * (hsv > .28), 1.5) > .34) & m & (Y < y0 + e * .75), 220)
         lab, n = nd.label(odd)
         for q, box in enumerate(nd.find_objects(lab)):
@@ -204,7 +189,7 @@ def tile(job):
 if __name__ == '__main__':
     args = [x for x in sys.argv[1:] if not x.startswith('--')]; out = args[0]; write = '--write' in sys.argv
     os.makedirs(out, exist_ok=True); os.makedirs(ART + 'pour', exist_ok=True) if write else None
-    R = recipes(); ids = args[1:] or sorted(R, key=lambda i: (i in REPAINTED, R[i]['glass'], i))
+    R = recipes(); ids = args[1:] or sorted(R, key=lambda i: (R[i]['glass'], i))
     with ProcessPoolExecutor(6) as ex: done = list(ex.map(tile, [(i, R[i], write) for i in ids], chunksize=6))
     if write:
         kept = json.load(open(ART + 'pour.json')) if args[1:] else {}

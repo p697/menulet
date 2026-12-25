@@ -36,6 +36,15 @@ GARNISH = {
     'orangeWheel': 'one thin whole orange wheel at the rim', 'saltRim': 'an uneven crust of coarse white salt on the rim',
     'sugarRim': 'an uneven sparkling crust of white sugar on the rim', 'berries': 'two or three fresh berries on top',
     'coffeeBeans': 'three coffee beans in the middle of the foam'}
+# What a study shows and the brush has lost before: said in words for these.
+KEEP = {
+    'archangel': 'The glass is a round-bowled wine glass on a stem, NOT a coupe.',
+    'final_ward': 'The glass is a small deep Nick and Nora with a closing rim, NOT a coupe. The drink is pale olive green, a dark cherry at the bottom.',
+    'strawberry_daiquiri': 'The glass is a small conical cocktail glass with a short stem, NOT a coupe.',
+    'zombie': 'The vessel is an opaque carved brown wooden-looking tiki mug with a fierce face, NOT glass: no drink shows through it, only crushed ice above its rim.',
+    'jungle_bird': 'The drink is deep crimson red, not orange.',
+    'lychee_martini': 'Two peeled white lychees on a gold pick rest across the rim. The drink is milky pearl white with a breath of pink.',
+    'sherry_cobbler': 'The vessel is an opaque polished silver julep cup, cool grey metal, NOT glass: no drink shows through it.'}
 LIKE = {'coupe': 'daiquiri', 'martini': 'dry_martini', 'highball': 'gin_tonic', 'rocks': 'negroni', 'wine': 'spritz', 'margarita': 'margarita'}
 
 def recipes():
@@ -99,11 +108,11 @@ def main():
         if spent[0] >= a.stop: return
         r = all_[i]; like = LIKE.get(r['glass'])
         refs = [reference('rusty_nail'), reference(like if like and like != i else 'glass-' + r['glass'])]
-        if i in done: refs = [reference('sidecar'), reference(i)]
+        if i in done: refs = [reference(like if like and like != i else 'sidecar'), reference(i)]  # the same glass, or it drifts to a coupe
         images = [x for p in refs for x in ('-i', p)]
         for _ in range(2):
             run = subprocess.run(['codex', 'exec', '--skip-git-repo-check', '-s', 'read-only', '-m', a.model, '-c', 'model_reasoning_effort=low', '-C', work] + images + ['--', '-'],
-                                 input=STYLE + (STUDY + r.get('nameEn', i) + '. ' + r.get('tagline', '') if i in done else subject(r)), capture_output=True, text=True, timeout=900)
+                                 input=STYLE + (STUDY + KEEP.get(i, '') + ' ' + r.get('nameEn', i) + '. ' + r.get('tagline', '') if i in done else subject(r)), capture_output=True, text=True, timeout=900)
             session = re.search(r'session id: (\S+)', run.stdout + run.stderr)
             if not session: continue
             home = os.path.expanduser('~/.codex/')
