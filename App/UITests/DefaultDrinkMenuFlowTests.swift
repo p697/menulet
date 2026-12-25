@@ -71,7 +71,7 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         app.buttons["menu.manage"].tap(); app.buttons["删除"].tap(); app.buttons["删除"].tap()
         XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 5))
         XCTAssertEqual(menus.count, 2)
-        app.buttons["studio.tab.menu"].tap(); app.buttons["studio.tab.drinkMenus"].tap()
+        app.openColours(); app.openChapter(.drinkMenus)
         XCTAssertEqual(menus.count, 2)
         XCTAssertFalse(app.buttons["menus.open.\(ids[0])"].exists)
         capture(app, "默认酒单_删除后保留另外两份")

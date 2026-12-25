@@ -55,8 +55,9 @@ final class DataRestoreFlowTests: XCTestCase {
         }
         app.buttons["settings.close"].tap()
         XCTAssertTrue(app.buttons["settings.close"].waitForNonExistence(timeout: 5))
+        app.openChapter(.journal)
         let journal = app.buttons["folio.journal"]
-        journal.tap()
+        XCTAssertTrue(journal.waitForExistence(timeout: 5))
         XCTAssertEqual(journal.label.filter(\.isNumber), "8", "Neither restore adds duplicate journal entries")
         inspect(app, named: "重复恢复后原有酒记保留")
     }
@@ -79,8 +80,7 @@ final class DataRestoreFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-seed-journal", "-app-language", "en",
                                "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-route", "xiaojiudan://tab/journal"]
         app.launch()
-        XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 10))
-        app.buttons["menu.settings"].tap()
+        app.openSettings()
         return app
     }
 

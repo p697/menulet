@@ -12,29 +12,6 @@ struct RecipeShelf: Sendable {
             guard strength.isKnown, strength.abv > 0 else { return nil }
             self = strength.abv < 0.10 ? .light : strength.abv <= 0.20 ? .medium : .strong
         }
-
-        var title: String {
-            switch self {
-            case .zero: L10n.tr("无酒精")
-            case .light: "< 10%"
-            case .medium: "10–20%"
-            case .strong: "> 20%"
-            }
-        }
-    }
-
-    struct Filter: Equatable, Sendable {
-        var flavor: Flavor?
-        var band: Band?
-        var method: Method?
-        var beginner: Bool?
-
-        func includes(_ row: Row) -> Bool {
-            (flavor == nil || row.recipe.flavors.contains { $0 == flavor }) &&
-            (band == nil || row.band == band) &&
-            (method == nil || row.recipe.method == method || (method == .shake && row.recipe.method == .whipShake)) &&
-            (beginner == nil || (row.recipe.difficulty == 1) == beginner)
-        }
     }
 
     struct Row: Sendable {
@@ -76,20 +53,6 @@ struct RecipeShelf: Sendable {
                        band: Band(recipe, estimator.estimate(recipe)), required: required)
         }
         ingredients = Set(rows.flatMap(\.required)).sorted()
-    }
-
-    func select(_ filter: Filter, family: DrinkFamily?, includingZero: Bool) -> [Recipe] {
-        var seen = Set<String>()
-        let matches = rows.compactMap { row -> Recipe? in
-            guard includingZero || filter.band == .zero || !row.recipe.isNonAlcoholic,
-                  family == nil || family == row.family, filter.includes(row),
-                  seen.insert(row.recipe.cocktailID).inserted else { return nil }
-            return row.recipe
-        }
-        if family == nil && filter == Filter() && matches.count >= 12 {
-            return Array(matches[4..<12] + matches.prefix(4) + matches.dropFirst(12))
-        }
-        return matches
     }
 
     func match(_ picked: Set<IngredientID>) -> Match {

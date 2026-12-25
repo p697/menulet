@@ -88,7 +88,7 @@ jobs:
           -only-testing:XiaojiudanTests/CoastSessionTests
           -only-testing:XiaojiudanUITests/CoastFlowTests/testPaperLessonKeepsTheGlassWhenPaused
           -only-testing:XiaojiudanUITests/StudioFlowTests/testPhoneKeepsOnlyPaperTabs
-          -only-testing:XiaojiudanUITests/CoastFlowTests/testCounterOpensDirectlyAndReturnsToPreviousTab
+          -only-testing:XiaojiudanUITests/CoastFlowTests/testCounterReturnsToTheCardAndKeepsTheUnfinishedGlass
           -only-testing:XiaojiudanUITests/HomeBarFlowTests/testCreateRecipeManually
           -only-testing:XiaojiudanUITests/MenuInteractionFlowTests/testDraftDiscardAndPasteReplacementStayAtToolbar
           -only-testing:XiaojiudanUITests/GuestMenuFlowTests/testFirstVisitBrowseWatchTryAndReturn

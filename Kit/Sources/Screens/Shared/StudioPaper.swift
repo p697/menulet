@@ -32,8 +32,6 @@ public struct StudioHeader: View {
         HStack(spacing: 4) {
             Text(verbatim: title).font(.custom(InkFont.serif, size: 44, relativeTo: .largeTitle))
                 .tracking(-1).lineLimit(1).minimumScaleFactor(0.65).accessibilityAddTraits(.isHeader)
-            FolioPlate("tool-mintLeaves").frame(width: 42, height: 42)
-                .rotationEffect(.degrees(-16)).padding(.top, 7)
             Spacer()
             Button(action: action) {
                 HStack(spacing: 7) {
@@ -122,5 +120,15 @@ struct StudioPlay: View {
             .accessibilityIdentifier("shelf.watch." + recipe.id)
             .sheet(item: $movie) { $0.player { movie = nil } }
         }
+    }
+}
+
+/// The native plain button fires when a horizontal drag ends inside its generous
+/// bounds. A tap recognizer cancels on movement, leaving the swipe to turn the page.
+struct FolioActivation: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(.rect)
+            .onTapGesture { configuration.trigger() }
     }
 }

@@ -20,6 +20,13 @@ struct DetailPresentation: View {
         }
     }
 
+    /// The first page is laid out just as this one is, so it is simply there, and its glass moves back by itself.
+    private func handBack() {
+        var cut = Transaction()
+        cut.disablesAnimations = true
+        withTransaction(cut) { router.detailTarget = nil }
+    }
+
     var body: some View {
         @Bindable var router = router
         NavigationStack(path: $router.detailPath) {
@@ -27,7 +34,7 @@ struct DetailPresentation: View {
                 .inkToolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button {
-                            if let close { close() } else { dismiss() }
+                            if let close { close() } else if router.tookTheGlass, RecipeStand.isInSight { handBack() } else { dismiss() }
                         } label: {
                             Image("StudioBack").resizable().frame(width: 22, height: 22)
                         }.accessibilityLabel(L10n.tr("返回")).accessibilityIdentifier("detail.close")

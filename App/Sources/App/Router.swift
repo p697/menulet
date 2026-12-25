@@ -3,12 +3,13 @@ import Foundation
 import Observation
 
 enum AppTab: String, Hashable {
-    case menu, cabinet, counter, drinkMenus, journal, search
+    case menu, cabinet, counter, drinkMenus, journal
 }
 
 /// Every screen a tab can push. One enum in one path keeps back-navigation in order.
 enum Route: Hashable {
     case collection(String, source: String? = nil)
+    case colours
     case tonight
     case find
     case nextBottle
@@ -81,6 +82,8 @@ final class Router {
         didSet { if detailTarget != nil { detailOnScreen = true } }
     }
     var detailPath: [DetailRoute] = []
+    /// The open recipe took its glass from the first page, which can have it back.
+    @ObservationIgnored var tookTheGlass = false
     /// New details open beside the tabs instead of covering them: on iPad, and in a regular-width
     /// window such as iPhone Duo's inner display.
     var detailsInline = false
@@ -116,24 +119,6 @@ final class Router {
     var isPresentingChildFlow: Bool { logOnScreen || ingredientsOnScreen || coverOnScreen }
     var isPresentingFlow: Bool { detailOnScreen || isPresentingChildFlow }
 
-    // The phone's center tab owns its scene. Keep the last browsing tab
-    // (and each NavigationStack) intact for the return journey.
-    private(set) var counterTabVisible = false
-    var phoneSelection: AppTab { counterTabVisible ? .counter : tab }
-
-    func selectPhoneTab(_ selection: AppTab) {
-        guard selection == .counter else { selectTab(selection); return }
-        guard !isPresentingChildFlow else { return }
-        counterTabVisible = true
-        coverOnScreen = true
-    }
-
-    func closeCounterTab() {
-        guard counterTabVisible else { return }
-        counterTabVisible = false
-        coverDismissed()
-    }
-
     func openBar(_ recipe: Recipe? = nil, entry: CounterEntry? = nil) {
         guard !isPresentingChildFlow else { return }
         barTarget = BarTarget(recipe: recipe, entry: entry)
@@ -144,8 +129,7 @@ final class Router {
             if case let .recipe(current, _) = self.detailPath.last ?? self.detailTarget?.route, current == id { return }
             self.openDetail(.recipe(id))
         }
-        if counterTabVisible { closeCounterTab() }
-        else { barTarget = nil }
+        barTarget = nil
     }
 
     func showSettings() {
@@ -194,6 +178,12 @@ final class Router {
         self.tab = tab
     }
 
+    /// A chapter opened from a link has no card behind it yet.
+    func backToColours() {
+        if paths[.menu, default: []].last != .colours { paths[.menu] = [.colours] }
+        selectTab(.menu)
+    }
+
     /// Embedded details have no modal dismissal animation to wait for.
     func closeInlineDetail() {
         guard !isPresentingChildFlow else { return }
@@ -204,6 +194,7 @@ final class Router {
     /// Keep the cover's path and presentation ownership until its dismissal animation ends.
     func detailDismissed() {
         detailOnScreen = false
+        tookTheGlass = false
         detailPath = []
         applyDeferredIfIdle()
     }

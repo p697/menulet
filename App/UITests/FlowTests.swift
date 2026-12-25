@@ -8,19 +8,19 @@ final class FlowTests: XCTestCase {
     }
 
     @MainActor
-    func testLaunchesIntoTheMenuWithTheDrinkOfTheDay() {
+    func testLaunchesIntoAGlassWithTonightBehindTheCard() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet"]
         app.launch()
-        XCTAssertTrue(app.buttons["home.recipe"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '今日特选'")).firstMatch.exists)
-        XCTAssertTrue(app.buttons["home.watch"].isHittable)
-        let shelf = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'shelf.recipe.'")).firstMatch
-        for _ in 0..<4 where !shelf.exists { app.swipeUp() }
-        XCTAssertTrue(shelf.waitForExistence(timeout: 5), "The whole menu follows the drink of the day")
+        // The first page is one drink, and its button reads "配方、<name>".
+        let recipe = app.buttons["home.recipe"]
+        XCTAssertTrue(recipe.waitForExistence(timeout: 10))
+        XCTAssertTrue(recipe.label.hasPrefix("配方"), recipe.label)
+        app.openChapter(.tonight)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '现在就能调'")).firstMatch.waitForExistence(timeout: 5))
     }
 
-    /// A new user confirms their age and lands on the whole menu; telling it what's at home comes when they want.
+    /// A new user confirms their age and lands on a drink; telling it what's at home comes when they want.
     @MainActor
     func testNewUserBrowsesFirstThenSetsUpTheCabinet() {
         let app = XCUIApplication()
@@ -34,13 +34,11 @@ final class FlowTests: XCTestCase {
         start.tap()
         XCTAssertTrue(app.buttons["home.recipe"].waitForExistence(timeout: 8), "The menu suggests a drink before the cabinet has anything")
 
-        // The cabinet is reached by its link, as from the widget.
-        app.terminate()
-        app.launchArguments = ["-ui-testing", "-skip-onboarding", "-route", "xiaojiudan://tab/cabinet"]
-        app.launch()
-        let invite = app.buttons["摆上第一瓶"]
-        XCTAssertTrue(invite.waitForExistence(timeout: 10))
-        invite.tap()
+        XCTAssertTrue(app.buttons["home.recipe"].waitForExistence(timeout: 8), "There is a drink to look at before the cabinet has anything")
+        app.openChapter(.cabinet)
+        let first = app.buttons["摆上第一瓶"]
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        first.tap()
 
         // An empty cabinet's picker opens on the quick-start sets; the shelves are further down.
         for name in ["金酒", "金巴利", "甜味美思"] {
@@ -51,12 +49,14 @@ final class FlowTests: XCTestCase {
         }
         app.buttons["放进酒柜"].tap()
 
-        // The three bottles make a Negroni and a Milano-Torino; so few that the cabinet has something to suggest.
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '今晚能调 2 杯'")).firstMatch.waitForExistence(timeout: 8))
-        // The kitchen is asked before the shop; putting that note away leaves the next bottle.
-        XCTAssertTrue(app.buttons["收起这条"].waitForExistence(timeout: 5))
-        app.buttons["收起这条"].tap()
-        let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '下一瓶：'")).firstMatch
+        app.openChapter(.tonight)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '尼格罗尼，'")).firstMatch.waitForExistence(timeout: 8), "Negroni should be makeable")
+
+        // Three bottles make only a few drinks: the cabinet points at the one that adds the most, after the kitchen's offer.
+        app.openChapter(.cabinet)
+        let kitchen = app.buttons["收起这条"]
+        if kitchen.waitForExistence(timeout: 2) { kitchen.tap() }
+        let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '下一瓶' OR label BEGINSWITH '去超市带点'")).firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         next.tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '下一瓶买什么'")).firstMatch.waitForExistence(timeout: 5))
@@ -90,12 +90,12 @@ final class HomeBarFlowTests: XCTestCase {
         app.launch(); return app
     }
 
+    /// An earlier attempt is kept in the journal and is made again exactly as it was.
     @MainActor func testReplayUsesHistoricalMeasures() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-seed-replay"]
         app.launch()
-        XCTAssertTrue(app.buttons["studio.tab.journal"].waitForExistence(timeout: 10))
-        app.buttons["studio.tab.journal"].tap()
+        app.openChapter(.journal)
         app.buttons["folio.journal"].tap()
         let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS '尼格罗尼'")).firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 5))
@@ -215,12 +215,7 @@ final class HomeBarFlowTests: XCTestCase {
 
     @MainActor func testCreateRecipeManually() {
         let app = launch()
-        XCTAssertTrue(app.buttons["studio.tab.journal"].waitForExistence(timeout: 12))
-        app.buttons["studio.tab.journal"].tap()
-        app.buttons["folio.creations"].tap()
-        XCTAssertTrue(app.buttons["写配方"].waitForExistence(timeout: 10)); app.buttons["写配方"].tap()
-        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
-        app.buttons["recipe.record"].tap()
+        app.writeRecipe()
         let name = app.textFields["recipe-name"]
         // Return commits the typing (also out of a pinyin keyboard) and puts the keyboard away.
         XCTAssertTrue(name.waitForExistence(timeout: 5)); name.tap(); name.typeText("Home Test\n")
@@ -252,12 +247,7 @@ final class HomeBarFlowTests: XCTestCase {
     /// catalog already has, the page offers that ingredient instead.
     @MainActor func testNewIngredientWhileWritingARecipe() {
         let app = launch()
-        XCTAssertTrue(app.buttons["studio.tab.journal"].waitForExistence(timeout: 12))
-        app.buttons["studio.tab.journal"].tap()
-        app.buttons["folio.creations"].tap()
-        XCTAssertTrue(app.buttons["写配方"].waitForExistence(timeout: 10)); app.buttons["写配方"].tap()
-        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
-        app.buttons["recipe.record"].tap()
+        app.writeRecipe()
         for (typed, done, line) in [("Pandan leaves", "保存", "Pandan leaves用量"), ("Gin", "就用「金酒」", "金酒用量")] {
             XCTAssertTrue(app.buttons["添加材料"].waitForExistence(timeout: 5)); app.buttons["添加材料"].tap()
             let create = app.buttons["新建材料"].firstMatch
@@ -338,7 +328,7 @@ final class HomeBarFlowTests: XCTestCase {
         XCTAssertTrue(keep.waitForExistence(timeout: 10))
         XCTAssertEqual(keep.label, "收藏")
         keep.tap()
-        let hint = app.staticTexts["收进了 收藏 › 喜欢的酒"]
+        let hint = app.staticTexts["我的收藏"]
         XCTAssertTrue(hint.waitForExistence(timeout: 3))
         XCTAssertEqual(keep.label, "取消收藏")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "第一次收藏"; shot.lifetime = .keepAlways; add(shot)
@@ -406,21 +396,18 @@ final class OunceFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-route", "xiaojiudan://tab/journal"]
         app.launch()
-        XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 10))
-        app.buttons["menu.settings"].tap()
+        app.openSettings()
         let units = app.buttons["settings.volume"]
         XCTAssertTrue(units.waitForExistence(timeout: 5))
         units.tap()
         app.buttons["盎司"].firstMatch.tap()
         XCTAssertTrue(app.buttons["settings.volume"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["settings.volume"].label.contains("盎司"), app.buttons["settings.volume"].label)
-        // Close the settings sheet before switching tabs.
+        // Close the settings sheet before leaving the card.
         app.buttons["settings.close"].tap()
         XCTAssertTrue(app.buttons["settings.close"].waitForNonExistence(timeout: 5))
-        app.buttons["studio.tab.menu"].tap()
-        let card = app.buttons["home.recipe"]
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
-        card.tap()
+        app.backToGlass()
+        app.buttons["home.recipe"].tap()
         let ounces = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' oz'")).firstMatch
         XCTAssertTrue(ounces.waitForExistence(timeout: 5))
     }
@@ -435,8 +422,7 @@ final class DataFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-route", "xiaojiudan://tab/journal", "-skip-onboarding"]
         app.launch()
-        XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 10))
-        app.buttons["menu.settings"].tap()
+        app.openSettings()
         let contact = app.buttons["settings.contact"]
         for _ in 0..<6 where !contact.isHittable { app.swipeUp() }
         contact.tap()
@@ -451,8 +437,7 @@ final class DataFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-seed-journal", "-route", "xiaojiudan://tab/journal"]
         app.launch()
-        XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 10))
-        app.buttons["menu.settings"].tap()
+        app.openSettings()
         let export = app.buttons["settings.export"]
         for _ in 0..<4 where !export.isHittable { app.swipeUp() }
         export.tap()

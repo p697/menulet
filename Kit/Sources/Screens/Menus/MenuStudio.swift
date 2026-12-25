@@ -62,7 +62,7 @@ public struct MenuStudio: View {
             let wide = geometry.size.width >= 820 && !typeSize.isAccessibilitySize
             // On iPhone Duo the menu keeps to the left page or the upper half, and its tools take the other.
             let fold = typeSize.isAccessibilitySize ? PaperFold()
-                : PaperFold(in: geometry, leaving: 320, direction: direction)
+                : PaperFold(in: geometry, leaving: 320)
             let faced = fold != PaperFold()
             let inspects = showsInspector || faced && !draft.drinks.isEmpty
             VStack(spacing: 0) {

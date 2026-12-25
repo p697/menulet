@@ -6,13 +6,7 @@ final class GarnishFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-skip-onboarding", "-app-language", "zh-Hans"]
         app.launch()
-        XCTAssertTrue(app.buttons["studio.tab.journal"].waitForExistence(timeout: 12))
-        app.buttons["studio.tab.journal"].tap()
-        app.buttons["folio.creations"].tap()
-        XCTAssertTrue(app.buttons["写配方"].waitForExistence(timeout: 10))
-        app.buttons["写配方"].tap()
-        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
-        app.buttons["recipe.record"].tap()
+        app.writeRecipe()
         XCTAssertTrue(app.textFields["recipe-name"].waitForExistence(timeout: 5))
         let control = app.buttons["recipe.garnish"]
         for title in ["柠檬片", "青柠片", "橙片"] {

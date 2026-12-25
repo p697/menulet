@@ -76,11 +76,7 @@ final class MenuInteractionFlowTests: XCTestCase {
 
     @MainActor func testDraftDiscardAndPasteReplacementStayAtToolbar() {
         let app = launch()
-        app.buttons["studio.tab.journal"].tap()
-        app.buttons["folio.creations"].tap()
-        app.buttons["写配方"].tap()
-        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
-        app.buttons["recipe.record"].tap()
+        app.writeRecipe()
         let name = app.textFields["recipe-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5)); name.tap(); name.typeText("Keep this draft")
         app.buttons["sheet.close"].tap()
@@ -123,18 +119,14 @@ final class MenuInteractionFlowTests: XCTestCase {
         capture(app, "清空酒柜_底部操作锚点")
         dismissPopover(app)
         app.buttons["sheet.close"].tap()
-        XCTAssertTrue(app.buttons["sheet.close"].waitForNonExistence(timeout: 5))
-        app.buttons["studio.tab.journal"].tap(); app.buttons["menu.settings"].tap()
+        app.openSettings()
         let reset = app.buttons["清空所有数据"]
-        XCTAssertTrue(app.buttons["settings.close"].waitForExistence(timeout: 5))
         for _ in 0..<5 where !reset.isHittable { app.swipeUp() }
         XCTAssertTrue(reset.isHittable); reset.tap()
         XCTAssertTrue(app.staticTexts["清空小酒单的所有数据？"].waitForExistence(timeout: 5))
         capture(app, "清空数据_设置行锚点")
         dismissPopover(app)
-        app.buttons["settings.close"].tap()
-        XCTAssertTrue(app.buttons["settings.close"].waitForNonExistence(timeout: 5))
-        app.buttons["studio.tab.drinkMenus"].tap()
+        app.buttons["settings.close"].tap(); app.openChapter(.drinkMenus)
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.open.'")).firstMatch.waitForExistence(timeout: 5))
     }
 

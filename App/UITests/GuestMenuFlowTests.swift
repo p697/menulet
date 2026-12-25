@@ -64,27 +64,21 @@ final class GuestMenuFlowTests: XCTestCase {
         assertValue(order, "1 杯")
     }
 
-    @MainActor func testRecipeMarginNotesScaleAndJumpToTheIngredient() {
+    @MainActor func testServingsScaleTheIngredientLines() {
         let app = XCUIApplication()
-        // The studies beside the glass come with a cabinet; without one the drink has the page to itself.
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-app-language", "zh-Hans",
                                "-route", "xiaojiudan://recipe/negroni"]
         app.launch()
-        let side = app.buttons["recipe.margin.2"]
-        XCTAssertTrue(side.waitForExistence(timeout: 12))
+        let item = app.buttons["recipe.ingredient.sweet_vermouth"]
+        XCTAssertTrue(item.waitForExistence(timeout: 12))
+        let before = item.label
         let stepper = app.descendants(matching: .any)["份数"].firstMatch
         XCTAssertTrue(stepper.waitForExistence(timeout: 6))
-        let before = side.value as? String
-        XCTAssertFalse(before?.isEmpty ?? true)
-        capture(app, "尼格罗尼的三味")
+        for _ in 0..<4 where !stepper.isHittable { app.swipeUp() }
         stepper.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5)).tap()
-        let scaled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", before ?? ""), object: side)
-        XCTAssertEqual(XCTWaiter.wait(for: [scaled], timeout: 5), .completed, "The margin note keeps the amount for one glass")
+        let scaled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", before), object: item)
+        XCTAssertEqual(XCTWaiter.wait(for: [scaled], timeout: 5), .completed, "The ingredient keeps the amount for one glass")
         capture(app, "尼格罗尼双杯")
-        side.tap()
-        let item = app.buttons["recipe.ingredient.sweet_vermouth"]
-        XCTAssertTrue(item.waitForExistence(timeout: 5))
-        XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 5))
     }
 
     @MainActor func testOrderTwoServingsReviewIngredientsAndFollowSnapshot() {
@@ -118,7 +112,25 @@ final class GuestMenuFlowTests: XCTestCase {
         capture(app, "点单_跟调两杯")
     }
 
-    /// A first visit from the front door: watch the drink of the day, keep it, try it at the bar, and find it again.
+    @MainActor func testTurnThePageInsideTheIllustrationWithoutOpeningTheDrink() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-skip-onboarding", "-app-language", "zh-Hans"]
+        app.launch()
+        let picture = app.buttons["home.recipe"]
+        XCTAssertTrue(picture.waitForExistence(timeout: 8))
+        let first = picture.label
+        let sheet = app.descendants(matching: .any)["home.glass"].firstMatch
+        let left = sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        let right = sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        right.press(forDuration: 0.08, thenDragTo: left)
+        let changed = app.buttons.matching(identifier: "home.recipe")
+            .matching(NSPredicate(format: "label != %@", first)).firstMatch
+        XCTAssertTrue(changed.waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["detail.close"].exists)
+        changed.tap()
+        XCTAssertTrue(app.buttons["detail.close"].waitForExistence(timeout: 6))
+    }
+
     @MainActor func testFirstVisitBrowseWatchTryAndReturn() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-reset-coast", "-app-language", "zh-Hans"]
@@ -129,28 +141,35 @@ final class GuestMenuFlowTests: XCTestCase {
         start.tap()
         let featured = app.buttons["home.recipe"]
         XCTAssertTrue(featured.waitForExistence(timeout: 8))
-        capture(app, "初见_今日特选")
-        app.buttons["home.watch"].tap()
+        let first = featured.label
+        capture(app, "初见_今日推荐")
+        let sheet = app.descendants(matching: .any)["home.glass"].firstMatch
+        sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+            .press(forDuration: 0.08, thenDragTo: sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)))
+        let next = app.buttons.matching(identifier: "home.recipe")
+            .matching(NSPredicate(format: "label != %@", first)).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 4))
+        let selected = next.label
+        next.tap()
+        let close = app.buttons["detail.close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 8))
+        let heart = app.buttons["recipe.favorite"]
+        if heart.label == "收藏" { heart.tap() }
+        XCTAssertEqual(heart.label, "取消收藏")
+        tapRecipeTool("recipe.demonstration", in: app)
         let closeFilm = app.buttons["mixing.close"]
         XCTAssertTrue(closeFilm.waitForExistence(timeout: 8))
         closeFilm.tap()
         XCTAssertTrue(closeFilm.waitForNonExistence(timeout: 5))
-        featured.tap()
-        let favorite = app.buttons["recipe.favorite"]
-        XCTAssertTrue(favorite.waitForExistence(timeout: 8))
-        favorite.tap()
-        XCTAssertEqual(favorite.label, "取消收藏")
         app.buttons["recipe.mix"].tap()
         let closeBar = app.buttons["bar.close"]
         XCTAssertTrue(closeBar.waitForExistence(timeout: 8))
         capture(app, "初见_带入配方")
         closeBar.tap()
         XCTAssertTrue(closeBar.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(favorite.label, "取消收藏")
-        app.buttons["detail.close"].tap()
-        XCTAssertTrue(app.buttons["studio.tab.journal"].wait(for: \.isHittable, toEqual: true, timeout: 5))
-        app.buttons["studio.tab.journal"].tap()
-        XCTAssertEqual(app.buttons["folio.favorites"].label.filter(\.isNumber), "1")
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'shelf.recipe.'")).count, 1)
+        XCTAssertEqual(heart.label, "取消收藏")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(featured.label, selected)
     }
 }

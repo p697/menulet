@@ -4,6 +4,10 @@ extension EnvironmentValues {
     /// This page is the left half of an open spread, whether its facing page or a detail lies beside it. What the
     /// facing page shows is left out here, so the drink of the day never appears twice.
     @Entry public var isOpenSpread = false
+    /// This page lies beside another, its leading edge against the fold or the divider.
+    @Entry public var isFacingPane = false
+    /// The welcome still lies over the page, so nothing on it should start by itself.
+    @Entry public var isPageCovered = false
 }
 
 /// An open book on iPhone Duo's inner display: `page` up to the fold, `facing` after it. Everywhere else, only `page`,
@@ -11,7 +15,6 @@ extension EnvironmentValues {
 public struct PaperSpread<Page: View, Facing: View>: View {
     private let page: Page
     private let facing: Facing
-    @Environment(\.layoutDirection) private var direction
     @Environment(\.foldReading) private var foldReading
 
     public init(@ViewBuilder page: () -> Page, @ViewBuilder facing: () -> Facing) {
@@ -22,7 +25,7 @@ public struct PaperSpread<Page: View, Facing: View>: View {
     public var body: some View {
         GeometryReader { geometry in
             let _ = foldReading
-            let fold = Fold.span(in: geometry, leaving: Self.side, direction: direction)
+            let fold = Fold.span(in: geometry, leaving: Self.side)
             HStack(spacing: 0) {
                 page.frame(width: fold?.lowerBound)
                 if let fold {

@@ -61,19 +61,12 @@ final class MenuDesignStudioFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-skip-onboarding", "-app-language", "zh-Hans",
                                "-route", "xiaojiudan://tab/menu"]
-        func openSettings() {
-            XCTAssertTrue(app.buttons["studio.tab.journal"].waitForExistence(timeout: 12))
-            app.buttons["studio.tab.journal"].tap()
-            XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 12))
-            app.buttons["menu.settings"].tap()
-            XCTAssertTrue(app.buttons["settings.appearance"].waitForExistence(timeout: 5))
-        }
-        app.launch(); openSettings()
+        app.launch(); app.openSettings()
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "settings"; shot.lifetime = .keepAlways; add(shot)
         app.buttons["settings.appearance"].tap(); app.buttons["深色"].tap()
         app.buttons["settings.close"].tap()
-        app.terminate(); app.launch(); openSettings()
+        app.terminate(); app.launch(); app.openSettings()
         XCTAssertTrue(app.buttons["settings.appearance"].label.contains("深色"))
         // Leave shared test preferences at the defaults for unrelated UI suites.
         app.buttons["settings.appearance"].tap(); app.buttons["跟随系统"].tap()

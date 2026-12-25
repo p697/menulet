@@ -337,20 +337,18 @@ final class MixingFlowTests: XCTestCase {
         assertAdvances(app.sliders["mixing.progress"])
     }
 
-    @MainActor func testFirstScreenOffersTheFilmAndTheCounterThenTheJournal() {
+    @MainActor func testFirstScreenOffersFollowingAndTheCounterThenTheFilmAndTheJournal() {
         let app = launch(recipe: "cosmopolitan")
         XCTAssertTrue(app.buttons["recipe.demonstration"].waitForExistence(timeout: 10))
-        for id in ["recipe.demonstration", "recipe.mix"] {
+        for id in ["recipe.follow", "recipe.mix"] {
             XCTAssertTrue(app.buttons[id].isHittable, id + " should be visible without scrolling")
         }
         attach(app, named: "配方首屏_大都会")
         XCTAssertFalse(app.buttons["recipe.hero-demonstration"].exists)
-        app.buttons["recipe.demonstration"].tap()
+        tapRecipeTool("recipe.demonstration", in: app)
         XCTAssertTrue(app.sliders["mixing.progress"].waitForExistence(timeout: 5))
         app.buttons["mixing.close"].tap()
         XCTAssertTrue(app.buttons["mixing.close"].waitForNonExistence(timeout: 5))
-        // 跟着调 and 记一杯 come after the ingredients.
-        XCTAssertTrue(app.buttons["recipe.follow"].exists)
         tapRecipeTool("recipe.log", in: app)
         XCTAssertTrue(app.buttons["log-edit-measures"].waitForExistence(timeout: 5))
         attach(app, named: "看完调酒再记一杯")
@@ -462,9 +460,8 @@ final class MixingFlowTests: XCTestCase {
             let watch = app.buttons["recipe.demonstration"]
             XCTAssertTrue(watch.waitForExistence(timeout: 10))
             attach(app, named: "配方入口_" + language + (large ? "_大字号" : ""))
-            if large {
-                for _ in 0..<5 where !watch.isHittable { app.swipeUp() }
-            }
+            // At the largest sizes the buttons belong to the page and scroll away with it.
+            for _ in 0..<8 where !watch.isHittable { app.swipeUp() }
             XCTAssertTrue(watch.isHittable)
             watch.tap()
             XCTAssertTrue(app.sliders["mixing.progress"].waitForExistence(timeout: 5))
@@ -495,10 +492,7 @@ final class MixingFlowTests: XCTestCase {
     }
 
     @MainActor private func openPreview(_ app: XCUIApplication) {
-        let demonstration = app.buttons["recipe.demonstration"]
-        XCTAssertTrue(demonstration.waitForExistence(timeout: 10))
-        XCTAssertTrue(demonstration.isHittable, "The full film must open directly from the first screen")
-        demonstration.tap()
+        tapRecipeTool("recipe.demonstration", in: app)
         XCTAssertTrue(app.sliders["mixing.progress"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["mixing.close"].exists)
         let title = app.staticTexts["mixing.title"]

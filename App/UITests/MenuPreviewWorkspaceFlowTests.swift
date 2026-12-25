@@ -25,7 +25,7 @@ final class MenuPreviewWorkspaceFlowTests: XCTestCase {
         let title = app.staticTexts["海边的午后"]
         XCTAssertTrue(title.isHittable, "The preview must open at the top, with its title visible")
         XCTAssertFalse(app.buttons["menu.export"].exists)
-        XCTAssertFalse(app.buttons["studio.tab.drinkMenus"].exists)
+        XCTAssertTrue(app.buttons["chapter.back"].waitForNonExistence(timeout: 3), "An open menu has the whole page")
         XCTAssertFalse(app.buttons["menu.panel.style"].exists)
         XCTAssertTrue(app.buttons["menu.export-actions"].isEnabled)
         capture(app, "合并酒单_进入即预览")

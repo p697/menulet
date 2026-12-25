@@ -31,7 +31,7 @@ public struct MixingPreviewScreen: View {
                 VStack(spacing: 4) {
                     MixingFilm(
                         plan: plan, initialTime: initialTime,
-                        fold: PaperFold(in: viewport, leaving: 240, direction: direction),
+                        fold: PaperFold(in: viewport, leaving: 240),
                         availableHeight: viewport.size.height - 16,
                         replayRequest: replayRequest, completionChanged: { finished = $0 })
                 }

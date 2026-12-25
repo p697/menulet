@@ -34,7 +34,6 @@ struct ShelfGrid: View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: count), spacing: 0) {
             ForEach(recipes.indices.lazy.map { ($0, recipes[$0]) }, id: \.1.id) { index, recipe in
                 VStack(spacing: 0) {
-                    ZStack(alignment: .topTrailing) {
                         Button { open(recipe) } label: {
                             VStack(spacing: 3) {
                                 FolioDrink(recipe: recipe)
@@ -64,9 +63,6 @@ struct ShelfGrid: View {
                             .padding(.horizontal, 7).contentShape(.rect)
                         }
                         .accessibilityIdentifier("shelf.recipe." + recipe.id)
-                        StudioPlay(recipe: recipe, catalog: catalog, open: open)
-                            .padding(.trailing, 2).offset(y: -3)
-                    }
                     Spacer(minLength: 0)
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
@@ -98,63 +94,5 @@ struct ShelfChip: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-struct ShelfFilters: View {
-    @State var draft: RecipeShelf.Filter
-    let family: DrinkFamily?
-    let includingZero: Bool
-    let apply: (RecipeShelf.Filter) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.inkTheme) private var theme
-
-    var body: some View {
-        let matches = RecipeShelf.edition.select(draft, family: family, includingZero: includingZero)
-        VStack(spacing: 4) {
-            HStack {
-                Text(L10n.tr("筛选酒谱")).font(InkFont.body(21))
-                Spacer()
-                InkCloseButton { dismiss() }
-            }
-            InkScroll {
-                VStack(alignment: .leading, spacing: 12) {
-                    group(L10n.tr("口味"), [.refreshing, .fizzy, .fruity, .bitter, .sweet, .sour, .herbal, .creamy],
-                          $draft.flavor, name: \.name)
-                    group(L10n.tr("度数"), RecipeShelf.Band.allCases, $draft.band, name: \.title)
-                    group(L10n.tr("做法"), [.build, .shake, .stir, .muddle, .layer],
-                          $draft.method, name: \.name)
-                    group(L10n.tr("难度"), [true, false], $draft.beginner) { $0 ? L10n.tr("新手友好") : L10n.tr("进阶") }
-                }.padding(.vertical, 15)
-            }
-            HStack(spacing: 20) {
-                Button(L10n.tr("重置")) { draft = .init() }.buttonStyle(.inkQuiet)
-                Button {
-                    apply(draft)
-                    dismiss()
-                } label: {
-                    Text(verbatim: L10n.tr("查看 {0} 款", matches.count)).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.plain)
-                .font(InkFont.body(18)).frame(minHeight: 49)
-                .foregroundStyle(theme.paper).background(theme.ink, in: RoundedRectangle(cornerRadius: 10))
-                .disabled(matches.isEmpty).opacity(matches.isEmpty ? 0.5 : 1)
-                .accessibilityIdentifier("shelf.apply")
-            }.padding(.top, 6)
-        }
-        .padding(20).foregroundStyle(theme.ink).background(PaperBackground())
-    }
-
-    private func group<T: Hashable>(_ title: String, _ values: [T], _ selection: Binding<T?>,
-                                    name: @escaping (T) -> String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: title).font(InkFont.body(16))
-            WordFlow(spacing: 7, lineSpacing: 2) {
-                ForEach(values, id: \.self) { item in
-                    let active = item == selection.wrappedValue
-                    ShelfChip(title: name(item), selected: active) { selection.wrappedValue = active ? nil : item }
-                }
-            }
-        }
     }
 }

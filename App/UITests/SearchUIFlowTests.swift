@@ -11,7 +11,7 @@ final class SearchUIFlowTests: XCTestCase {
         add(attachment)
     }
 
-    @MainActor func testTabletPortraitSearchLinkOpensInVisibleNavigation() throws {
+    @MainActor func testTabletPortraitSearchLinkClosesAndReopens() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad workspace coverage")
         let previous = XCUIDevice.shared.orientation
         defer {
@@ -24,39 +24,29 @@ final class SearchUIFlowTests: XCTestCase {
         let field = app.textFields["ink.search"]
         XCTAssertTrue(field.waitForExistence(timeout: 15))
         XCTAssertTrue(field.isHittable)
-        // Narrow windows put search inside 酒谱; wide ones give it its own place in the sidebar. Closing leads home from both.
-        XCTAssertTrue(app.buttons["tablet.tab.menu"].isHittable)
-        app.buttons["إغلاق"].firstMatch.tap()
-        let search = app.buttons["menu.search"]
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
-        search.tap()
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        app.closeSearch()
+        app.openSearch()
+        XCTAssertTrue(field.isHittable)
     }
 
-    /// Search has the page to itself, keeps what was typed while a recipe is open, and starts afresh once closed.
-    @MainActor func testSearchKeepsItsQueryBehindARecipeAndClearsOnClosing() {
+    @MainActor func testSearchKeepsItsWordsAcrossARecipeAndClosesToTheCard() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet"]
         app.launch()
-        let entry = app.buttons["menu.search"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
-        entry.tap()
+        app.openSearch()
         let field = app.textFields["ink.search"]
         let surface = app.otherElements["ink.search.surface"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertFalse(app.keyboards.firstMatch.exists)
-        XCTAssertTrue(app.buttons["studio.tab.menu"].waitForNonExistence(timeout: 5))
         XCTAssertGreaterThanOrEqual(surface.frame.height, 63.5)
         let searchHeight = surface.frame.height
         capture(app, "搜索页")
         field.tap()
         field.typeText("negroni")
-        XCTAssertTrue(app.buttons["search.clear"].waitForExistence(timeout: 5))
         XCTAssertEqual(surface.frame.height, searchHeight, accuracy: 1)
-        capture(app, "搜索输入")
+        capture(app, "搜索页_输入")
         field.typeText("\n")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
-        assertValue(field, "negroni")
+        XCTAssertEqual(field.value as? String, "negroni")
         let drink = app.buttons["shelf.recipe.negroni"]
         XCTAssertTrue(drink.waitForExistence(timeout: 5))
         drink.tap()
@@ -64,29 +54,22 @@ final class SearchUIFlowTests: XCTestCase {
         XCTAssertFalse(field.isHittable)
         app.buttons["detail.close"].tap()
         XCTAssertTrue(app.buttons["detail.close"].waitForNonExistence(timeout: 5))
-        assertValue(field, "negroni")
+        XCTAssertEqual(field.value as? String, "negroni")
         app.buttons["search.clear"].tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         field.typeText("gin")
-        app.buttons["关闭"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["studio.tab.menu"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.keyboards.firstMatch.exists)
-        entry.tap()
-        XCTAssertTrue(app.buttons["hand.open"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["search.clear"].exists)
+        app.closeSearch()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["colours.all"].isHittable)
+        app.openSearch()
+        XCTAssertFalse(app.buttons["search.clear"].exists, "Closing lets the words go")
     }
 
     @MainActor func testFloatingIngredientSearchKeepsHeightAndCanClearResults() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet"]
         app.launch()
-        let entry = app.buttons["menu.search"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
-        app.buttons["studio.tab.journal"].tap()
-        app.buttons["folio.creations"].tap()
-        app.buttons["写配方"].tap()
-        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
-        app.buttons["recipe.record"].tap()
+        app.writeRecipe()
         app.buttons["recipe.add-ingredient"].tap()
         let field = app.textFields["ink.search"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
@@ -139,6 +122,19 @@ final class SearchUIFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["换一杯"].waitForExistence(timeout: 5))
     }
 
+    @MainActor func testPartyDrinkSearchKeepsKeyboardAndSelectionWorking() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-seed-cabinet"]
+        app.launch()
+        app.openChapter(.tonight)
+        XCTAssertTrue(app.buttons["朋友要来"].waitForExistence(timeout: 5))
+        app.buttons["朋友要来"].tap()
+        XCTAssertTrue(app.buttons["选择"].waitForExistence(timeout: 5))
+        app.buttons["选择"].tap()
+        chooseNegroni(app, screenshot: "搜索_聚会选酒")
+        XCTAssertTrue(app.buttons["尼格罗尼"].waitForExistence(timeout: 5))
+    }
+
     @MainActor private func chooseNegroni(_ app: XCUIApplication, screenshot: String) {
         let field = app.textFields["ink.search"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
@@ -162,9 +158,7 @@ final class SearchUIFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-app-language", "en",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        let entry = app.buttons["menu.search"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
-        entry.tap()
+        app.openSearch()
         let field = app.textFields["ink.search"]
         let surface = app.otherElements["ink.search.surface"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
@@ -172,15 +166,13 @@ final class SearchUIFlowTests: XCTestCase {
         capture(app, "搜索_英文最大字号")
         field.tap()
         field.typeText("gin")
-        let close = app.buttons["Close"].firstMatch
-        XCTAssertTrue(close.isHittable)
         XCTAssertTrue(app.buttons["search.clear"].isHittable)
         XCTAssertLessThanOrEqual(surface.frame.maxX, app.frame.maxX)
         capture(app, "搜索_英文最大字号_输入")
         app.buttons["search.clear"].tap()
         XCTAssertFalse(app.buttons["search.clear"].exists)
-        close.tap()
+        app.closeSearch()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["studio.tab.journal"].wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertTrue(app.buttons["colours.all"].isHittable)
     }
 }

@@ -89,12 +89,10 @@ struct RecipePreview: View {
     var body: some View {
         let recipe = Sample.catalog.recipe(id)!
         let match = Matcher(catalog: Sample.catalog).match(recipe, pantry: pantry)
-        let menu = MenuBuilder(catalog: Sample.catalog).menu(for: pantry, on: Sample.date)
         RecipeDetailScreen(
             model: .init(recipe: recipe, strength: StrengthEstimator(catalog: Sample.catalog).estimate(recipe), lines: match.lines,
                          catalog: Sample.catalog, isFavorite: showsFavoriteHint, onShoppingList: [],
                          versions: Sample.catalog.versions(of: recipe.cocktailID),
-                         similar: SimilarDrinks.pick(for: recipe, among: menu.all + menu.nonAlcoholic, catalog: Sample.catalog),
                          showsFavoriteHint: showsFavoriteHint),
             actions: .init(followAlong: { _ in }, log: {}, addToShoppingList: { _ in }, reportProblem: {})
         )

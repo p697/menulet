@@ -7,8 +7,7 @@ import SwiftUI
 enum MenuSheets {
     @MainActor static var all: [GallerySheet] {
         [
-            GallerySheet("menu") { Phone(height: 3000) { MenuPreview() } },
-            GallerySheet("menu-filtered") { Phone { MenuPreview(family: .rum) } },
+            GallerySheet("menu") { Phone { MenuPreview() } },
             GallerySheet("menu-collection") { Phone(height: 3000) { CollectionPreview(id: MenuCollection.classics.id) } },
             // Every alcohol-free drink, though the menu itself leaves them off.
             GallerySheet("menu-collection-alcohol-free") { Phone(height: 3000) { CollectionPreview(id: MenuCollection.alcoholFree.id) } },
@@ -26,26 +25,10 @@ enum MenuSheets {
             GallerySheet("search-tall-garnish") { Phone(height: 600) { SearchPreview(query: "蓝色夏威夷") } },
             GallerySheet("menu-name-wrap") { Phone(height: 520) { NameWrapPreview() } },
             GallerySheet("search-empty") { Phone { SearchPreview(query: "桂花酿") } },
-            GallerySheet("menu-empty-cabinet") { Phone(height: 3000) { MenuPreview(drinks: emptyCabinet, cabinetIsEmpty: true) } },
-            // A cabinet that makes a few drinks, or none yet: the next bottle under the day's drink.
-            GallerySheet("menu-few") { Phone(height: 1300) { MenuPreview(pantry: ["gin", "campari", "tonic_water"]) } },
-            GallerySheet("menu-none-ready") { Phone(height: 1300) { MenuPreview(pantry: ["campari", "lemon_juice"]) } },
-            GallerySheet("menu-long-names") { Phone(height: 3000) { MenuPreview(drinks: longNames, family: .vodka) } },
-            // Favourites lead the collections after the cabinet's own cover; the last drink logged highly can be made again.
-            GallerySheet("menu-favorites") { Phone(height: 1300) { MenuPreview(favorites: MenuPreview.favorites, replaying: "negroni") } },
-            // Accessibility text: the drawing steps up above the words on the card, and out of the notes.
-            GallerySheet("menu-large-text") {
-                Phone(height: 2200) { MenuPreview(pantry: ["gin", "campari", "tonic_water"]).dynamicTypeSize(.accessibility3) }
-            },
-            GallerySheet("menu-empty-cabinet-large-text") {
-                Phone(height: 1600) { MenuPreview(drinks: emptyCabinet, cabinetIsEmpty: true).dynamicTypeSize(.accessibility3) }
-            },
+            GallerySheet("menu-long-names") { Phone { MenuPreview(drinks: longNames) } },
+            GallerySheet("menu-large-text") { Phone(height: 1300) { MenuPreview().dynamicTypeSize(.accessibility3) } },
+            GallerySheet("colours") { Phone { ColourPreview() } },
         ]
-    }
-
-    /// Nothing at home: no ticks, no rings.
-    static var emptyCabinet: [DrinkSummary] {
-        MenuBuilder(catalog: Sample.catalog).menu(for: Pantry(), on: Sample.date).all
     }
 
     /// The vodka drinks renamed to the longest names a menu is likely to carry.
@@ -69,38 +52,24 @@ enum MenuSheets {
 
 struct MenuPreview: View {
     var drinks = Sample.menu.all
-    var cabinetIsEmpty = false
-    var family: DrinkFamily?
-    var nextBottle: BottleSuggestion?
-    var favorites: Set<String> = []
-    /// A drink logged highly, made again from its snapshot.
-    var replaying: String?
-
-    init(drinks: [DrinkSummary] = Sample.menu.all, cabinetIsEmpty: Bool = false, family: DrinkFamily? = nil,
-         favorites: Set<String> = [], replaying: String? = nil) {
-        self.drinks = drinks
-        self.cabinetIsEmpty = cabinetIsEmpty
-        self.family = family
-        self.favorites = favorites
-        self.replaying = replaying
-    }
-
-    /// The menu for a small cabinet, with its best next bottle.
-    init(pantry: Set<IngredientID>) {
-        drinks = MenuBuilder(catalog: Sample.catalog).menu(for: Pantry(owned: pantry), on: Sample.date).all
-        nextBottle = NextBottleAdvisor(catalog: Sample.catalog).suggestions(for: Pantry(owned: pantry)).first
-    }
 
     /// A few hearted drinks: two the sample bar makes, one it doesn't, and an alcohol-free one kept off the menu.
     static let favorites: Set<String> = ["mojito", "espresso_martini", "negroni", "shirley_temple"]
 
     var body: some View {
-        MenuScreen(model: Self.model(drinks), date: Sample.date, family: family) { _ in }
+        MenuScreen(model: Self.model(drinks), date: Sample.date) { _ in }
     }
 
     /// A Chinese render shows the shelves in East Asian order, any other language in the rest of the world's.
     static func model(_ drinks: [DrinkSummary]) -> MenuScreen.Model {
         .init(drinks: drinks, offMenu: Sample.menu.nonAlcoholic, catalog: Sample.catalog, eastAsia: L10n.isChinese)
+    }
+}
+
+/// The colour card of the sample bar.
+struct ColourPreview: View {
+    var body: some View {
+        ColourScreen(model: MenuPreview.model(Sample.menu.all), had: MenuPreview.favorites, actions: .init())
     }
 }
 

@@ -7,17 +7,18 @@ final class LocalizationFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-app-language", "zh-Hans", "-route", "xiaojiudan://tab/journal"]
         app.launch()
-        XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 10))
-        app.buttons["menu.settings"].tap()
+        app.openSettings()
         app.buttons["settings.language"].tap()
         XCTAssertTrue(app.buttons["language.en"].waitForExistence(timeout: 5))
         app.buttons["language.en"].tap()
         XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 8))
         app.buttons["settings.close"].tap()
         XCTAssertTrue(app.buttons["settings.close"].waitForNonExistence(timeout: 5))
-        XCTAssertEqual(app.buttons["studio.tab.menu"].label, "Cocktails")
-        // Through the system, as a widget would: opening on the app itself relaunches it and resets the language.
-        XCUIDevice.shared.system.open(URL(string: "xiaojiudan://tab/cabinet")!)
+        app.openColours()
+        app.buttons["colours.mine"].tap()
+        XCTAssertEqual(app.buttons["colours.mine"].label, "Tasted")
+        XCTAssertEqual(app.buttons["colours.cabinet"].label, "Bar")
+        app.openChapter(.cabinet)
         XCTAssertTrue(app.staticTexts["Gin"].firstMatch.waitForExistence(timeout: 5))
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "英文酒柜_切换语言保留库存"; screenshot.lifetime = .keepAlways; add(screenshot)
@@ -65,8 +66,7 @@ final class LocalizationFlowTests: XCTestCase {
         app.terminate()
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-app-language", "ar", "-route", "xiaojiudan://tab/journal"]
         app.launch()
-        XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 10))
-        app.buttons["menu.settings"].tap()
+        app.openSettings()
         app.buttons["settings.language"].tap()
         // The page's own heading, not the centred title above it.
         let heading = app.scrollViews.staticTexts["لغة التطبيق"].firstMatch

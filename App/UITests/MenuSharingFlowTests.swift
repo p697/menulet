@@ -74,20 +74,17 @@ final class MenuSharingFlowTests: XCTestCase {
     }
 
     @MainActor func testCancelDoesNotLeaveDraftsAndAllSelectedDrinksSurvive() {
-        var app = launchTonight()
+        let app = launchTonight()
         for _ in 0..<2 {
             app.buttons["tonight.create-menu"].tap()
             XCTAssertTrue(app.buttons["menu.select-all"].waitForExistence(timeout: 5))
             app.buttons["sheet.close"].tap()
             XCTAssertTrue(app.buttons["tonight.create-menu"].waitForExistence(timeout: 5))
         }
-        app.navigationBars.buttons["返回"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["studio.tab.drinkMenus"].waitForExistence(timeout: 5))
-        app.buttons["studio.tab.drinkMenus"].tap()
-        XCTAssertTrue(app.buttons["menus.list-create"].waitForExistence(timeout: 5))
+        app.openChapter(.drinkMenus)
+        XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open.")).count, 0)
-        app.terminate()
-        app = launchTonight()
+        app.openChapter(.tonight)
         app.buttons["tonight.create-menu"].tap()
         app.buttons["menu.select-all"].tap()
         let confirm = app.buttons["menu.confirm-drinks"]

@@ -4,21 +4,61 @@ import Ink
 import Screens
 import SwiftUI
 
-/// 配方, the home tab.
+/// The first page. Open on iPhone Duo the glass has the right page (`FacingDailyDrink`), so the left one holds the card.
 struct MenuContainer: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @Environment(\.openRecipe) private var openRecipe
+    @Environment(\.isOpenSpread) private var isOpenSpread
 
     var body: some View {
-        MenuScreen(model: model.menuPage, search: search, zeroCollection: {
-            router.push(.collection(MenuCollection.alcoholFree.id), in: .menu)
-        }) { openRecipe($0.id) }
+        Group {
+            if isOpenSpread {
+                ColourContainer()
+            } else {
+                MenuScreen(model: model.menuPage, isAway: router.detailTarget?.inline == false, colours: { router.push(.colours, in: .menu) },
+                           hand: router.detailsInline ? nil : { recipe in
+                    // The glass is already where the recipe page has it, so the page is simply there.
+                    var cut = Transaction()
+                    cut.disablesAnimations = true
+                    withTransaction(cut) { openRecipe(recipe.id) }
+                    router.tookTheGlass = true
+                }) { openRecipe($0.id) }
+            }
+        }
         .facingDailyDrink()
         .toolbarVisibility(.hidden, for: .navigationBar)
     }
+}
 
-    private func search() { router.push(.find, in: .menu) }
+/// Every drink by its colour, and the way to the rest of the app.
+struct ColourContainer: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @Environment(\.openRecipe) private var openRecipe
+
+    var body: some View { ColourScreen(model: model.menuPage, had: model.hadCocktails, actions: actions) }
+
+    private var actions: ColourScreen.Actions {
+        var actions = ColourScreen.Actions()
+        actions.find = { router.push(.find, in: .menu) }
+        actions.tonight = { router.push(.tonight, in: .menu) }
+        actions.alcoholFree = { router.push(.collection(MenuCollection.alcoholFree.id), in: .menu) }
+        actions.counter = { router.openBar() }
+        actions.journal = { router.selectTab(.journal) }
+        actions.menus = { router.selectTab(.drinkMenus) }
+        actions.cabinet = { router.selectTab(.cabinet) }
+        actions.settings = router.showSettings
+        actions.open = { openRecipe($0.id) }
+        // The colour has already run over the page; the first page is what it leaves.
+        actions.picked = {
+            var cut = Transaction()
+            cut.disablesAnimations = true
+            withTransaction(cut) { router.paths[.menu] = [] }
+        }
+        if router.paths[.menu]?.contains(.colours) == true { actions.close = { router.paths[.menu] = [] } }
+        return actions
+    }
 }
 
 /// Opened on iPhone Duo, whatever is browsed in 酒谱 keeps to the left page, with the drink of the day beside it.
@@ -39,7 +79,7 @@ extension View {
     func facingDailyDrink() -> some View { modifier(FacingDailyDrink()) }
 }
 
-/// Search opens from the phone masthead and has a dedicated place in the tablet sidebar.
+/// Search opens from the colour card.
 struct SearchContainer: View {
     @AppStorage(LocalUserData.recentSearchesKey, store: L10n.defaults) private var recentSearches = "[]"
     @Environment(AppModel.self) private var model
@@ -49,7 +89,6 @@ struct SearchContainer: View {
     @State private var letter: Feedback.Letter?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.inkTheme) private var theme
-    @Environment(Router.self) private var router
 
     var body: some View {
         VStack(spacing: 0) {
@@ -57,7 +96,7 @@ struct SearchContainer: View {
                 InkSearchField(L10n.tr("酒名、材料或口味"), text: $query, focus: $searchFocused)
                 InkCloseButton {
                     query = ""
-                    if router.tab == .search { router.selectTab(.menu) } else { dismiss() }
+                    dismiss()
                 }.frame(minHeight: 44)
             }.padding(.horizontal, 18).padding(.vertical, 8).font(InkFont.body(16))
             SearchScreen(model: model.menuPage, query: $query, recentSearches: $recentSearches,

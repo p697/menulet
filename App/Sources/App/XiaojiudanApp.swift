@@ -43,6 +43,7 @@ struct XiaojiudanApp: App {
                 L10n.defaults.removeObject(forKey: CoastPassport.key)
             }
             L10n.defaults.set(value(after: "-app-language") ?? "zh-Hans", forKey: L10n.preferenceKey)
+            L10n.defaults.removeObject(forKey: "hasPouredADrink")
             // Simulators default to a US region: tests read millilitres unless they ask for ounces.
             L10n.defaults.set(value(after: "-volume-unit") ?? VolumeUnit.millilitres.rawValue, forKey: VolumeUnit.preferenceKey)
         }

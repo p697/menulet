@@ -9,10 +9,7 @@ final class PlusFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-seed-journal", "-app-language", "en",
                                "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-route", "xiaojiudan://tab/menu"]
         app.launch()
-        XCTAssertTrue(app.buttons["studio.tab.journal"].waitForExistence(timeout: 10))
-        app.buttons["studio.tab.journal"].tap()
-        XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 10))
-        app.buttons["menu.settings"].tap()
+        app.openSettings()
         let entry = app.buttons["settings.plus"]
         for _ in 0..<5 where !entry.isHittable { app.swipeUp() }
         XCTAssertTrue(entry.isHittable)
@@ -33,13 +30,7 @@ final class PlusFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-seed-two-recipes"]
         app.launch()
-        XCTAssertTrue(app.buttons["studio.tab.journal"].waitForExistence(timeout: 10))
-        app.buttons["studio.tab.journal"].tap()
-        app.buttons["folio.creations"].tap()
-        XCTAssertTrue(app.buttons["写配方"].waitForExistence(timeout: 10))
-        app.buttons["写配方"].tap()
-        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
-        app.buttons["recipe.record"].tap()
+        app.writeRecipe()
         let name = app.textFields["recipe-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap(); name.typeText("Third draft\n")
@@ -66,9 +57,7 @@ final class PlusFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-reset-coast", "-skip-onboarding", "-seed-two-recipes", "-app-language", "zh-Hans"]
         app.launch()
-        let counter = app.buttons["studio.tab.counter"]
-        XCTAssertTrue(counter.waitForExistence(timeout: 10))
-        counter.tap()
+        app.openCounter()
         func tap(_ name: String) {
             let item = app.buttons["bar." + name].firstMatch
             XCTAssertTrue(item.waitForExistence(timeout: 8))

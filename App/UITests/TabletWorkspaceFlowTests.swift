@@ -11,7 +11,6 @@ final class TabletWorkspaceFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-cabinet", "-seed-journal", "-seed-menus", "-app-language", language, "-route", route]
         app.launch()
         maximize(app)
-        XCTAssertTrue(app.descendants(matching: .any)["tablet.tab.menu"].firstMatch.waitForExistence(timeout: 15))
         return app
     }
 
@@ -44,25 +43,23 @@ final class TabletWorkspaceFlowTests: XCTestCase {
         let app = try launch()
         capture(app, "iPad_01_首页横屏")
         let card = app.buttons["home.recipe"]
-        XCTAssertTrue(card.waitForExistence(timeout: 10)); card.tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 15)); card.tap()
         let close = app.buttons["detail.close"]
         XCTAssertTrue(close.waitForExistence(timeout: 10))
-        XCTAssertTrue(card.isHittable, "Wide window must retain recipe browsing")
+        XCTAssertTrue(card.isHittable, "Wide window must keep the glass beside its recipe")
         capture(app, "iPad_02_配方双栏")
-        app.buttons["tablet.settings"].tap()
-        XCTAssertTrue(app.buttons["settings.close"].waitForExistence(timeout: 5))
+        app.openSettings()
         app.buttons["settings.close"].tap()
         XCTAssertTrue(app.buttons["settings.close"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(close.isHittable)
-        // Leaving the chapter closes the recipe beside it.
-        app.buttons["tablet.tab.journal"].tap()
+        // A chapter takes the whole window, and the glass is alone again afterwards.
+        app.openChapter(.cabinet)
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["tablet.tab.journal"].isSelected)
-        capture(app, "iPad_05_收藏横屏")
-        app.buttons["tablet.tab.menu"].tap()
-        XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 5)); card.tap()
+        capture(app, "iPad_04_酒柜横屏")
+        app.backToGlass()
+        XCTAssertTrue(card.waitForExistence(timeout: 5)); card.tap()
         XCTAssertTrue(close.waitForExistence(timeout: 5))
-        app.buttons["recipe.log"].tap()
+        tapRecipeTool("recipe.log", in: app)
         XCTAssertTrue(app.buttons["sheet.close"].waitForExistence(timeout: 5))
         app.buttons["sheet.close"].tap()
         XCTAssertTrue(app.buttons["sheet.close"].waitForNonExistence(timeout: 5))
@@ -75,37 +72,34 @@ final class TabletWorkspaceFlowTests: XCTestCase {
         XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 5)); card.tap()
         XCTAssertTrue(close.waitForExistence(timeout: 5)); close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        app.openChapter(.journal)
+        capture(app, "iPad_05_日历横屏")
     }
 
-    /// The browser keeps working beside an open recipe, and keeps its page when the recipe closes.
-    @MainActor func testSearchBesideAnOpenRecipe() throws {
+    @MainActor func testBrowseTonightWhileDetailIsOpen() throws {
         let app = try launch(route: "xiaojiudan://recipe/margarita")
         let close = app.buttons["detail.close"]
-        XCTAssertTrue(close.waitForExistence(timeout: 10))
-        let search = app.buttons["menu.search"]
-        XCTAssertTrue(search.isHittable)
-        XCTAssertGreaterThan(close.frame.minX, search.frame.maxX)
+        XCTAssertTrue(close.waitForExistence(timeout: 15))
+        let detailBar = app.navigationBars.containing(.button, identifier: "detail.close").firstMatch
+        XCTAssertEqual(detailBar.frame.width, app.windows.firstMatch.frame.width / 2, accuracy: 2)
         capture(app, "iPad_14_配方详情等宽")
-        search.tap()
-        let field = app.textFields["ink.search"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap(); field.typeText("gin tonic\n")
-        let drink = app.buttons["shelf.recipe.gin_tonic"]
-        XCTAssertTrue(drink.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["recipe.log"].isHittable)
-        drink.tap()
-        XCTAssertTrue(app.staticTexts["金汤力"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertTrue(field.isHittable)
-        XCTAssertLessThan(field.frame.maxX, close.frame.minX)
-        capture(app, "iPad_15_详情旁搜索")
+        app.openChapter(.tonight)
+        let heading = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '现在就能调'")).firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["recipe.follow"].isHittable)
+        capture(app, "iPad_15_详情旁浏览今晚能调")
+        let drink = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '金汤力，'")).firstMatch
+        XCTAssertTrue(drink.waitForExistence(timeout: 5)); drink.tap()
+        XCTAssertTrue(app.staticTexts["金汤力"].waitForExistence(timeout: 5))
+        XCTAssertTrue(drink.isHittable, "The list stays beside the drink picked from it")
         XCUIDevice.shared.orientation = .portrait
         XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: 5))
         XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 5))
-        assertValue(field, "gin tonic")
+        XCTAssertTrue(drink.waitForExistence(timeout: 5))
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
         XCTAssertTrue(drink.isHittable)
+        app.openColours()
     }
 
     @MainActor func testMenuInspectorPersistsAcrossRotation() throws {
@@ -135,11 +129,7 @@ final class TabletWorkspaceFlowTests: XCTestCase {
 
     @MainActor func testComposerDraftSurvivesRotation() throws {
         let app = try launch()
-        app.buttons["tablet.tab.journal"].tap()
-        app.buttons["folio.creations"].tap()
-        app.buttons["写配方"].tap()
-        XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
-        app.buttons["recipe.record"].tap()
+        app.writeRecipe()
         let name = app.textFields["recipe-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10)); name.tap(); name.typeText("Twilight Garden")
         // A native navigation toolbar remains reachable with the keyboard visible.
@@ -193,7 +183,9 @@ final class TabletWorkspaceFlowTests: XCTestCase {
     @MainActor func testEnglishAndArabicJournal() throws {
         for language in ["en", "ar"] {
             let app = try launch(route: "xiaojiudan://tab/journal", language: language)
-            XCTAssertTrue(app.descendants(matching: .any)["tablet.tab.journal"].firstMatch.isHittable)
+            let back = app.buttons["chapter.back"]
+            XCTAssertTrue(back.waitForExistence(timeout: 15))
+            XCTAssertTrue(back.isHittable)
             capture(app, "iPad_12_日历_" + language)
         }
     }
@@ -201,7 +193,7 @@ final class TabletWorkspaceFlowTests: XCTestCase {
     @MainActor func testWideDemonstrationRetainsPlaybackAcrossRotation() throws {
         let app = try launch(route: "xiaojiudan://recipe/margarita")
         XCTAssertTrue(app.buttons["recipe.demonstration"].waitForExistence(timeout: 10))
-        app.buttons["recipe.demonstration"].tap()
+        tapRecipeTool("recipe.demonstration", in: app)
         XCTAssertTrue(app.buttons["mixing.pause"].waitForExistence(timeout: 10))
         app.buttons["mixing.pause"].tap()
         let progress = app.sliders["mixing.progress"]
