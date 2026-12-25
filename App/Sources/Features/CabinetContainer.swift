@@ -63,7 +63,7 @@ struct CabinetContainer: View {
             selection: $selection
         )
         .tabRoot()
-        .tabPageHeader(L10n.tr("酒柜"), actionsOwnTitle: selection != nil)
+        .tabPageHeader(L10n.tr("酒柜"), english: "Cabinet", actionsOwnTitle: selection != nil)
         .inkToolbar {
             if let selection {
                 ToolbarItem(placement: .topBarLeading) {
@@ -263,39 +263,50 @@ private extension View {
     func cabinetActions(active: Bool, canSelect: Bool,
                         select: @escaping () -> Void, add: @escaping () -> Void) -> some View {
         BarEdgeReader { edge in
-            cabinetActions(active: active, canSelect: canSelect, beside: edge != nil, select: select, add: add)
-        }
-    }
-
-    @ViewBuilder private func cabinetActions(active: Bool, canSelect: Bool, beside: Bool,
-                                             select: @escaping () -> Void, add: @escaping () -> Void) -> some View {
-        let choose = ToolbarItem(placement: .topBarTrailing) {
-            Button(action: select) {
-                // iPhone Duo's vertical bar takes symbols only.
-                if beside { Image(systemName: "checkmark.circle") } else { Text(L10n.tr("选择")) }
-            }.accessibilityLabel(L10n.tr("选择"))
-        }
-        let create = ToolbarItem(placement: .topBarTrailing) {
-            Button(action: add) { Image(systemName: "plus") }
-                .accessibilityLabel(L10n.tr("添加材料"))
-        }
-        if #available(iOS 26, *) {
-            toolbar {
+            inkToolbar {
                 if active {
                     if canSelect {
-                        choose
-                        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                        ToolbarItem(placement: .topBarTrailing) {
+                            CabinetAction(L10n.tr("选择"), symbol: "checkmark.circle", inWords: edge == nil, action: select)
+                        }
                     }
-                    create
-                }
-            }
-        } else {
-            toolbar {
-                if active {
-                    if canSelect { choose }
-                    create
+                    ToolbarItem(placement: .topBarTrailing) {
+                        CabinetAction(L10n.tr("添加材料"), symbol: "plus", action: add)
+                    }
                 }
             }
         }
+    }
+}
+
+private struct CabinetAction: View {
+    let title: String
+    let symbol: String
+    /// iPhone Duo's vertical bar takes symbols only.
+    let inWords: Bool
+    let action: () -> Void
+    @Environment(\.inkTheme) private var theme
+
+    init(_ title: String, symbol: String, inWords: Bool = false, action: @escaping () -> Void) {
+        self.title = title
+        self.symbol = symbol
+        self.inWords = inWords
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Group {
+                if inWords {
+                    Text(verbatim: title).font(InkFont.item(17)).fixedSize()
+                } else {
+                    Image(systemName: symbol).font(.system(size: 19, weight: .light))
+                }
+            }
+            .foregroundStyle(theme.ink)
+            .frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 }

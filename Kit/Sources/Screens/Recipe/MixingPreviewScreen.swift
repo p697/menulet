@@ -136,6 +136,10 @@ struct MixingPlayback: Equatable {
 struct MixingFilm: View {
     let plan: MixingPlan
     let compact: Bool
+    /// In a step, fills the height it is given and moves in on the glass.
+    let closeUp: Bool
+    /// Rests on the excerpt's last frame, without its controls.
+    let still: Bool
     let fold: PaperFold
     let availableHeight: CGFloat?
     let active: Bool
@@ -156,12 +160,14 @@ struct MixingFilm: View {
     @Environment(\.isStaticRender) private var isStatic
 
     init(
-        plan: MixingPlan, interval: ClosedRange<Double>? = nil, compact: Bool = false,
+        plan: MixingPlan, interval: ClosedRange<Double>? = nil, compact: Bool = false, closeUp: Bool = false, still: Bool = false,
         active: Bool = true, initialTime: Double? = nil, fold: PaperFold = PaperFold(), availableHeight: CGFloat? = nil,
         replayRequest: Int? = nil, completionChanged: ((Bool) -> Void)? = nil
     ) {
         self.plan = plan
         self.compact = compact
+        self.closeUp = closeUp
+        self.still = still
         self.fold = fold
         self.availableHeight = availableHeight
         self.active = active
@@ -169,7 +175,7 @@ struct MixingFilm: View {
         self.completionChanged = completionChanged
         self.captions = MixingCaptions(plan.storyboard)
         let bounds = interval ?? 0...plan.storyboard.duration
-        _playback = State(initialValue: MixingPlayback(position: initialTime ?? bounds.lowerBound, bounds: bounds))
+        _playback = State(initialValue: MixingPlayback(position: initialTime ?? (still ? bounds.upperBound : bounds.lowerBound), bounds: bounds))
     }
 
     var body: some View {
@@ -185,30 +191,30 @@ struct MixingFilm: View {
                         sceneAspectRatio: 0.75,
                         availableHeight: availableHeight, fold: fold))
             layout {
-                Group {
-                    if let film {
-                        film.frame(time)
-                    } else if unavailable || isStatic {
-                        Image(systemName: "cube.transparent").accessibilityHidden(true)
-                    } else {
-                        ProgressView()
-                    }
+                if closeUp {
+                    // A tablet's page has room for a glass to match its words.
+                    FilmCloseUp(reach: closeUpReach, tallest: min(760, max(460, availableHeight ?? 0))) { scene(time) }
+                } else {
+                    scene(time)
+                        // What comes in from beyond the picture, a bottle or a tilted shaker, fades into the page.
+                        .mask { PictureEdges(top: compact ? 0 : 24, side: 24) }
+                        // In the tablet guide, let the scene take the space left by
+                        // its controls. Phones retain their fixed-height strip.
+                        .frame(minHeight: compact ? 225 : nil, idealHeight: compact ? 225 : nil,
+                               maxHeight: compact ? min(408, max(225, availableHeight ?? 225)) : nil)
+                        .frame(maxWidth: .infinity)
                 }
-                // In the tablet guide, let the scene take the space left by
-                // its controls. Phones retain their fixed-height strip.
-                .frame(minHeight: compact ? 225 : nil, idealHeight: compact ? 225 : nil,
-                       maxHeight: compact ? min(408, max(225, availableHeight ?? 225)) : nil)
-                .frame(maxWidth: .infinity)
-                if compact {
+                if still {
+                    // The glass keeps the place it had on the step before.
+                    Color.clear.frame(height: 44)
+                } else if compact {
                     compactControls(time: time)
                 } else {
                     MixingCaption(captions: captions, time: time,
                                   animate: playback.started != nil && !reduceMotion && !scrubbing)
                         .padding(.horizontal, 20)
                         .accessibilityValue(String(plan.storyboard.frame(at: time).beat))
-                    stages(time: time)
-                        .padding(.horizontal, 20)
-                    HStack(spacing: 12) {
+                    HStack(alignment: .bottom, spacing: 12) {
                         if !reduceMotion {
                             if replayRequest != nil && time >= playback.bounds.upperBound {
                                 Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
@@ -216,9 +222,15 @@ struct MixingFilm: View {
                                 playbackButton(time: time, iconOnly: true)
                             }
                         }
-                        progress(time: time)
+                        // Each chapter's name stands over the point of the line where it begins.
+                        VStack(spacing: 0) {
+                            stages(time: time)
+                            progress(time: time)
+                        }
                     }
                     .padding(.horizontal, 20)
+                    .frame(maxWidth: 600)
+                    .frame(maxWidth: .infinity)
                 }
             }
             .onChange(of: time, initial: true) { _, value in syncAudio(at: value) }
@@ -231,7 +243,7 @@ struct MixingFilm: View {
             guard active, !isStatic else { return }
             film = makeFilm?(plan.storyboard)
             unavailable = film == nil
-            guard !reduceMotion else {
+            guard !reduceMotion, !still else {
                 playback.seek(playback.bounds.upperBound, at: .now)
                 return
             }
@@ -268,6 +280,23 @@ struct MixingFilm: View {
         #endif
     }
 
+    @ViewBuilder private func scene(_ time: Double) -> some View {
+        if let film {
+            film.frame(time)
+        } else if unavailable || isStatic {
+            Image(systemName: "cube.transparent").accessibilityHidden(true)
+        } else {
+            ProgressView()
+        }
+    }
+
+    /// Every step shares one camera. A low glass that is filled where it stands leaves the most room above its rim;
+    /// tall glasses, stems and shakers reach much higher in the same picture.
+    private var closeUpReach: CGFloat {
+        let low = plan.storyboard.drink.glass == .rocks || plan.storyboard.drink.glass == .shot
+        return low && !plan.storyboard.usesMixingVessel ? 1.6 : 1.35
+    }
+
     private func pause() {
         playback.pause(at: .now)
         audio.stop()
@@ -280,58 +309,35 @@ struct MixingFilm: View {
     }
 
     private func progress(time: Double) -> some View {
-        VStack(spacing: 3) {
-            if isStatic {
-                // ImageRenderer cannot rasterize the native slider. Keep gallery frames faithful to its scale.
-                GeometryReader { geometry in
-                    let fraction =
-                        (time - playback.bounds.lowerBound) / (playback.bounds.upperBound - playback.bounds.lowerBound)
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(theme.inkFaint).frame(height: 3)
-                        Capsule().fill(theme.accent).frame(width: geometry.size.width * fraction, height: 3)
-                        Circle().fill(theme.paper).overlay(Circle().stroke(theme.inkFaint, lineWidth: 1))
-                            .frame(width: 24, height: 24).offset(x: (geometry.size.width - 24) * fraction)
-                    }.frame(height: 32)
-                }.frame(height: 32)
-            } else {
-                Slider(value: Binding(get: { time }, set: { playback.seek($0, at: .now) }), in: playback.bounds,
-                       onEditingChanged: { editing in scrubbing = editing; syncAudio() })
-                    .tint(theme.accent)
-                    .accessibilityLabel(L10n.tr("演示进度"))
-                    .accessibilityIdentifier("mixing.progress")
+        let fraction = (time - playback.bounds.lowerBound) / (playback.bounds.upperBound - playback.bounds.lowerBound)
+        return PaintProgress(fraction: fraction, held: scrubbing)
+            .overlay {
+                // ImageRenderer cannot rasterize the native slider.
+                if !isStatic {
+                    // The system's slider does the work unseen: dragging, VoiceOver and Switch Control stay its own. Fully
+                    // transparent it would stop taking touches, and at its own height it is under 44 points.
+                    Slider(value: Binding(get: { time }, set: { playback.seek($0, at: .now) }), in: playback.bounds,
+                           onEditingChanged: { editing in scrubbing = editing; syncAudio() })
+                        .accessibilityLabel(L10n.tr("演示进度"))
+                        .accessibilityIdentifier("mixing.progress")
+                        .scaleEffect(y: 1.5)
+                        .opacity(0.02)
+                }
             }
-            HStack {
-                Text(
-                    verbatim:
-                        "\(time >= playback.bounds.upperBound ? Int(plan.storyboard.duration.rounded(.up)) : Int(time)) / \(Int(plan.storyboard.duration.rounded(.up)))"
-                )
-                .font(InkFont.caption(13)).monospacedDigit()
-                Spacer()
-                Text(L10n.tr("动作示意"))
-                    .font(InkFont.caption(13))
-            }
-            .foregroundStyle(theme.inkSoft)
-        }
     }
 
     private func stages(time: Double) -> some View {
         let selected = plan.storyboard.stage(at: time)
-        return HStack(alignment: .top, spacing: 10) {
+        return StageRow(starts: plan.storyboard.stages.map { ($0.start - playback.bounds.lowerBound) / (playback.bounds.upperBound - playback.bounds.lowerBound) }) {
             ForEach(plan.storyboard.stages, id: \.id) { stage in
                 Button {
                     // A chapter is a location in the same film, not a separate player or a new playback session.
                     playback.seek(reduceMotion ? max(stage.start, stage.end - 0.001) : stage.start, at: .now)
                 } label: {
-                    VStack(alignment: .leading, spacing: 7) {
-                        HandRule(
-                            seed: UInt64(910 + stage.id), color: selected == stage.id ? theme.accent : theme.inkFaint
-                        )
-                        .frame(height: 2)
-                        Text(verbatim: stage.title).font(InkFont.caption(14))
-                            .fixedSize(horizontal: false, vertical: true)
+                    Text(verbatim: stage.title).font(InkFont.caption(14))
+                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(selected == stage.id ? theme.accent : theme.inkSoft)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+                        .frame(minWidth: 32, minHeight: 44, alignment: .bottomLeading)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)

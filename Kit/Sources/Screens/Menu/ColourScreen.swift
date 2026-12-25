@@ -196,7 +196,7 @@ public struct ColourScreen: View {
                         Text(verbatim: echo ? recipe.nameEn : recipe.name)
                             .font(echo || InkFont.isLatin ? .custom(InkFont.serif, size: 44, relativeTo: .largeTitle) : InkFont.display(34))
                     } else if blank {
-                        Text(verbatim: CoastOrder.tr("随心调")).font(InkFont.isLatin ? .custom(InkFont.serif, size: 44, relativeTo: .largeTitle) : InkFont.display(34))
+                        Text(verbatim: L10n.tr("调酒台")).font(InkFont.isLatin ? .custom(InkFont.serif, size: 44, relativeTo: .largeTitle) : InkFont.display(34))
                     } else {
                         Text(verbatim: "Colours").font(.custom(InkFont.serif, size: 44, relativeTo: .largeTitle)).accessibilityAddTraits(.isHeader)
                     }
@@ -232,7 +232,7 @@ public struct ColourScreen: View {
                 choice(L10n.tr("全部"), id: "colours.all", chosen: !mine) { mine = false }
                 choice(L10n.tr("我喝过的"), id: "colours.mine", chosen: mine) { mine = true }
             }
-            InkScroll(.horizontal) { HStack(spacing: 24) { doors } }
+            InkScroll(.horizontal) { HStack(spacing: 23) { doors } }
                 .padding(.horizontal, -19).contentMargins(.horizontal, 19, for: .scrollContent)
         }
         .padding(.bottom, 6)
@@ -250,19 +250,16 @@ public struct ColourScreen: View {
         .accessibilityAddTraits(chosen ? .isSelected : []).accessibilityIdentifier(id)
     }
 
-    /// Looking for one on the whole card; what the reader keeps on their own.
+    /// The same doors whichever drinks the card shows, the ones used most within reach.
     @ViewBuilder private var doors: some View {
-        if mine {
-            door("我的收藏", "journal", actions.journal)
-            door("酒单", "drinkMenus", actions.menus)
-            door("酒柜", "cabinet", actions.cabinet)
-            door("设置", "settings", actions.settings)
-        } else {
-            door("找酒", "search", actions.find)
-            door("今晚能调", "tonight", actions.tonight)
-            if let alcoholFree = actions.alcoholFree { door("无酒精", "alcohol-free", alcoholFree) }
-            door("调酒台", "counter", actions.counter)
-        }
+        door("今晚能调", "tonight", actions.tonight)
+        door("酒柜", "cabinet", actions.cabinet)
+        door("找酒", "search", actions.find)
+        door("酒单", "drinkMenus", actions.menus)
+        door("我的收藏", "journal", actions.journal)
+        if let alcoholFree = actions.alcoholFree { door("无酒精", "alcohol-free", alcoholFree) }
+        door("调酒台", "counter", actions.counter)
+        door("设置", "settings", actions.settings)
     }
 
     private func door(_ title: String, _ id: String, _ go: @escaping () -> Void) -> some View {

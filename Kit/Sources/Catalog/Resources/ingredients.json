@@ -218,7 +218,7 @@
   {"id": "grapes", "name": "葡萄", "nameEn": "Grapes", "kind": "fruit", "abv": 0.0, "vessel": "fruit", "color": "#e3f3b1", "aliases": []},
   {"id": "batter", "name": "黄油香料糊", "nameEn": "Batter", "kind": "pantry", "abv": 0.0, "vessel": "jar", "color": "#b5835a", "aliases": [], "note": "黄油与红糖等重，加肉桂、肉豆蔻和丁香"},
   {"id": "italicus_rosolio_di_bergamotto", "name": "意大利柑橘利口酒", "nameEn": "Italicus Rosolio di Bergamotto", "kind": "liqueur", "abv": 0.2, "vessel": "squatBottle", "color": "#ffffff", "aliases": []},
-  {"id": "amaro_montenegro", "name": "黑山阿玛罗", "nameEn": "Amaro Montenegro", "kind": "liqueur", "abv": 0.23, "vessel": "squatBottle", "color": "#3c130a", "aliases": [], "parent": "amaro"},
+  {"id": "amaro_montenegro", "name": "黑山阿玛罗", "nameEn": "Amaro Montenegro", "kind": "liqueur", "abv": 0.23, "vessel": "squatBottle", "color": "#B4622B", "aliases": [], "parent": "amaro"},
   {"id": "mole_bitters", "name": "摩尔巧克力苦精", "nameEn": "Mole Bitters", "kind": "bitters", "parent": "chocolate_bitters", "abv": 0.53, "vessel": "dasher", "color": "#3a0118", "aliases": []},
   {"id": "cream_of_coconut", "name": "甜椰奶油", "nameEn": "Cream of Coconut", "kind": "syrup", "abv": 0.0, "vessel": "syrupBottle", "color": "#ffffff", "aliases": [], "note": "加糖的甜椰奶油，不等于无糖椰浆"},
   {"id": "cilantro", "name": "香菜", "nameEn": "Cilantro", "kind": "herb", "abv": 0.0, "vessel": "leaf", "color": "#0e630a", "aliases": []},

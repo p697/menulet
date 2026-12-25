@@ -1,5 +1,6 @@
 import Catalog
 import Ink
+import Screens
 import SwiftUI
 
 /// Both title taps and the management menu edit the same automatically saved metadata.
@@ -51,7 +52,7 @@ struct MenuMetadataSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .foregroundStyle(theme.ink).tint(theme.accent).background(PaperBackground())
-            .navigationTitle(L10n.tr("编辑酒单")).navigationBarTitleDisplayMode(.inline)
+            .barName(L10n.tr("编辑酒单"))
             .toolbarBackground(.hidden, for: .navigationBar)
             .inkToolbar {
                 ToolbarItem(placement: .confirmationAction) {

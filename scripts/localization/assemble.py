@@ -12,8 +12,8 @@ def placeholders(s):return sorted(re.findall(r'\{\d+\}',s))
 def quoted(s):return json.dumps(s,ensure_ascii=False)
 # The system's own strings, keyed by their Simplified Chinese source.
 PERMISSIONS={
- 'NSCameraUsageDescription':'拍摄调好的酒记进手帐，或拍摄酒瓶进行云端识别。',
- 'NSPhotoLibraryUsageDescription':'选一张照片记进调酒手帐，或者从相册里识别酒瓶。',
+ 'NSCameraUsageDescription':'拍摄调好的一杯，记进酒记，或拍摄酒瓶进行云端识别。',
+ 'NSPhotoLibraryUsageDescription':'选一张照片存进酒记，或者从相册里识别酒瓶。',
  'NSPhotoLibraryAddUsageDescription':'把分享卡片保存到你的相册。'}
 # App Intents metadata uses Bundle.main, whereas native screens use the shared Catalog table.
 INTENT_KEYS=['今晚能调什么','看看家里的酒今晚能调哪几杯。','打开今晚的酒单','今晚的酒单','配方','查看配方','酒名']

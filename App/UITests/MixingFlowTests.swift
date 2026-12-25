@@ -288,7 +288,7 @@ final class MixingFlowTests: XCTestCase {
     }
 
     /// Moving from the preview into preparation closes the preview before presenting the follow-along cover.
-    /// Only the current step may expose a player; a long text step may omit its scene.
+    /// Only the current step may expose a player, and every step has its glass.
     @MainActor func testPreviewHandsOffToFollowAlongAndStepPlayersStayScoped() {
         let app = launch(recipe: "negroni")
         openPreview(app)
@@ -307,12 +307,12 @@ final class MixingFlowTests: XCTestCase {
         assertStep(0, in: app)
         for _ in 0..<3 {
             primary.tap()
-            // The three measured ingredients can occupy the available height; StepPage then keeps the text only.
-            assertStep(1, in: app, filmRequired: false)
+            // Three measured ingredients still leave room for the glass.
+            assertStep(1, in: app)
             primary.tap()
             assertStep(2, in: app)
             app.buttons["follow.previous"].tap()
-            assertStep(1, in: app, filmRequired: false)
+            assertStep(1, in: app)
             app.buttons["follow.previous"].tap()
             assertStep(0, in: app)
         }
@@ -337,12 +337,11 @@ final class MixingFlowTests: XCTestCase {
         assertAdvances(app.sliders["mixing.progress"])
     }
 
-    @MainActor func testFirstScreenOffersFollowingAndTheCounterThenTheFilmAndTheJournal() {
+    @MainActor func testFirstScreenOffersFollowingThenTheCounterTheFilmAndTheJournal() {
         let app = launch(recipe: "cosmopolitan")
         XCTAssertTrue(app.buttons["recipe.demonstration"].waitForExistence(timeout: 10))
-        for id in ["recipe.follow", "recipe.mix"] {
-            XCTAssertTrue(app.buttons[id].isHittable, id + " should be visible without scrolling")
-        }
+        XCTAssertTrue(app.buttons["recipe.follow"].isHittable, "The one thing the page asks for needs no scrolling")
+        XCTAssertTrue(app.buttons["recipe.mix"].exists)
         attach(app, named: "配方首屏_大都会")
         XCTAssertFalse(app.buttons["recipe.hero-demonstration"].exists)
         tapRecipeTool("recipe.demonstration", in: app)
@@ -377,14 +376,13 @@ final class MixingFlowTests: XCTestCase {
         let stop = app.buttons["follow.timer.stop"]
         XCTAssertTrue(stop.waitForExistence(timeout: 3))
         let originalTimerLabel = stop.label
-        app.buttons["follow.demonstration"].tap()
-        XCTAssertTrue(app.sliders["mixing.progress"].waitForExistence(timeout: 5))
-        pausePreview(app)
-        attach(app, named: "步骤中打开完整演示")
-        app.buttons["mixing.close"].tap()
+        // Leaving the step and coming back keeps its countdown running.
+        app.buttons["follow.previous"].tap()
+        assertStep(1, in: app)
+        app.buttons["follow.primary"].tap()
         assertStep(2, in: app)
-        XCTAssertTrue(stop.waitForExistence(timeout: 3), "The timer must stay running through the sheet")
-        XCTAssertNotEqual(stop.label, originalTimerLabel, "The real countdown continues during the demo")
+        XCTAssertTrue(stop.waitForExistence(timeout: 3), "The timer must stay running through the other step")
+        XCTAssertNotEqual(stop.label, originalTimerLabel, "The real countdown continues on the other step")
         attach(app, named: "返回原步骤_计时继续")
         stop.tap()
         XCTAssertTrue(start.waitForExistence(timeout: 3))
@@ -410,7 +408,8 @@ final class MixingFlowTests: XCTestCase {
         XCTAssertEqual(follow.frame.minY, playingFollowFrame.minY, accuracy: 1)
         XCTAssertFalse(app.buttons["mixing.play"].exists, "No duplicate replay beside the progress slider")
         let progressFrame = slider.frame
-        XCTAssertGreaterThanOrEqual(replay.frame.minY - app.staticTexts["动作示意"].frame.maxY, 12)
+        XCTAssertFalse(app.staticTexts["动作示意"].exists)
+        XCTAssertGreaterThanOrEqual(replay.frame.minY - slider.frame.maxY, 12)
         attach(app, named: "金瑞奇播完_底部重播与跟调")
         replay.tap()
         XCTAssertTrue(app.buttons["mixing.pause"].waitForExistence(timeout: 3))
@@ -468,9 +467,8 @@ final class MixingFlowTests: XCTestCase {
             attach(app, named: "完整演示_" + language + (large ? "_大字号" : ""))
             app.buttons["mixing.follow"].tap()
             XCTAssertTrue(app.buttons["follow.prep-demonstration"].waitForExistence(timeout: 8))
-            app.buttons["follow.primary"].tap()
-            let full = app.buttons["follow.demonstration"]
-            XCTAssertTrue(full.waitForExistence(timeout: 5))
+            let full = app.buttons["follow.prep-demonstration"]
+            for _ in 0..<4 where !full.isHittable { app.swipeUp() }
             XCTAssertTrue(full.isHittable)
             XCTAssertLessThan(full.frame.height, large ? 130 : 80, "The full-demo label must not collapse into a vertical column")
             attach(app, named: "跟调入口_" + language + (large ? "_大字号" : ""))
@@ -565,20 +563,15 @@ final class MixingFlowTests: XCTestCase {
     }
 
     @MainActor private func assertStep(
-        _ index: Int, in app: XCUIApplication, filmRequired: Bool = true
+        _ index: Int, in app: XCUIApplication
     ) {
         let step = app.descendants(matching: .any)["follow.step.\(index)"].firstMatch
         XCTAssertTrue(step.waitForExistence(timeout: 5))
         let film = app.descendants(matching: .any)["mixing.step.\(index)"].firstMatch
-        if filmRequired { XCTAssertTrue(film.waitForExistence(timeout: 5)) }
-        if film.exists {
-            XCTAssertTrue(film.isHittable)
-            XCTAssertEqual(
-                players(in: app).count, 1, "Offscreen steps must not expose their animation controls")
-        } else {
-            XCTAssertEqual(
-                players(in: app).count, 0, "Text-only steps must not retain another step's controls")
-        }
+        XCTAssertTrue(film.waitForExistence(timeout: 5))
+        XCTAssertTrue(film.isHittable)
+        XCTAssertEqual(
+            players(in: app).count, 1, "Offscreen steps must not expose their animation controls")
         XCTAssertFalse(
             app.sliders["mixing.progress"].exists, "Step excerpts do not retain the full-preview slider")
     }

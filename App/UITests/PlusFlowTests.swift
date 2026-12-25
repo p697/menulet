@@ -42,7 +42,7 @@ final class PlusFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["金酒用量"].waitForExistence(timeout: 5))
         app.buttons["recipe-save"].tap()
         XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["前两款个人配方免费，买断后继续收藏自己的创作。"].exists)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '前两款个人配方免费，买断后继续收藏自己的创作。'")).firstMatch.exists)
         inspect(app, name: "第三款配方付费墙")
         // The composer is still presented underneath; close only the topmost paywall.
         app.buttons.matching(identifier: "sheet.close").allElementsBoundByIndex.last!.tap()
@@ -70,7 +70,7 @@ final class PlusFlowTests: XCTestCase {
         tap("confirmSave")
         XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.staticTexts["Blue Hour"].exists)
-        XCTAssertTrue(app.staticTexts["前两款个人配方免费，买断后继续收藏自己的创作。"].exists)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '前两款个人配方免费，买断后继续收藏自己的创作。'")).firstMatch.exists)
         inspect(app, name: "海岸酒馆_第三杯_作品与权益")
         app.buttons.matching(identifier: "sheet.close").allElementsBoundByIndex.last?.tap()
         XCTAssertTrue(title.waitForExistence(timeout: 6))

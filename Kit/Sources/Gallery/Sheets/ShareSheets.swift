@@ -124,7 +124,7 @@ enum ShareEdge {
 @MainActor
 enum SamplePhoto {
     static let jpeg: Data = {
-        let renderer = ImageRenderer(content: Scene().environment(\.inkTheme, .night))
+        let renderer = ImageRenderer(content: Scene().environment(\.inkTheme, .night).environment(\.isStaticRender, true))
         renderer.scale = 1
         let data = NSMutableData()
         guard let image = renderer.cgImage,

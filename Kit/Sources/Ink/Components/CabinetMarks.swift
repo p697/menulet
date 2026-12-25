@@ -110,20 +110,36 @@ public struct RingIconButton: View {
 public struct ShoppingListButton: View {
     let name: String
     let isOnList: Bool
+    /// In a column of its own beside a list of amounts: the symbol alone, `column` wide in either state.
+    let compact: Bool
     let add: () -> Void
+    public static let column: CGFloat = 34
+    @Environment(\.inkTheme) private var theme
 
-    public init(name: String, isOnList: Bool, add: @escaping () -> Void) {
+    public init(name: String, isOnList: Bool, compact: Bool = false, add: @escaping () -> Void) {
         self.name = name
         self.isOnList = isOnList
+        self.compact = compact
         self.add = add
     }
 
-    public init(ingredient: Ingredient, isOnList: Bool, add: @escaping (Ingredient) -> Void) {
-        self.init(name: ingredient.name, isOnList: isOnList) { add(ingredient) }
+    public init(ingredient: Ingredient, isOnList: Bool, compact: Bool = false, add: @escaping (Ingredient) -> Void) {
+        self.init(name: ingredient.name, isOnList: isOnList, compact: compact) { add(ingredient) }
     }
 
     public var body: some View {
-        if isOnList {
+        if compact, isOnList {
+            // A cart rather than a tick: the row has its own mark for what is at home.
+            Image(systemName: "cart.fill").font(.system(size: 14, weight: .light)).foregroundStyle(theme.inkSoft.opacity(0.75))
+                .frame(width: Self.column, height: 44)
+                .accessibilityElement(children: .ignore).accessibilityLabel(L10n.tr("已在清单"))
+        } else if compact {
+            Button(action: add) {
+                Image(systemName: "cart.badge.plus").font(.system(size: 15, weight: .light)).foregroundStyle(theme.inkSoft.opacity(0.75))
+                    .frame(width: Self.column, height: 44).contentShape(.rect.inset(by: -5))
+            }
+            .buttonStyle(.plain).accessibilityLabel(L10n.tr("把{0}加入购物清单", name))
+        } else if isOnList {
             OnListMark()
         } else {
             RingIconButton(L10n.tr("把{0}加入购物清单", name), systemImage: "cart.badge.plus", action: add)

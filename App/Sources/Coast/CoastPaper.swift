@@ -335,16 +335,17 @@ struct PaperCounter: View {
             Spacer(minLength: 4)
             Button(L10n.tr("配方")) { game.present(.formula) }.frame(minHeight: 46).accessibilityIdentifier("bar.ledger")
             Spacer(minLength: 8)
+            let ready = game.writing ? game.movie == nil : game.cup.volume > 0
             Button {
                 if let record { record() }
                 else if game.practice != nil && !game.ready { early = true } else { game.serve() }
             } label: {
                 HStack { Text(game.writing ? L10n.tr("下一步") : CoastOrder.tr("出杯")); Image(systemName: "arrow.forward") }
                     .frame(minWidth: 84, minHeight: 46).padding(.horizontal, compact ? 6 : 13)
-                    .foregroundStyle(BarInk.paper).background(BarInk.forest, in: RoundedRectangle(cornerRadius: 7))
+                    .foregroundStyle(ready ? BarInk.paper : BarInk.forest.opacity(0.45))
+                    .background(BarInk.forest.opacity(ready ? 1 : 0.1), in: RoundedRectangle(cornerRadius: 7))
             }
-            .disabled(game.writing ? game.movie != nil : game.cup.volume <= 0)
-            .opacity((game.writing ? game.movie == nil : game.cup.volume > 0) ? 1 : 0.35)
+            .disabled(!ready)
             .accessibilityIdentifier(game.writing ? "recipe.record" : "bar.serve")
         }.lineLimit(1).minimumScaleFactor(0.68)
     }

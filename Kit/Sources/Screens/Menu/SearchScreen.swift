@@ -218,9 +218,9 @@ public struct SearchScreen: View {
     }
 
     @ViewBuilder private var studioBrowse: some View {
-        Divider().padding(.top, 10)
+        HandRule(seed: 71, color: theme.inkFaint).padding(.top, 10)
         HandLink(open: open).simultaneousGesture(TapGesture().onEnded { endEditing() })
-        Divider()
+        HandRule(seed: 72, color: theme.inkFaint)
         shortcutGroup(L10n.tr("按原料找"), "Ingredients", ["gin", "lime", "white_rum", "whiskey", "coffee", "orange_juice"]
             .compactMap { model.catalog[IngredientID($0)]?.name })
         shortcutGroup(L10n.tr("按口味找"), "Flavours", ["清爽", "酸甜", "无酒精", "草本", "果香", "气泡"].map { L10n.tr($0) })
@@ -234,9 +234,13 @@ public struct SearchScreen: View {
     private func shortcutGroup(_ title: String, _ english: String, _ values: [String]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             StudioHeading(title, english)
-            WordFlow(spacing: 8, lineSpacing: 3) {
+            WordFlow(spacing: 18, lineSpacing: 0) {
                 ForEach(values, id: \.self) { term in
-                    ShelfChip(title: term, selected: false) { search(term) }
+                    Button { search(term) } label: {
+                        Text(verbatim: term).font(InkFont.item(17)).foregroundStyle(theme.ink)
+                            .frame(minHeight: 44).contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }

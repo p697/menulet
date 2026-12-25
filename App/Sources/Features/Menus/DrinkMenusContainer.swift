@@ -42,7 +42,7 @@ struct DrinkMenusContainer: View {
             .onChange(of: model.drinkMenus.contains(where: \.isArchived)) { _, any in if !any { archived = false } }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarVisibility(.hidden, for: .navigationBar)
-            .tabPageHeader(archived ? L10n.tr("已归档") : L10n.tr("酒单"))
+            .navigationTitle(archived ? L10n.tr("已归档") : L10n.tr("酒单"))
             .sheet(isPresented: $creating, onDismiss: {
                 guard let ingredients = pendingCreation else { return }
                 pendingCreation = nil

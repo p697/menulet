@@ -55,7 +55,7 @@ final class TabHeaderFlowTests: XCTestCase {
         app.openChapter(.cabinet)
         let title = app.staticTexts["tab-header-expanded"]
         XCTAssertTrue(title.waitForExistence(timeout: 10))
-        XCTAssertEqual(title.label, "Bar")
+        XCTAssertEqual(title.label, "Cabinet")
         capture(app, "英文_空酒柜")
         app.openChapter(.journal)
         XCTAssertTrue(app.staticTexts["My Folio"].waitForExistence(timeout: 5))

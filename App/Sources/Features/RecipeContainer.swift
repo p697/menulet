@@ -66,8 +66,8 @@ struct RecipeContainer: View {
             .toolbarBackground(.hidden, for: .navigationBar)
             .inkToolbar {
                 // With the icons down the side, the page starts at the top with the drink's own name.
-                if !verticalBar { ToolbarItem(placement: .principal) {
-                    Text(recipe.isPersonal ? CoastOrder.tr("我的创作") : L10n.tr("配方"))
+                if recipe.isPersonal, !verticalBar { ToolbarItem(placement: .principal) {
+                    Text(CoastOrder.tr("我的创作"))
                         .font(InkFont.body(18)).foregroundStyle(theme.ink)
                 } }
                 ToolbarItem(placement: .topBarTrailing) {

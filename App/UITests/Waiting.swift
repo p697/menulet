@@ -18,13 +18,14 @@ import XCTest
     XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: timeout) == .completed
 }
 
-/// 跟着调 stands with the buttons along the bottom; 记一杯 and 看调酒 come after the ingredients, on the page behind them.
+/// 跟着调 stands along the bottom; 调我的版本, 记一杯 and 看调酒 come after the ingredients, on the page behind it. On the
+/// reader's own drinks (the ones with 加入酒单 on the page) 再调这一杯 has its place.
 @MainActor func tapRecipeTool(_ id: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
     let tool = app.buttons[id].firstMatch
-    let bar = app.buttons["recipe.mix"].firstMatch
+    let bar = app.buttons[app.buttons["recipe.menu"].exists ? "recipe.mix" : "recipe.follow"].firstMatch
     XCTAssertTrue(tool.waitForExistence(timeout: 10), file: file, line: line)
     XCTAssertTrue(bar.waitForExistence(timeout: 5), file: file, line: line)
-    if id != "recipe.follow" { bringClear(tool, of: bar, in: app, file: file, line: line) }
+    if tool.identifier != bar.identifier { bringClear(tool, of: bar, in: app, file: file, line: line) }
     XCTAssertTrue(tool.isHittable, "\(id) cannot be touched", file: file, line: line)
     tool.tap()
 }

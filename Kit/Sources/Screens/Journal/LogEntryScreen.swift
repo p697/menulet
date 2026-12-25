@@ -85,7 +85,7 @@ public struct LogEntryScreen: View {
                                 .padding(.vertical, 4)
                             }
                         }
-                    }.font(InkFont.body(16)).padding(.top, 26)
+                    }.font(InkFont.body(16)).disclosureGroupStyle(InkDisclosureStyle()).padding(.top, 26)
                 } else if entry.recipeID != nil {
                     Text(verbatim: L10n.tr("这条旧记录没有保存当时用量，下面打开的是当前配方。")).font(InkFont.caption(14)).foregroundStyle(theme.inkSoft).padding(.top, 24)
                 }

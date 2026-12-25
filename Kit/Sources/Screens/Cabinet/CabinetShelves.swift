@@ -91,20 +91,31 @@ enum ShelfLine: Identifiable {
     }
 }
 
-/// A shelf's name, written small above its first plank. One run of text, so it wraps instead of squeezing.
+/// A shelf's name, written small above its first plank. The echo drops under a name that fills the line. They are two
+/// texts: set as one run, the system spaces the "、" in the name half a character too wide.
 struct ShelfLabel: View {
     let tier: ShelfTier
     let count: Int
     @Environment(\.inkTheme) private var theme
 
     var body: some View {
-        let english = Text(L10n.showsEnglishEcho(tier.english, title: tier.name) ? tier.english : "").font(InkFont.english(14)).foregroundStyle(theme.inkSoft.opacity(0.75))
-        Text("\(tier.name)  \(english)")
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) { words }
+            VStack(alignment: .leading, spacing: 2) { words }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L10n.tr("{0}，{1} 样", tier.name, count))
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder private var words: some View {
+        Text(verbatim: tier.name)
             .font(InkFont.item(15))
             .foregroundStyle(theme.inkSoft)
             .fixedSize(horizontal: false, vertical: true)
-            .accessibilityLabel(L10n.tr("{0}，{1} 样", tier.name, count))
-            .accessibilityAddTraits(.isHeader)
+        if L10n.showsEnglishEcho(tier.english, title: tier.name) {
+            Text(verbatim: tier.english).font(InkFont.english(14)).foregroundStyle(theme.inkSoft.opacity(0.75))
+        }
     }
 }
 

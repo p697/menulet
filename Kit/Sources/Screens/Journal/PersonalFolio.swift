@@ -32,6 +32,8 @@ public struct PersonalFolio: View {
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.openHomeBar) private var bar
     @Environment(\.isOpenSpread) private var isOpenSpread
+    /// The page's own, so an empty chapter can stand in the middle of it.
+    @State private var height: CGFloat = 0
 
     public init(catalog: Catalog, favorites: [Recipe], creations: [Recipe], revisions: [String: Date],
                 entries: [LogEntry], open: @escaping (Recipe) -> Void, browse: @escaping () -> Void,
@@ -82,34 +84,29 @@ public struct PersonalFolio: View {
     private var page: some View {
         InkScroll {
             MenuColumn {
-                HStack {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(verbatim: "My Folio").font(InkFont.english(45)).lineLimit(1).minimumScaleFactor(0.7)
-                        if L10n.language != "en" {
-                            Text(L10n.tr("私人画册")).font(InkFont.body(19))
-                        }
-                    }
-                    Spacer()
+                StudioHeader("My Folio", title: L10n.tr("我的收藏")) {
                     if !type.isAccessibilitySize && !isOpenSpread { prints(of: Array((favorites + creations).prefix(3))) }
                     Button(action: settings) {
                         Image(systemName: "gearshape").foregroundStyle(theme.inkSoft).frame(width: 44, height: 44)
                     }.accessibilityLabel(L10n.tr("设置")).accessibilityIdentifier("menu.settings")
-                }.padding(.vertical, 16)
+                }.padding(.vertical, 12)
                 FolioRule()
                 Section {
                     switch chapter {
                     case .favorites:
                         if favorites.isEmpty {
-                            Button(L10n.tr("找一杯"), action: browse).buttonStyle(.inkSecondary)
-                                .frame(maxWidth: .infinity).padding(.top, 40)
+                            empty(.coupe) { Button(L10n.tr("找一杯"), action: browse).buttonStyle(.inkSecondary) }
                         } else { ShelfGrid(recipes: favorites, catalog: catalog, open: open) }
                     case .creations:
-                        HStack {
-                            Text(verbatim: "House specials").font(InkFont.english(23)).foregroundStyle(theme.inkSoft)
-                            Spacer()
-                            Button(L10n.tr("写配方"), systemImage: "plus", action: write)
-                                .foregroundStyle(theme.accent).frame(minHeight: 44)
-                        }.padding(.vertical, 10)
+                        if creations.isEmpty {
+                            // The glass the counter opens with.
+                            empty(.highball) {
+                                Button(action: write) {
+                                    Label(L10n.tr("写配方"), systemImage: "plus").labelStyle(InkLabelStyle())
+                                }.buttonStyle(.inkSecondary)
+                                if bar.isAvailable { Button(L10n.tr("调酒台")) { bar() }.buttonStyle(.inkQuiet) }
+                            }
+                        } else { add(L10n.tr("写配方"), systemImage: "plus", action: write) }
                         ForEach(creations.indices.lazy.map { ($0, creations[$0]) }, id: \.1.id) { index, recipe in
                             Button { open(recipe) } label: {
                                 HStack(spacing: 16) {
@@ -126,13 +123,14 @@ public struct PersonalFolio: View {
                             }.accessibilityIdentifier("folio.creation." + recipe.id)
                             Divider()
                         }
-                        if bar.isAvailable {
-                            Button(CoastOrder.tr("随心调")) { bar() }.buttonStyle(.inkSecondary)
+                        if bar.isAvailable, !creations.isEmpty {
+                            Button(L10n.tr("调酒台")) { bar() }.buttonStyle(.inkSecondary)
                                 .frame(maxWidth: .infinity).padding(.vertical, 24)
                         }
                     case .journal:
-                        Button(L10n.tr("记一杯"), systemImage: "square.and.pencil", action: log)
-                            .foregroundStyle(theme.accent).frame(maxWidth: .infinity, minHeight: 54, alignment: .trailing)
+                        if entries.isEmpty {
+                            empty(.rocks) { Button(L10n.tr("记一杯"), action: log).buttonStyle(.inkSecondary) }
+                        } else { add(L10n.tr("记一杯"), systemImage: "square.and.pencil", action: log) }
                         ForEach(entries) { entry in
                             Button { read(entry.id) } label: {
                                 JournalRow(entry: entry, recipe: entry.recordedRecipe(in: catalog))
@@ -143,8 +141,24 @@ public struct PersonalFolio: View {
                 } header: { tabs.background(PaperBackground()) }
             }.padding(.horizontal, 18).frame(maxWidth: 900).frame(maxWidth: .infinity)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .buttonStyle(.plain).foregroundStyle(theme.ink).background(PaperBackground())
     }
+
+    /// The chapter's own first action, above what it already holds.
+    private func add(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(title, systemImage: systemImage, action: action).font(InkFont.item(17))
+            .foregroundStyle(theme.accent).frame(maxWidth: .infinity, minHeight: 54, alignment: .trailing)
+    }
+
+    /// Stands in the middle of the room left under the tabs, a little above centre, on a phone, a tablet or half a spread.
+    private func empty<Actions: View>(_ glass: Glassware, @ViewBuilder actions: () -> Actions) -> some View {
+        EmptyGlass(glass: glass, actions: actions).padding(.top, 24).padding(.bottom, 56)
+            .frame(minHeight: max(0, height - Self.masthead))
+    }
+
+    /// About what the title and the tabs take above a chapter. A little more only leaves the glass higher.
+    private static let masthead: CGFloat = 190
 
     /// What is kept here, fanned out beside the title.
     private func prints(of samples: [Recipe]) -> some View {

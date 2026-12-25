@@ -2618,7 +2618,7 @@
     "id": "c0308"
   },
   {
-    "source": "咖啡内格罗尼",
+    "source": "咖啡尼格罗尼",
     "contexts": [
       "recipes-expanded.json:[53].name"
     ],
@@ -6220,7 +6220,7 @@
     "id": "c0806"
   },
   {
-    "source": "白内格罗尼",
+    "source": "白尼格罗尼",
     "contexts": [
       "recipes-expanded.json:[161].name"
     ],
@@ -6242,7 +6242,7 @@
     "id": "c0809"
   },
   {
-    "source": "白色错版内格罗尼",
+    "source": "白色错版尼格罗尼",
     "contexts": [
       "recipes-expanded.json:[162].name"
     ],
@@ -6357,7 +6357,7 @@
     "id": "c0825"
   },
   {
-    "source": "柚子内格罗尼",
+    "source": "柚子尼格罗尼",
     "contexts": [
       "recipes-expanded.json:[165].name"
     ],

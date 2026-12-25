@@ -16,6 +16,16 @@ struct RecipeShelfTests {
         #expect(Set(RecipeShelf.quick).isSubset(of: shelf.ingredients))
     }
 
+    /// A picked lemon is lemon juice too, as in the cabinet; a lime that could stand in for it is not.
+    @Test func pickedFruitCountsAsItsJuice() throws {
+        let catalog = Catalog.shared
+        let sour = try #require(shelf.rows.first { $0.required.contains("lemon_juice") && $0.recipe.items.allSatisfy { $0.ingredient != "lemon" } })
+        let rest = Set(sour.required).subtracting(["lemon_juice"])
+        #expect(catalog["lemon"] != nil && !rest.isEmpty)
+        #expect(shelf.match(rest.union(["lemon"])).ready.contains { $0.cocktailID == sour.recipe.cocktailID })
+        #expect(!shelf.match(rest.union(["lime"])).ready.contains { $0.id == sour.recipe.id })
+    }
+
     /// Export only native classifications. The web build reads names, artwork,
     /// method, difficulty and ingredient IDs directly from the published catalog.
     @Test func sharedEdition() throws {

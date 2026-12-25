@@ -43,6 +43,11 @@ enum JournalDate {
     /// "21:40"
     static func time(_ date: Date) -> String { L10n.date(date, template: "jm") }
 
+    /// "12月24日 20:15", with the year once it is another one.
+    static func moment(_ date: Date, today: Date) -> String {
+        L10n.date(date, template: year(date) == year(today) ? "MMMdjm" : "yMMMdjm")
+    }
+
     /// "10月9日 · 星期五"
     static func dayLine(_ date: Date) -> String { L10n.date(date, template: "MMMEd") }
 

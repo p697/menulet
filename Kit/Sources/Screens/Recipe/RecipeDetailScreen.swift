@@ -389,6 +389,11 @@ public struct RecipeDetailScreen: View {
                 Label(L10n.tr("看调酒"), systemImage: "play.fill").labelStyle(InkLabelStyle())
             }.buttonStyle(.inkQuiet).accessibilityIdentifier("recipe.demonstration")
         }
+        if openBar.isAvailable, !recipe.isPersonal {
+            Button { openBar(recipe) } label: { Text(L10n.tr("调我的版本")) }
+                .accessibilityValue(practiced.contains(recipe.cocktailID) ? CoastOrder.tr("已试调") : "")
+                .buttonStyle(.inkQuiet).accessibilityIdentifier("recipe.mix")
+        }
         Button(action: actions.log) {
             Label(L10n.tr("记一杯"), systemImage: "square.and.pencil").labelStyle(InkLabelStyle())
         }
@@ -451,6 +456,7 @@ public struct RecipeDetailScreen: View {
 
     private var ingredients: some View {
         let showAvailability = hasPantry
+        let hasCarts = showAvailability && model.lines.contains { $0.status == .missing }
         let paints = drink ?? PaintDrink.sketch(recipe, catalog: model.catalog)
         let marks = paints.map { PaintDrink.positions(of: model.lines.map(\.item), in: $0) } ?? [:]
         let fullest = paints?.paints.map(\.volume).max() ?? 1
@@ -477,13 +483,20 @@ public struct RecipeDetailScreen: View {
             ServingNote(recipe: recipe, servings: servings)
             ForEach(Array(model.lines.enumerated()), id: \.offset) { index, line in
                 IngredientLine(line: line, catalog: model.catalog, servings: servings, localizeRecipeNote: !recipe.isPersonal,
-                               paint: paints.flatMap { paints in marks[index].map { .init(stage: drink == nil ? nil : stage, drink: paints, index: $0, share: paints.paints[$0].volume / fullest, room: strokeRoom - (showAvailability ? 90 : 0)) } },
-                               showAvailability: showAvailability, isOnList: model.onShoppingList.contains(line.item.ingredient), pointedOut: pointedOut[index, default: 0],
+                               paint: paints.flatMap { paints in marks[index].map { .init(stage: drink == nil ? nil : stage, drink: paints, index: $0, share: paints.paints[$0].volume / fullest, room: strokeRoom - (showAvailability ? 28 : 0) - (hasCarts ? ShoppingListButton.column + 10 : 0)) } },
+                               showAvailability: showAvailability, keepsCartColumn: hasCarts, isOnList: model.onShoppingList.contains(line.item.ingredient), pointedOut: pointedOut[index, default: 0],
                                add: actions.addToShoppingList, open: actions.openIngredient)
                     .id(Self.lineID(index))
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.page)).maxY } action: {
                         if index == min(1, model.lines.count - 1) { firstLinesBottom = $0 }
                     }
+            }
+            if !recipe.garnish.isEmpty {
+                Text(verbatim: L10n.tr("装饰：{0}", recipe.garnish.map(\.name).joined(separator: L10n.listSeparator)))
+                    .font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, showAvailability ? 28 : 0).padding(.top, 8).padding(.bottom, 4)
+                    .accessibilityIdentifier("recipe.garnishes")
             }
             if let note = Self.measureNote(for: recipe.items) {
                 Text(amounts: note, size: 13)
@@ -608,38 +621,20 @@ public struct RecipeDetailScreen: View {
         .padding(.top, 10)
         .padding(.bottom, 8)
         // Paper under the whole bar, and the page fading into it just above.
-        .background {
-            PaperBackground()
-                .overlay(alignment: .top) {
-                    LinearGradient(colors: [theme.paper.opacity(0), theme.paper], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 28)
-                        .offset(y: -28)
-                        // What shows through the fade still answers a tap.
-                        .allowsHitTesting(false)
-                }
-                .ignoresSafeArea(edges: .bottom)
-        }
+        // What shows through the fade still answers a tap.
+        .background { PaperFade(edge: .bottom, length: 28).padding(.top, -28) }
     }
 
-    /// Equal-width actions when they fit; long translations and larger text stack without truncation. One's own drink goes
-    /// straight back to the counter; any other is made step by step, or changed there.
+    /// The page asks for one thing: make it. One's own drink goes straight back to the counter; changing any other there
+    /// is among the page's quieter tools.
     @ViewBuilder private var actionButtons: some View {
-        if openBar.isAvailable, recipe.isPersonal {
-            mixButton(.primary)
-        } else if openBar.isAvailable {
-            ViewThatFits(in: .horizontal) {
-                EqualWidthRow(spacing: 12) { mixButton(.secondary); followButton }
-                VStack(spacing: 10) { followButton; mixButton(.secondary) }
-            }
-        } else { followButton }
+        if openBar.isAvailable, recipe.isPersonal { mixButton } else { followButton }
     }
 
-    private func mixButton(_ kind: InkButtonStyle.Kind) -> some View {
-        Button { openBar(recipe) } label: {
-            actionLabel(L10n.tr(recipe.isPersonal ? "再调这一杯" : "调我的版本"), systemImage: nil)
-        }
+    private var mixButton: some View {
+        Button { openBar(recipe) } label: { actionLabel(L10n.tr("再调这一杯"), systemImage: nil) }
         .accessibilityValue(practiced.contains(recipe.cocktailID) ? CoastOrder.tr("已试调") : "")
-        .buttonStyle(InkButtonStyle(kind))
+        .buttonStyle(.ink)
         .accessibilityIdentifier("recipe.mix")
     }
 
@@ -711,7 +706,7 @@ struct SpecStrip: View {
 
     /// An alcohol-free drink says so rather than "about 0%".
     private var specs: [(label: String, value: String)] {
-        [(L10n.tr("做法"), recipe.method.name), (L10n.tr("杯子"), recipe.glass.name), (L10n.tr("冰"), recipe.ice.name),
+        [(L10n.tr("调法"), recipe.method.name), (L10n.tr("杯子"), recipe.glass.name), (L10n.tr("冰"), recipe.ice.name),
          (strength.isKnown ? L10n.tr("酒精度") : "", strength.confirmsAlcoholFree(recipe) ? L10n.tr("无酒精") : strength.label)]
     }
 
@@ -845,6 +840,8 @@ struct IngredientLine: View {
     /// Its stroke, for what goes into the glass; what may be left out has none.
     var paint: PaintMeasure?
     let showAvailability: Bool
+    /// Another line has a cart: every amount ends where that one does.
+    var keepsCartColumn = false
     let isOnList: Bool
     /// Bumped when the page's status points at this line: its mark pulses once.
     var pointedOut = 0
@@ -858,8 +855,7 @@ struct IngredientLine: View {
 
     private var ingredientTitle: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(name).font(InkFont.item(17))
-                .foregroundStyle(showAvailability && line.status == .missing ? theme.accent : theme.ink)
+            Text(name).font(InkFont.item(17)).foregroundStyle(theme.ink)
             if line.item.optional {
                 Text(L10n.tr("可省略")).font(InkFont.caption(12)).foregroundStyle(theme.inkSoft)
             }
@@ -898,7 +894,7 @@ struct IngredientLine: View {
                     }
                     // The stroke lies under the words like a swatch under its name.
                     .padding(.bottom, paint == nil ? 0 : 13)
-                    .overlay(alignment: .bottom) { paint?.padding(.leading, showAvailability ? 28 : 0) }
+                    .overlay(alignment: .bottomLeading) { paint?.padding(.leading, showAvailability ? 28 : 0) }
                     // The row's breathing room is part of what can be tapped, at least a finger's height.
                     .padding(.vertical, 7)
                     .frame(minHeight: 44)
@@ -912,8 +908,10 @@ struct IngredientLine: View {
                 .accessibilityHint(L10n.tr("查看材料"))
                 .accessibilityAddTraits(.isButton)
                 if showAvailability, line.status == .missing, let ingredient {
-                    ShoppingListButton(ingredient: ingredient, isOnList: isOnList, add: add)
-                        .padding(.vertical, 7)
+                    ShoppingListButton(ingredient: ingredient, isOnList: isOnList, compact: true, add: add)
+                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
+                } else if keepsCartColumn {
+                    Color.clear.frame(width: ShoppingListButton.column, height: 1)
                 }
             }
             if let note = line.detailNote(catalog: catalog, localizeRecipeNote: localizeRecipeNote) {

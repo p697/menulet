@@ -17,6 +17,7 @@ struct MenuContainer: View {
                 ColourContainer()
             } else {
                 MenuScreen(model: model.menuPage, isAway: router.detailTarget?.inline == false, colours: { router.push(.colours, in: .menu) },
+                           tonight: { router.push(.tonight, in: .menu) },
                            hand: router.detailsInline ? nil : { recipe in
                     // The glass is already where the recipe page has it, so the page is simply there.
                     var cut = Transaction()

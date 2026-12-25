@@ -78,12 +78,15 @@ struct Sheet {
         const float roam = sheet.cloud(i * 2.3f + float(k) * 13.7f) - .5f, curl = sheet.cloud(i * 7.5f + float(k) * 5.1f) - .5f;
         // A splash is a small round thing; only a wash has room to wander.
         const float free = min(1.f, w.z / .13f);
-        const float d = length(q * float2(1, 1.10)) + (roam * .36f + curl * .10f + (g2 - .5f) * .05f) * free - w.z;
+        const bool fleck = w.z < .03f;
+        const float d = length(q * float2(1, 1.10)) + (roam * .36f + curl * .10f + (g2 - .5f) * .05f) * free
+            + (fleck ? (sheet.cloud(i * 34 + float(k) * 3.7f) - .5f) * w.z * 1.7f : 0.f) - w.z;
         // Wet in places, dry in others: the same edge is lost here and found there.
         const float wetness = smoothstep(.38f, .66f, sheet.cloud(i * 1.9f + float(k) * 7.3f + 20));
-        const float soft = min(mix(.006f, .095f, wetness), w.z * .6f), m = 1 - smoothstep(-soft, .003f, d);
-        const float tide = exp(-pow(min(d + .006f, 0.f) / .0075f, 2)) * step(d, .003f) * (1 - .85f * wetness)
-            * smoothstep(.44f, .62f, sheet.cloud(i * 3.1f + float(k) * 9.1f + 50));
+        const float soft = min(mix(.022f, .13f, wetness), w.z * (fleck ? .16f : .75f)), m = 1 - smoothstep(-soft, fleck ? .0008f : .003f, d);
+        // A fleck dries with a hard rim all the way round, as the ones on the print do.
+        const float tide = fleck ? exp(-pow((d + .0012f) / .0011f, 2)) * .8f
+            : exp(-pow(min(d + .006f, 0.f) / .0075f, 2)) * step(d, .003f) * (1 - .85f * wetness) * smoothstep(.44f, .62f, sheet.cloud(i * 3.1f + float(k) * 9.1f + 50));
         const float second = exp(-pow((d + .035f + curl * .10f) / .006f, 2)) * (1 - wetness) * .25f * free;
         // Where it stayed wettest a second wave of water pushed the colour back, in the largest wash only.
         const float drop = length((q - w.z * float2(-.30, .34)) * float2(.8, 1.3)) + roam * .30f + curl * .16f - w.z * .46f;
@@ -91,9 +94,12 @@ struct Sheet {
         const float back = (1 - smoothstep(-.10f, .02f, drop)) * .30f * large, bloom = exp(-pow(drop / .006f, 2)) * .16f * edgeless * large;
         const float settle = .55f + .9f * (sheet.cloud(i * 3.7f + float(k) * 3) - .35f) + .22f * smoothstep(-.25f, .25f, q.y);
         const bool water = w.w < 0;
-        float den = m * (water ? .07f : max(settle, .12f) * .56f * (1 - back) + bloom) + (tide + second) * (water ? .20f : .34f);
-        den *= (1 + tooth * .42f) * mix(1.f, w.z < .03f ? .8f : .40f, dried);
-        col *= pow(max(float3(washColor[k * 3], washColor[k * 3 + 1], washColor[k * 3 + 2]), .02f), max(den, 0.f) * abs(w.w));
+        const float3 own = max(float3(washColor[k * 3], washColor[k * 3 + 1], washColor[k * 3 + 2]), .02f);
+        // Water carries only so much: a dark spirit spreads out as pale as any other, and never reads as a stain.
+        const float thinned = fleck ? 1.f : min(1.f, .62f / max(-log(dot(own, float3(.3, .59, .11))), .01f));
+        float den = m * (water ? .07f : max(settle, .12f) * .38f * (1 - back) + bloom) + (tide + second) * (water ? .20f : fleck ? .30f : .20f) * (fleck ? 1.f : 1 - .9f * dried);
+        den *= (1 + tooth * .42f) * mix(1.f, fleck ? .8f : .22f, dried);
+        col *= pow(own, max(den, 0.f) * abs(w.w) * thinned);
     }
 
     // Light through the glass: the shadow carries the colour of the drink.
@@ -124,6 +130,8 @@ struct Sheet {
     }
     // What stands in front of the washes hides them; only the empty glass lets a little through.
     col = mix(col, clean, drawn * .88f);
+    // The glass stands on the sheet: washes and its own shadow pass behind it.
+    if (inside(i) > .5f) { col = mix(col, clean, sheet.cut(i).r * .86f); }
     const float contact = length((i - float2(axis + sun * .03f, foot - .012f)) * float2(1, 3.6));
     col *= 1 - .17f * exp(-contact * contact * 26) * (.6f + .8f * g2) * (1 - .6f * dried);
     const float3 ground = col;
@@ -138,17 +146,22 @@ struct Sheet {
         j.x += .0022f * sin(i.y * 38 + time * 1.1f) * liq * gate * ring;
         const float3 img = sheet.art(j);
         const float lum = dot(sheet.art(i), float3(.3, .59, .11)), soften = max(sheet.blur(i), .02f);
-        const float line = clamp((soften - lum) * 6, 0.f, 1.f), detail = pow(clamp(lum / soften, .2f, 1.7f), .75f);
+        // Only a drawn line is pencilled; the pale edge of a wash on the print is not one.
+        // In the liquid that leaves the edges of its ice: the unevenness of the paint there would grey the whole glass.
+        const float within = liq * (1 - gar);
+        const float line = clamp((soften - lum - .05f * within) * 6, 0.f, 1.f) * smoothstep(.04f, .13f, 1 - lum) * (1 - .30f * within), detail = pow(clamp(lum / soften, .2f, 1.7f), .75f);
         const float3 plain = sheet.art(i);
         const float vivid = max(plain.r, max(plain.g, plain.b)) - min(plain.r, min(plain.g, plain.b));
         const float x = (i.x - axis) / halfWidth, e = round * halfWidth * sqrt(max(0.f, 1 - x * x));
-        const float lev = level + tilt * (i.x - axis) + .0016f * sin(i.x * 70 + time * 9) * ring, nn = (g2 - .5f) * .016f;
+        const float lev = level + tilt * (i.x - axis) + .0016f * sin(i.x * 70 + time * 9) * ring, nn = (g2 - .5f) * .005f;
         const float front = lev + e, back = lev - e, wet = step(.0005f, poured);
         const float cover = smoothstep(-.003f, .003f, i.y + nn * .45f - back) * wet;
         const float body = smoothstep(-.003f, .003f, i.y + nn * .22f - front);
         float3 mm = mix(mixed, bandColor, abs(band) * smoothstep(-.03f, .03f, (bandY - i.y) * sign(band) + (g1 - .5f) * .10f + (g2 - .5f) * .04f));
-        float3 w = mm * mix(1.f, detail, .8f) * (1 + tooth * .14f);
-        w = mix(w, float3(1), (1 - body) * .26f);
+        // Paint in water: thin here, gathered there, and never one flat tone.
+        const float load = .80f + .62f * (g1 - .28f) + .26f * (g2 - .5f) + .22f * smoothstep(lev, lev + .34f, i.y);
+        float3 w = pow(max(mm, .02f), clamp(load, .55f, 1.35f)) * mix(1.f, detail, .8f) * (1 + tooth * .20f);
+        w = mix(w, mm, (1 - body) * .55f);
         w *= 1 - .20f * exp(-abs(i.y + nn * .22f - front) / .0042f) - .13f * exp(-abs(i.y + nn * .45f - back) / .004f);
         w = mix(w, w * w, .35f * smoothstep(.62f, .98f, abs(x)) * body);
         const float rr = length(float2(i.x - streamX, (i.y - lev) / max(round, .05f)));
@@ -168,14 +181,15 @@ struct Sheet {
     // The pour, one loaded brush stroke.
     // It leaves the bottle broad and thins as it falls.
     const float fall = smoothstep(-.4f, level, i.y);
-    const float sw = mix(.0088f, .0050f, fall) + .0022f * grain(float2(i.y * 9 - time * 5, 1));
+    const float run = grain(float2(i.y * 9 - time * 5, 1)), sw = mix(.0074f, .0026f, fall) * (.78f + .48f * run);
     const float xs = streamX + .0045f * sin(i.y * 13 - time * 7) * (1 - smoothstep(level - .5f, level, i.y)) * .6f;
     const float ends = smoothstep(streamTop, streamTop + .10f, i.y) * (1 - smoothstep(streamHead - .05f, streamHead, i.y));
     const float dx = abs(i.x - xs), body = sw * (.35f + .65f * ends), on = step(.001f, ends) * step(i.y, level + .004f) * streamOn;
-    const float gleam = exp(-pow((i.x - xs + sw * .3f) / (sw * .22f), 2));
-    float3 sc = mix(float3(1), streamColor, .92f) * (1 - .06f * grain(float2(i.x * 300, i.y * 26 - time * 30)));
-    sc = mix(sc * (1 - .26f * smoothstep(sw * .5f, sw, dx)), float3(1), gleam * .28f);
-    col = mix(col, mix(clean, float3(1), .3f) * sc, on * (1 - smoothstep(body - .0006f, body + .0016f, dx)) * .95f);
+    // Pigment, not glass: thin in places, darker where it dries at the edge, and the edge itself unsteady.
+    const float bleed = (grain(float2(i.x * 260, i.y * 70 - time * 24)) - .5f) * .0016f;
+    const float thick = .62f + .55f * grain(float2(i.x * 120, i.y * 11 - time * 9)) + .30f * smoothstep(body * .45f, body, dx);
+    const float3 sc = pow(max(mix(float3(1), streamColor, .94f), .02f), thick) * (1 + tooth * .16f);
+    col = mix(col, clean * sc, on * (1 - smoothstep(body - .0010f, body + .0012f, dx + bleed)) * .96f);
 
     // The light of the hour.
     const float drift = (sheet.cloud(p * 2.6f + float2(time * .03f, 0)) - .5f) * .10f;
@@ -187,7 +201,9 @@ struct Sheet {
     const float ends2 = smoothstep(fade - unit * .62f, fade - unit * .06f, position.y);
     const float3 day = mix(mix(sky * .962f, float3(1.012, 1.0, .985), mix(pane, 1.f, noon)), float3(1), ends2);
     const float away = length((position - (origin + side * float2(axis - .13f, .38))) / side * float2(1.18, .98));
-    const float pool = exp(-away * away * 2.0f) * (1 - ends2);
+    // On a large page the glass reaches almost to the top; the name there still stands outside the light.
+    const float brow = mix(.38f, 1.f, smoothstep(0.f, max(1.f, origin.y + side * .30f), position.y));
+    const float pool = exp(-away * away * 2.0f) * (1 - ends2) * brow;
     // Beyond the lamp the sheet is the page's own dark paper.
     const float3 lamp = float3(1, .885, .715) * pool * .98f + float3(.125, .108, .096) * (1 - pool);
     col *= mix(day, lamp, night);

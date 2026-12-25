@@ -8,9 +8,6 @@ extension XCUIApplication {
         case journal, drinkMenus, cabinet
         case tonight
         case alcoholFree = "alcohol-free"
-
-        /// What the reader keeps is behind 我喝过的; ways to a drink are behind 全部.
-        fileprivate var isKept: Bool { self == .journal || self == .drinkMenus || self == .cabinet }
     }
 
     /// The colour card, from the glass, a chapter or a page pushed over either. A full-screen recipe is closed first by
@@ -29,19 +26,19 @@ extension XCUIApplication {
     }
 
     @MainActor func openChapter(_ chapter: Chapter, file: StaticString = #filePath, line: UInt = #line) {
-        go(chapter.rawValue, kept: chapter.isKept, file: file, line: line)
+        go(chapter.rawValue, file: file, line: line)
         XCTAssertTrue(buttons["colours." + chapter.rawValue].firstMatch.wait(for: \.isHittable, toEqual: false, timeout: 8),
                       "\(chapter) did not open", file: file, line: line)
     }
 
     /// 设置, over the colour card.
     @MainActor func openSettings(file: StaticString = #filePath, line: UInt = #line) {
-        go("settings", kept: true, file: file, line: line)
+        go("settings", file: file, line: line)
         XCTAssertTrue(buttons["settings.close"].waitForExistence(timeout: 8), file: file, line: line)
     }
 
     @MainActor func openSearch(file: StaticString = #filePath, line: UInt = #line) {
-        go("search", kept: false, file: file, line: line)
+        go("search", file: file, line: line)
         XCTAssertTrue(textFields["ink.search"].waitForExistence(timeout: 8), file: file, line: line)
     }
 
@@ -53,7 +50,7 @@ extension XCUIApplication {
     }
 
     @MainActor func openCounter(file: StaticString = #filePath, line: UInt = #line) {
-        go("counter", kept: false, file: file, line: line)
+        go("counter", file: file, line: line)
         XCTAssertTrue(buttons["bar.close"].waitForExistence(timeout: 8), file: file, line: line)
     }
 
@@ -77,12 +74,16 @@ extension XCUIApplication {
         if record { buttons["recipe.record"].tap() }
     }
 
-    /// The card remembers which half was open, so it is always chosen. A door past the edge is scrolled in by the tap.
-    @MainActor private func go(_ door: String, kept: Bool, file: StaticString, line: UInt) {
+    /// The doors stand in one row along the foot of the card; the later ones are drawn in by hand.
+    @MainActor private func go(_ door: String, file: StaticString, line: UInt) {
         openColours(file: file, line: line)
-        buttons[kept ? "colours.mine" : "colours.all"].firstMatch.tap()
         let door = buttons["colours." + door].firstMatch
         XCTAssertTrue(door.waitForExistence(timeout: 5), file: file, line: line)
+        let row = coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: buttons["colours.all"].firstMatch.frame.midX, dy: door.frame.midY))
+        for _ in 0..<4 where door.frame.maxX > frame.maxX || door.frame.minX < 0 {
+            let far: CGFloat = door.frame.midX < 0 ? 220 : -220, from = row.withOffset(CGVector(dx: far < 0 ? 240 : 0, dy: 0))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: far, dy: 0)))
+        }
         door.tap()
     }
 

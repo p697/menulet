@@ -239,6 +239,7 @@ public struct MenuScreen: View {
     /// That recipe is still open over this page.
     let isAway: Bool
     let colours: () -> Void
+    let tonight: (() -> Void)?
     @State private var scroll = PaintScroll()
     @State private var leaving = false
     /// The sheet follows a finger that pushes it up; 1 is where its recipe page has it.
@@ -248,12 +249,13 @@ public struct MenuScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     static let fewReady = 5
 
-    public init(model: Model, date: Date = .now, isAway: Bool = false, colours: @escaping () -> Void = {},
+    public init(model: Model, date: Date = .now, isAway: Bool = false, colours: @escaping () -> Void = {}, tonight: (() -> Void)? = nil,
                 hand: ((Recipe) -> Void)? = nil, open: @escaping (Recipe) -> Void) {
         self.model = model
         self.date = date
         self.isAway = isAway
         self.colours = colours
+        self.tonight = tonight
         self.open = open
         self.hand = hand
     }
@@ -263,7 +265,7 @@ public struct MenuScreen: View {
             let deck = DrinkDeck.shared.recipes(model, on: date)
             let large = typeSize.isAccessibilitySize
             DrinkFront(deck: deck, catalog: model.catalog, stage: stage, leaving: leaving || DrinkDeck.shared.isArriving, pushed: pushed,
-                       lift: { push($0, $1) }, open: { enter($0) }, colours: colours)
+                       lift: { push($0, $1) }, open: { enter($0) }, colours: colours, tonight: tonight)
                 .padding(.horizontal, 19)
                 .frame(maxWidth: 900).frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(alignment: .top) {

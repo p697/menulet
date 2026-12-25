@@ -119,7 +119,7 @@ public struct RecipeRecord: View {
             if let paste = actions.paste {
                 ToolbarItem(placement: .primaryAction) {
                     Button { showingPaste = true } label: {
-                        Image(systemName: "doc.on.clipboard")
+                        Image(systemName: "list.clipboard").foregroundStyle(theme.ink)
                             .frame(width: 44, height: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -299,7 +299,7 @@ public struct RecipeRecord: View {
     // MARK: Method and steps
 
     private var methods: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 6) {
             caption(L10n.tr("调法"))
             WordFlow(lineSpacing: 0) {
                 ForEach(Method.allCases, id: \.self) { method in
@@ -323,6 +323,8 @@ public struct RecipeRecord: View {
                 } else {
                     TextField(L10n.tr("做法"), text: $draft.steps, prompt: Text(prompt).foregroundStyle(promptColor), axis: .vertical)
                         .textFieldStyle(.plain)
+                        // Three lines from the start, so the whole prompt can be read.
+                        .lineLimit(3...)
                         .foregroundStyle(theme.ink)
                         .tint(theme.accent)
                         .focused($focus, equals: .steps)

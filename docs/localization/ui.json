@@ -369,13 +369,13 @@
     ]
   },
   {
-    "source": "你的酒柜、购物清单、收藏和调酒手帐只保存在这台设备上；如果你登录了 iCloud，它们会通过你自己的 iCloud 账户在你的设备之间同步，我们无法读取。",
+    "source": "你的酒柜、购物清单、收藏和酒记只保存在这台设备上；如果你登录了 iCloud，它们会通过你自己的 iCloud 账户在你的设备之间同步，我们无法读取。",
     "contexts": [
       "App/Sources/Features/JournalContainer.swift:162"
     ]
   },
   {
-    "source": "手帐里的照片只保存在你的设备和你的 iCloud 中。删除记录或在设置里清空数据，相应内容会一并删除。",
+    "source": "酒记里的照片只保存在你的设备和你的 iCloud 中。删除记录或在设置里清空数据，相应内容会一并删除。",
     "contexts": [
       "App/Sources/Features/JournalContainer.swift:164"
     ]
@@ -4059,13 +4059,13 @@
     ]
   },
   {
-    "source": "拍下调好的那一杯记进手帐，或者拍一张酒瓶，让小酒单认出是哪些酒。离线识别在设备上完成，云端增强会在上传前另行征求同意。",
+    "source": "拍下调好的那一杯记进酒记，或者拍一张酒瓶，让小酒单认出是哪些酒。离线识别在设备上完成，云端增强会在上传前另行征求同意。",
     "contexts": [
       "Planned language picker / complete sentences / iOS permissions"
     ]
   },
   {
-    "source": "选一张照片记进调酒手帐，或者从相册里识别酒瓶。",
+    "source": "选一张照片存进酒记，或者从相册里识别酒瓶。",
     "contexts": [
       "Planned language picker / complete sentences / iOS permissions"
     ]

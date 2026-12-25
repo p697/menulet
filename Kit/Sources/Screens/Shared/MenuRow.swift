@@ -20,24 +20,10 @@ public struct MenuRow: View {
                 .frame(width: 48, height: 66)
                 .padding(.top, -4)
             VStack(alignment: .leading, spacing: 5) {
-                HStack(alignment: .firstTextBaseline, spacing: 7) {
-                    Text(drink.recipe.name)
-                        .font(InkFont.item())
-                        .foregroundStyle(theme.ink)
-                        .layoutPriority(2)
-                    OriginalName(drink.recipe.name, original: drink.recipe.nameEn)
-                        .font(InkFont.english(15))
-                        .foregroundStyle(theme.inkSoft)
-                        .lineLimit(1)
-                        .layoutPriority(1)
-                    LeaderDots()
-                        .alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 2 }
-                        .frame(minWidth: 12)
-                    Text(verbatim: drink.strength.compactLabel)
-                        .font(InkFont.hand(20))
-                        .foregroundStyle(theme.ink)
-                        .monospacedDigit()
-                        .handRoom()
+                // A long name takes the line for itself, and wraps before it pushes the strength off the page.
+                ViewThatFits(in: .horizontal) {
+                    title(echo: true)
+                    title(echo: false)
                 }
                 Text(drink.recipe.tagline)
                     .font(InkFont.caption(14))
@@ -58,6 +44,32 @@ public struct MenuRow: View {
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityText)
+    }
+
+    private func title(echo: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
+            Text(drink.recipe.name)
+                .font(InkFont.item())
+                .foregroundStyle(theme.ink)
+                .layoutPriority(2)
+            if echo {
+                OriginalName(drink.recipe.name, original: drink.recipe.nameEn)
+                    .font(InkFont.english(15))
+                    .foregroundStyle(theme.inkSoft)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+            }
+            LeaderDots()
+                .alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 2 }
+                .frame(minWidth: 12)
+            Text(verbatim: drink.strength.compactLabel)
+                .font(InkFont.hand(20))
+                .foregroundStyle(theme.ink)
+                .monospacedDigit()
+                .fixedSize()
+                .handRoom()
+                .layoutPriority(3)
+        }
     }
 
     /// The name, then what stands between it and the glass, as `MenuLine` reads its own; then strength and menu line.

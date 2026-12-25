@@ -122,10 +122,6 @@ public struct LogSheet: View {
                 if model.recipe != nil, draft.photo == nil {
                     nameBlock.padding(.top, 16)
                     quickPhoto.padding(.top, 12)
-                    if !model.isEditing {
-                        Text(verbatim: L10n.tr("照片、评价和笔记都可不填，先记下这一杯。"))
-                            .font(InkFont.caption(13)).foregroundStyle(theme.inkSoft).padding(.top, 6)
-                    }
                 } else {
                     photo
                     nameBlock.padding(.top, 22)
@@ -139,7 +135,7 @@ public struct LogSheet: View {
                         HStack {
                             Text(L10n.tr("{0} · {1}杯", snapshot.recipe.versionName, snapshot.servings)).font(InkFont.body(16))
                             Spacer()
-                            Text(L10n.tr("核对用量")).font(InkFont.item(15)).foregroundStyle(theme.accent)
+                            Text(L10n.tr("核对用量")).font(InkFont.item(15)).foregroundStyle(theme.inkSoft)
                         }.frame(minHeight: 44).contentShape(.rect)
                     }.buttonStyle(.plain).padding(.top, 20).accessibilityIdentifier("log-edit-measures")
                 }

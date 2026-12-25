@@ -5,7 +5,8 @@
 Needs numpy, scipy and pillow. Proof sheets go to <proof dir>; --write also replaces the masks in the app
 (Coast/pour/<id>.webp: R object, G liquid, B garnish) and Coast/pour.json. Every glass is traced from its own picture
 by the evenest outline its fine line gives; those of painted-plates/first-edition.txt may carry garnishes their recipe leaves out.
-shapes.json holds the hand corrections.
+shapes.json holds the hand corrections: top (the surface), rim (nothing stands above it but fruit), add (fruit and cream),
+clear (glass), less (the page between two glasses), round (a handle), shape (a whole glass).
 """
 import glob, json, os, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -116,6 +117,22 @@ def surface(a, cx, half, rim, floor, guess):
         if d > best: best, at = d, y
     return at if at and best > .10 else guess
 
+def lip(ink, cx, half, top):
+    """The far side of a round rim: the arc whose fine line is drawn most of the way round."""
+    r = half[int(top + N * .03)]; x = np.linspace(-.9, .9, 90); wide = nd.maximum_filter(ink, 3); best, at = 0, None
+    for cy in range(int(top - N * .015), int(top + r * .32)):
+        for ry in np.arange(.08, .27, .015) * r:
+            arc = lambda s: wide[np.clip((cy + s * ry * np.sqrt(1 - x * x)).astype(int), 0, N - 1), np.clip((cx + x * r).astype(int), 0, N - 1)]
+            far, near = (arc(-1) > .10).mean(), (arc(1) > .10).mean()
+            if far * .65 + near * .35 > best: best, at = far * .65 + near * .35, (cy, ry, r)
+    return at if best > .72 else None
+
+def poured(a, cx, half, floor, low, room):
+    """The row in the middle where the drink stops above a thick base, if the picture shows one."""
+    mid = np.abs(np.arange(N) - cx) < half[int(floor)] * .3; rows = nd.gaussian_filter1d(a[:, mid].mean(1), 2, axis=0)
+    step = np.array([(rows[y+3:y+9].mean(0) - rows[y-9:y-3].mean(0)).sum() for y in range(int(low - room * .24), int(low) + 1)])
+    return int(low - room * .24) + int(step.argmax()) if step.max() > .30 else None
+
 def cut(job):
     id, r = job; fix = FIX.get(id, {}); glass = r['glass']; stemmed = glass in STEM; a = load(id)
     hsv = a.max(2) - a.min(2); lum = a @ np.array([.3, .59, .11]); ink = strokes(a)
@@ -142,20 +159,28 @@ def cut(job):
                 wide_ = np.minimum(cx - l, right - cx)[on].max(); rows = np.nonzero(on)[0]; low = rows[-1]; tall = wide_ * .24
                 foot = wide_ * np.sqrt(np.clip(1 - ((np.arange(N) - (low - tall)) / tall)**2, 0, 1)); half = np.maximum(half, foot); bottom = low
                 gap = (np.arange(N) > bottom - span * .25) & (np.arange(N) < low - tall); half[gap] = np.maximum(half[gap], 5)
+        if 'rim' in fix: half[:int(fix['rim'] * N / 100)] = 0
         half = np.where(half > 0, nd.gaussian_filter1d(nd.median_filter(half, 15), 2), 0); glass_ = np.abs(X - cx) <= half[:, None]
         lean = nd.binary_opening(m & ~nd.binary_dilation(glass_, disk(3)) & (Y < top + span * .55), disk(3)); lean = big(lean, 260 if r['garnish'] else 120) if dressed else lean & False
         lab, n = nd.label(lean); lean = np.isin(lab, [i for i in range(1, n + 1) if np.percentile(hsv[lab == i], 70) > .34 or id in DRESSED and lum[lab == i].mean() < .6])
         m = nd.binary_opening(glass_, disk(3)) | (nd.binary_dilation(lean, disk(4)) & m) | more
         upper = half[:int(N * .5)].max(); rim = int(np.nonzero(half > upper * .86)[0][0]); k = .2
-        if stemmed: low = [y for y in range(int(rim + (bottom - rim) * .25), bottom) if half[y] < upper * .16]; floor = low[0] if low else bottom
+        if stemmed: low = [y for y in range(int(rim + (bottom - rim) * .25), bottom) if half[y] < upper * .16]; floor = low[0] if low else int(rim + (bottom - rim) * .4) + int(half[int(rim + (bottom - rim) * .4):int(bottom - (bottom - rim) * .06)].argmin())  # a hurricane's stem is only a waist
         else: floor = int(bottom - (bottom - rim) * .09 - half[int(bottom - (bottom - rim) * .2)] * .16)
         guess = rim + (floor - rim) * (1.04 - r['look'].get('fill', .78))
     wide = half[:floor].max(); room = floor - rim
     y0 = guess if known else int(fix['top'] * N / 100) if 'top' in fix else int(surface(a, cx, half, rim, floor, guess))
     inner = np.maximum(half * .955 - 1, 0); gar = np.zeros((N, N), bool)
     glassy = (np.abs(X - cx) <= half[:, None] + 2) & (Y >= rim - k * wide)
+    if not known and not stemmed:
+        arc = lip(ink, cx, half, int(np.nonzero(half > 0)[0][0]))
+        if arc:
+            cy, ry, r = arc; oval = ((X - cx) / (r + 2))**2 + ((Y - cy) / (ry + 2))**2 <= 1
+            m = (m & ~((Y < cy) & glassy & ~oval & ~lean)) | (oval & (Y < cy + 1)); glassy |= oval & (nd.gaussian_filter(hsv, 2) < .28)
+        low = poured(a, cx, half, floor, floor + k * half[min(floor, N-1)], room)
+        if low: floor = max(int(low - k * half[min(floor, N-1)]), y0 + 8)
     if known: glassy = t['m'].copy(); m |= more; gar |= more & ~glassy
-    else: gar |= m & ~glassy & (Y < floor)
+    else: m |= more; gar |= m & ~glassy & (Y < floor) | more & (Y < y0)
     # what floats: strong colour above the surface, unlike the drink itself
     drink = np.median(a[y0 + int(room*.15):floor][:, int(cx - wide*.3):int(cx + wide*.3)].reshape(-1, 3), 0)
     e = k * half[y0] * np.sqrt(np.clip(1 - ((X - cx) / max(half[y0], 1))**2, 0, 1))
@@ -167,6 +192,8 @@ def cut(job):
     w = max(half[min(floor, N-1)], 1); b = k * w * np.sqrt(np.clip(1 - ((X - cx) / w)**2, 0, 1))
     liq = (Y > y0 - e) & (Y < floor + (0 if stemmed else b)) & (np.abs(X - cx) < inner[:, None]) & m
     if fix.get('opaque'): liq[:] = False
+    for p in fix.get('clear', []): m |= polygon(p); gar &= ~polygon(p)
+    for p in fix.get('less', []): m &= ~polygon(p); liq &= m; gar &= m
     ys = np.linspace(y0, floor, 9); prof = [[round(y / N * 100, 1), round(float(inner[int(y)]) / N * 100, 1)] for y in ys]
     reach = np.nonzero(m.any(0))[0]
     geo = dict(left=round(reach[0] / N * 100, 1), right=round(reach[-1] / N * 100, 1), cx=round(cx / N * 100, 1), k=round(k, 3), foot=round(bottom / N * 100, 1), top=round(float(np.nonzero(m.any(1))[0][0]) / N * 100, 1), profile=prof)

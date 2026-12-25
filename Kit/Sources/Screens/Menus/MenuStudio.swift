@@ -303,7 +303,7 @@ public struct MenuStudio: View {
                 UnderlineField(L10n.tr("酒单名称"), text: Binding(get: { draft.title }, set: { draft.title = String($0.prefix(120)) }))
                     .accessibilityIdentifier("menu.studio-title")
                 UnderlineField(L10n.tr("副标题"), text: Binding(get: { draft.subtitle }, set: { draft.subtitle = String($0.prefix(500)) }))
-            }.font(InkFont.item(16)).tint(theme.accent)
+            }.font(InkFont.item(16)).foregroundStyle(theme.ink).tint(theme.accent).disclosureGroupStyle(InkDisclosureStyle())
             ViewThatFits(in: .horizontal) {
                 HStack {
                     InkToggle(L10n.tr("介绍"), isOn: $draft.showsDescriptions)

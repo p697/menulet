@@ -24,7 +24,8 @@ public struct InkButtonStyle: ButtonStyle {
                     InkBlob(seed: 31).fill(theme.paper)
                     InkBlob(seed: 31).fill(theme.ink.opacity(isEnabled ? 1 : 0.1))
                 } else if kind == .secondary {
-                    InkLine(pen: Pen(width: 1.5, wobble: 0.6, wavelength: 60, taper: 6, overshoot: 0, pressure: 0.2), seed: 17) { rect in
+                    // Closed, so it neither starts nor ends thin.
+                    InkLine(pen: Pen(width: 1.5, wobble: 0.6, wavelength: 60, taper: 0, overshoot: 0, pressure: 0.2), seed: 17) { rect in
                         Path(roundedRect: rect.insetBy(dx: 1.5, dy: 1.5), cornerRadius: min(rect.height / 2, 6))
                     }
                 }
@@ -33,6 +34,41 @@ public struct InkButtonStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
             .animation(Animation.ink(.snappy(duration: 0.18), reduceMotion: reduceMotion), value: configuration.isPressed)
             .contentShape(.rect)
+    }
+}
+
+/// A line that opens to show more. The system's own draws its arrow in black among plain buttons.
+public struct InkDisclosureStyle: DisclosureGroupStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View { Row(configuration: configuration) }
+
+    private struct Row: View {
+        let configuration: Configuration
+        @Environment(\.inkTheme) private var theme
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 0) {
+                Button {
+                    withAnimation(Animation.ink(.snappy, reduceMotion: reduceMotion)) { configuration.isExpanded.toggle() }
+                } label: {
+                    HStack(spacing: 12) {
+                        configuration.label
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.forward")
+                            .font(.system(size: 13, weight: .medium)).foregroundStyle(theme.inkSoft)
+                            .rotationEffect(.degrees(configuration.isExpanded ? (L10n.isRTL ? -90 : 90) : 0))
+                            .accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(configuration.isExpanded ? L10n.tr("收起") : L10n.tr("展开"))
+                if configuration.isExpanded { configuration.content }
+            }
+        }
     }
 }
 
@@ -50,7 +86,9 @@ struct InkBlob: Shape {
             let t = CGFloat(i) / CGFloat(max(count, 1)) * 6
             let dx = (point.x - rect.midX), dy = (point.y - rect.midY)
             let length = max(hypot(dx, dy), 0.001)
-            let shift = wobble(t) * 0.9
+            // The last of the edge comes round to where it began, so the two ends meet without a step.
+            let last = max(0, t - 5), home = last * last * (3 - 2 * last)
+            let shift = (wobble(t) * (1 - home) + wobble(0) * home) * 0.9
             let p = CGPoint(x: point.x + dx / length * shift, y: point.y + dy / length * shift)
             if i == 0 { path.move(to: p) } else { path.addLine(to: p) }
         }
@@ -88,8 +126,10 @@ public struct CircleChoice: View {
                 .padding(.vertical, 9)
                 .frame(minHeight: 44)
                 .background {
+                    // Room around it for the pen's overrun, so it stays off the words above and below.
                     HandCircle(progress: selected ? 1 : 0, color: theme.accent, seed: InkRandom.hash(title))
-                        .padding(.horizontal, -2)
+                        .padding(.horizontal, 3)
+                        .padding(.vertical, 4)
                         .animation(Animation.ink(.easeOut(duration: 0.35), reduceMotion: reduceMotion), value: selected)
                 }
                 .contentShape(.rect)

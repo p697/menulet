@@ -95,10 +95,10 @@ public struct PaintDrink: Identifiable, Sendable {
                 // Beside the glass, never on it: behind a clear stem it would shine through.
                 let lean = cos(angle) < 0 ? min(cos(angle), -0.72) : max(cos(angle), 0.72)
                 return Wash(x: cut.cx / 100 + side * lean * 0.42, y: 0.44 + sin(angle) * 0.34,
-                            radius: paint.isClear ? 0 : 0.007 + 0.008 * jitter[index].1, density: 0.8)
+                            radius: paint.isClear ? 0 : 0.004 + 0.005 * jitter[index].1, density: 0.8)
             }
             return Wash(x: cut.cx / 100 + side * cos(angle) * out, y: 0.47 + sin(angle) * out * 0.78,
-                        radius: rank == 0 ? 0.13 + 0.23 * part : 0.045 + 0.21 * part, density: paint.isClear ? -0.8 : 0.85)
+                        radius: rank == 0 ? 0.09 + 0.15 * part : 0.035 + 0.14 * part, density: paint.isClear ? -0.8 : 0.85)
         }
         let look = recipe.look.colors.map(RGB.init(hex:))
         func chroma(_ c: RGB) -> Double { max(c.r, c.g, c.b) - min(c.r, c.g, c.b) }

@@ -62,7 +62,15 @@ public struct DrinkMenuLibrary: View {
                 if archived {
                     archiveHeader
                 } else {
-                    StudioHeader("Menus", action: L10n.tr("新建酒单"), systemImage: "plus", identifier: "menus.create", perform: actions.create)
+                    StudioHeader("Menus", title: L10n.tr("酒单")) {
+                        Button(action: actions.create) {
+                            Label(L10n.tr("新建酒单"), systemImage: "plus").labelStyle(InkLabelStyle()).font(InkFont.body(17))
+                                .frame(minHeight: 44).padding(.leading, 4).contentShape(.rect)
+                        }
+                        .buttonStyle(.plain).accessibilityIdentifier("menus.create")
+                    }
+                    .padding(.bottom, 10)
+                    FolioRule()
                 }
                 if menus.isEmpty {
                     empty

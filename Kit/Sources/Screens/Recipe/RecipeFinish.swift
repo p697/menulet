@@ -50,7 +50,8 @@ struct RecipeFinish: View {
                 }
                 textures(draft.displayLook(catalog: catalog))
             }
-            .font(InkFont.item(16)).tint(theme.ink)
+            .font(InkFont.item(16)).foregroundStyle(theme.ink)
+            .disclosureGroupStyle(InkDisclosureStyle())
         }
         .padding(.horizontal, 22)
         .buttonStyle(.plain)

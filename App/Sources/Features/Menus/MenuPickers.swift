@@ -176,7 +176,7 @@ struct MenuDestinationPicker: View {
                     }.disabled(menu.drinks.contains { $0.snapshot.recipe.id == recipe.id })
                 }
             }.scrollContentBackground(.hidden).background(PaperBackground())
-                .navigationTitle(L10n.tr("加入酒单")).navigationBarTitleDisplayMode(.inline)
+                .barName(L10n.tr("加入酒单"))
                 .sheetCloseButton { dismiss() }.menuSaveError($error)
         }.localizedInterface().presentationDetents([.large]).presentationBackground { PaperBackground() }
     }

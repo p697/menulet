@@ -633,7 +633,7 @@
     "difficulty": 2,
     "look": {
       "colors": [
-        "#E2C6B6"
+        "#F2966A"
       ],
       "foam": false,
       "bubbles": false
@@ -770,7 +770,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#E0E7DD"
+        "#CFC9E2"
       ],
       "foam": false,
       "bubbles": false
@@ -898,7 +898,7 @@
     "difficulty": 2,
     "look": {
       "colors": [
-        "#B8661E"
+        "#EBD3AC"
       ],
       "foam": false,
       "bubbles": false
@@ -965,7 +965,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#E8EACE"
+        "#EE7F86"
       ],
       "foam": false,
       "bubbles": false
@@ -1040,7 +1040,7 @@
     "difficulty": 2,
     "look": {
       "colors": [
-        "#75582A"
+        "#E9CC8C"
       ],
       "foam": false,
       "bubbles": false
@@ -1485,7 +1485,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#ACA380"
+        "#B4702F"
       ],
       "foam": false,
       "bubbles": false
@@ -1628,7 +1628,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#C67C58"
+        "#DC4F30"
       ],
       "foam": false,
       "bubbles": false
@@ -1826,7 +1826,7 @@
     "difficulty": 2,
     "look": {
       "colors": [
-        "#DBAD61"
+        "#A03A4C"
       ],
       "foam": false,
       "bubbles": false
@@ -2099,7 +2099,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#FA9069"
+        "#B93A22"
       ],
       "foam": false,
       "bubbles": false
@@ -2329,7 +2329,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#C18848"
+        "#A8452F"
       ],
       "foam": false,
       "bubbles": false
@@ -2922,9 +2922,9 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#8A7047"
+        "#3A2013"
       ],
-      "foam": false,
+      "foam": true,
       "bubbles": false
     },
     "source": "classic",
@@ -3111,9 +3111,9 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#7F5E37"
+        "#4A2A17"
       ],
-      "foam": false,
+      "foam": true,
       "bubbles": false
     },
     "source": "classic",
@@ -3369,7 +3369,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#DDC3AA"
+        "#DE7F9B"
       ],
       "foam": true,
       "bubbles": false
@@ -3437,7 +3437,7 @@
       "colors": [
         "#A46539"
       ],
-      "foam": false,
+      "foam": true,
       "bubbles": false
     },
     "source": "classic",
@@ -3515,7 +3515,7 @@
   },
   {
     "id": "coffee_negroni",
-    "name": "咖啡内格罗尼",
+    "name": "咖啡尼格罗尼",
     "nameEn": "Coffee Negroni",
     "tagline": "金酒、金巴利与咖啡利口酒的苦甜组合",
     "base": "gin",
@@ -3560,14 +3560,16 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#A05F63"
+        "#4E1712"
       ],
       "foam": false,
       "bubbles": false
     },
     "source": "classic",
     "versionName": "收录版",
-    "aliases": [],
+    "aliases": [
+      "咖啡内格罗尼"
+    ],
     "sourceURL": "https://cocktailsdistilled.com/recipe/coffee-negroni/",
     "sourceNote": "据所列来源整理；液体盎司按30 ml换算。"
   },
@@ -3619,9 +3621,9 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#5C0805"
+        "#A06A48"
       ],
-      "foam": false,
+      "foam": true,
       "bubbles": false
     },
     "source": "classic",
@@ -3743,7 +3745,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#E2C08F"
+        "#F0915C"
       ],
       "foam": false,
       "bubbles": false
@@ -4155,7 +4157,7 @@
     "difficulty": 2,
     "look": {
       "colors": [
-        "#DFA18C"
+        "#E5604A"
       ],
       "foam": false,
       "bubbles": false
@@ -4473,7 +4475,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#DDD9D3"
+        "#E8697F"
       ],
       "foam": false,
       "bubbles": true
@@ -4931,7 +4933,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#E2E3C2"
+        "#F0808A"
       ],
       "foam": false,
       "bubbles": true
@@ -5066,7 +5068,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#BBAAA2"
+        "#B4623A"
       ],
       "foam": false,
       "bubbles": false
@@ -5124,7 +5126,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#E0E9E3"
+        "#EDB79C"
       ],
       "foam": false,
       "bubbles": false
@@ -5191,7 +5193,7 @@
       "colors": [
         "#F1C04A"
       ],
-      "foam": false,
+      "foam": true,
       "bubbles": false
     },
     "source": "classic",
@@ -5249,9 +5251,9 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#F1F5EC"
+        "#BFE3C4"
       ],
-      "foam": false,
+      "foam": true,
       "bubbles": false
     },
     "source": "iba",
@@ -5590,7 +5592,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#C7B9AC"
+        "#CF8A4E"
       ],
       "foam": false,
       "bubbles": false
@@ -5657,7 +5659,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#A0AC6A"
+        "#9A9430"
       ],
       "foam": false,
       "bubbles": false
@@ -5860,7 +5862,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#CD6026"
+        "#D2483A"
       ],
       "foam": false,
       "bubbles": false
@@ -5927,7 +5929,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#919655"
+        "#70451F"
       ],
       "foam": false,
       "bubbles": false
@@ -5995,7 +5997,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#E4E1B7"
+        "#F08A78"
       ],
       "foam": false,
       "bubbles": false
@@ -6370,7 +6372,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#DAAE76"
+        "#F08A50"
       ],
       "foam": false,
       "bubbles": false
@@ -6493,7 +6495,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#B2A288"
+        "#DE9348"
       ],
       "foam": false,
       "bubbles": true
@@ -6559,7 +6561,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#DE9E6C"
+        "#E45B42"
       ],
       "foam": false,
       "bubbles": false
@@ -6625,7 +6627,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#A09A42"
+        "#D0D486"
       ],
       "foam": false,
       "bubbles": false
@@ -6881,7 +6883,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#C47059"
+        "#BE3322"
       ],
       "foam": false,
       "bubbles": false
@@ -7321,7 +7323,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#D8AB88"
+        "#EE9396"
       ],
       "foam": true,
       "bubbles": false
@@ -7761,7 +7763,8 @@
     "difficulty": 2,
     "look": {
       "colors": [
-        "#958254"
+        "#BE8038",
+        "#8C2E1E"
       ],
       "foam": false,
       "bubbles": false
@@ -7832,7 +7835,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#C8AC9E"
+        "#9C4726"
       ],
       "foam": false,
       "bubbles": false
@@ -8381,7 +8384,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#D9AB8B"
+        "#E8553F"
       ],
       "foam": false,
       "bubbles": true
@@ -8599,7 +8602,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#DCE6CF"
+        "#C4522C"
       ],
       "foam": false,
       "bubbles": false
@@ -8958,7 +8961,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#E7DBB8"
+        "#F29A88"
       ],
       "foam": false,
       "bubbles": false
@@ -9219,7 +9222,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#EDBC79"
+        "#F0905A"
       ],
       "foam": false,
       "bubbles": false
@@ -9497,7 +9500,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#DBD0B3"
+        "#E4505A"
       ],
       "foam": false,
       "bubbles": false
@@ -10012,7 +10015,7 @@
     "difficulty": 2,
     "look": {
       "colors": [
-        "#FFFFFF"
+        "#EEF0D6"
       ],
       "foam": false,
       "bubbles": false
@@ -10419,9 +10422,9 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#E5CC94"
+        "#7A2416"
       ],
-      "foam": false,
+      "foam": true,
       "bubbles": false
     },
     "source": "iba",
@@ -10565,7 +10568,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#CE946F"
+        "#D9603F"
       ],
       "foam": false,
       "bubbles": false
@@ -10837,7 +10840,7 @@
   },
   {
     "id": "white_negroni",
-    "name": "白内格罗尼",
+    "name": "白尼格罗尼",
     "nameEn": "White Negroni",
     "tagline": "金酒、苏兹苦酒与白味美思调和。",
     "base": "gin",
@@ -10889,13 +10892,15 @@
     },
     "source": "classic",
     "versionName": "收录版",
-    "aliases": [],
+    "aliases": [
+      "白内格罗尼"
+    ],
     "sourceURL": "https://tuxedono2.com/white-negroni-cocktail-recipe",
     "sourceNote": "据所列来源整理；液体盎司按30 ml换算。"
   },
   {
     "id": "white_negroni_sbagliato",
-    "name": "白色错版内格罗尼",
+    "name": "白色错版尼格罗尼",
     "nameEn": "White Negroni Sbagliato",
     "tagline": "苏兹苦酒、白味美思与普罗塞克起泡酒。",
     "base": "suze",
@@ -11073,7 +11078,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#F0C1B0"
+        "#F0EBC4"
       ],
       "foam": false,
       "bubbles": false
@@ -11088,7 +11093,7 @@
   },
   {
     "id": "yuzu_negroni",
-    "name": "柚子内格罗尼",
+    "name": "柚子尼格罗尼",
     "nameEn": "Yuzu Negroni",
     "tagline": "金酒、苏兹苦酒与柚子清酒调和。",
     "base": "gin",
@@ -11148,7 +11153,9 @@
     },
     "source": "classic",
     "versionName": "收录版",
-    "aliases": [],
+    "aliases": [
+      "柚子内格罗尼"
+    ],
     "sourceURL": "https://imbibemagazine.com/recipe/yuzu-negroni-from-bar-leone/",
     "sourceNote": "据所列来源整理；液体盎司按30 ml换算。"
   },
@@ -11287,7 +11294,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#CE926B"
+        "#C94A2A"
       ],
       "foam": false,
       "bubbles": false
@@ -11533,7 +11540,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#DFB59C"
+        "#DC4B33"
       ],
       "foam": false,
       "bubbles": false
@@ -11660,7 +11667,7 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#D8B79E"
+        "#D34C46"
       ],
       "foam": false,
       "bubbles": false
@@ -11870,9 +11877,9 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#BCB986"
+        "#D2B283"
       ],
-      "foam": false,
+      "foam": true,
       "bubbles": false
     },
     "source": "classic",

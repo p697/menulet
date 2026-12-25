@@ -108,13 +108,15 @@ public enum InkGeometry {
         var line = resample(points, spacing: max(pen.width * 0.6, 0.8))
         guard line.count > 2 else { return Path() }
         var random = InkRandom(seed: seed)
+        // A pen that does not taper has no ends to overlap: its outline runs back into its own beginning.
+        let joins = closed && pen.taper == 0
 
         if closed {
             // Rotate the start point and overlap the beginning by a small fraction.
             if line.first == line.last { line.removeLast() }
             let offset = Int(random.value(0...1) * CGFloat(line.count))
             line = Array(line[offset...] + line[..<offset])
-            let overlap = max(2, Int(CGFloat(line.count) * random.value(0.03...0.06)))
+            let overlap = joins ? 1 : max(2, Int(CGFloat(line.count) * random.value(0.03...0.06)))
             line += line.prefix(overlap)
         } else if pen.overshoot > 0 {
             line = extend(line, by: pen.overshoot * random.value(0.4...1.2), atStart: true)
@@ -139,12 +141,14 @@ public enum InkGeometry {
             let s = lengths[i]
             let normal = normalAt(line, i)
             let t = s / max(pen.wavelength, 1)
-            let offset = drift(t + phase) * pen.wobble + closingDrift * (s / total)
+            let home = joins ? smoothstep(max(0, s / total - 0.75) / 0.25) : 0
+            let wander = drift(t + phase), swollen = swell(t * 1.7 + phase)
+            let offset = (wander + (drift(phase) - wander) * home) * pen.wobble + (joins ? 0 : closingDrift * (s / total))
             let centre = CGPoint(x: line[i].x + normal.dx * offset, y: line[i].y + normal.dy * offset)
             let taperIn = smoothstep(min(s / max(pen.taper, 0.001), 1))
             let taperOut = smoothstep(min((total - s) / max(pen.taper, 0.001), 1))
-            let taper = 0.35 + 0.65 * min(taperIn, taperOut)
-            let width = pen.width * taper * (1 + pen.pressure * swell(t * 1.7 + phase))
+            let taper = joins ? 1 : 0.35 + 0.65 * min(taperIn, taperOut)
+            let width = pen.width * taper * (1 + pen.pressure * (swollen + (swell(phase) - swollen) * home))
             let half = max(width, 0.2) / 2
             left.append(CGPoint(x: centre.x + normal.dx * half, y: centre.y + normal.dy * half))
             right.append(CGPoint(x: centre.x - normal.dx * half, y: centre.y - normal.dy * half))

@@ -23,29 +23,37 @@ struct Chapters: View {
     }
 
     private var pages: some View {
-        VStack(spacing: 0) {
-            // Each stack mounts on its first visit and keeps its place after that.
-            ZStack {
-                ForEach([AppTab.menu, .cabinet, .drinkMenus, .journal], id: \.self) { chapter in
-                    let selected = router.tab == chapter
-                    if selected || visited.contains(chapter) {
-                        TabPane(tab: chapter, searchQuery: $searchQuery)
-                            .opacity(selected ? 1 : 0)
-                            .allowsHitTesting(selected)
-                            .accessibilityHidden(!selected)
-                            .onAppear { visited.insert(chapter) }
-                    }
+        // Each stack mounts on its first visit and keeps its place after that.
+        ZStack {
+            ForEach([AppTab.menu, .cabinet, .drinkMenus, .journal], id: \.self) { chapter in
+                let selected = router.tab == chapter
+                if selected || visited.contains(chapter) {
+                    TabPane(tab: chapter, searchQuery: $searchQuery)
+                        .opacity(selected ? 1 : 0)
+                        .allowsHitTesting(selected)
+                        .accessibilityHidden(!selected)
+                        .onAppear { visited.insert(chapter) }
                 }
             }
-            if router.tab != .menu, router.paths[router.tab, default: []].isEmpty { ChapterReturn() }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.26), value: router.tab)
+    }
+}
+
+private extension View {
+    /// The way back stands under the chapter's own page, and leaves the page beside it alone.
+    func chapterReturn() -> some View {
+        VStack(spacing: 0) {
+            self.frame(maxWidth: .infinity, maxHeight: .infinity)
+            ChapterReturn()
+        }
     }
 }
 
 /// Back to the colour card, where every chapter is opened from.
 private struct ChapterReturn: View {
     @Environment(Router.self) private var router
+    @State private var fold: ClosedRange<CGFloat>?
     @Environment(\.inkTheme) private var theme
 
     var body: some View {
@@ -59,7 +67,13 @@ private struct ChapterReturn: View {
         }
         .buttonStyle(.plain).foregroundStyle(theme.ink)
         .padding(.horizontal, 19)
-        .background(PaperBackground().ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .leading) {
+            // Under a chapter that reads across both pages, the gutter runs on to the foot.
+            if let fold { PaperGutter(width: fold.upperBound - fold.lowerBound).padding(.leading, fold.lowerBound) }
+        }
+        // The page above fades into the bar instead of ending at a line.
+        .background { PaperFade(edge: .bottom, length: 28).padding(.top, -28) }
+        .readsFold($fold, leaving: 320)
         .accessibilityLabel(L10n.tr("返回") + L10n.listSeparator + L10n.tr("色谱"))
         .accessibilityIdentifier("chapter.back")
     }
@@ -115,9 +129,9 @@ struct TabPane: View {
             switch tab {
             case .menu: MenuContainer()
             case .counter: Color.clear
-            case .cabinet: CabinetContainer().facingDailyDrink()
-            case .drinkMenus: DrinkMenusContainer()
-            case .journal: JournalContainer()
+            case .cabinet: CabinetContainer().chapterReturn().facingDailyDrink()
+            case .drinkMenus: DrinkMenusContainer().chapterReturn()
+            case .journal: JournalContainer().chapterReturn()
             }
         }
     }
