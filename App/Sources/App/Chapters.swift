@@ -23,32 +23,72 @@ struct Chapters: View {
     }
 
     private var pages: some View {
-        VStack(spacing: 0) {
-            // Each stack mounts on its first visit and keeps its place after that.
-            ZStack {
-                ForEach([AppTab.menu, .cabinet, .drinkMenus, .journal], id: \.self) { chapter in
-                    let selected = router.tab == chapter
-                    if selected || visited.contains(chapter) {
-                        TabPane(tab: chapter, searchQuery: $searchQuery)
-                            .opacity(selected ? 1 : 0)
-                            .allowsHitTesting(selected)
-                            .accessibilityHidden(!selected)
-                            .onAppear { visited.insert(chapter) }
-                    }
+        // Each stack mounts on its first visit and keeps its place after that.
+        ZStack {
+            ForEach([AppTab.menu, .cabinet, .drinkMenus, .journal], id: \.self) { chapter in
+                let selected = router.tab == chapter
+                if selected || visited.contains(chapter) {
+                    TabPane(tab: chapter, searchQuery: $searchQuery)
+                        .opacity(selected ? 1 : 0)
+                        .allowsHitTesting(selected)
+                        .accessibilityHidden(!selected)
+                        .onAppear { visited.insert(chapter) }
                 }
             }
-            if router.tab != .menu, router.paths[router.tab, default: []].isEmpty { ChapterReturn() }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.26), value: router.tab)
     }
 }
 
+private extension View {
+    /// The way back stands under the chapter's own page, and leaves the page beside it alone.
+    func chapterReturn(from chapter: AppTab) -> some View {
+        VStack(spacing: 0) {
+            self.frame(maxWidth: .infinity, maxHeight: .infinity)
+            ChapterReturn(chapter: chapter)
+        }
+    }
+}
+
 /// Back to the colour card, where every chapter is opened from.
 private struct ChapterReturn: View {
+    let chapter: AppTab
     @Environment(Router.self) private var router
+    @State private var fold: ClosedRange<CGFloat>?
     @Environment(\.inkTheme) private var theme
+    private static let fade: CGFloat = 28
 
     var body: some View {
+        // A page left behind stays mounted; its way back does not, or it could still be found there.
+        ZStack {
+            Color.clear.frame(height: 50)
+            if router.tab == chapter { button }
+        }
+        .padding(.horizontal, 19)
+        // The page above fades into the bar instead of ending at a line.
+        .background {
+            PaperFade(edge: .bottom, length: Self.fade)
+                .overlay(alignment: .leading) {
+                    // Under a chapter that reads across both pages, the gutter runs on to the foot, coming in as the page's own goes.
+                    if let fold {
+                        PaperGutter(width: fold.upperBound - fold.lowerBound).padding(.leading, fold.lowerBound)
+                            .mask {
+                                VStack(spacing: 0) {
+                                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: Self.fade)
+                                    Color.black
+                                }
+                                .ignoresSafeArea()
+                            }
+                            .allowsHitTesting(false)
+                    }
+                }
+                .padding(.top, -Self.fade)
+                .accessibilityHidden(true)
+        }
+        .readsFold($fold, leaving: 320)
+    }
+
+    private var button: some View {
         Button { router.backToColours() } label: {
             HStack(spacing: 8) {
                 Image("StudioBack").renderingMode(.template).resizable().frame(width: 20, height: 20)
@@ -58,8 +98,6 @@ private struct ChapterReturn: View {
             .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading).contentShape(.rect)
         }
         .buttonStyle(.plain).foregroundStyle(theme.ink)
-        .padding(.horizontal, 19)
-        .background(PaperBackground().ignoresSafeArea(edges: .bottom))
         .accessibilityLabel(L10n.tr("返回") + L10n.listSeparator + L10n.tr("色谱"))
         .accessibilityIdentifier("chapter.back")
     }
@@ -115,9 +153,9 @@ struct TabPane: View {
             switch tab {
             case .menu: MenuContainer()
             case .counter: Color.clear
-            case .cabinet: CabinetContainer().facingDailyDrink()
-            case .drinkMenus: DrinkMenusContainer()
-            case .journal: JournalContainer()
+            case .cabinet: CabinetContainer().chapterReturn(from: .cabinet).facingDailyDrink()
+            case .drinkMenus: DrinkMenusContainer().chapterReturn(from: .drinkMenus)
+            case .journal: JournalContainer().chapterReturn(from: .journal)
             }
         }
     }

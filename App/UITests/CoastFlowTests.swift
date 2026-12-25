@@ -288,9 +288,7 @@ extension CoastFlowTests {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-skip-onboarding", "-reset-coast", "-route", "xiaojiudan://recipe/mojito"]
         app.launch()
-        let mix = app.buttons["recipe.mix"]
-        XCTAssertTrue(mix.waitForExistence(timeout: 10))
-        mix.tap()
+        tapRecipeTool("recipe.mix", in: app)
         tap(app, "item.mintLeaves")
         let tool = app.buttons["bar.mix"]
         XCTAssertTrue(tool.label.contains("捣压"))
@@ -308,8 +306,8 @@ extension CoastFlowTests {
         tap(app, "sheet.close")
         tap(app, "save")
         XCTAssertTrue(app.buttons["bar.close"].waitForNonExistence(timeout: 7))
-        XCTAssertTrue(mix.waitForExistence(timeout: 6))
-        assertValue(mix, "已试调")
+        XCTAssertTrue(app.buttons["recipe.mix"].waitForExistence(timeout: 6))
+        assertValue(app.buttons["recipe.mix"], "已试调")
         XCTAssertFalse(app.buttons["bar.confirmSave"].exists)
         app.buttons["detail.close"].tap()
         XCTAssertTrue(app.buttons["home.recipe"].waitForExistence(timeout: 6))
@@ -379,9 +377,7 @@ extension CoastFlowTests {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-skip-onboarding", "-reset-coast", "-route", "xiaojiudan://recipe/old_fashioned"]
         app.launch()
-        let mix = app.buttons["recipe.mix"]
-        XCTAssertTrue(mix.waitForExistence(timeout: 10))
-        mix.tap()
+        tapRecipeTool("recipe.mix", in: app)
         tap(app, "item.sugarCube")
         tap(app, "item.angostura_bitters")
         let tool = app.buttons["bar.mix"]
@@ -399,10 +395,9 @@ extension CoastFlowTests {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-skip-onboarding", "-reset-coast", "-route", "xiaojiudan://recipe/mojito_sugar"]
         app.launch()
-        let practice = app.buttons["recipe.mix"]
-        XCTAssertTrue(practice.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["recipe.mix"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "砂糖")).firstMatch.exists)
-        practice.tap()
+        tapRecipeTool("recipe.mix", in: app)
         XCTAssertTrue(app.buttons["bar.gauge"].waitForExistence(timeout: 6))
         XCTAssertTrue(app.buttons["bar.item.mintLeaves"].exists)
         tap(app, "lessons")

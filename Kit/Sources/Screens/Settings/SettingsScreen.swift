@@ -78,9 +78,9 @@ public struct SettingsScreen: View {
         /// What erasing takes with it, in the app's confirmation dialog too.
         public var resetWarning: String {
             switch self {
-            case .signedOut, .unsaved: L10n.tr("会删除这台设备上的酒柜、收藏、自己写的配方、手帐和购物清单，无法恢复。")
+            case .signedOut, .unsaved: L10n.tr("会删除这台设备上的酒柜、收藏、自己写的配方、酒记和购物清单，无法恢复。")
             // While iCloud may sync, now or once it is reached again, the erase reaches every device.
-            case .checking, .on, .unavailable, .localOnly: L10n.tr("会删除酒柜、收藏、自己写的配方、手帐和购物清单，你的 iCloud 和其他设备上的也会一起删除，无法恢复。")
+            case .checking, .on, .unavailable, .localOnly: L10n.tr("会删除酒柜、收藏、自己写的配方、酒记和购物清单，你的 iCloud 和其他设备上的也会一起删除，无法恢复。")
             }
         }
     }
@@ -227,7 +227,7 @@ public struct SettingsScreen: View {
     private func settingsCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0, content: content)
             .buttonStyle(.plain)
-            .overlay(alignment: .top) { settingDivider }
+            // The section's own rule is above.
             .overlay(alignment: .bottom) { settingDivider }
     }
 
@@ -241,7 +241,7 @@ public struct SettingsScreen: View {
                     .font(InkFont.item(17)).foregroundStyle(theme.ink)
                     .frame(minHeight: 52)
             }
-            .tint(theme.inkSoft)
+            .disclosureGroupStyle(InkDisclosureStyle())
             .accessibilityIdentifier("settings.about")
         }
     }
@@ -335,7 +335,7 @@ public struct SettingsScreen: View {
                 SettingsLink(L10n.tr("导出我的数据"), symbol: "square.and.arrow.up", action: actions.exportData)
                     .accessibilityIdentifier("settings.export")
             }
-            BalancedText(L10n.tr("酒柜、购物清单、收藏、自己写的配方和手帐（含照片），打包成一个 zip 文件。"), keeping: ["zip"]) {
+            BalancedText(L10n.tr("酒柜、购物清单、收藏、自己写的配方和酒记（含照片），打包成一个 zip 文件。"), keeping: ["zip"]) {
                 $0.font(InkFont.caption(13.5)).foregroundStyle(theme.inkSoft)
             }
             .accessibilityHidden(model.exportProgress != nil)

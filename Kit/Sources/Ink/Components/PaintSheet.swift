@@ -62,16 +62,23 @@ enum PaintSheet {
               let space = CGColorSpace(name: CGColorSpace.sRGB),
               let page = CGContext(data: nil, width: side + half, height: side, bitsPerComponent: 8, bytesPerRow: (side + half) * 4,
                                    space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
-              let small = CGContext(data: nil, width: half, height: half, bitsPerComponent: 8, bytesPerRow: half,
-                                    space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue),
-              let pixels = page.data?.assumingMemoryBound(to: UInt8.self), let light = small.data else { return nil }
+              let small = CGContext(data: nil, width: half, height: half, bitsPerComponent: 8, bytesPerRow: half * 4,
+                                    space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
+              let pixels = page.data?.assumingMemoryBound(to: UInt8.self),
+              let colours = small.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
         page.interpolationQuality = .high
         page.draw(art, in: CGRect(x: 0, y: 0, width: side, height: side))
         page.draw(cut, in: CGRect(x: side, y: half, width: half, height: half))
         small.interpolationQuality = .high
         small.draw(art, in: CGRect(x: 0, y: 0, width: half, height: half))
-        // Three box blurs come close to a wide gaussian.
-        var a = vImage_Buffer(data: light, height: vImagePixelCount(half), width: vImagePixelCount(half), rowBytes: half)
+        let soft = UnsafeMutablePointer<UInt8>.allocate(capacity: half * half)
+        defer { soft.deallocate() }
+        // The shader's own weights: a grey of the system's reads a deep red as lighter than its own light, and hatches it all over.
+        for at in 0..<half * half {
+            soft[at] = UInt8((Int(colours[at * 4]) * 77 + Int(colours[at * 4 + 1]) * 151 + Int(colours[at * 4 + 2]) * 28) >> 8)
+        }
+        // A few box blurs come close to a wide gaussian.
+        var a = vImage_Buffer(data: soft, height: vImagePixelCount(half), width: vImagePixelCount(half), rowBytes: half)
         let spare = UnsafeMutableRawPointer.allocate(byteCount: half * half, alignment: 16)
         defer { spare.deallocate() }
         var b = vImage_Buffer(data: spare, height: a.height, width: a.width, rowBytes: half)
@@ -79,7 +86,6 @@ enum PaintSheet {
             vImageBoxConvolve_Planar8(&a, &b, nil, 0, 0, 13, 13, 0, vImage_Flags(kvImageEdgeExtend))
             vImageBoxConvolve_Planar8(&b, &a, nil, 0, 0, 13, 13, 0, vImage_Flags(kvImageEdgeExtend))
         }
-        let soft = light.assumingMemoryBound(to: UInt8.self)
         for y in 0..<half {
             let row = pixels + ((half + y) * (side + half) + side) * 4
             for x in 0..<half {

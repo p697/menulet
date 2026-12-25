@@ -133,7 +133,7 @@ import kotlinx.coroutines.withContext
                 SettingsLink(if (saves["backup-export"] == SaveStatus.SAVING) tr("保存中…") else tr("导出我的数据"), Icons.Outlined.IosShare, enabled = !busy) {
                     export.launch("Menulet-${java.time.LocalDate.now()}.zip")
                 }
-                Text(tr("酒柜、购物清单、收藏、自己写的配方和手帐（含照片），打包成一个 zip 文件。"), style = type.caption(13.5f), color = ink.inkSoft)
+                Text(tr("酒柜、购物清单、收藏、自己写的配方和酒记（含照片），打包成一个 zip 文件。"), style = type.caption(13.5f), color = ink.inkSoft)
                 SettingsLink(if (preparing || saves["backup-import"] == SaveStatus.SAVING) tr("正在读取备份…") else tr("恢复我的数据"), Icons.Outlined.Download,
                     Modifier.padding(top = 8.dp), enabled = !busy) { restore.launch(arrayOf("application/zip", "application/json", "application/octet-stream")) }
                 Text(tr("选择小酒单导出的 zip 或 data.json，先核对内容，再合并恢复。"), Modifier.padding(bottom = 12.dp), style = type.caption(13.5f), color = ink.inkSoft)
@@ -168,7 +168,7 @@ import kotlinx.coroutines.withContext
             // Destructive last and set apart; written quietly, the red belongs to the confirmation that follows.
             HandRule(Modifier.padding(top = 30.dp, bottom = 8.dp), seed = 47, color = ink.inkFaint)
             SettingsLink(tr("清空所有数据"), Icons.Outlined.DeleteOutline, enabled = !busy && !resetting, soft = true) { confirmingReset = true }
-            Text(tr("会删除这台设备上的酒柜、收藏、自己写的配方、手帐和购物清单，无法恢复。"), style = type.caption(13f), color = ink.inkSoft)
+            Text(tr("会删除这台设备上的酒柜、收藏、自己写的配方、酒记和购物清单，无法恢复。"), style = type.caption(13f), color = ink.inkSoft)
             Column(Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(tr("在家，也好好喝一杯。"), style = type.caption(13.5f), color = ink.inkSoft)
                 Text("Menulet ${BuildConfig.VERSION_NAME} · Android", style = type.caption(13.5f), color = ink.inkSoft)

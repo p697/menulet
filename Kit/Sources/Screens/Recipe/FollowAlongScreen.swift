@@ -127,8 +127,10 @@ public struct FollowAlongScreen: View {
     }
 
     /// Keep the current guide and its real timer alive beneath the demonstration sheet.
-    private var demonstration: MixingPlan? {
-        guard model.servings == 1, tasted.isEmpty else { return nil }
+    private var demonstration: MixingPlan? { tasted.isEmpty ? film : nil }
+    /// The tasting break keeps its picture whatever is added there.
+    private var film: MixingPlan? {
+        guard model.servings == 1 else { return nil }
         return MixingPlan(recipe: model.recipe, lines: model.lines, catalog: model.catalog)
     }
 
@@ -247,8 +249,11 @@ public struct FollowAlongScreen: View {
             DonePage(recipe: plan.servedRecipe, servings: model.servings, strength: model.strength, swaps: plan.swaps,
                      revealed: index == doneIndex)
         case .taste:
-            if let taste = plan.taste {
-                TastePage(taste: taste, plan: plan, catalog: model.catalog, servings: model.servings,
+            if let taste = plan.taste, i > 0, case .step(let step) = plan.pages[i - 1] {
+                TastePage(taste: taste, plan: plan,
+                          picture: StepPicture(demonstration: film, index: step, step: plan.steps[step], glassware: model.recipe.glass,
+                                               active: index == i && !showingDemonstration, still: true),
+                          catalog: model.catalog, servings: model.servings,
                           verdict: $verdict, tasted: $tasted, clock: clock) { duration in
                     if let duration {
                         clock = StepClock(step: max(stepsReached - 1, 0), seconds: duration, tasting: true)
@@ -286,30 +291,13 @@ public struct FollowAlongScreen: View {
                     .accessibilityLabel(L10n.tr("结束跟着调"))
                     .accessibilityIdentifier("follow.close")
                 ProgressLine(fraction: progress, description: progressDescription(index))
-                if !typeSize.isAccessibilitySize {
-                    demonstrationButton
-                    otherStepTimer
-                }
+                if !typeSize.isAccessibilitySize { otherStepTimer }
             }
-            if typeSize.isAccessibilitySize {
-                demonstrationButton
-                otherStepTimer
-            }
+            if typeSize.isAccessibilitySize { otherStepTimer }
         }
         .padding(.leading, 16)
         .padding(.trailing, 24)
         .frame(minHeight: 48)
-    }
-
-    @ViewBuilder private var demonstrationButton: some View {
-        if isOnStep, demonstration != nil {
-            Button { showingDemonstration = true } label: {
-                Label(L10n.tr("完整演示"), systemImage: "play.circle").labelStyle(InkLabelStyle())
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .buttonStyle(.inkQuiet)
-            .accessibilityIdentifier("follow.demonstration")
-        }
     }
 
     @ViewBuilder private var otherStepTimer: some View {
@@ -403,6 +391,8 @@ private struct PrepPage: View {
     @Environment(\.inkTheme) private var theme
     @Environment(\.paperFold) private var fold
     @Environment(\.facingBar) private var bar
+    /// How wide the list is. Strokes compare across rows, so they share one length whatever else a row holds.
+    @State private var strokeRoom: CGFloat = 345
 
     private var recipe: Recipe { plan.servedRecipe }
     /// Rows keep a column for cart buttons when any line has one, so every amount ends on the same edge.
@@ -431,11 +421,14 @@ private struct PrepPage: View {
     }
 
     private var gathering: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let paints = PaintDrink.sketch(model.recipe, catalog: model.catalog)
+        let marks = paints.map { PaintDrink.positions(of: model.lines.map(\.item), in: $0) } ?? [:]
+        let fullest = paints?.paints.map(\.volume).max() ?? 1
+        return VStack(alignment: .leading, spacing: 0) {
             header
-            if let demonstration {
+            if demonstration != nil {
                 Button(action: watch) {
-                    Label(L10n.tr("先看完整演示 · {0} 秒", Int(ceil(demonstration.storyboard.duration))), systemImage: "play.circle")
+                    Label(L10n.tr("看调酒"), systemImage: "play.circle")
                         .labelStyle(InkLabelStyle())
                 }
                 .buttonStyle(.inkQuiet)
@@ -460,7 +453,13 @@ private struct PrepPage: View {
                 }
                 ServingNote(recipe: recipe, servings: model.servings)
                 ForEach(plan.measures) { measure in
-                    MeasureRow(measure: measure, servings: model.servings, onStep: false) { cart(for: measure) }
+                    let paint = paints.flatMap { paints in
+                        marks[measure.id].map {
+                            PaintMeasure(stage: nil, drink: paints, index: $0, share: paints.paints[$0].volume / fullest,
+                                         room: strokeRoom - 28 - (showsCart ? ShoppingListButton.column + 10 : 0))
+                        }
+                    }
+                    MeasureRow(measure: measure, servings: model.servings, onStep: false, paint: paint) { cart(for: measure) }
                 }
                 if let missingNote {
                     BalancedText(missingNote, keeping: plan.names) { $0.font(InkFont.body(15)).foregroundStyle(theme.inkSoft) }
@@ -469,6 +468,7 @@ private struct PrepPage: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { strokeRoom = $0 }
     }
 
     private var header: some View {
@@ -501,9 +501,12 @@ private struct PrepPage: View {
     @ViewBuilder private func cart(for measure: Measure) -> some View {
         if showsCart {
             if measure.status == .missing, let add, let ingredient = model.catalog[measure.ingredient] {
-                ShoppingListButton(ingredient: ingredient, isOnList: model.onShoppingList.contains(measure.ingredient), add: add)
+                ShoppingListButton(ingredient: ingredient, isOnList: model.onShoppingList.contains(measure.ingredient), compact: true, add: add)
+                    // Its finger room overhangs the line, so the stroke below keeps its place.
+                    .frame(height: 22)
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
             } else {
-                Color.clear.frame(width: 36, height: 1)
+                Color.clear.frame(width: ShoppingListButton.column, height: 1)
             }
         }
     }
@@ -580,34 +583,37 @@ private struct StepPage: View {
     let active: Bool
     /// Starts a timer this long, or stops it with nil.
     let time: (Int?) -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.inkTheme) private var theme
-
-    @Environment(\.atelierCounter) private var counter
-    @Environment(\.isStaticRender) private var isStatic
     @Environment(\.paperFold) private var fold
 
-    /// The glass is drawn as tall as the page leaves room for, within these heights.
-    private static let glassHeight: ClosedRange<CGFloat> = 150...210
-    /// A long step drops a size so its measures still come into view on a small phone.
-    private var textSize: CGFloat { step.text.count > 30 ? 28 : 34 }
+    /// A long step drops a size so its measures still come into view on a small phone. Sharing the page with the glass,
+    /// a step with measures or a timer drops one more.
+    private func textSize(tight: Bool) -> CGFloat {
+        let sizes: [CGFloat] = [34, 28, 24]
+        let busy = tight && (!step.measures.isEmpty || step.seconds != nil)
+        return sizes[(step.text.count > 30 ? 1 : 0) + (busy ? 1 : 0)]
+    }
+
+    private var picture: StepPicture {
+        StepPicture(demonstration: demonstration, index: number - 1, step: step, glassware: glassware, active: active)
+    }
 
     var body: some View {
         FoldedPage {
             if fold.span != nil {
                 // The words read down the left page; the glass has the right one.
-                FillOrScroll { content(fills: false) }.frame(maxWidth: .infinity)
+                FillOrScroll { content(tight: false).padding(.horizontal, 24).padding(.bottom, 16) }.frame(maxWidth: .infinity)
             } else {
                 standing
             }
         } work: {
             if fold.span != nil {
-                GeometryReader { room in centeredIllustration(in: room.size) }.padding(.horizontal, 12)
+                GeometryReader { room in picture.centered(in: room.size) }.padding(.horizontal, 12)
             } else {
-                FillOrScroll { doings.padding(.horizontal, 32).padding(.top, 10) }
+                FillOrScroll { doings().padding(.horizontal, 32).padding(.top, 10) }
             }
         } flat: {
-            flat
+            StepSheet(picture: picture) { content(tight: $0) }
         }
     }
 
@@ -616,62 +622,25 @@ private struct StepPage: View {
         GeometryReader { room in
             let art = room.size.width * 0.46
             HStack(spacing: 0) {
-                FillOrScroll { words.frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 32).padding(.trailing, 12) }
+                FillOrScroll { words().frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 32).padding(.trailing, 12) }
                     .frame(width: room.size.width - art)
-                centeredIllustration(in: CGSize(width: art, height: room.size.height - 12))
+                picture.centered(in: CGSize(width: art, height: room.size.height - 12))
             }
             .frame(maxHeight: .infinity)
         }
     }
 
-    private var flat: some View {
-        GeometryReader { geometry in
-            let size = geometry.size
-            let roomy = size.width >= 600 && size.height >= 500
-            if size.width >= 820 && size.width >= size.height && !typeSize.isAccessibilitySize {
-                // An open spread on a wide table. Keep the phone's landscape layout.
-                InkScroll {
-                    HStack(alignment: roomy ? .center : .top, spacing: 24) {
-                        content(fills: false).frame(width: min(460, size.width * 0.43))
-                        if roomy {
-                            centeredIllustration(in: CGSize(width: min(1180, size.width) - 24 - min(460, size.width * 0.43),
-                                                            height: min(540, size.height - 32)))
-                        } else {
-                            illustration().frame(maxWidth: .infinity).frame(height: 360).padding(.top, 28)
-                        }
-                    }
-                    .frame(maxWidth: 1180, minHeight: roomy ? size.height - 16 : nil)
-                    .frame(maxWidth: .infinity)
-                }
-            } else {
-                // A long step always keeps the measures legible, even if the
-                // illustration must give way to a scrolling page of text.
-                ViewThatFits(in: .vertical) {
-                    content(fills: true, centered: roomy)
-                    InkScroll { content(fills: false) }
-                }
-                .frame(maxWidth: roomy ? 850 : nil)
-                .frame(maxWidth: .infinity)
-            }
+    private func content(tight: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            words(tight: tight)
+            doings(tight: tight)
         }
     }
 
-    /// CounterScene reserves a fifth of its height above the glass for tools.
-    /// Center the painted glass, not that transparent margin. Film frames already
-    /// center their own subjects.
-    private func centeredIllustration(in size: CGSize) -> some View {
-        // A page to itself on iPhone Duo; beside the words it leaves them some air.
-        let height = min(480, size.width * (fold == PaperFold() ? 0.77 : 1.12), size.height)
-        let margin = demonstration == nil && (counter == nil || isStatic) ? height * (1 - CounterScene.glassShare) : 0
-        return illustration(availableHeight: height)
-            .frame(width: size.width, height: height)
-            .offset(y: -min(margin, size.height - height) / 2)
-            .frame(width: size.width, height: size.height)
-    }
-
     /// The step's number, what to do, and the bartender's aside.
-    private var words: some View {
-        VStack(alignment: .leading, spacing: 0) {
+    private func words(tight: Bool = false) -> some View {
+        let size = textSize(tight: tight)
+        return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .lastTextBaseline, spacing: 6) {
                 StepNumeral(number: number).foregroundStyle(theme.accent)
                 Text(verbatim: "/\(count)").font(InkFont.hand(24)).handRoom().foregroundStyle(theme.inkSoft)
@@ -679,67 +648,31 @@ private struct StepPage: View {
             .environment(\.layoutDirection, .leftToRight)
             .accessibilityHidden(true)
             BalancedText(step.text, keeping: keep) {
-                $0.font(InkFont.display(textSize)).foregroundStyle(theme.ink).lineSpacing(textSize * 0.28)
+                $0.font(InkFont.display(size)).foregroundStyle(theme.ink).lineSpacing(size * (tight ? 0.18 : 0.28))
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L10n.tr("第 {0} 步：{1}", number, step.text))
             .accessibilityAddTraits(.isHeader)
             if let note = step.note {
                 BalancedText(note, keeping: keep) { $0.font(InkFont.body(17)).foregroundStyle(theme.inkSoft) }
-                    .padding(.top, 12)
+                    .padding(.top, tight ? 8 : 12)
             }
         }
     }
 
     /// The timer to start and what to pour.
-    private var doings: some View {
+    private func doings(tight: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let seconds = step.seconds {
                 StepTimer(seconds: seconds, clock: clock, time: time, large: fold.bend != nil && step.measures.isEmpty)
-                    .padding(.top, 8)
+                    .padding(.top, tight ? 2 : 8)
             }
             if !step.measures.isEmpty {
-                HandRule(seed: UInt64(80 + number), color: theme.ink.opacity(0.7)).padding(.top, 24).padding(.bottom, 4)
-                ForEach(step.measures) { MeasureRow(measure: $0, servings: servings, onStep: true, perGlass: perGlass) }
+                HandRule(seed: UInt64(80 + number), color: theme.ink.opacity(0.7)).padding(.top, tight ? 14 : 24).padding(.bottom, tight ? 2 : 4)
+                ForEach(step.measures) { MeasureRow(measure: $0, servings: servings, onStep: true, perGlass: perGlass, tight: tight) }
             }
         }
     }
-
-    private func content(fills: Bool, centered: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            words
-            doings
-            if fills && centered {
-                GeometryReader { room in centeredIllustration(in: room.size) }
-                    .frame(minHeight: demonstration == nil ? Self.glassHeight.lowerBound / CounterScene.glassShare : 288)
-                    .padding(.top, 16)
-            } else if fills {
-                Spacer(minLength: 16)
-                illustration()
-                    .frame(minHeight: Self.glassHeight.lowerBound / CounterScene.glassShare,
-                           idealHeight: Self.glassHeight.lowerBound / CounterScene.glassShare,
-                           maxHeight: Self.glassHeight.upperBound / CounterScene.glassShare)
-                    .frame(maxWidth: .infinity)
-                    .layoutPriority(1)
-            }
-            Color.clear.frame(height: 16)
-        }
-        .padding(.horizontal, 24)
-    }
-    private func illustration(availableHeight: CGFloat? = nil) -> some View {
-        Group {
-            if let demonstration, let interval = demonstration.storyboard.interval(forStep: number - 1) {
-                MixingFilm(plan: demonstration, interval: interval, compact: true, active: active, availableHeight: availableHeight)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("mixing.step.\(number - 1)")
-            } else if !isStatic, let painting = counter?(glassware, step.servingIce, step.glass, .step(step.tool)) {
-                painting
-            } else {
-                CounterScene(glass: glassware, drink: step.glass, tool: step.tool, seed: UInt64(number))
-            }
-        }
-    }
-
 }
 
 /// "尝一口": a dip of a clean spoon before the drink is served. Four words to circle, the remedy written large (never
@@ -747,6 +680,8 @@ private struct StepPage: View {
 private struct TastePage: View {
     let taste: FollowPlan.Taste
     let plan: FollowPlan
+    /// The glass just as the step before left it.
+    let picture: StepPicture
     let catalog: Catalog
     let servings: Int
     @Binding var verdict: TasteFix.Verdict?
@@ -762,25 +697,19 @@ private struct TastePage: View {
     var body: some View {
         FoldedPage {
             VStack(alignment: .leading, spacing: 0) {
-                heading
-                Spacer(minLength: 12)
-                balance
-                Spacer(minLength: 12)
+                heading.padding(.horizontal, 24)
+                picture.filling.padding(.vertical, 12)
             }
-            .padding(.horizontal, 24)
         } work: {
             FillOrScroll { choices.padding(.horizontal, 24).padding(.top, 20) }
         } flat: {
-            // Center the scale in spare space. Small screens keep the full instruction and controls.
-            ViewThatFits(in: .vertical) {
-                content(fills: true)
-                InkScroll { content(fills: false) }
+            StepSheet(picture: picture) { _ in
+                VStack(alignment: .leading, spacing: 0) {
+                    heading
+                    choices
+                }
             }
         }
-    }
-
-    private var balance: some View {
-        TasteBalance(taste: taste, recipe: plan.servedRecipe, verdict: verdict).frame(maxWidth: .infinity)
     }
 
     private var heading: some View {
@@ -819,20 +748,6 @@ private struct TastePage: View {
                 }
             }
         }
-    }
-
-    private func content(fills: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            heading
-            choices
-            if fills {
-                Spacer(minLength: 16)
-                balance
-                Spacer(minLength: 4)
-            }
-            Color.clear.frame(height: 16)
-        }
-        .padding(.horizontal, 24)
     }
 
     @ViewBuilder private func remedy(_ fix: TasteFix.Fix) -> some View {
@@ -983,7 +898,7 @@ private struct DonePage: View {
     private var flat: some View {
         GeometryReader { room in
             InkScroll {
-                receipt(pictureHeight: min(300, max(146, room.size.height * (swaps.isEmpty ? 0.50 : 0.44))))
+                receipt(pictureHeight: min(room.size.width >= 600 ? 460 : 300, max(146, room.size.height * (swaps.isEmpty ? 0.50 : 0.44))))
                     .frame(minHeight: room.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -1245,25 +1160,29 @@ private struct MeasureRow<Trailing: View>: View {
     /// Step pages name what actually goes in; the prep list keeps the recipe's wording and shows a status mark.
     let onStep: Bool
     let perGlass: Bool
+    /// On a phone's step page the rows close up to leave room for the glass.
+    let tight: Bool
+    /// The prep list's stroke of paint, for what goes into the glass; what may be left out has none.
+    let paint: PaintMeasure?
     let trailing: Trailing
     @Environment(\.inkTheme) private var theme
 
-    init(measure: Measure, servings: Int, onStep: Bool, perGlass: Bool = false, @ViewBuilder trailing: () -> Trailing) {
+    init(measure: Measure, servings: Int, onStep: Bool, perGlass: Bool = false, tight: Bool = false, paint: PaintMeasure? = nil,
+         @ViewBuilder trailing: () -> Trailing) {
         self.measure = measure
         self.servings = servings
         self.onStep = onStep
         self.perGlass = perGlass
+        self.tight = tight
+        self.paint = paint
         self.trailing = trailing()
     }
 
-    private var size: CGFloat { onStep ? 25 : 19 }
+    private var size: CGFloat { onStep ? (tight ? 22 : 25) : 17 }
     private var name: String { onStep ? measure.useName : measure.name }
     private var note: String? { onStep ? measure.stepNote : measure.prepNote }
-    /// A missing line is the one to notice on the prep list; on a step it steps back, as there is nothing to pour.
-    private var nameColor: Color {
-        guard measure.status == .missing else { return theme.ink }
-        return onStep ? theme.inkSoft : theme.accent
-    }
+    /// The prep list marks a missing line with its ring; on a step it steps back, as there is nothing to pour.
+    private var nameColor: Color { measure.status == .missing && onStep ? theme.inkSoft : theme.ink }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -1271,7 +1190,11 @@ private struct MeasureRow<Trailing: View>: View {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     // Whole, or the row gives way to the two-line layout below.
                     label.fixedSize()
-                    LeaderDots().alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 3 }.frame(minWidth: 10)
+                    if onStep {
+                        LeaderDots().alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 3 }.frame(minWidth: 10)
+                    } else {
+                        Spacer(minLength: 0)
+                    }
                     amount
                     trailing
                 }
@@ -1283,6 +1206,9 @@ private struct MeasureRow<Trailing: View>: View {
                     }
                 }
             }
+            // The stroke lies under the words like a swatch under its name, as on the recipe page.
+            .padding(.bottom, paint == nil ? 0 : 13)
+            .overlay(alignment: .bottomLeading) { paint?.padding(.leading, 28) }
             if let note {
                 Text(amounts: note, size: 13)
                     .font(InkFont.caption(13))
@@ -1292,7 +1218,8 @@ private struct MeasureRow<Trailing: View>: View {
                     .accessibilityHidden(true)
             }
         }
-        .padding(.vertical, onStep ? 10 : 7)
+        .padding(.vertical, onStep ? (tight ? 5 : 10) : 7)
+        .frame(minHeight: onStep ? nil : 44)
     }
 
     /// Carries what VoiceOver reads for the whole line; the amount and note beside it stay quiet, the cart button doesn't.
@@ -1312,18 +1239,29 @@ private struct MeasureRow<Trailing: View>: View {
         .accessibilityLabel(measure.spoken(onStep: onStep, servings: servings, perGlass: perGlass))
     }
 
-    private var amount: some View {
-        AmountText(amount: measure.amount, servings: servings,
-                   perGlass: perGlass || (onStep && measure.individual && servings > 1),
-                   nameSize: size, figureSize: onStep ? 34 : 22, approximate: measure.approximate,
-                   color: measure.status == .missing && onStep ? theme.inkSoft : theme.ink)
-            .accessibilityHidden(true)
+    @ViewBuilder private var amount: some View {
+        if onStep {
+            AmountText(amount: measure.amount, servings: servings, perGlass: perGlass || (measure.individual && servings > 1),
+                       nameSize: size, figureSize: tight ? 30 : 34, approximate: measure.approximate,
+                       color: measure.status == .missing ? theme.inkSoft : theme.ink)
+                .accessibilityHidden(true)
+        } else {
+            Text(amounts: listed, size: 16).font(InkFont.body(16)).foregroundStyle(theme.inkSoft).monospacedDigit().fixedSize()
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// The whole amount for everyone, in the recipe page's plain words. A top-up's volume is only a guide.
+    private var listed: String {
+        let topUp = measure.amount.unit == .topUp
+        let text = Serving.text(for: topUp ? Amount(measure.amount.value, .ml) : measure.amount, servings: servings)
+        return topUp ? L10n.tr("加满") + L10n.tr(" 约 ") + text : measure.approximate ? L10n.tr("约 {0}", text) : text
     }
 }
 
 extension MeasureRow where Trailing == EmptyView {
-    init(measure: Measure, servings: Int, onStep: Bool, perGlass: Bool = false) {
-        self.init(measure: measure, servings: servings, onStep: onStep, perGlass: perGlass) { EmptyView() }
+    init(measure: Measure, servings: Int, onStep: Bool, perGlass: Bool = false, tight: Bool = false) {
+        self.init(measure: measure, servings: servings, onStep: onStep, perGlass: perGlass, tight: tight) { EmptyView() }
     }
 }
 
@@ -1398,7 +1336,7 @@ private struct GarnishRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("—").font(InkFont.body(15)).foregroundStyle(theme.inkFaint).frame(width: 18)
-            Text(garnish.name).font(InkFont.item(19)).foregroundStyle(theme.ink)
+            Text(garnish.name).font(InkFont.item(17)).foregroundStyle(theme.ink)
         }
         .padding(.vertical, 7)
         .accessibilityElement(children: .ignore)

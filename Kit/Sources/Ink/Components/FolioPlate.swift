@@ -1,8 +1,8 @@
 import Catalog
 import SwiftUI
 
-/// The source paper differs from the surrounding page. Use a luminance matte so ink
-/// stays transparent even inside a button, scroll view or animated compositing group.
+/// The source paper differs from the surrounding page. By day a luminance matte keeps ink transparent even inside a
+/// button, scroll view or animated compositing group; by night `NightPrint` lifts the drink off its paper.
 public struct FolioPlate: View {
     let key: String
     @Environment(\.inkTheme) private var theme
@@ -10,12 +10,13 @@ public struct FolioPlate: View {
     public init(_ key: String) { self.key = key }
 
     /// Match a particular edition, not just the family of drinks. A saved snapshot
-    /// may keep its catalog ID after editing the ingredients or the presentation.
+    /// may keep its catalog ID after editing the ingredients or the presentation. Its colours are not compared: they are
+    /// measured from the print and corrected with it, and an old journal page keeps its picture.
     public nonisolated static func original(for recipe: Recipe) -> String? {
         guard !recipe.isPersonal, CoastArt.hasPortrait(recipe.id),
               let original = Catalog.shared.recipe(recipe.id),
               recipe.glass == original.glass, recipe.ice == original.ice,
-              recipe.garnish == original.garnish, recipe.look == original.look,
+              recipe.garnish == original.garnish,
               recipe.items == original.items else { return nil }
         return recipe.id
     }
@@ -26,35 +27,7 @@ public struct FolioPlate: View {
             // The cutout tools already carry alpha, including white icing and paper highlights.
             source
         } else if theme.isNight {
-            let portrait = CoastArt.hasPortrait(key)
-            // Use the actual brush marks to lift the image off the beige paper. A low
-            // center wash keeps transparent glass highlights visible on dark stock.
-            source.mask {
-                ZStack {
-                    // Neutralize the portrait paper's yellow cast in the matte only.
-                    // Otherwise the inverted blue channel shows a pale square at night.
-                    source.colorInvert().saturation(portrait ? 0.22 : 1)
-                        .brightness(0.397).contrast(portrait ? 6.5 : 5.7)
-                        .blur(radius: 0.28).luminanceToAlpha()
-                    EllipticalGradient(
-                        stops: [.init(color: .white.opacity(0.24), location: 0.2), .init(color: .clear, location: 0.92)],
-                        center: .center, startRadiusFraction: 0, endRadiusFraction: 0.49
-                    )
-                    // The white Ramos crown is almost the colour of the source
-                    // paper. Preserve its interior without revealing a paper edge.
-                    if key == "ramos_gin_fizz" {
-                        GeometryReader { proxy in
-                            let side = min(proxy.size.width, proxy.size.height)
-                            UnevenRoundedRectangle(topLeadingRadius: side * 0.065, bottomLeadingRadius: side * 0.026,
-                                                   bottomTrailingRadius: side * 0.026, topTrailingRadius: side * 0.065)
-                                .fill(.white.opacity(0.84))
-                                .frame(width: side * 0.215, height: side * 0.198)
-                                .blur(radius: side * 0.007)
-                                .position(x: proxy.size.width / 2, y: proxy.size.height / 2 - side * 0.214)
-                        }
-                    }
-                }
-            }
+            NightPlate(key: key).id(key)
         } else {
             // Keep the pale washes and thin glass strokes. A multiply blend alone
             // leaves an opaque rectangle when SwiftUI draws the image in isolation.
@@ -62,5 +35,31 @@ public struct FolioPlate: View {
                 source.colorInvert().brightness(0.386).contrast(7).blur(radius: 0.15).luminanceToAlpha()
             }
         }
+    }
+}
+
+/// Comes up out of the dark once it is made; a page drawn to be saved waits for it.
+private struct NightPlate: View {
+    let key: String
+    @Environment(\.isStaticRender) private var isStatic
+    @Environment(\.displayScale) private var scale
+    /// A row of a list keeps a small print: the full one is sixteen times the row's own pixels.
+    @State private var small: Bool?
+    @State private var made: CGImage?
+
+    var body: some View {
+        // Until the plate is measured, whatever is at hand.
+        let image = made ?? CoastArt.night(key, small: small ?? false, now: isStatic)
+        Color.clear
+            .aspectRatio(CoastArt.proportion(key), contentMode: .fit)
+            .overlay {
+                if let image { Image(decorative: image, scale: 1).resizable().interpolation(.high).transition(.opacity) }
+            }
+            .onGeometryChange(for: Bool.self) { max($0.size.width, $0.size.height) * scale <= CGFloat(NightPrint.smallSide) } action: { small = $0 }
+            .accessibilityHidden(true)
+            .task(id: small) {
+                guard let small, let print = await CoastArt.developNight(key, small: small) else { return }
+                withAnimation(image == nil ? .easeOut(duration: 0.25) : nil) { made = print }
+            }
     }
 }

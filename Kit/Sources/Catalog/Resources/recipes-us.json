@@ -1781,9 +1781,9 @@
     "difficulty": 1,
     "look": {
       "colors": [
-        "#C99A5B"
+        "#EBCB8C"
       ],
-      "opacity": 0.7,
+      "opacity": 0.5,
       "fill": 0.85
     },
     "source": "classic",

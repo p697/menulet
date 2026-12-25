@@ -20,6 +20,8 @@ enum TonightSheets {
             + GallerySheet.bilingual("tonight-almost") { Phone { TonightPreview(owned: ["gin", "lime_juice"], kitchen: true) } }
             // Nothing ready and nothing one bottle away, with the kitchen to try; then without it.
             + GallerySheet.bilingual("tonight-empty") { Phone { TonightEmptyPreview(kitchen: true) } }
+            // Not a bottle at home: no list of what one more would make.
+            + GallerySheet.bilingual("tonight-no-bottles") { Phone { TonightPreview(owned: []) } }
             + [GallerySheet("tonight-empty-bare") { Phone { TonightEmptyPreview(kitchen: false) } }]
     }
 }
@@ -41,10 +43,10 @@ struct TonightPreview: View {
     var body: some View {
         let menu = owned.map { MenuBuilder(catalog: Sample.catalog).menu(for: Pantry(owned: $0), on: Sample.date) } ?? Sample.menu
         TonightScreen(
-            model: .init(ready: menu.ready, almost: menu.almost, catalog: Sample.catalog),
+            model: .init(ready: menu.ready, almost: menu.almost, catalog: Sample.catalog, cabinetIsEmpty: owned?.isEmpty == true),
             mood: $mood,
             spirit: $spirit,
-            actions: .init(open: { _ in }, addToShoppingList: { _ in }, openKitchen: kitchen ? {} : nil)
+            actions: .init(open: { _ in }, addToShoppingList: { _ in }, openKitchen: kitchen ? {} : nil, openCabinet: {})
         )
     }
 }
@@ -55,6 +57,6 @@ struct TonightEmptyPreview: View {
 
     var body: some View {
         TonightScreen(model: .init(ready: [], almost: [], catalog: Sample.catalog), mood: .constant(nil), spirit: .constant(nil),
-                      actions: .init(open: { _ in }, addToShoppingList: { _ in }, openKitchen: kitchen ? {} : nil))
+                      actions: .init(open: { _ in }, addToShoppingList: { _ in }, openKitchen: kitchen ? {} : nil, openCabinet: {}))
     }
 }

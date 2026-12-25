@@ -16,8 +16,23 @@ final class FlowTests: XCTestCase {
         let recipe = app.buttons["home.recipe"]
         XCTAssertTrue(recipe.waitForExistence(timeout: 10))
         XCTAssertTrue(recipe.label.hasPrefix("配方"), recipe.label)
-        app.openChapter(.tonight)
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '现在就能调'")).firstMatch.waitForExistence(timeout: 5))
+        // With something at home, the glass itself leads to what it makes.
+        let tonight = app.buttons["home.tonight"]
+        XCTAssertTrue(tonight.waitForExistence(timeout: 5)); tonight.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'tonight.title' AND label MATCHES '今晚能调.*[0-9].*'")).firstMatch.waitForExistence(timeout: 5))
+    }
+
+    /// Nothing at home yet: the page says so with an empty glass, and its one button goes to fill the shelf.
+    @MainActor
+    func testEmptyCabinetLeadsToItsFirstBottle() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-skip-onboarding"]
+        app.launch()
+        let tonight = app.buttons["home.tonight"]
+        XCTAssertTrue(tonight.waitForExistence(timeout: 10)); tonight.tap()
+        let fill = app.buttons["tonight.cabinet"]
+        XCTAssertTrue(fill.waitForExistence(timeout: 5)); fill.tap()
+        XCTAssertTrue(app.textFields["ink.search"].waitForExistence(timeout: 8))
     }
 
     /// A new user confirms their age and lands on a drink; telling it what's at home comes when they want.
@@ -147,6 +162,7 @@ final class HomeBarFlowTests: XCTestCase {
         }
         let strong = app.buttons["太冲"]
         XCTAssertTrue(strong.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["mixing.taste"].exists, "The glass stays in sight while it is tasted")
         strong.tap()
         let start = app.buttons["follow.taste.timer.start"]
         XCTAssertTrue(start.waitForExistence(timeout: 5))

@@ -47,9 +47,7 @@ struct Measure: Hashable, Identifiable {
                 useName = stand
                 stepNote = Self.joined(L10n.tr("代替{0}", name) + (note.map { " · \(L10n.content($0))" } ?? ""), itemNote)
             }
-        case .missing, .uncertain:
-            stepNote = Self.joined(itemNote, L10n.tr("先确认已备齐"))
-        case .have, .optionalMissing:
+        case .missing, .uncertain, .have, .optionalMissing:
             break
         }
         self.id = id
@@ -419,8 +417,16 @@ struct FollowPlan {
                 names.formUnion(([ingredient.name] + ingredient.aliases).filter { $0.count >= 2 })
             }
         }
+        // Everyday words that read wrong split over two lines ("直／接"). Only Chinese is broken by hand.
+        if L10n.isChinese { names.formUnion(phrases) }
         return names.sorted()
     }
+
+    private static let phrases = [
+        "直接", "轻轻", "慢慢", "一起", "用力", "快速", "最后", "最好", "沿着", "搅拌", "搅匀", "摇匀", "倒进", "倒入", "放进", "加进", "滤进", "滤入",
+        "加满", "补满", "装满", "杯里", "杯口", "杯壁", "杯底", "表面", "装饰",
+        "輕輕", "最後", "沿著", "攪拌", "攪勻", "搖勻", "倒進", "放進", "加進", "濾進", "濾入", "加滿", "補滿", "裝滿", "杯裡", "裝飾",
+    ]
 
     /// The step with its "don't" clauses taken out, so "让它沉到杯底，不要搅" never draws a spoon.
     static func affirmative(_ step: String) -> String {

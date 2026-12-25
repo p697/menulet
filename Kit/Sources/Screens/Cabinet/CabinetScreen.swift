@@ -214,24 +214,15 @@ public struct CabinetScreen: View {
                    actionTitle: L10n.tr("摆上第一瓶"), action: actions.add)
     }
 
-    /// Adding lives in the navigation bar, like every page's buttons.
+    /// Adding lives in the navigation bar, like every page's buttons, and at ordinary text sizes the name beside it.
+    /// Only drinks that need no swap are counted, or the swaps when they are all there is, as on 今晚能调.
     private var header: some View {
-        TabPageHeader(L10n.tr("酒柜"), english: "Home Bar") {
-            if !model.entries.isEmpty { summary }
-        }
-    }
-
-    /// "17 样材料 · 今晚能调 7 杯" as one run of text, so it wraps rather than clips at large sizes. Only drinks that need no
-    /// swap count; the rest get a quieter line of their own, or the count when they are all there is, as on 今晚能调.
-    private var summary: some View {
         let ready = model.readyCount, swaps = model.swapCount
         let drinks = ready > 0 ? L10n.count("今晚能调 {0} 杯", ready)
             : swaps > 0 ? L10n.count("换一样材料能调 {0} 杯", swaps) : L10n.tr("还调不出一杯")
-        return VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: L10n.count("{0} 样材料", model.entries.count) + " · " + drinks)
-            if ready > 0, swaps > 0 { CountText("另有 {0} 杯换一样材料也能调", count: swaps) }
-        }
-        .monospacedDigit()
+        return StudioHeader("Cabinet", title: L10n.tr("酒柜"),
+                            detail: model.entries.isEmpty ? nil : L10n.count("{0} 样材料", model.entries.count) + " · " + drinks)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// The next purchase. A ZStack, so the outgoing suggestion and the incoming one cross-fade in place.

@@ -1,5 +1,6 @@
 import Catalog
 import Ink
+import Screens
 import SwiftUI
 
 /// A creation flow, presented once from either entry point. Navigation begins after this sheet dismisses.
@@ -20,7 +21,7 @@ struct MenuCreationSheet: View {
                 .padding(.horizontal, 24).padding(.vertical, 12)
             }
             .background(PaperBackground())
-            .navigationTitle(L10n.tr("新建酒单")).navigationBarTitleDisplayMode(.inline)
+            .barName(L10n.tr("新建酒单"))
             .toolbarBackground(.hidden, for: .navigationBar)
             .sheetCloseButton { dismiss() }
         }

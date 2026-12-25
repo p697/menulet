@@ -136,7 +136,7 @@ public struct JournalScreen: View {
                     .padding(.top, opensMonth ? (JournalDate.monthStart(date) == untitled ? 24 : 12) : 18)
             case .entry(let entry):
                 Button { actions.open(entry) } label: {
-                    JournalRow(entry: entry, recipe: journal.recipe(for: entry))
+                    JournalRow(entry: entry, recipe: journal.recipe(for: entry), today: nil)
                 }
                 .buttonStyle(.plain)
                 .modifier(VoiceOverLanding(focus: $focusedEntry, id: entry.id))
@@ -489,10 +489,12 @@ private struct PenStroke: ViewModifier {
     }
 }
 
-/// One journal line: the drink (or its photo), name, stars, time, tags and the note.
+/// One journal line: the drink (or its photo), name, stars, day and time, tags and the note.
 struct JournalRow: View {
     let entry: LogEntry
     let recipe: Recipe?
+    /// Nil under a heading that already gives the day.
+    var today: Date? = .now
     @ScaledMetric(relativeTo: .caption) private var starSize: CGFloat = 12
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.inkTheme) private var theme
@@ -563,7 +565,8 @@ struct JournalRow: View {
 
     private var meta: some View {
         let tags = entry.tags.isEmpty ? "" : " · " + entry.tags.joined(separator: " · ")
-        return Text(verbatim: JournalDate.time(entry.date) + tags)
+        let moment = today.map { JournalDate.moment(entry.date, today: $0) } ?? JournalDate.time(entry.date)
+        return Text(verbatim: moment + tags)
             .font(InkFont.caption(13.5))
             .foregroundStyle(theme.inkSoft)
             .lineLimit(typeSize.isAccessibilitySize ? nil : 1)

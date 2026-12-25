@@ -91,8 +91,7 @@ struct RecipeEditorContainer: View {
             choosePastedIngredient: { choosingPasted = $0 }
         )
         return RecipeRecord(model: .init(catalog: model.catalog, error: error, confirmingPaste: replacingDraft), draft: draft, actions: actions)
-            .navigationTitle(original == nil ? L10n.tr("写一款配方") : L10n.tr("我的版本"))
-            .navigationBarTitleDisplayMode(.inline)
+            .barName(original == nil ? L10n.tr("写一款配方") : L10n.tr("我的版本"))
             .toolbarBackground(.hidden, for: .navigationBar)
     }
 
@@ -166,7 +165,7 @@ struct RecipeIngredientPicker: View {
                 reportMissing: { letter = Feedback.missing($0) }
             )
             .sheetCloseButton { dismiss() }
-            .inkToolbar { ToolbarItem(placement: .topBarTrailing) { Button(L10n.tr("新建材料"), action: beginCreating) } }
+            .inkToolbar { ToolbarItem(placement: .topBarTrailing) { Button(L10n.tr("新建材料"), action: beginCreating).font(InkFont.item(17)) } }
             .sheet(item: $creation) { request in
                 NewRecipeIngredient(draft: CustomIngredientDraft(suggesting: request.name, catalog: model.catalog)) { pick($0); creation = nil }
             }

@@ -54,7 +54,7 @@ internal object CoastArt {
         val source = candidate.published
         return candidate.path.takeIf {
             recipe === source || recipe.items == source.items && recipe.glass == source.glass &&
-                recipe.ice == source.ice && recipe.garnish == source.garnish && recipe.look == source.look
+                recipe.ice == source.ice && recipe.garnish == source.garnish
         }
     }
 

@@ -57,7 +57,7 @@ class BarFilmProjectionTest {
             assertEquals(recipe.id, path.substringAfterLast('/').substringBeforeLast('.'))
             assertTrue(path, seen.add(path))
             assertNotNull(path, CoastPrint.load(app, recipe, small = true))
-            assertNull(CoastArt.original(recipe.copy(look = recipe.look.copy(foam = !recipe.look.foam))))
+            assertNull(CoastArt.original(recipe.copy(items = recipe.items.drop(1))))
         }
         assertEquals(442, seen.size)
     }

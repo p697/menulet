@@ -53,8 +53,11 @@ struct DrinkMenuWorkspace: View {
             .navigationBarTitleDisplayMode(.inline)
             .inkToolbar {
                 if designing {
+                    // Beside a vertical bar the system places the name itself, clear of the fold.
+                    if edge == nil { ToolbarItem(placement: .principal) { BarName(L10n.tr("酒单设计")) } }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(L10n.tr("完成设计")) { designing = false }
+                            .font(InkFont.item(17)).foregroundStyle(interfaceTheme.ink)
                             .accessibilityIdentifier("menu.design-done")
                     }
                 } else {

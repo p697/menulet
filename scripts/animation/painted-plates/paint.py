@@ -39,13 +39,17 @@ GARNISH = {
 # What a study shows and the brush has lost before: said in words for these.
 KEEP = {
     'archangel': 'The glass is a round-bowled wine glass on a stem, NOT a coupe.',
-    'final_ward': 'The glass is a small deep Nick and Nora with a closing rim, NOT a coupe. The drink is pale olive green, a dark cherry at the bottom.',
+    'final_ward': 'The glass is a small deep Nick and Nora with a closing rim, NOT a coupe. A dark cherry at the bottom.',
     'strawberry_daiquiri': 'The glass is a small conical cocktail glass with a short stem, NOT a coupe.',
     'zombie': 'The vessel is an opaque carved brown wooden-looking tiki mug with a fierce face, NOT glass: no drink shows through it, only crushed ice above its rim.',
     'jungle_bird': 'The drink is deep crimson red, not orange.',
     'lychee_martini': 'Two peeled white lychees on a gold pick rest across the rim. The drink is milky pearl white with a breath of pink.',
     'sherry_cobbler': 'The vessel is an opaque polished silver julep cup, cool grey metal, NOT glass: no drink shows through it.'}
 LIKE = {'coupe': 'daiquiri', 'martini': 'dry_martini', 'highball': 'gin_tonic', 'rocks': 'negroni', 'wine': 'spritz', 'margarita': 'margarita'}
+
+# What a bartender reads from the pour, where a swatch alone has misled the brush.
+COLOUR = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/colour.json'))
+WRONG = 'Its COLOUR is wrong and must not be kept: change the drink itself, and the swash behind it, to what follows. '
 
 def recipes():
     out = {}
@@ -73,13 +77,14 @@ def subject(r):
     if len(colors) > 1 and look.get('layered'): text += 'Two layers that do not mix: %s (%s) below, %s (%s) above. ' % (tint(colors[0]), colors[0], tint(colors[-1]), colors[-1])
     elif len(colors) > 1: text += 'The drink runs from %s (%s) at the bottom to %s (%s) near the top. ' % (tint(colors[0]), colors[0], tint(colors[-1]), colors[-1])
     else: text += 'The drink is %s, close to %s. ' % (tint(colors[0]), colors[0])
-    text += 'It is %s. ' % ('crystal clear' if clear < .45 else 'transparent and glowing' if clear < .85 else 'opaque')
+    if r['id'] not in COLOUR: text += 'It is %s. ' % ('crystal clear' if clear < .45 else 'transparent and glowing' if clear < .85 else 'opaque')
     text += 'Filled to about %d percent of the bowl. ' % round(100 * look.get('fill', .78))
     if look.get('foam'): text += 'A smooth pale foam on top. '
     if look.get('bubbles'): text += 'Fine lively bubbles. '
     text += ICE[r.get('ice') or 'none'] + ' '
     text += 'Garnish: ' + ', '.join(GARNISH[g] for g in garnish) + '; nothing else.' if garnish else 'No garnish at all: no fruit, no peel, no herb, no pick.'
     if not look.get('straw'): text += ' No straw.'
+    if r['id'] in COLOUR: text += ' THE DRINK, above all: ' + COLOUR[r['id']]
     return text
 
 def main():
@@ -112,7 +117,7 @@ def main():
         images = [x for p in refs for x in ('-i', p)]
         for _ in range(2):
             run = subprocess.run(['codex', 'exec', '--skip-git-repo-check', '-s', 'read-only', '-m', a.model, '-c', 'model_reasoning_effort=low', '-C', work] + images + ['--', '-'],
-                                 input=STYLE + (STUDY + KEEP.get(i, '') + ' ' + r.get('nameEn', i) + '. ' + r.get('tagline', '') if i in done else subject(r)), capture_output=True, text=True, timeout=900)
+                                 input=STYLE + (STUDY + (WRONG if i in COLOUR else '') + KEEP.get(i, '') + ' ' + r.get('nameEn', i) + '. ' + COLOUR.get(i, r.get('tagline', '')) if i in done else subject(r)), capture_output=True, text=True, timeout=900)
             session = re.search(r'session id: (\S+)', run.stdout + run.stderr)
             if not session: continue
             home = os.path.expanduser('~/.codex/')

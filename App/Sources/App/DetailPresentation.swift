@@ -10,6 +10,7 @@ struct DetailPresentation: View {
     var close: (() -> Void)? = nil
     @Environment(Router.self) private var router
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.inkTheme) private var theme
     @Namespace private var zoomNamespace
 
     private var zoom: InkZoom {
@@ -36,7 +37,7 @@ struct DetailPresentation: View {
                         Button {
                             if let close { close() } else if router.tookTheGlass, RecipeStand.isInSight { handBack() } else { dismiss() }
                         } label: {
-                            Image("StudioBack").resizable().frame(width: 22, height: 22)
+                            Image("StudioBack").renderingMode(.template).resizable().frame(width: 22, height: 22).foregroundStyle(theme.ink)
                         }.accessibilityLabel(L10n.tr("返回")).accessibilityIdentifier("detail.close")
                     }
                 }

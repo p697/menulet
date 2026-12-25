@@ -5,7 +5,8 @@ import SwiftUI
 
 /// "今晚能调" — what the cabinet makes tonight, pushed from its cover on 配方: a mood and a base spirit to narrow it down
 /// (together, when both are picked), every drink ready now, then those ready with a swap, then the ones a single bottle
-/// away, each with a "+" for the shopping list. The title counts only drinks that need no swap.
+/// away, each with a "+" for the shopping list. The title counts only drinks that need no swap. With nothing ready the
+/// page leads to the cabinet, and over an empty one it says only that.
 /// The app offers to turn the currently shown drinks into an editable saved menu.
 public struct TonightScreen: View {
     public struct Model: Sendable {
@@ -17,12 +18,16 @@ public struct TonightScreen: View {
         public var onShoppingList: Set<IngredientID>
         /// Places each drink under its base spirit.
         public var catalog: Catalog
+        /// Nothing is at home yet, so what a single bottle would make says nothing about this reader.
+        public var cabinetIsEmpty: Bool
 
-        public init(ready: [DrinkSummary], almost: [DrinkSummary], onShoppingList: Set<IngredientID> = [], catalog: Catalog) {
+        public init(ready: [DrinkSummary], almost: [DrinkSummary], onShoppingList: Set<IngredientID> = [], catalog: Catalog,
+                    cabinetIsEmpty: Bool = false) {
             self.ready = ready
             self.almost = almost
             self.onShoppingList = onShoppingList
             self.catalog = catalog
+            self.cabinetIsEmpty = cabinetIsEmpty
         }
     }
 
@@ -31,11 +36,15 @@ public struct TonightScreen: View {
         public var addToShoppingList: (Ingredient) -> Void
         /// Open 翻翻冰箱 (`KitchenScreen`), offered while nothing is ready; nil when the kitchen would add nothing.
         public var openKitchen: (() -> Void)?
+        /// Go to the cabinet to add bottles, offered while nothing is ready.
+        public var openCabinet: (() -> Void)?
 
-        public init(open: @escaping (Recipe) -> Void, addToShoppingList: @escaping (Ingredient) -> Void, openKitchen: (() -> Void)? = nil) {
+        public init(open: @escaping (Recipe) -> Void, addToShoppingList: @escaping (Ingredient) -> Void,
+                    openKitchen: (() -> Void)? = nil, openCabinet: (() -> Void)? = nil) {
             self.open = open
             self.addToShoppingList = addToShoppingList
             self.openKitchen = openKitchen
+            self.openCabinet = openCabinet
         }
     }
 
@@ -70,29 +79,30 @@ public struct TonightScreen: View {
     public var body: some View {
         let spirits = self.spirits
         Group {
-            if model.ready.isEmpty && model.almost.isEmpty {
-                // The cabinet emptied (on another device, say) while this page was open.
+            if model.ready.isEmpty && (model.almost.isEmpty || model.cabinetIsEmpty) {
+                // Nothing at home yet, or the cabinet emptied (on another device, say) while this page was open.
                 EmptyPage {
-                    PageHeader(L10n.tr("今晚能调"), english: "Ready tonight")
+                    StudioHeader("Ready tonight", title: L10n.tr("今晚能调"), identifier: "tonight.title")
                 } content: {
                     if let openKitchen = actions.openKitchen {
                         VStack(spacing: 0) {
                             FridgeIllustration().frame(height: 92)
-                            Text(verbatim: L10n.tr("家里的酒还调不出一杯。先看看厨房里有什么，也许就够了。"))
-                                .font(InkFont.body(16))
-                                .foregroundStyle(theme.inkSoft)
-                                .multilineTextAlignment(.center)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.top, 22)
+                            BalancedText(L10n.tr("家里的酒还调不出一杯。先看看厨房里有什么，也许就够了。"), alignment: .center) {
+                                $0.font(InkFont.body(16)).foregroundStyle(theme.inkSoft).lineSpacing(3)
+                            }
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: 300)
+                            .padding(.top, 22)
                             Button(L10n.tr("翻翻冰箱"), action: openKitchen)
                                 .buttonStyle(.ink)
                                 .padding(.top, 22)
+                            cabinetButton.padding(.top, 10)
                         }
                     } else {
-                        Text(verbatim: L10n.tr("家里的酒还调不出一杯。去酒柜添几样，这里就会列出来。"))
-                            .font(InkFont.body(16))
-                            .foregroundStyle(theme.inkSoft)
-                            .multilineTextAlignment(.center)
+                        // With nothing at home the button says it all, and opens the shelves to pick from.
+                        EmptyGlass(glass: .coupe, note: model.cabinetIsEmpty ? nil : L10n.tr("家里的酒还调不出一杯。去酒柜添几样，这里就会列出来。")) {
+                            cabinetButton
+                        }
                     }
                 }
             } else {
@@ -113,45 +123,31 @@ public struct TonightScreen: View {
         let substitutes = ready.filter(\.usesSubstitute)
         let headline = Headline(model.ready)
         return InkScroll {
-            VStack(alignment: .leading, spacing: 0) {
-                PageHeader(english: headline.english) {
-                    Group {
-                        switch headline {
-                        case .ready: CountText("今晚能调 {0} 杯", count: exact.count, numberFont: InkFont.hand(52), numberColor: theme.accent)
-                        case .swaps: CountText("换一样材料能调 {0} 杯", count: substitutes.count, numberFont: InkFont.hand(52), numberColor: theme.accent)
-                        case .almost: CountText("只差一样的 {0} 杯", count: almost.count, numberFont: InkFont.hand(52), numberColor: theme.accent)
-                        }
-                    }
-                    .font(InkFont.display())
-                    .fixedSize(horizontal: false, vertical: true)
-                } subtitle: {
+            InkLazyStack {
+                VStack(alignment: .leading, spacing: 4) {
                     switch headline {
                     case .ready:
-                        VStack(alignment: .leading, spacing: 4) {
-                            if !substitutes.isEmpty { CountText("另有 {0} 杯换一样材料也能调", count: substitutes.count) }
-                            Text(verbatim: L10n.tr("挑个心情，或者从第一杯开始。"))
-                        }
-                    case .swaps: Text(verbatim: L10n.tr("风味会有变化，开始前核对替代材料。"))
-                    case .almost: Text(verbatim: L10n.tr("再买一样就能调。点右边的小推车，放进购物清单。"))
+                        StudioHeader("Ready tonight", sentence: L10n.count("今晚能调 {0} 杯", exact.count), identifier: "tonight.title")
+                    case .swaps:
+                        StudioHeader("With a swap", sentence: L10n.count("换一样材料能调 {0} 杯", substitutes.count), identifier: "tonight.title")
+                        Text(verbatim: L10n.tr("风味会有变化，开始前核对替代材料。"))
+                    case .almost:
+                        StudioHeader("One bottle away", sentence: L10n.count("只差一样的 {0} 杯", almost.count), identifier: "tonight.title")
+                        Text(verbatim: L10n.tr("再买一样就能调。点右边的小推车，放进购物清单。"))
                     }
                 }
-                if headline == .almost, let openKitchen = actions.openKitchen {
-                    FridgeNote(open: openKitchen).padding(.top, 18)
+                .font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+                if headline == .almost {
+                    if let openKitchen = actions.openKitchen { FridgeNote(open: openKitchen).padding(.top, 18) }
+                    cabinetButton.padding(.top, 18)
                 }
-                moodPicker
-                    .padding(.top, 18)
+                choices(spirits, active: spirit)
+                    .padding(.top, 14).padding(.bottom, 6)
                     .padding(.horizontal, -22)
-                // One spirit leaves nothing to choose between.
-                if spirits.count > 1 {
-                    spiritPicker(spirits, active: spirit)
-                        .padding(.top, 2)
-                        .padding(.horizontal, -22)
-                }
-                if !exact.isEmpty {
-                    MenuSectionHeader(L10n.tr("现在就能调"), english: "Ready now", count: exact.count).padding(.top, 26)
-                    ForEach(exact) { drink in
-                        Button { actions.open(drink.recipe) } label: { MenuRow(drink) }.buttonStyle(.plain)
-                    }
+                // The masthead has just counted these.
+                ForEach(exact) { drink in
+                    Button { actions.open(drink.recipe) } label: { MenuRow(drink) }.buttonStyle(.plain)
                 }
                 if !substitutes.isEmpty {
                     // When swaps are all there is, the page title and its line already say so.
@@ -198,27 +194,41 @@ public struct TonightScreen: View {
         init(_ ready: [DrinkSummary]) {
             self = ready.contains { !$0.usesSubstitute } ? .ready : ready.isEmpty ? .almost : .swaps
         }
+    }
 
-        var english: String {
-            switch self {
-            case .ready: "Ready tonight"
-            case .swaps: "With a swap"
-            case .almost: "One bottle away"
-            }
+    @ViewBuilder private var cabinetButton: some View {
+        if let openCabinet = actions.openCabinet {
+            Button(model.cabinetIsEmpty ? L10n.tr("摆上第一瓶") : L10n.tr("去酒柜添几瓶"), action: openCabinet)
+                .buttonStyle(.inkSecondary)
+                .accessibilityIdentifier("tonight.cabinet")
         }
     }
 
-    /// Under the moods, the same way.
-    private func spiritPicker(_ spirits: [DrinkFamily], active: DrinkFamily?) -> some View {
-        CircleChoiceRow(spirits, selected: active, name: \.name) { spirit = $0 }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(L10n.tr("按基酒筛选"))
-    }
-
-    private var moodPicker: some View {
-        CircleChoiceRow(Mood.allCases, selected: mood, name: \.name) { mood = $0 }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(L10n.tr("按口味"))
+    /// Moods, then base spirits, on one line that scrolls: one of each can be circled. The words start on the text edge.
+    private func choices(_ spirits: [DrinkFamily], active: DrinkFamily?) -> some View {
+        InkScroll(.horizontal) {
+            HStack(spacing: 0) {
+                HStack(spacing: 2) {
+                    ForEach(Mood.allCases) { option in
+                        CircleChoice(option.name, selected: mood == option) { mood = mood == option ? nil : option }
+                    }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(L10n.tr("按口味"))
+                // One spirit leaves nothing to choose between.
+                if spirits.count > 1 {
+                    theme.inkFaint.frame(width: 1, height: 18).padding(.horizontal, 12).accessibilityHidden(true)
+                    HStack(spacing: 2) {
+                        ForEach(spirits, id: \.self) { option in
+                            CircleChoice(option.name, selected: active == option) { spirit = active == option ? nil : option }
+                        }
+                    }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel(L10n.tr("按基酒筛选"))
+                }
+            }
+            .padding(.horizontal, 8)
+        }
     }
 }
 
@@ -233,6 +243,8 @@ struct AlmostRow: View {
         HStack(alignment: .center, spacing: 10) {
             Button(action: open) { MenuRow(drink, showsStatus: true) }
                 .buttonStyle(.plain)
+                // A long name asks for a few points more than the row has, which would push the page past its margin.
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             if let missing = drink.missing.first {
                 ShoppingListButton(ingredient: missing, isOnList: onList, add: add)
             }

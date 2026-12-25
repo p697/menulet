@@ -161,7 +161,7 @@ final class GuestMenuFlowTests: XCTestCase {
         XCTAssertTrue(closeFilm.waitForExistence(timeout: 8))
         closeFilm.tap()
         XCTAssertTrue(closeFilm.waitForNonExistence(timeout: 5))
-        app.buttons["recipe.mix"].tap()
+        tapRecipeTool("recipe.mix", in: app)
         let closeBar = app.buttons["bar.close"]
         XCTAssertTrue(closeBar.waitForExistence(timeout: 8))
         capture(app, "初见_带入配方")

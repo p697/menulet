@@ -119,7 +119,7 @@ final class PlusPurchaseFlowTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH '金酒'")).firstMatch.tap()
         XCTAssertTrue(app.buttons["金酒用量"].waitForExistence(timeout: 5))
         app.buttons["recipe-save"].tap()
-        XCTAssertTrue(app.staticTexts["前两款个人配方免费，买断后继续收藏自己的创作。"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '前两款个人配方免费，买断后继续收藏自己的创作。'")).firstMatch.waitForExistence(timeout: 5))
         let ready = try await waitUntil { app.buttons["plus.purchase"].isEnabled }
         XCTAssertTrue(ready)
         app.buttons["plus.purchase"].tap()
@@ -137,7 +137,7 @@ final class PlusPurchaseFlowTests: XCTestCase {
         defer { session.clearTransactions() }
         let app = launch()
         app.openChapter(.alcoholFree)
-        XCTAssertTrue(app.staticTexts["把不含酒精的好滋味，也写进今晚。"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '没有酒精，也值得认真调一杯。'")).firstMatch.waitForExistence(timeout: 10))
         let ready = try await waitUntil { app.buttons["plus.purchase"].isEnabled }
         XCTAssertTrue(ready)
         app.buttons["plus.purchase"].tap()

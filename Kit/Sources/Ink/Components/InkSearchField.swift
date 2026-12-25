@@ -86,7 +86,7 @@ public struct InkSearchField: View {
 }
 
 public enum InkSearchStyle {
-    public static let height: CGFloat = 64
+    public static let height: CGFloat = 50
     public static func height(for scaledHeight: CGFloat) -> CGFloat { min(max(height, scaledHeight), 96) }
 }
 

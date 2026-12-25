@@ -79,18 +79,53 @@ public struct CoastArt: View {
     private static func bitmap(_ name: String) -> CGImage? {
         if let image = cache.object(forKey: name as NSString) { return image }
         guard let image = master(name) else { return nil }
-        cache.setObject(image, forKey: name as NSString, cost: image.bytesPerRow * image.height)
+        keep(image, as: name)
         return image
+    }
+
+    private static func keep(_ image: CGImage, as entry: String) {
+        cache.setObject(image, forKey: entry as NSString, cost: image.bytesPerRow * image.height)
+    }
+
+    /// The print by lamplight, if it is at hand; `now` makes it at once. A full one also serves where a small one would do.
+    static func night(_ name: String, small: Bool = false, now: Bool = false) -> CGImage? {
+        if let image = cache.object(forKey: ("night/" + name) as NSString) { return image }
+        if small, let image = cache.object(forKey: ("night/small/" + name) as NSString) { return image }
+        guard now, let image = NightPrint.make(name) else { return nil }
+        keep(image, as: "night/" + name)
+        return image
+    }
+
+    static func developNight(_ name: String, small: Bool) async -> CGImage? {
+        if let image = night(name, small: small) { return image }
+        guard let image = await NightPrint.Press.shared.print(name, small: small) else { return nil }
+        keep(image, as: (small ? "night/small/" : "night/") + name)
+        return image
+    }
+
+    private static var proportions: [String: CGFloat] = [:]
+
+    /// Width over height, read from the file without decoding its picture.
+    static func proportion(_ name: String) -> CGFloat {
+        if let known = proportions[name] { return known }
+        guard let source = file(name), let facts = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = facts[kCGImagePropertyPixelWidth] as? CGFloat, let height = facts[kCGImagePropertyPixelHeight] as? CGFloat,
+              width > 0, height > 0 else { return 1 }
+        proportions[name] = width / height
+        return width / height
     }
 
     /// The bundled original, decoded afresh.
     nonisolated static func master(_ name: String) -> CGImage? {
+        file(name).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+    }
+
+    private nonisolated static func file(_ name: String) -> CGImageSource? {
         let ext = portraits.contains(name) ? "jpg" : "webp"
         let folder = plates.contains(name) ? "Coast/plates" : "Coast"
         guard available, !name.contains("/"),
-              let url = Bundle.drinkArt.url(forResource: name, withExtension: ext, subdirectory: folder),
-              let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        return CGImageSourceCreateImageAtIndex(source, 0, nil)
+              let url = Bundle.drinkArt.url(forResource: name, withExtension: ext, subdirectory: folder) else { return nil }
+        return CGImageSourceCreateWithURL(url as CFURL, nil)
     }
 
     public var body: some View {

@@ -35,6 +35,7 @@ import XCTest
         app.buttons["home.colours"].tap()
         XCTAssertTrue(all.waitForExistence(timeout: 8))
         XCTAssertFalse(glass.isHittable)
+        mine.tap()
         for chapter in [XCUIApplication.Chapter.drinkMenus, .journal, .cabinet] {
             app.openChapter(chapter)
             let back = app.buttons["chapter.back"]
@@ -47,6 +48,7 @@ import XCTest
             XCTAssertTrue(mine.isSelected)
         }
 
+        all.tap()
         app.openCounter()
         XCTAssertFalse(all.isHittable)
         XCTAssertEqual(app.tabBars.count, 0)

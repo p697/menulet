@@ -84,7 +84,7 @@ final class TabletWorkspaceFlowTests: XCTestCase {
         XCTAssertEqual(detailBar.frame.width, app.windows.firstMatch.frame.width / 2, accuracy: 2)
         capture(app, "iPad_14_配方详情等宽")
         app.openChapter(.tonight)
-        let heading = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '现在就能调'")).firstMatch
+        let heading = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'tonight.title' AND label MATCHES '今晚能调.*[0-9].*'")).firstMatch
         XCTAssertTrue(heading.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["recipe.follow"].isHittable)
         capture(app, "iPad_15_详情旁浏览今晚能调")

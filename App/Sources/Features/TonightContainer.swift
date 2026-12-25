@@ -9,6 +9,7 @@ struct TonightContainer: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @Environment(\.openRecipe) private var openRecipe
+    @Environment(\.inkTheme) private var theme
     @State private var mood: Mood?
     @State private var spirit: DrinkFamily?
     @State private var raid: KitchenRaid?
@@ -40,7 +41,8 @@ struct TonightContainer: View {
         // Nothing ready: before buying the one thing missing, the kitchen.
         let kitchenHelps = model.menu.ready.isEmpty && !model.cabinet.isEmpty && kitchenGain(model) > 0
         return TonightScreen(
-            model: .init(ready: model.menu.ready, almost: model.menu.almost, onShoppingList: model.onShoppingList, catalog: model.catalog),
+            model: .init(ready: model.menu.ready, almost: model.menu.almost, onShoppingList: model.onShoppingList, catalog: model.catalog,
+                         cabinetIsEmpty: model.cabinet.isEmpty),
             mood: $mood,
             spirit: $spirit,
             actions: .init(
@@ -49,7 +51,12 @@ struct TonightContainer: View {
                     model.addToShoppingList(ingredient.id)
                     InkFeedback.added()
                 },
-                openKitchen: kitchenHelps ? { raid = KitchenRaid(model) } : nil
+                openKitchen: kitchenHelps ? { raid = KitchenRaid(model) } : nil,
+                openCabinet: {
+                    let first = model.cabinet.isEmpty
+                    router.selectTab(.cabinet)
+                    if first { router.isAddingIngredients = true }
+                }
             )
         )
         .toolbarBackground(.hidden, for: .navigationBar)
@@ -61,8 +68,9 @@ struct TonightContainer: View {
                     Button {
                         draft = MenuDraft(choices: choices, catalog: model.catalog, pantry: model.pantry)
                     } label: {
-                        if beside { Image(systemName: "menucard") } else { Text(L10n.tr("制作酒单")) }
+                        if beside { Image(systemName: "menucard") } else { Text(L10n.tr("制作酒单")).font(InkFont.item(17)) }
                     }
+                    .foregroundStyle(theme.ink)
                     .accessibilityLabel(L10n.tr("制作酒单"))
                     .accessibilityIdentifier("tonight.create-menu")
                 }

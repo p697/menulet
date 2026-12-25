@@ -185,8 +185,10 @@ struct BalancedLines: Layout {
         guard subviews.count == 2 else { return }
         let text = subviews[0], floor = subviews[1].sizeThatFits(.unspecified).width
         let width = balancedWidth(text, within: bounds.width, floor: floor, cache: &cache)
-        let x = alignment == .center ? bounds.midX - width / 2 : bounds.minX
-        text.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: width, height: nil))
+        // The balanced width is only what the lines may take. A short title is narrower, so it is centred by its own size.
+        let centred = alignment == .center
+        text.place(at: CGPoint(x: centred ? bounds.midX : bounds.minX, y: bounds.minY), anchor: centred ? .top : .topLeading,
+                   proposal: ProposedViewSize(width: width, height: nil))
         subviews[1].place(at: bounds.origin, proposal: .unspecified)
     }
 

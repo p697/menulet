@@ -18,6 +18,8 @@ struct DrinkFront: View {
     var lift: ((PaintLift, Recipe) -> Void)?
     let open: (Recipe) -> Void
     var colours: (() -> Void)?
+    /// What the bottles at home will make.
+    var tonight: (() -> Void)?
     /// Shown until the first drink has been poured by hand.
     @AppStorage("hasPouredADrink", store: L10n.defaults) private var hasPoured = false
     @Environment(\.inkTheme) private var theme
@@ -111,9 +113,11 @@ struct DrinkFront: View {
     private func words(_ recipe: Recipe) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             ZStack(alignment: .bottomLeading) {
-                Text(verbatim: recipe.tagline).font(InkFont.body(15.5)).lineSpacing(3)
+                // Until a drink has been poured by hand, how to do it stands where its line will.
+                Text(verbatim: teaches ? L10n.tr("按住倒酒，左右滑换一杯") : recipe.tagline).font(InkFont.body(15.5)).lineSpacing(3)
                     .foregroundStyle(theme.isNight ? theme.ink.opacity(0.86) : theme.ink.opacity(0.78))
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 2)
+                    .accessibilityIdentifier(teaches ? "home.hint" : "home.line")
                     .opacity(stage.pouring == nil ? 1 : 0)
                 PourLabel(stage: stage)
             }
@@ -124,8 +128,31 @@ struct DrinkFront: View {
         .allowsHitTesting(false)
     }
 
+    private var teaches: Bool { !hasPoured && !typeSize.isAccessibilitySize }
+
     private func actions(_ recipe: Recipe) -> some View {
-        HStack(spacing: 6) {
+        // Long words, or large ones, put what can be made tonight on a line of its own.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                ways(recipe)
+                Spacer(minLength: 0)
+                tonightButton
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) { ways(recipe) }
+                tonightButton.padding(.leading, -12)
+            }
+        }
+    }
+
+    @ViewBuilder private var tonightButton: some View {
+        if let tonight {
+            Button(action: tonight) { Text(L10n.tr("今晚能调")).lineLimit(1) }
+                .buttonStyle(.inkQuiet).accessibilityIdentifier("home.tonight")
+        }
+    }
+
+    @ViewBuilder private func ways(_ recipe: Recipe) -> some View {
             Button { open(recipe) } label: {
                 Text(L10n.tr("配方")).lineLimit(1).frame(minWidth: 74)
             }
@@ -141,20 +168,8 @@ struct DrinkFront: View {
                         Text(L10n.tr("色谱")).lineLimit(1)
                     }
                 }
-                .layoutPriority(1)
                 .buttonStyle(.inkQuiet).accessibilityIdentifier("home.colours")
             }
-            Spacer(minLength: 0)
-            if !hasPoured, !typeSize.isAccessibilitySize {
-                let hint = L10n.tr("按住倒酒，左右滑换一杯")
-                ViewThatFits(in: .horizontal) {
-                    Text(hint).font(InkFont.caption(13)).fixedSize()
-                    BalancedText(hint) { $0.font(InkFont.caption(13)) }.lineLimit(2).minimumScaleFactor(0.8)
-                }
-                .foregroundStyle(theme.inkSoft)
-                .accessibilityIdentifier("home.hint")
-            }
-        }
     }
 }
 

@@ -73,16 +73,19 @@ public struct PlusPaywallScreen: View {
                     .multilineTextAlignment(.center)
                     .padding(.top, typeSize.isAccessibilitySize ? 24 : 0)
                     .accessibilityAddTraits(.isHeader)
-                Text(introduction)
-                    .font(InkFont.body(15))
-                    .foregroundStyle(theme.inkSoft)
-                    .lineSpacing(4)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 12)
+                if model.purchased {
+                    Text(L10n.tr("已解锁无酒精专题和不限量个人配方。"))
+                        .font(InkFont.body(15))
+                        .foregroundStyle(theme.inkSoft)
+                        .lineSpacing(4)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 12)
+                }
                 VStack(alignment: .leading, spacing: 20) {
-                    let alcoholFree = benefit(.tonight, title: L10n.tr("无酒精专题"), note: L10n.tr("没有酒精，也值得认真调一杯。"))
-                    let recipes = benefit(.journal, title: L10n.tr("不限量的个人配方"), note: L10n.tr("自己的创作、喜欢的改法，都留在酒单里。"))
+                    let alcoholFree = benefit(.tonight, title: Self.alcoholFreeTitle, note: L10n.tr("没有酒精，也值得认真调一杯。"))
+                    let recipes = benefit(.journal, title: L10n.tr("不限量的个人配方"),
+                                          note: model.purchased ? nil : L10n.tr("前两款个人配方免费，买断后继续收藏自己的创作。"))
                     if model.reason == .recipes {
                         recipes
                         alcoholFree
@@ -104,20 +107,28 @@ public struct PlusPaywallScreen: View {
         .background(PaperBackground())
     }
 
-    private var introduction: String {
-        if model.purchased { return L10n.tr("已解锁无酒精专题和不限量个人配方。") }
-        switch model.reason {
-        case .general: return L10n.tr("为喜欢调一杯的你，留更多可能。")
-        case .alcoholFree: return L10n.tr("把不含酒精的好滋味，也写进今晚。")
-        case .recipes: return L10n.tr("前两款个人配方免费，买断后继续收藏自己的创作。")
-        }
+    /// Counted the way the page itself lists them: one for each drink, however many recipes it has.
+    static let alcoholFreeCount: Int = {
+        let catalog = Catalog.shared, estimator = StrengthEstimator(catalog: catalog)
+        return Set(catalog.drinks.filter { estimator.estimate($0).confirmsAlcoholFree($0) }.map(\.cocktailID)).count
+    }()
+
+    private static var alcoholFreeTitle: String {
+        L10n.tr("无酒精专题") + " · " + (L10n.isChinese ? "\(alcoholFreeCount) 款" : String(alcoholFreeCount))
     }
+
+    /// Three from the page being sold, unlike one another in colour and in glass.
+    private static let samples = ["na_italian_spritz", "virgin_mojito", "shirley_temple"]
 
     @ViewBuilder private var illustration: some View {
         if let creation {
             creation.portrait
+        } else if model.reason != .recipes {
+            DrinkPortraits(Self.samples.compactMap(Catalog.shared.recipe))
+                .frame(height: 176)
+                .padding(.top, 12)
         } else if CoastArt.available {
-            FolioPlate(model.reason == .recipes ? "post3" : "post0")
+            FolioPlate("post3")
                 .frame(height: 166)
                 .frame(maxWidth: .infinity)
                 .accessibilityHidden(true)
@@ -150,12 +161,12 @@ public struct PlusPaywallScreen: View {
         .accessibilityHidden(true)
     }
 
-    private func benefit(_ glyph: InkGlyph, title: String, note: String) -> some View {
+    private func benefit(_ glyph: InkGlyph, title: String, note: String? = nil) -> some View {
         HStack(alignment: .top, spacing: 16) {
             InkGlyphView(glyph, lineWidth: 1.2).frame(width: 30, height: 34).padding(.top, 2).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(InkFont.headline(19)).foregroundStyle(theme.ink)
-                Text(note).font(InkFont.body(14)).foregroundStyle(theme.inkSoft).lineSpacing(3)
+                if let note { Text(note).font(InkFont.body(14)).foregroundStyle(theme.inkSoft).lineSpacing(3) }
             }.fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

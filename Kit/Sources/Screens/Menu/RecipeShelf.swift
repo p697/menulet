@@ -38,8 +38,10 @@ struct RecipeShelf: Sendable {
     static let edition = RecipeShelf(catalog: .shared)
     let rows: [Row]
     let ingredients: [IngredientID]
+    private let catalog: Catalog
 
     init(catalog: Catalog) {
+        self.catalog = catalog
         let estimator = StrengthEstimator(catalog: catalog)
         let leading = Set(Self.prelude)
         let ordered = Self.prelude.compactMap(catalog.recipe) + catalog.recipes.filter { !leading.contains($0.id) }
@@ -55,14 +57,17 @@ struct RecipeShelf: Sendable {
         ingredients = Set(rows.flatMap(\.required)).sorted()
     }
 
+    /// What was picked counts in every form the cabinet would accept it in: a lemon is also lemon juice, and bourbon is
+    /// whiskey. A stand-in with a taste of its own still leaves the drink short.
     func match(_ picked: Set<IngredientID>) -> Match {
         guard !picked.isEmpty else { return Match() }
+        let index = PantryIndex(pantry: Pantry(owned: picked, includesStaples: false), catalog: catalog)
         var result = Match()
         var ready = Set<String>(), almost = Set<String>()
         for row in rows where !row.required.isEmpty {
             var missing: IngredientID?
             var skip = false
-            for id in row.required where !picked.contains(id) {
+            for id in row.required where index.covering(id) == nil {
                 if missing != nil { skip = true; break }
                 missing = id
             }

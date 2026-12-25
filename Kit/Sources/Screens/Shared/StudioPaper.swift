@@ -2,53 +2,132 @@ import Catalog
 import Ink
 import SwiftUI
 
-public struct StudioHeader: View {
-    let title: String
-    let actionTitle: String
-    /// A system symbol in place of the drawn magnifier.
-    let systemImage: String?
-    let identifier: String
-    let action: () -> Void
+/// A chapter's masthead, set as on the colour card: its English name large in the serif, and the reader's own word for it
+/// small and grey underneath. A Latin interface, whose word is the same one again, shows it once. The chapter's own first
+/// action stands at the far end.
+struct StudioHeader<Action: View>: View {
+    private let english: String
+    private let title: String
+    private let detail: String?
+    private let isSentence: Bool
+    private let identifier: String
+    private let action: Action
+    @Environment(\.compactTabHeader) private var compact
     @Environment(\.inkTheme) private var theme
 
-    public init(_ title: String, search: @escaping () -> Void) {
-        self.title = title
-        self.actionTitle = L10n.tr("找酒")
-        self.systemImage = nil
-        self.identifier = "menu.search"
-        self.action = search
-    }
-
-    /// The masthead with the chapter's own first action in place of search.
-    public init(_ title: String, action actionTitle: String, systemImage: String, identifier: String, perform: @escaping () -> Void) {
-        self.title = title
-        self.actionTitle = actionTitle
-        self.systemImage = systemImage
+    /// `detail` follows the word on the same line, as the number of drinks does on the card.
+    init(_ english: String, title: String, detail: String? = nil, identifier: String = "chapter.title",
+         @ViewBuilder action: () -> Action) {
+        self.english = english
+        self.title = ChapterName.spoken(english, title: title)
+        self.detail = detail
+        isSentence = false
         self.identifier = identifier
-        self.action = perform
+        self.action = action()
     }
 
-    public var body: some View {
-        HStack(spacing: 4) {
-            Text(verbatim: title).font(.custom(InkFont.serif, size: 44, relativeTo: .largeTitle))
-                .tracking(-1).lineLimit(1).minimumScaleFactor(0.65).accessibilityAddTraits(.isHeader)
-            Spacer()
-            Button(action: action) {
-                HStack(spacing: 7) {
-                    glyph
-                    Text(verbatim: actionTitle).font(InkFont.body(17))
-                }.frame(minHeight: 44).padding(.horizontal, 4).contentShape(.rect)
-            }.buttonStyle(.plain).accessibilityIdentifier(identifier)
-        }.foregroundStyle(theme.ink).frame(minHeight: 60)
-        FolioRule()
+    /// `sentence` says more than the chapter's name ("今晚能调 19 杯"), so an English interface keeps it over the name.
+    init(_ english: String, sentence: String, identifier: String = "chapter.title", @ViewBuilder action: () -> Action) {
+        self.english = english
+        title = sentence
+        detail = nil
+        isSentence = true
+        self.identifier = identifier
+        self.action = action()
     }
 
-    @ViewBuilder private var glyph: some View {
-        if let systemImage {
-            Image(systemName: systemImage).font(.system(size: 19, weight: .light)).frame(width: 22, height: 22)
-        } else {
-            Image("StudioFind").resizable().frame(width: 22, height: 22)
+    var body: some View {
+        let echoes = L10n.showsEnglishEcho(english, title: title)
+        let caption = [echoes ? title : nil, detail].compactMap { $0 }.joined(separator: " · ")
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 3) {
+                // The bar already carries the name beside the chapter's actions.
+                if !compact {
+                    Group {
+                        if isSentence && !echoes {
+                            // Standing alone, a sentence too long for one large line takes two even ones.
+                            ViewThatFits(in: .horizontal) {
+                                ChapterName(english, title: title).lineLimit(1)
+                                BalancedText(title, evenLines: true) { $0.font(InkFont.display(34)) }
+                                    .accessibilityAddTraits(.isHeader)
+                            }
+                        } else {
+                            ChapterName(english, title: title).lineLimit(1).minimumScaleFactor(0.5)
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier(identifier)
+                }
+                if !caption.isEmpty {
+                    Text(verbatim: caption).font(InkFont.body(16)).foregroundStyle(theme.inkSoft).monospacedDigit()
+                        .fixedSize(horizontal: false, vertical: true)
+                        // The name above is already read in the reader's language.
+                        .accessibilityLabel(detail ?? "").accessibilityHidden(detail == nil)
+                }
+            }
+            Spacer(minLength: 0)
+            // As tall as the name, so an action centres on it rather than on both lines.
+            action.frame(minHeight: 56)
         }
+        .foregroundStyle(theme.ink)
+        .padding(.top, 4)
+    }
+}
+
+extension StudioHeader where Action == EmptyView {
+    init(_ english: String, title: String, detail: String? = nil, identifier: String = "chapter.title") {
+        self.init(english, title: title, detail: detail, identifier: identifier) { EmptyView() }
+    }
+
+    init(_ english: String, sentence: String, identifier: String = "chapter.title") {
+        self.init(english, sentence: sentence, identifier: identifier) { EmptyView() }
+    }
+}
+
+/// The large line of a masthead. VoiceOver hears it in the reader's language.
+struct ChapterName: View {
+    private let english: String
+    private let title: String
+
+    init(_ english: String, title: String) {
+        self.english = english
+        self.title = title
+    }
+
+    /// The name in the reader's language; in English, the masthead's own.
+    static func spoken(_ english: String, title: String) -> String { L10n.language == "en" ? english : title }
+
+    var body: some View {
+        let echoes = L10n.showsEnglishEcho(english, title: title)
+        Text(verbatim: echoes ? english : title)
+            .font(echoes || InkFont.isLatin ? .custom(InkFont.serif, size: 44, relativeTo: .largeTitle) : InkFont.display(34))
+            .tracking(-0.6)
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A page with nothing on it yet: an empty glass in pencil, and under it the way to fill it.
+struct EmptyGlass<Actions: View>: View {
+    let glass: Glassware
+    var note: String?
+    @ViewBuilder let actions: Actions
+    @Environment(\.inkTheme) private var theme
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // Undrawn colour is what sets a drink still to come apart from one that is poured.
+            JournalEmptyGlass(glass).saturation(0).opacity(theme.isNight ? 0.8 : 0.72).frame(height: 220)
+                // Not every plate has its glass in the middle.
+                .offset(x: glass == .coupe ? -10 : 0)
+            if let note {
+                BalancedText(note, alignment: .center) { $0.font(InkFont.body(16)).foregroundStyle(theme.inkSoft).lineSpacing(3) }
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 300).padding(.top, 10)
+            }
+            VStack(spacing: 6) { actions }.padding(.top, 24)
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 
