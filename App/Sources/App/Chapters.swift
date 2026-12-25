@@ -42,31 +42,28 @@ struct Chapters: View {
 
 private extension View {
     /// The way back stands under the chapter's own page, and leaves the page beside it alone.
-    func chapterReturn() -> some View {
+    func chapterReturn(from chapter: AppTab) -> some View {
         VStack(spacing: 0) {
             self.frame(maxWidth: .infinity, maxHeight: .infinity)
-            ChapterReturn()
+            ChapterReturn(chapter: chapter)
         }
     }
 }
 
 /// Back to the colour card, where every chapter is opened from.
 private struct ChapterReturn: View {
+    let chapter: AppTab
     @Environment(Router.self) private var router
     @State private var fold: ClosedRange<CGFloat>?
     @Environment(\.inkTheme) private var theme
     private static let fade: CGFloat = 28
 
     var body: some View {
-        Button { router.backToColours() } label: {
-            HStack(spacing: 8) {
-                Image("StudioBack").renderingMode(.template).resizable().frame(width: 20, height: 20)
-                    .flipsForRightToLeftLayoutDirection(true)
-                Text(L10n.tr("色谱")).font(InkFont.body(17))
-            }
-            .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading).contentShape(.rect)
+        // A page left behind stays mounted; its way back does not, or it could still be found there.
+        ZStack {
+            Color.clear.frame(height: 50)
+            if router.tab == chapter { button }
         }
-        .buttonStyle(.plain).foregroundStyle(theme.ink)
         .padding(.horizontal, 19)
         // The page above fades into the bar instead of ending at a line.
         .background {
@@ -86,8 +83,21 @@ private struct ChapterReturn: View {
                     }
                 }
                 .padding(.top, -Self.fade)
+                .accessibilityHidden(true)
         }
         .readsFold($fold, leaving: 320)
+    }
+
+    private var button: some View {
+        Button { router.backToColours() } label: {
+            HStack(spacing: 8) {
+                Image("StudioBack").renderingMode(.template).resizable().frame(width: 20, height: 20)
+                    .flipsForRightToLeftLayoutDirection(true)
+                Text(L10n.tr("色谱")).font(InkFont.body(17))
+            }
+            .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading).contentShape(.rect)
+        }
+        .buttonStyle(.plain).foregroundStyle(theme.ink)
         .accessibilityLabel(L10n.tr("返回") + L10n.listSeparator + L10n.tr("色谱"))
         .accessibilityIdentifier("chapter.back")
     }
@@ -143,9 +153,9 @@ struct TabPane: View {
             switch tab {
             case .menu: MenuContainer()
             case .counter: Color.clear
-            case .cabinet: CabinetContainer().chapterReturn().facingDailyDrink()
-            case .drinkMenus: DrinkMenusContainer().chapterReturn()
-            case .journal: JournalContainer().chapterReturn()
+            case .cabinet: CabinetContainer().chapterReturn(from: .cabinet).facingDailyDrink()
+            case .drinkMenus: DrinkMenusContainer().chapterReturn(from: .drinkMenus)
+            case .journal: JournalContainer().chapterReturn(from: .journal)
             }
         }
     }

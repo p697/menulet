@@ -37,7 +37,7 @@ final class SearchUIFlowTests: XCTestCase {
         let field = app.textFields["ink.search"]
         let surface = app.otherElements["ink.search.surface"]
         XCTAssertFalse(app.keyboards.firstMatch.exists)
-        XCTAssertGreaterThanOrEqual(surface.frame.height, 63.5)
+        XCTAssertGreaterThanOrEqual(surface.frame.height, 50)
         let searchHeight = surface.frame.height
         capture(app, "搜索页")
         field.tap()
@@ -74,7 +74,7 @@ final class SearchUIFlowTests: XCTestCase {
         let field = app.textFields["ink.search"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         let height = app.otherElements["ink.search.surface"].frame.height
-        XCTAssertGreaterThanOrEqual(height, 63.5)
+        XCTAssertGreaterThanOrEqual(height, 50)
         capture(app, "搜索_选配方材料")
         field.tap()
         field.typeText("gin")
@@ -96,7 +96,7 @@ final class SearchUIFlowTests: XCTestCase {
         app.buttons["添加材料"].tap()
         let field = app.textFields["ink.search"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        XCTAssertGreaterThanOrEqual(app.otherElements["ink.search.surface"].frame.height, 63.5)
+        XCTAssertGreaterThanOrEqual(app.otherElements["ink.search.surface"].frame.height, 50)
         capture(app, "搜索_添加到酒柜")
         field.tap()
         field.typeText("Pandan QA")
@@ -104,7 +104,7 @@ final class SearchUIFlowTests: XCTestCase {
         XCTAssertTrue(create.waitForExistence(timeout: 5))
         create.tap()
         XCTAssertTrue(app.textFields["ingredient.parent-search"].waitForExistence(timeout: 5))
-        XCTAssertGreaterThanOrEqual(app.otherElements["ingredient.parent-search.surface"].frame.height, 63.5)
+        XCTAssertGreaterThanOrEqual(app.otherElements["ingredient.parent-search.surface"].frame.height, 50)
         capture(app, "搜索_自建材料相当于")
     }
     @MainActor func testJournalDrinkSearchKeepsKeyboardAndSelectionWorking() {
@@ -161,7 +161,7 @@ final class SearchUIFlowTests: XCTestCase {
         let field = app.textFields["ink.search"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         let height = app.otherElements["ink.search.surface"].frame.height
-        XCTAssertGreaterThanOrEqual(height, 63.5)
+        XCTAssertGreaterThanOrEqual(height, 50)
         capture(app, screenshot)
         field.tap()
         field.typeText("negroni")

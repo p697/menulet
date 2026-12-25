@@ -28,9 +28,8 @@ final class FlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-skip-onboarding"]
         app.launch()
-        XCTAssertTrue(app.buttons["home.recipe"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["home.tonight"].exists)
-        app.openChapter(.tonight)
+        let tonight = app.buttons["home.tonight"]
+        XCTAssertTrue(tonight.waitForExistence(timeout: 10)); tonight.tap()
         let fill = app.buttons["tonight.cabinet"]
         XCTAssertTrue(fill.waitForExistence(timeout: 5)); fill.tap()
         XCTAssertTrue(app.textFields["ink.search"].waitForExistence(timeout: 8))

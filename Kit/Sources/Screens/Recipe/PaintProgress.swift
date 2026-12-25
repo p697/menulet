@@ -1,11 +1,15 @@
 import Ink
 import SwiftUI
 
-/// How far a film has run: paint drawn along a pencil line, and the wet drop at its end to pull it by. It only paints;
-/// the control lying over it takes the touch and speaks to VoiceOver.
+/// How far a film has run: paint drawn along a pencil line, and the wet drop at its end to pull it by. A finger
+/// anywhere on the line brings the drop to it.
 struct PaintProgress: View {
     let fraction: Double
     let held: Bool
+    /// Where a finger has the drop, 0 to 1; nil once it lets go.
+    let pull: (Double?) -> Void
+    /// Between the drop's middle and the finger that took hold of it, so that it does not jump on being touched.
+    @State private var grip: CGFloat?
     @Environment(\.inkTheme) private var theme
     @Environment(\.layoutDirection) private var direction
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -33,11 +37,20 @@ struct PaintProgress: View {
                     .offset(x: x - Self.drop / 2)
             }
             .frame(width: row.size.width, height: row.size.height, alignment: .leading)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { touch in
+                        let grip = grip ?? (abs(touch.startLocation.x - x) <= 22 ? touch.startLocation.x - x : 0)
+                        self.grip = grip
+                        pull(Double(min(max((touch.location.x - grip - Self.drop / 2) / max(row.size.width - Self.drop, 1), 0), 1)))
+                    }
+                    .onEnded { _ in grip = nil; pull(nil) }
+            )
         }
         .frame(height: Self.height)
         .environment(\.layoutDirection, .leftToRight)
         .scaleEffect(x: direction == .rightToLeft ? -1 : 1)
-        .accessibilityHidden(true)
     }
 }
 

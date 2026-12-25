@@ -310,20 +310,24 @@ struct MixingFilm: View {
 
     private func progress(time: Double) -> some View {
         let fraction = (time - playback.bounds.lowerBound) / (playback.bounds.upperBound - playback.bounds.lowerBound)
-        return PaintProgress(fraction: fraction, held: scrubbing)
-            .overlay {
-                // ImageRenderer cannot rasterize the native slider.
-                if !isStatic {
-                    // The system's slider does the work unseen: dragging, VoiceOver and Switch Control stay its own. Fully
-                    // transparent it would stop taking touches, and at its own height it is under 44 points.
-                    Slider(value: Binding(get: { time }, set: { playback.seek($0, at: .now) }), in: playback.bounds,
-                           onEditingChanged: { editing in scrubbing = editing; syncAudio() })
-                        .accessibilityLabel(L10n.tr("演示进度"))
-                        .accessibilityIdentifier("mixing.progress")
-                        .scaleEffect(y: 1.5)
-                        .opacity(0.02)
-                }
+        return PaintProgress(fraction: fraction, held: scrubbing) { place in
+            scrubbing = place != nil
+            if let place {
+                playback.seek(playback.bounds.lowerBound + place * (playback.bounds.upperBound - playback.bounds.lowerBound), at: .now)
             }
+            syncAudio()
+        }
+        .overlay {
+            // VoiceOver and Switch Control meet the system's own slider; a finger goes past it to the paint.
+            // ImageRenderer cannot rasterize it.
+            if !isStatic {
+                Slider(value: Binding(get: { time }, set: { playback.seek($0, at: .now) }), in: playback.bounds)
+                    .accessibilityLabel(L10n.tr("演示进度"))
+                    .accessibilityIdentifier("mixing.progress")
+                    .opacity(0.02)
+                    .allowsHitTesting(false)
+            }
+        }
     }
 
     private func stages(time: Double) -> some View {
