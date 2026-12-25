@@ -33,6 +33,12 @@ final class DataRestoreFlowTests: XCTestCase {
             reveal(restore, in: app)
             restore.tap()
             let file = app.cells.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+            // The picker opens on recent files, where a file saved a moment ago may not be listed yet.
+            if !file.waitForExistence(timeout: 5) {
+                app.buttons["Browse"].firstMatch.tap()
+                let device = app.cells.matching(NSPredicate(format: "label BEGINSWITH 'On My'")).firstMatch
+                if !file.waitForExistence(timeout: 3), device.waitForExistence(timeout: 5) { device.tap() }
+            }
             XCTAssertTrue(file.waitForExistence(timeout: 10), app.debugDescription)
             inspect(app, named: "选择备份第\(attempt)次")
             // Tap the file icon rather than its wrapping filename label in Files' icon layout.
@@ -48,9 +54,10 @@ final class DataRestoreFlowTests: XCTestCase {
             completed.buttons.firstMatch.tap()
         }
         app.buttons["settings.close"].tap()
-        XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 5))
-        app.tabBars.buttons["Journal"].tap()
-        XCTAssertTrue(app.staticTexts["8 drinks logged"].exists, "Neither restore adds duplicate journal entries")
+        XCTAssertTrue(app.buttons["settings.close"].waitForNonExistence(timeout: 5))
+        let journal = app.buttons["folio.journal"]
+        journal.tap()
+        XCTAssertEqual(journal.label.filter(\.isNumber), "8", "Neither restore adds duplicate journal entries")
         inspect(app, named: "重复恢复后原有酒记保留")
     }
 
@@ -70,7 +77,7 @@ final class DataRestoreFlowTests: XCTestCase {
     @MainActor private func launchSettings() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-seed-journal", "-app-language", "en",
-                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-route", "xiaojiudan://tab/menu"]
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-route", "xiaojiudan://tab/journal"]
         app.launch()
         XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 10))
         app.buttons["menu.settings"].tap()

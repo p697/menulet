@@ -5,7 +5,7 @@ final class LocalizationFlowTests: XCTestCase {
 
     @MainActor func testChangesLanguageWithoutChangingTheCabinet() {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-app-language", "zh-Hans", "-route", "xiaojiudan://tab/menu"]
+        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-app-language", "zh-Hans", "-route", "xiaojiudan://tab/journal"]
         app.launch()
         XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 10))
         app.buttons["menu.settings"].tap()
@@ -14,9 +14,10 @@ final class LocalizationFlowTests: XCTestCase {
         app.buttons["language.en"].tap()
         XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 8))
         app.buttons["settings.close"].tap()
-        XCTAssertTrue(app.tabBars.buttons["Journal"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.tabBars.buttons["Journal"].label, "Journal")
-        app.tabBars.buttons["Bar"].tap()
+        XCTAssertTrue(app.buttons["settings.close"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["studio.tab.menu"].label, "Cocktails")
+        // Through the system, as a widget would: opening on the app itself relaunches it and resets the language.
+        XCUIDevice.shared.system.open(URL(string: "xiaojiudan://tab/cabinet")!)
         XCTAssertTrue(app.staticTexts["Gin"].firstMatch.waitForExistence(timeout: 5))
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "英文酒柜_切换语言保留库存"; screenshot.lifetime = .keepAlways; add(screenshot)
@@ -54,18 +55,23 @@ final class LocalizationFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-app-language", "ar", "-route", "xiaojiudan://recipe/zombie"]
         app.launch()
         XCTAssertTrue(app.staticTexts["زومبي"].firstMatch.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["حضّر خطوة بخطوة"].isHittable)
         XCTAssertFalse(app.staticTexts["僵尸"].exists)
         let detail = XCTAttachment(screenshot: app.screenshot())
         detail.name = "阿拉伯语_配方与RTL排版"; detail.lifetime = .keepAlways; add(detail)
+        // Following along comes after the ingredients.
+        let follow = app.buttons["حضّر خطوة بخطوة"]
+        for _ in 0..<6 where !follow.isHittable { app.swipeUp() }
+        XCTAssertTrue(follow.isHittable)
         app.terminate()
-        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-app-language", "ar", "-route", "xiaojiudan://tab/menu"]
+        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-app-language", "ar", "-route", "xiaojiudan://tab/journal"]
         app.launch()
         XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 10))
         app.buttons["menu.settings"].tap()
         app.buttons["settings.language"].tap()
-        XCTAssertTrue(app.staticTexts["لغة التطبيق"].waitForExistence(timeout: 5))
-        XCTAssertGreaterThan(app.staticTexts["لغة التطبيق"].frame.midX, app.frame.midX)
+        // The page's own heading, not the centred title above it.
+        let heading = app.scrollViews.staticTexts["لغة التطبيق"].firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(heading.frame.midX, app.frame.midX)
         XCTAssertTrue(app.buttons["language.en"].isHittable)
         let settings = XCTAttachment(screenshot: app.screenshot())
         settings.name = "阿拉伯语_语言选择器"; settings.lifetime = .keepAlways; add(settings)

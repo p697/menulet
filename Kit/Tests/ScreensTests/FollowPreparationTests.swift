@@ -39,7 +39,8 @@ struct FollowPreparationTests {
             let recipe = try #require(catalog.recipe("daiquiri"))
             let additions = [TasteFix.Remedy.add("simple_syrup", perGlass: 5)]
             let base = FollowPlan(model(recipe))
-            let adjusted = FollowPlan(model(recipe), after: additions)
+            // The receipt is written in the units of the moment.
+            let adjusted = VolumeUnit.$override.withValue(.millilitres) { FollowPlan(model(recipe), after: additions) }
             let journal = RecipeSnapshot(recipe: recipe, servings: 2).tasted(additions, catalog: catalog)
             #expect(adjusted.servedRecipe.items == journal.recipe.items)
             #expect(adjusted.swaps.map(\.replacement) == ["糖浆 15 ml → 20 ml"])

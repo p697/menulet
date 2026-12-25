@@ -43,7 +43,7 @@ final class PaperSheetFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-skip-onboarding"]
         #endif
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["配方"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["studio.tab.journal"].waitForExistence(timeout: 10))
         app.buttons["studio.tab.journal"].tap()
         app.buttons["menu.settings"].tap()
         XCTAssertTrue(app.buttons["settings.language"].waitForExistence(timeout: 5))
@@ -55,8 +55,7 @@ final class PaperSheetFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["settings.close"].waitForExistence(timeout: 5))
         // Dismissing a child sheet leaves settings open; swiping the outer sheet releases its routing gate.
         let close = app.buttons["settings.close"]
-        let header = app.navigationBars.containing(.button, identifier: "settings.close").firstMatch
-            .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let header = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: close.frame.midY / app.frame.height))
         header.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
         app.buttons["menu.settings"].tap()

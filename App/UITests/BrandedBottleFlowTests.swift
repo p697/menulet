@@ -51,7 +51,7 @@ final class BrandedBottleFlowTests: XCTestCase {
         capture(app, "brand-shelf-dark-bottom")
     }
 
-    @MainActor func testExpandedLibraryCanScrollThroughEveryBrand() {
+    @MainActor func testExpandedLibraryCanScrollThroughEveryBrand() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-all-brand-bottles", "-app-language", "zh-Hans",
                                "-route", "xiaojiudan://tab/cabinet", "-appAppearance", "light"]
@@ -60,13 +60,21 @@ final class BrandedBottleFlowTests: XCTestCase {
         XCTAssertTrue(bottles.firstMatch.waitForExistence(timeout: 30))
         capture(app, "library-394-top")
         var seen = Set<String>()
+        // One snapshot a page: asking each bottle in turn takes minutes on a shelf this long.
+        let page = app.frame
+        func read(_ element: XCUIElementSnapshot) {
+            if element.identifier.hasPrefix("cabinet-bottle-"), page.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) {
+                seen.insert(element.identifier)
+            }
+            element.children.forEach(read)
+        }
         for index in 0..<80 {
-            for bottle in bottles.allElementsBoundByIndex where bottle.isHittable { seen.insert(bottle.identifier) }
+            read(try app.snapshot())
             if index == 24 { capture(app, "library-394-middle") }
             if seen.count == 394 { break }
             app.swipeUp()
         }
-        for bottle in bottles.allElementsBoundByIndex where bottle.isHittable { seen.insert(bottle.identifier) }
+        read(try app.snapshot())
         capture(app, "library-394-bottom")
         XCTAssertEqual(seen.count, 394, "Every distinct brand remains reachable on the long shelf")
     }

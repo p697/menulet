@@ -17,7 +17,7 @@ public struct RecipeDetailScreen: View {
         public var onShoppingList: Set<IngredientID>
         /// Drinks like this one (`SimilarDrinks`), listed after the method.
         public var similar: [DrinkSummary]
-        /// "收进了 配方 › 我的收藏" under the heart, the first time a drink is kept.
+        /// "收进了 收藏 › 喜欢的酒" under the heart, the first time a drink is kept.
         public var showsFavoriteHint: Bool
         public var tweaks: [RecipeTweak]
 
@@ -532,7 +532,7 @@ public struct RecipeDetailScreen: View {
 
     @ViewBuilder private var favoriteHint: some View {
         if model.showsFavoriteHint {
-            Text(L10n.tr("收进了 配方 › 我的收藏"))
+            Text(L10n.tr("收进了 收藏 › 喜欢的酒"))
                 .font(InkFont.caption(14))
                 .foregroundStyle(theme.inkSoft)
                 .padding(.horizontal, 10)

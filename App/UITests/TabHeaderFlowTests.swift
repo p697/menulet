@@ -1,6 +1,6 @@
 import XCTest
 
-/// Tab mastheads share a stable native bar; scrolling and modal flows must not move the underlying page.
+/// Every chapter keeps its place while the page scrolls, and while details and sheets come and go above it.
 final class TabHeaderFlowTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
@@ -18,165 +18,111 @@ final class TabHeaderFlowTests: XCTestCase {
         add(shot)
     }
 
-    @MainActor func testHomeMastheadCollapsesWithoutMovingTheNavigationBar() {
+    /// The spirits stop at the top of the list, stay there while the list changes, and the home page is where it was
+    /// after a recipe closes.
+    @MainActor func testSpiritsStayPinnedAndTheHomePageKeepsItsPlace() {
         let app = launch()
-        let title = app.staticTexts["tab-header-expanded"]
-        XCTAssertTrue(title.waitForExistence(timeout: 10))
-        XCTAssertEqual(title.label, "配方")
-        let add = app.buttons["写配方"]
-        XCTAssertEqual(title.frame.midY, add.frame.midY, accuracy: 8)
-        XCTAssertLessThan(title.frame.maxX, add.frame.minX)
-        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '标红的买来就能调'")).firstMatch.exists)
-        let navigation = app.navigationBars.firstMatch.frame
-        capture(app, "首页_品牌页头_空酒柜")
-
-        // Stay over the recipe list as the hero scrolls away. Full-speed flicks
-        // travel very different distances depending on the number of loaded images.
-        for _ in 0..<3 {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.78))
-            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.25))
-            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.12)
-        }
-        let compact = app.staticTexts["tab-header-collapsed"]
-        XCTAssertTrue(compact.waitForExistence(timeout: 5))
-        XCTAssertEqual(compact.label, "配方")
-        XCTAssertEqual(app.navigationBars.firstMatch.frame.maxY, navigation.maxY, accuracy: 1)
-        XCTAssertTrue(add.isHittable)
-        let vodka = app.buttons["home.family.vodka"].firstMatch
-        capture(app, "首页_吸顶时的基酒筛选")
-        XCTAssertTrue(vodka.waitForExistence(timeout: 5))
-        XCTAssertEqual(vodka.label, "伏特加")
-        XCTAssertTrue(vodka.wait(for: \.isHittable, toEqual: true, timeout: 5))
-        let pickerY = vodka.frame.minY
-        XCTAssertGreaterThanOrEqual(pickerY, navigation.maxY - 1)
-        XCTAssertLessThan(pickerY, navigation.maxY + 12)
-        vodka.tap()
-        XCTAssertTrue(vodka.isSelected)
-        XCTAssertEqual(vodka.frame.minY, pickerY, accuracy: 1)
-        capture(app, "首页_导航收起_基酒吸顶")
-        vodka.tap()
-        XCTAssertFalse(vodka.isSelected)
-        XCTAssertEqual(vodka.frame.minY, pickerY, accuracy: 1)
-
-        for _ in 0..<5 where !title.exists { app.swipeDown() }
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
-        XCTAssertEqual(app.navigationBars.firstMatch.frame.maxY, navigation.maxY, accuracy: 1)
         let card = app.buttons["home.recipe"]
-        XCTAssertTrue(card.label.hasPrefix("今天推荐"))
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        capture(app, "首页")
         let cardY = card.frame.minY
         card.tap()
         XCTAssertTrue(app.buttons["detail.close"].waitForExistence(timeout: 5))
-        XCTAssertFalse(title.isHittable)
+        XCTAssertFalse(app.buttons["menu.search"].isHittable)
         app.buttons["detail.close"].tap()
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["detail.close"].waitForNonExistence(timeout: 5))
         XCTAssertEqual(card.frame.minY, cardY, accuracy: 1)
+
+        // Full-speed flicks travel very different distances depending on the number of loaded images.
+        for _ in 0..<4 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.78))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.25))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.12)
+        }
+        let vodka = app.buttons["home.family.vodka"].firstMatch
+        XCTAssertTrue(vodka.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertEqual(vodka.label, "伏特加")
+        let pickerY = vodka.frame.minY
+        XCTAssertLessThan(pickerY, app.frame.height * 0.15, "The spirits stop at the top")
+        capture(app, "首页_基酒吸顶")
+        vodka.tap()
+        XCTAssertTrue(vodka.isSelected)
+        XCTAssertEqual(vodka.frame.minY, pickerY, accuracy: 1)
+        let all = app.buttons["home.family.all"]
+        all.tap()
+        XCTAssertTrue(all.isSelected)
+        XCTAssertFalse(vodka.isSelected)
+        XCTAssertEqual(vodka.frame.minY, pickerY, accuracy: 1)
+        XCTAssertTrue(app.buttons["studio.tab.menu"].isHittable)
     }
 
-    @MainActor func testAllTabActionsAndModalHeadersRemainIndependent() {
+    @MainActor func testChapterActionsAndSheetsRemainIndependent() {
         let app = launch(["-seed-cabinet", "-seed-journal"])
-        let title = app.staticTexts["tab-header-expanded"]
-        XCTAssertTrue(title.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["分享今晚的酒单"].exists)
-        XCTAssertTrue(app.buttons["写配方"].isHittable)
-        XCTAssertLessThan(title.frame.maxX, app.buttons["写配方"].frame.minX)
-        capture(app, "配方_简化后的页头")
+        let journal = app.buttons["studio.tab.journal"]
+        XCTAssertTrue(journal.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["menu.settings"].exists)
+        journal.tap()
+        app.buttons["folio.creations"].tap()
         app.buttons["写配方"].tap()
         XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
         app.buttons["recipe.record"].tap()
         XCTAssertTrue(app.textFields["recipe-name"].waitForExistence(timeout: 5))
-        XCTAssertFalse(title.isHittable)
         app.buttons["sheet.close"].tap()
+        XCTAssertTrue(app.textFields["recipe-name"].waitForNonExistence(timeout: 5))
+        app.buttons["bar.close"].tap()
+        XCTAssertTrue(app.buttons["写配方"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["folio.creations"].isSelected)
 
-        app.tabBars.buttons["酒柜"].tap()
-        XCTAssertTrue(title.wait(for: \.label, toEqual: "酒柜", timeout: 5))
+        app.buttons["folio.journal"].tap()
+        XCTAssertTrue(app.buttons["记一杯"].isHittable)
+        capture(app, "收藏_酒记")
+        app.buttons["menu.settings"].tap()
+        XCTAssertTrue(app.buttons["settings.close"].waitForExistence(timeout: 5))
+        XCTAssertFalse(journal.isHittable)
+        app.buttons["settings.close"].tap()
+        XCTAssertTrue(app.buttons["settings.close"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["folio.journal"].isSelected)
+        XCTAssertTrue(journal.isHittable)
+    }
+
+    /// Picking bottles swaps the cabinet's title for the selection's own, and gives it back.
+    @MainActor func testCabinetSelectionOwnsTheTitle() {
+        let app = launch(["-seed-cabinet", "-route", "xiaojiudan://tab/cabinet"])
+        let title = app.staticTexts["tab-header-expanded"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        XCTAssertEqual(title.label, "酒柜")
         XCTAssertTrue(app.buttons["添加材料"].isHittable)
-        capture(app, "酒柜_紧凑页头")
+        capture(app, "酒柜")
         app.buttons["选择"].tap()
         XCTAssertTrue(app.staticTexts["选择材料"].waitForExistence(timeout: 5))
         XCTAssertFalse(title.exists)
         app.buttons["完成"].tap()
         XCTAssertTrue(title.waitForExistence(timeout: 5))
-
-        app.tabBars.buttons["记录"].tap()
-        XCTAssertTrue(title.wait(for: \.label, toEqual: "记录", timeout: 5))
-        capture(app, "记录_紧凑页头")
-        XCTAssertTrue(app.buttons["记一杯"].isHittable)
-        XCTAssertFalse(app.buttons["menu.settings"].exists)
-        app.tabBars.buttons["配方"].tap()
-        XCTAssertTrue(title.wait(for: \.label, toEqual: "配方", timeout: 5))
-        XCTAssertGreaterThan(app.buttons["menu.settings"].frame.midX, app.buttons["写配方"].frame.midX)
-        app.buttons["menu.settings"].tap()
-        XCTAssertTrue(app.buttons["settings.close"].waitForExistence(timeout: 5))
-        XCTAssertFalse(title.isHittable)
-        app.buttons["settings.close"].tap()
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
-
-        app.buttons["menu.search"].tap()
-        XCTAssertTrue(title.wait(for: \.label, toEqual: "找一杯", timeout: 5))
-        let search = app.textFields["ink.search"]
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
-        capture(app, "搜索_紧凑页头")
-        search.tap()
-        search.typeText("金酒")
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '金汤力，'")).firstMatch.waitForExistence(timeout: 5))
     }
 
-    @MainActor func testEmptyTabsInEnglish() {
+    @MainActor func testEmptyChaptersInEnglish() {
         let app = launch(["-app-language", "en"])
-        let title = app.staticTexts["tab-header-expanded"]
-        XCTAssertTrue(title.waitForExistence(timeout: 10))
-        XCTAssertEqual(title.label, "Recipe")
+        let menu = app.buttons["studio.tab.menu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        XCTAssertEqual(menu.label, "Cocktails")
         capture(app, "英文_首页")
-        for (tab, expected) in [("Bar", "Bar"), ("Journal", "Journal"), ("Search", "Find a drink")] {
-            if tab == "Search" {
-                app.tabBars.buttons["Recipe"].tap()
-                app.buttons["menu.search"].tap()
-            } else { app.tabBars.buttons[tab].tap() }
-            XCTAssertTrue(title.wait(for: \.label, toEqual: expected, timeout: 5))
-            if tab == "Search" {
-                XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
-            }
-            capture(app, "英文_" + expected)
+        app.buttons["studio.tab.drinkMenus"].tap()
+        XCTAssertTrue(app.buttons["menus.list-create"].waitForExistence(timeout: 5))
+        capture(app, "英文_酒单")
+        app.buttons["studio.tab.journal"].tap()
+        for (chapter, name) in [("favorites", "Favorites"), ("creations", "My creations"), ("journal", "Journal")] {
+            let button = app.buttons["folio." + chapter]
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            XCTAssertTrue(button.label.hasPrefix(name), button.label)
+            button.tap()
+            XCTAssertTrue(button.isSelected)
+            capture(app, "英文_收藏_" + chapter)
         }
     }
 
-    /// Exercise the shared scroll surface both with tab mastheads and ordinary page titles. Attachments also cover
-    /// paper/board continuity, scrolling text staying below the toolbar, and the native-list ingredient picker.
-    @MainActor func testScrolledHeadersAcrossTabsDetailsAndSheets() {
-        let app = launch(["-seed-cabinet", "-seed-journal"])
-        XCTAssertTrue(app.staticTexts["tab-header-expanded"].waitForExistence(timeout: 10))
-        for (tab, title) in [("配方", "配方"), ("酒柜", "酒柜"), ("记录", "记录"), ("搜索", "找一杯")] {
-            if tab == "搜索" {
-                app.tabBars.buttons["配方"].tap()
-                app.buttons["menu.search"].tap()
-            } else { app.tabBars.buttons[tab].tap() }
-            if tab == "搜索" {
-                let field = app.textFields["ink.search"]
-                XCTAssertTrue(field.waitForExistence(timeout: 5))
-                field.tap()
-                field.typeText("酒\n")
-                XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
-            }
-            let navigation = app.navigationBars.firstMatch.frame
-            for _ in 0..<2 { app.swipeUp() }
-            XCTAssertTrue(app.staticTexts["tab-header-collapsed"].wait(for: \.label, toEqual: title, timeout: 5))
-            XCTAssertEqual(app.navigationBars.firstMatch.frame.maxY, navigation.maxY, accuracy: 1)
-            capture(app, "背景连续_" + title)
-        }
-
-        app.navigationBars.buttons.firstMatch.tap()
-        app.tabBars.buttons["配方"].tap()
-        app.buttons["menu.settings"].tap()
-        XCTAssertTrue(app.buttons["settings.close"].waitForExistence(timeout: 5))
-        for _ in 0..<2 { app.swipeUp() }
-        XCTAssertTrue(app.buttons["settings.close"].isHittable)
-        capture(app, "背景连续_设置")
-        app.buttons["settings.close"].tap()
-
-        app.terminate()
-        app.launchArguments += ["-route", "xiaojiudan://recipe/negroni"]
-        app.launch()
+    /// What closes a page stays in reach however far it has scrolled, down to the native-list ingredient picker.
+    @MainActor func testClosingStaysInReachOnScrolledPagesAndSheets() {
+        let app = launch(["-seed-cabinet", "-seed-journal", "-route", "xiaojiudan://recipe/negroni"])
         XCTAssertTrue(app.buttons["detail.close"].waitForExistence(timeout: 10))
         for _ in 0..<2 { app.swipeUp() }
         XCTAssertTrue(app.buttons["detail.close"].isHittable)
@@ -184,6 +130,16 @@ final class TabHeaderFlowTests: XCTestCase {
         app.buttons["detail.close"].tap()
         XCTAssertTrue(app.buttons["detail.close"].waitForNonExistence(timeout: 5))
 
+        app.buttons["studio.tab.journal"].tap()
+        app.buttons["menu.settings"].tap()
+        XCTAssertTrue(app.buttons["settings.close"].waitForExistence(timeout: 5))
+        for _ in 0..<2 { app.swipeUp() }
+        XCTAssertTrue(app.buttons["settings.close"].isHittable)
+        capture(app, "背景连续_设置")
+        app.buttons["settings.close"].tap()
+        XCTAssertTrue(app.buttons["settings.close"].waitForNonExistence(timeout: 5))
+
+        app.buttons["folio.creations"].tap()
         app.buttons["写配方"].tap()
         XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
         app.buttons["recipe.record"].tap()
@@ -201,12 +157,17 @@ final class TabHeaderFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["按分类"].waitForExistence(timeout: 5))
     }
 
-    @MainActor func testLargestTypeKeepsWrappingHeadersAndActions() {
+    @MainActor func testLargestTypeKeepsChaptersAndActionsInReach() {
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        XCTAssertTrue(app.buttons["写配方"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["tab-header-expanded"].exists)
-        XCTAssertTrue(app.staticTexts["配方"].firstMatch.isHittable)
+        XCTAssertTrue(app.buttons["menu.search"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["menu.search"].isHittable)
         capture(app, "首页_最大辅助字号")
+        app.buttons["studio.tab.journal"].tap()
+        let creations = app.buttons["folio.creations"]
+        XCTAssertTrue(creations.waitForExistence(timeout: 5))
+        creations.tap()
+        XCTAssertTrue(app.buttons["写配方"].wait(for: \.isHittable, toEqual: true, timeout: 5))
+        capture(app, "我的创作_最大辅助字号")
         app.buttons["写配方"].tap()
         XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
         app.buttons["recipe.record"].tap()

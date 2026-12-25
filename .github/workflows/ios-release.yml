@@ -12,7 +12,8 @@ concurrency:
   group: ios-release-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  verify:
+  # The Release build and the shared code need no simulator: beside the UI tests, they add no waiting.
+  release:
     runs-on: xcode-27
     timeout-minutes: 45
     env:
@@ -23,10 +24,8 @@ jobs:
         run: command -v xcodegen || brew install xcodegen
       - name: Verify release audit
         run: python3 -m unittest discover -s scripts/tests -p test_release_audit.py
-      - name: Check design conventions
-        run: python3 scripts/validate-design.py
-      - name: Verify recipe choreography
-        run: python3 scripts/animation/compile_scores.py --check
+      - name: Test the shared code
+        run: swift test --package-path Kit
       - name: Ensure the Metal compiler is available
         run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
       - name: Generate project
@@ -47,6 +46,23 @@ jobs:
           xcodebuild test -project Xiaojiudan.xcodeproj -scheme XiaojiudanReleaseAcceptance \
             -destination "platform=iOS Simulator,id=$device" -derivedDataPath .build/release \
             -parallel-testing-enabled NO
+  verify:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install project generator
+        run: command -v xcodegen || brew install xcodegen
+      - name: Check design conventions
+        run: python3 scripts/validate-design.py
+      - name: Verify recipe choreography
+        run: python3 scripts/animation/compile_scores.py --check
+      - name: Ensure the Metal compiler is available
+        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
+      - name: Generate project
+        run: xcodegen generate
       # The first launch on a cold simulator can outlast the test runner's own timeout, so it is up before the tests are built.
       - name: Start the test simulator
         run: |
@@ -64,7 +80,7 @@ jobs:
           -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest' -derivedDataPath .build/catalog-tests
           -only-testing:XiaojiudanUITests/PlusFlowTests -only-testing:XiaojiudanUITests/PlusPurchaseFlowTests
           -parallel-testing-enabled NO
-      - name: Verify paper counter and guided mixing
+      - name: Verify the main pages, writing a recipe and guided mixing
         run: >-
           xcodebuild test-without-building -project Xiaojiudan.xcodeproj -scheme XiaojiudanStoreKit
           -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest' -derivedDataPath .build/catalog-tests
@@ -72,6 +88,10 @@ jobs:
           -only-testing:XiaojiudanTests/CoastSessionTests
           -only-testing:XiaojiudanUITests/CoastFlowTests/testPaperLessonKeepsTheGlassWhenPaused
           -only-testing:XiaojiudanUITests/StudioFlowTests/testPhoneKeepsOnlyPaperTabs
+          -only-testing:XiaojiudanUITests/CoastFlowTests/testCounterOpensDirectlyAndReturnsToPreviousTab
+          -only-testing:XiaojiudanUITests/HomeBarFlowTests/testCreateRecipeManually
+          -only-testing:XiaojiudanUITests/MenuInteractionFlowTests/testDraftDiscardAndPasteReplacementStayAtToolbar
+          -only-testing:XiaojiudanUITests/GuestMenuFlowTests/testFirstVisitBrowseWatchTryAndReturn
           -parallel-testing-enabled NO
       - name: Verify Plus catalog and transaction handling on the configured simulator
         run: >-

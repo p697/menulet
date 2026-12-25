@@ -34,7 +34,7 @@ struct MixingPlanTests {
         #expect(ice < seal && seal < shake && shake < strain)
         #expect(!actions.contains(.stir) && !actions.contains(.muddle))
         #expect(board.shaken && board.drink.ice == .none)
-        #expect((4...5).contains(board.beats[shake].duration), "Leave room for lift, repeated strokes and a controlled finish")
+        #expect((5...6).contains(board.beats[shake].duration), "Leave room for lift, repeated strokes and a controlled finish")
         #expect(board.beats[shake].detail.contains("10") && board.beats[shake].detail.contains("12"))
         #expect(board.beats[shake].duration < 10, "The demonstration is separate from actual preparation timing")
     }

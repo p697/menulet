@@ -1,7 +1,6 @@
 import Catalog
 import CoreGraphics
 import Testing
-import Vision
 @testable import Scan
 
 /// Lists from other apps and pasted text, read against the catalog that ships.
@@ -157,11 +156,9 @@ import Vision
     ])
 }
 
-private let visionReadsEnglish = RecognizeTextRequest().supportedRecognitionLanguages.contains { $0.languageCode == .english }
-
 /// The home-bar list as screenshots: a long list scrolled through in three overlapping shots, in light and dark mode.
 /// Real on-device text recognition, so this guards what the import actually reads.
-@Suite(.enabled(if: visionReadsEnglish, "Vision text recognition is not available here"))
+@Suite(.enabled("Vision text recognition is not available here") { await visionReads("en") })
 struct ListScreenshotTests {
     @Test(arguments: [false, true])
     func readsAScrolledListFromScreenshots(dark: Bool) async throws {
