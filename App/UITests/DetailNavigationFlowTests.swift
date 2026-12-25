@@ -23,19 +23,13 @@ final class DetailNavigationFlowTests: XCTestCase {
             XCTAssertTrue(app.buttons["detail.close"].waitForExistence(timeout: 5))
             XCTAssertFalse(app.buttons["home.colours"].isHittable)
 
-            let log = app.buttons["recipe.log"]
-            if log.frame.maxY >= app.buttons["recipe.mix"].frame.minY {
-                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(forDuration: 0.1,
-                    thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)), withVelocity: .slow, thenHoldForDuration: 0.3)
-            }
-            XCTAssertTrue(log.isHittable)
-            log.tap()
+            tapRecipeTool("recipe.log", in: app)
             XCTAssertTrue(app.buttons["sheet.close"].waitForExistence(timeout: 5))
             app.buttons["sheet.close"].tap()
             XCTAssertTrue(app.buttons["sheet.close"].waitForNonExistence(timeout: 5))
             XCTAssertTrue(app.buttons["detail.close"].isHittable)
 
-            app.buttons["recipe.follow"].tap()
+            tapRecipeTool("recipe.follow", in: app)
             XCTAssertTrue(app.buttons["follow.close"].waitForExistence(timeout: 5))
             app.buttons["follow.close"].tap()
             XCTAssertTrue(app.buttons["follow.close"].waitForNonExistence(timeout: 5))
