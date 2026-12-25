@@ -317,8 +317,8 @@ internal fun BarScreen(
                 else session.catalog[missing.id]?.let { BottleArtwork(it, slot) }
             }
             reply != null -> ReplyThumbnail(reply, Modifier.size(size))
-            discovery != null -> FolioDrink(discovery.recipe, Modifier.size(size), small = true)
-            trial != null -> FolioDrink(trial.recipe, Modifier.size(size), small = true)
+            discovery != null -> FolioDrink(discovery.recipe, Modifier.size(size), small = true, daylight = true)
+            trial != null -> FolioDrink(trial.recipe, Modifier.size(size), small = true, daylight = true)
             else -> CoastImage(portrait, Modifier.size(size))
         }
         Column(Modifier.weight(1f).padding(start = 5.dp, end = 7.dp)) {

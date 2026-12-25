@@ -1,83 +1,60 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.ziweiliu.xiaojiudan.ui
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Search
 import com.ziweiliu.xiaojiudan.ui.coast.*
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ziweiliu.xiaojiudan.billing.PlusStore
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.AppState
-import com.ziweiliu.xiaojiudan.platform.LanguageController
 import com.ziweiliu.xiaojiudan.ui.art.BottleArtwork
-import com.ziweiliu.xiaojiudan.ui.art.DrinkStack
 import com.ziweiliu.xiaojiudan.ui.ink.*
+import com.ziweiliu.xiaojiudan.ui.paint.PaintShelf
 import java.time.LocalDate
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** iOS `MenuScreen.fewReady`: below this many drinks the menu and the cabinet suggest the next bottle. */
+/** iOS `MenuScreen.fewReady`: below this many drinks tonight's list and the cabinet suggest the next bottle. */
 internal const val FEW_READY = 5
 private const val OWN_WASH = "#D2452F"
 private const val FAVORITES = "favorites"
 
-/** What the home covers add to the core collections: the English echo and the wash, as iOS `MenuCollection`. */
-private val collectionLooks = mapOf(
-    MenuCollection.starter to ("First pours" to "#7CC242"), MenuCollection.cornerStore to ("Corner store" to "#3FA7C9"),
-    MenuCollection.party to ("For a crowd" to "#C8364A"), MenuCollection.house to ("House specials" to "#E07A8F"),
-    MenuCollection.classics to ("The classics" to "#D9962B"), MenuCollection.gentle to ("Low & light" to "#EBCB3A"),
-    MenuCollection.afterDinner to ("After dinner" to "#4F5BA6"), MenuCollection.winter to ("Winter nights" to "#C9732E"),
-    MenuCollection.alcoholFree to ("Zero-proof" to "#4DB88A"),
+/** What a collection's page adds to the core collections: the English echo, as iOS `MenuCollection`. */
+private val collectionEchoes = mapOf(
+    MenuCollection.starter to "First pours", MenuCollection.cornerStore to "Corner store", MenuCollection.party to "For a crowd",
+    MenuCollection.house to "House specials", MenuCollection.classics to "The classics", MenuCollection.gentle to "Low & light",
+    MenuCollection.afterDinner to "After dinner", MenuCollection.winter to "Winter nights", MenuCollection.alcoholFree to "Zero-proof",
 )
-
-private fun collectionOrder(eastAsia: Boolean): List<MenuCollection> =
-    if (eastAsia) listOf(MenuCollection.starter, MenuCollection.cornerStore, MenuCollection.party, MenuCollection.house, MenuCollection.classics, MenuCollection.gentle, MenuCollection.afterDinner, MenuCollection.winter, MenuCollection.alcoholFree)
-    else listOf(MenuCollection.starter, MenuCollection.classics, MenuCollection.party, MenuCollection.gentle, MenuCollection.afterDinner, MenuCollection.house, MenuCollection.winter, MenuCollection.cornerStore, MenuCollection.alcoholFree)
 
 internal val familyLooks = mapOf(
     DrinkFamily.gin to Triple("Gin", VesselShape.tallBottle, "#6FA08E"), DrinkFamily.vodka to Triple("Vodka", VesselShape.slimBottle, "#E4ECEF"),
@@ -87,215 +64,105 @@ internal val familyLooks = mapOf(
     DrinkFamily.other to Triple("More", VesselShape.smallBottle, "#CFE8C9"),
 )
 
-/** A collection on the home row, ready to draw and to open. */
-private class Shelf(val id: String, val title: String, val english: String, val note: String, val wash: String,
-    val drinks: List<DrinkSummary>, val cover: List<DrinkSummary>, val own: Boolean = false, val count: Int = drinks.size) {
-    fun locked(hasPlus: Boolean) = MenuCollection.entries.firstOrNull { it.name == id }?.let { PlusAccess.locks(it, hasPlus) } == true
-}
-
 /** The menu as iOS orders it: makeable first, then one short, then the rest; the drinks people know by name first. */
 private fun menuOrder(catalog: Catalog) = compareBy<DrinkSummary> { minOf(it.neededCount, 2) }
     .thenBy { catalog.famousRank(it.recipe.cocktailID) }.thenBy { it.recipe.difficulty }.thenBy { it.id }
 
-/** Three drinks for a cover, front first: the most colourful in front, then different glasses, never the same pose twice. */
-private fun cover(drinks: List<DrinkSummary>, poses: Map<String, Int>): List<DrinkSummary> {
-    fun chroma(drink: DrinkSummary) = drink.recipe.look.colors.maxOfOrNull { hex ->
-        val v = hex.removePrefix("#").toLongOrNull(16) ?: 0
-        val r = (v shr 16 and 255) / 255.0; val g = (v shr 8 and 255) / 255.0; val b = (v and 255) / 255.0
-        maxOf(r, g, b) - minOf(r, g, b)
-    } ?: 0.0
-    val fresh = drinks.filter { it.id !in poses }
-    val pool = fresh + drinks.filter { it.id in poses }
-    val front = (fresh.ifEmpty { drinks }).maxByOrNull(::chroma) ?: return emptyList()
-    val picks = mutableListOf(front)
-    val glasses = mutableSetOf(front.recipe.glass)
-    for (drink in pool) if (picks.size < 3 && glasses.add(drink.recipe.glass)) picks += drink
-    for (drink in pool) if (picks.size < 3 && drink !in picks) picks += drink
-    if (picks.size == 3 && (poses[picks[1].id] == 1 || poses[picks[2].id] == 2)) picks.add(1, picks.removeAt(2))
-    return picks
+/** The menu for the cabinet at hand, shared by the first page, the card and the lists behind it (iOS `MenuScreen.Model`). */
+internal class HomeMenu(private val menu: MenuBuilder.Menu, private val catalog: Catalog) {
+    private val order = menuOrder(catalog)
+    val ready get() = menu.ready
+    val almost get() = menu.almost
+    val drinks = menu.all.sortedWith(order)
+    /** The drinks kept off the menu too. */
+    val everything = if (menu.nonAlcoholic.isEmpty()) drinks else (drinks + menu.nonAlcoholic).sortedWith(order)
+    private val byID = everything.associateBy { it.id }
+    fun recipe(id: String): Recipe? = byID[id]?.recipe
+
+    /** The first page's drinks, a different one leading each day. Only what this menu has. */
+    val front: List<Recipe> = run {
+        val painted = FRONT.mapNotNull(::recipe).filter(PaintShelf::has).ifEmpty { drinks.map { it.recipe }.filter(PaintShelf::has).take(24) }
+        if (painted.isEmpty()) painted else {
+            val lead = Math.floorMod(MenuBuilder.dayNumber(LocalDate.now()), painted.size.toLong()).toInt()
+            painted.drop(lead) + painted.take(lead)
+        }
+    }
+
+    private companion object {
+        /** Drinks people know, painted by hand, that a first page can carry on their own. */
+        val FRONT = listOf("new_york_sour", "bramble", "whiskey_sour", "mai_tai", "blue_hawaii", "tom_collins", "pisco_sour", "jungle_bird",
+            "irish_coffee", "hurricane", "appletini", "americano", "singapore_sling", "white_russian", "swimming_pool", "strawberry_daiquiri",
+            "penicillin", "dark_n_stormy", "pina_colada", "hugo_spritz", "bloody_mary", "rusty_nail", "sangria", "bywater")
+    }
 }
 
-/**
- * "配方": the whole catalog printed like a bar menu, made personal where it can be (iOS `MenuScreen`). The title and
- * the date; with an empty cabinet a slim note asking what's at home; one drink drawn large in the page's only frame;
- * while the cabinet makes only a few, the bottle that would add the most; the drink last logged highly; the collection
- * covers; then one section per base spirit, each line ticked when it can be made tonight.
- */
-@Composable fun RecipesScreen(catalog: Catalog, state: AppState, onRecipe: (String) -> Unit, onSettings: () -> Unit, onWrite: () -> Unit,
-    onReplay: (RecipeSnapshot) -> Unit, onSetUpCabinet: () -> Unit, onNextBottle: () -> Unit, plus: PlusStore,
-    onSearch: () -> Unit, onAlbum: () -> Unit, onMix: (String) -> Unit, onFavorite: (String) -> Unit, onWatch: (Recipe) -> Unit,
-    canWatch: (Recipe) -> Boolean, onMenu: (String) -> Unit, onMenus: () -> Unit,
-    invitation: @Composable () -> Unit, collectionRequest: String = "", requestVersion: Long = 0L) {
+@Composable internal fun rememberHomeMenu(catalog: Catalog, state: AppState): HomeMenu =
+    remember(catalog, state.cabinet, state.preferredVersions, state.settings.showNonAlcoholic) {
+        HomeMenu(MenuBuilder(catalog).menu(Pantry(state.cabinetIngredientIDs), preferred = state.preferredVersions.associate { it.cocktail to it.recipe },
+            includesNonAlcoholic = state.settings.showNonAlcoholic), catalog)
+    }
+
+/** The lists behind the first page and the card: `tonight`, `favorites`, or one of the collections by name. */
+internal object MenuShelf { const val TONIGHT = "tonight"; const val FAVORITES = "favorites" }
+
+@Composable internal fun ShelfPage(id: String, menu: HomeMenu, catalog: Catalog, state: AppState, plus: PlusStore, onRecipe: (String) -> Unit, onBack: () -> Unit,
+    onCabinet: () -> Unit, onNextBottle: () -> Unit, onSearch: () -> Unit, onWrite: () -> Unit) {
     val words = LocalWords.current
     val plusState by plus.state.collectAsStateWithLifecycle()
+    val collection = MenuCollection.entries.firstOrNull { it.name == id }
+    if (collection != null && PlusAccess.locks(collection, plusState.hasPlus)) { LockedShelf(plus, plusState.checkedEntitlements, catalog, onBack); return }
     val ink = LocalInk.current
-    val context = LocalContext.current
-    val configuration = LocalConfiguration.current
-    val landscapeCover = with(LocalDensity.current) {
-        val size = LocalWindowInfo.current.containerSize
-        size.width.toDp() > 530.dp && size.height.toDp() < 530.dp
-    }
-    val eastAsia = remember(configuration) { Market.isEastAsia(LanguageController.systemLanguageTags(context).firstOrNull()?.let { Locale.forLanguageTag(it).country }) }
-    var family by rememberSaveable { mutableStateOf<String?>(null) }
-    var openShelf by rememberSaveable { mutableStateOf<String?>(null) }
-    var swapped by rememberSaveable { mutableIntStateOf(0) }
-    var handledRequest by rememberSaveable { mutableLongStateOf(-1L) }
-    LaunchedEffect(requestVersion) {
-        if (handledRequest != requestVersion) { openShelf = collectionRequest.ifEmpty { null }?.let { if (it == "almost") "tonight" else it }; handledRequest = requestVersion }
-    }
-    val pantry = remember(state.cabinet) { Pantry(state.cabinetIngredientIDs) }
-    val builder = remember(catalog) { MenuBuilder(catalog) }
-    val menu = remember(catalog, pantry, state.preferredVersions, state.settings.showNonAlcoholic) {
-        builder.menu(pantry, preferred = state.preferredVersions.associate { it.cocktail to it.recipe }, includesNonAlcoholic = state.settings.showNonAlcoholic)
-    }
-    val order = remember(catalog) { menuOrder(catalog) }
-    val drinks = remember(menu) { menu.all.sortedWith(order) }
-    val everything = remember(menu) { (menu.all + menu.nonAlcoholic).sortedWith(order) }
-    val sections = remember(drinks) { drinks.groupBy { DrinkFamily.of(it.recipe, catalog) }.let { grouped -> DrinkFamily.entries.mapNotNull { f -> grouped[f]?.let { f to it } } } }
-    val shelves = remember(drinks, everything, menu, state.favorites, words, eastAsia) {
-        val poses = mutableMapOf<String, Int>()
-        fun shelf(id: String, title: String, english: String, note: String, wash: String, members: List<DrinkSummary>, own: Boolean = false): Shelf {
-            val picks = cover(members, poses)
-            if (!own) picks.forEachIndexed { slot, drink -> poses[drink.id] = slot }
-            return Shelf(id, title, english, note, wash, members, picks, own)
-        }
-        val collections = collectionOrder(eastAsia).mapNotNull { collection ->
-            val (english, wash) = collectionLooks.getValue(collection)
-            val everyDrink = collection == MenuCollection.alcoholFree
-            val members = if (everyDrink) everything.filter { collection.contains(it, catalog) } else drinks.filter { collection.contains(it, catalog) }.take(8)
-            if (members.size < 3) null else shelf(collection.name, words.tr(collection.sourceTitle), english, words.tr(collection.sourceNote), wash, members)
-        }
-        val favoriteCocktails = state.favoriteRecipeIDs.mapNotNull { catalog.recipe(it)?.cocktailID }.toSet()
-        val favorites = everything.filter { it.recipe.cocktailID in favoriteCocktails }.takeIf { it.isNotEmpty() }?.let {
-            shelf(FAVORITES, words.tr("我的收藏"), "Favorites", words.tr("收藏过的酒都在这儿，想喝了随时来翻。"), "#8B62C6", it)
-        }
-        // The cabinet's own cover: what it makes tonight, or failing that, what's one bottle away. Ready tonight counts
-        // what needs no swap, as the page it opens does; drinks that all need one still count.
-        val ready = menu.ready
-        val own = (ready.ifEmpty { menu.almost }).takeIf { it.isNotEmpty() }?.let {
-            val exact = ready.count { d -> !d.usesSubstitute }
-            Shelf("tonight", words.tr(if (ready.isEmpty()) "只差一样" else "今晚能调"), if (ready.isEmpty()) "One bottle away" else "Tonight", "",
-                OWN_WASH, it.sortedBy { d -> d.usesSubstitute }, it.take(3), own = true, count = if (exact > 0) exact else it.size)
-        }
-        listOfNotNull(own, favorites) + collections
-    }
-    val picks = remember(menu, drinks, catalog) {
-        menu.ready.filterNot { it.recipe.isPersonal }.ifEmpty {
-            val published = drinks.filterNot { it.recipe.isPersonal }
-            val index = published.associateBy { it.recipe.cocktailID }
-            CoastArt.portraits.mapNotNull(index::get).ifEmpty { published }
+    val drinks = remember(id, menu, state.favorites) {
+        when {
+            id == MenuShelf.FAVORITES -> {
+                val cocktails = state.favoriteRecipeIDs.mapNotNull { catalog.recipe(it)?.cocktailID }.toSet()
+                menu.everything.filter { it.recipe.cocktailID in cocktails }
+            }
+            // Water alone makes nothing: an empty cabinet is asked what is in it instead.
+            collection == null -> menu.ready.ifEmpty { if (state.cabinet.isEmpty()) emptyList() else menu.almost }.sortedBy { it.usesSubstitute }
+            collection == MenuCollection.alcoholFree -> menu.everything.filter { collection.contains(it, catalog) }
+            else -> menu.drinks.filter { collection.contains(it, catalog) }.take(8)
         }
     }
-    val featured = picks.getOrNull(if (picks.isEmpty()) 0 else swapped.mod(picks.size))
-    val nextBottle by produceState<Pair<BottleSuggestion, Ingredient>?>(null, catalog, pantry, state.shoppingList, menu) {
-        value = if (pantry.owned.isEmpty() || menu.ready.size >= FEW_READY) null else withContext(Dispatchers.Default) {
+    val tonight = id != MenuShelf.FAVORITES && collection == null
+    val title = when { id == MenuShelf.FAVORITES -> "我的收藏"; collection != null -> collection.sourceTitle; menu.ready.isEmpty() && drinks.isNotEmpty() -> "只差一样"; else -> "今晚能调" }
+    val echo = when { id == MenuShelf.FAVORITES -> "Favorites"; collection != null -> collectionEchoes.getValue(collection); menu.ready.isEmpty() && drinks.isNotEmpty() -> "One bottle away"; else -> "Tonight" }
+    val note = when { id == MenuShelf.FAVORITES -> "收藏过的酒都在这儿，想喝了随时来翻。"; collection != null -> collection.sourceNote; else -> null }
+    val nextBottle by produceState<Pair<BottleSuggestion, Ingredient>?>(null, tonight, catalog, state.cabinet, state.shoppingList, menu) {
+        value = if (!tonight || state.cabinet.isEmpty() || menu.ready.size >= FEW_READY) null else withContext(Dispatchers.Default) {
             val listed = state.shoppingList.map { it.ingredient }.toSet()
-            NextBottleAdvisor(catalog).suggestions(pantry, limit = 3, includesNonAlcoholic = state.settings.showNonAlcoholic)
+            NextBottleAdvisor(catalog).suggestions(Pantry(state.cabinetIngredientIDs), limit = 3, includesNonAlcoholic = state.settings.showNonAlcoholic)
                 .firstOrNull { it.ingredient !in listed && it.unlocks.isNotEmpty() }?.let { s -> catalog[s.ingredient]?.let { s to it } }
         }
     }
-    // One pass per changed journal off the UI thread; read only the latest eligible snapshot.
-    val lastLiked = produceState<RecipeSnapshot?>(null, state.journal) {
-        value = withContext(Dispatchers.Default) {
-            state.journal.asSequence().filter { it.rating >= 4 && it.recipeSnapshot != null }
-                .maxByOrNull { it.date }?.snapshot()
-        }
-    }.value
-
-    val shelf = shelves.firstOrNull { it.id == openShelf }
-    val list = rememberLazyListState()
-    BackHandler(shelf != null) { openShelf = null }
-    Crossfade(shelf, label = "shelf") { current ->
-        // Gated at the page, so a cover tap and a deep link to the collection meet the same paywall.
-        if (current != null && current.locked(plusState.hasPlus)) LockedShelf(plus, plusState.checkedEntitlements, catalog) { openShelf = null }
-        else if (current != null) ShelfPage(current, catalog, onRecipe) { openShelf = null }
-        else {
-            val pickerIndex = 4 + (if (lastLiked != null) 2 else 0) + 1
-            val pinned by remember { derivedStateOf { list.firstVisibleItemIndex >= pickerIndex } }
-            LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 40.dp)) {
-                item("header") {
-                    Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 8.dp, top = if (landscapeCover) 0.dp else 8.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Text("Menulet", Modifier.weight(1f, fill = !landscapeCover).semantics { heading() },
-                            style = LocalInkType.current.numeral(if (landscapeCover) 29f else 36f),
-                            maxLines = 1, overflow = TextOverflow.Ellipsis, color = ink.ink)
-                        if (landscapeCover) Text(dateLine(words), Modifier.weight(1.7f).padding(horizontal = 13.dp),
-                            style = LocalInkType.current.caption(), maxLines = 1, overflow = TextOverflow.Ellipsis, color = ink.inkSoft)
-                        IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, tr("搜索"), tint = ink.ink) }
-                        IconButton(onClick = onWrite) { Icon(Icons.Outlined.Add, tr("写配方"), tint = ink.ink) }
-                        IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, tr("设置"), tint = ink.ink) }
-                    }
-                    if (!landscapeCover) Text(dateLine(words), Modifier.padding(horizontal = 22.dp), style = LocalInkType.current.body(15f),
-                        color = ink.inkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                item("featured") {
-                    Column(Modifier.padding(horizontal = 22.dp)) {
-                        featured?.let { drink ->
-                            HouseCover(drink, words.tr(if (drink.neededCount > 0) "今天推荐" else "今晚这一杯"),
-                                landscape = landscapeCover, favorite = state.favorites.any { it.recipe == drink.id }, hasFilm = canWatch(drink.recipe),
-                                swap = if (picks.size > 1) { { swapped++ } } else null, open = { onRecipe(drink.id) },
-                                watch = { onWatch(drink.recipe) }, mix = { onMix(drink.id) }, like = { onFavorite(drink.id) }, album = onAlbum)
-                        }
-                        invitation()
-                        nextBottle?.let { (suggestion, ingredient) ->
-                            val names = suggestion.unlocks.take(3).joinToString(words.listSeparator) { words.recipeName(it) } + if (suggestion.unlocks.size > 3) "…" else ""
-                            MenuNote(words.count("买{1}，能多调 {0} 杯", suggestion.unlocks.size, words.ingredientName(ingredient)), names, onNextBottle, Modifier.padding(top = 20.dp)) {
-                                BottleArtwork(ingredient, Modifier.size(28.dp, 46.dp))
-                            }
-                        }
-                    }
-                }
-                item("menus") { HouseMenus(state, onMenu, onMenus) }
-                item("invite") {
-                    if (pantry.owned.isEmpty()) MenuNote(words.tr("家里有哪些酒？"), words.tr("选好酒柜，看看今晚能调什么。"),
-                        onSetUpCabinet, Modifier.padding(start = 22.dp, end = 22.dp, top = 18.dp)) {
-                        CoastImage("i0.webp", Modifier.size(38.dp, 60.dp), sample = 2)
-                    }
-                }
-                if (lastLiked != null) {
-                    item("replay-heading") { MenuSectionHeader(words.tr("再调上次喜欢的"), "Make it again", Modifier.padding(start = 22.dp, end = 22.dp, top = 30.dp, bottom = 8.dp)) }
-                    item("replay") {
-                        MenuLine(builder.summary(lastLiked.recipe, pantry), catalog, Modifier.padding(horizontal = 22.dp)) { onReplay(lastLiked) }
-                    }
-                }
-                item("shelves") {
-                    val row = rememberLazyListState()
-                    LazyRow(Modifier.padding(top = 24.dp).semantics { contentDescription = words.tr("专题") }, row,
-                        contentPadding = PaddingValues(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        flingBehavior = rememberSnapFlingBehavior(row)) {
-                        items(shelves, key = { it.id }) { item -> CollectionCover(item, item.locked(plusState.hasPlus)) { openShelf = item.id } }
-                    }
-                }
-                if (sections.size > 1) stickyHeader("picker") {
-                    Column(Modifier.fillMaxWidth().paper(ink).padding(top = 20.dp)) {
-                        CircleChoiceRow(sections.map { it.first }, sections.firstOrNull { it.first.name == family }?.first, { words.tr(it.sourceName) },
-                            Modifier.padding(bottom = 6.dp)) { picked ->
-                            family = picked?.name
-                        }
-                        if (pinned) HandRule(Modifier.padding(horizontal = 22.dp), seed = 61, color = ink.inkFaint)
-                    }
-                }
-                sections.filter { family == null || it.first.name == family }.forEachIndexed { index, (spirit, members) ->
-                    item("family-${spirit.name}") {
-                        FamilyHeader(spirit, Modifier.padding(start = 22.dp, end = 22.dp, top = if (index == 0) 26.dp else 30.dp, bottom = 8.dp))
-                    }
-                    menuLines(members, catalog, onRecipe)
-                }
+    val asks = tonight && state.cabinet.isEmpty()
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
+        item("back") { IconButton(onClick = onBack, Modifier.padding(start = 8.dp, top = 4.dp)) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, tr("返回"), tint = ink.ink) } }
+        item("header") {
+            Column {
+                PageHeader(words.tr(title), echo, note?.let(words::tr), Modifier.padding(start = 22.dp, end = 22.dp, bottom = 18.dp))
+                // A note below brings its own rule.
+                if (!asks && nextBottle == null) HandRule(Modifier.padding(horizontal = 22.dp), seed = InkRandom.hash(id), color = ink.ink.copy(alpha = .7f))
             }
-            // Once the picker is pinned, a new choice starts its list from the top, the picker staying where it is.
-            LaunchedEffect(family) { if (pinned) list.scrollToItem(pickerIndex) }
         }
+        if (asks) item("cabinet") {
+            MenuNote(words.tr("家里有哪些酒？"), words.tr("选好酒柜，看看今晚能调什么。"), onCabinet, Modifier.padding(horizontal = 22.dp)) {
+                CoastImage("i0.webp", Modifier.size(38.dp, 60.dp), sample = 2)
+            }
+        }
+        nextBottle?.let { (suggestion, ingredient) -> item("bottle") {
+            val names = suggestion.unlocks.take(3).joinToString(words.listSeparator) { words.recipeName(it) } + if (suggestion.unlocks.size > 3) "…" else ""
+            MenuNote(words.count("买{1}，能多调 {0} 杯", suggestion.unlocks.size, words.ingredientName(ingredient)), names, onNextBottle,
+                Modifier.padding(horizontal = 22.dp)) { BottleArtwork(ingredient, Modifier.size(28.dp, 46.dp)) }
+        } }
+        if (id == MenuShelf.FAVORITES) item("ways") {
+            Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                InkButton(words.tr("写配方"), onWrite, kind = InkButtonKind.Quiet, icon = Icons.Outlined.Add)
+                if (drinks.isEmpty()) InkButton(words.tr("找一杯"), onSearch, kind = InkButtonKind.Quiet, icon = Icons.Outlined.Search)
+            }
+        }
+        menuLines(drinks, catalog, onRecipe)
     }
-}
-
-/** "Sun, Oct 11 · Good evening", the date in the reader's own order and words. */
-private fun dateLine(words: L10n): String {
-    val greeting = when (LocalTime.now().hour) {
-        in 5 until 11 -> "早上好"; in 11 until 14 -> "中午好"; in 14 until 18 -> "下午好"; in 18 until 23 -> "晚上好"
-        else -> "夜深了，少喝一点"
-    }
-    val pattern = android.text.format.DateFormat.getBestDateTimePattern(words.locale, "EEEMMMd")
-    return LocalDate.now().format(DateTimeFormatter.ofPattern(pattern, words.locale)) + " · " + words.tr(greeting)
 }
 
 /** A doodled vessel that stands for no particular ingredient. */
@@ -428,40 +295,6 @@ private fun Modifier.marginArt() = layout { measurable, _ ->
 fun L10n.showsEnglishEcho(english: String, title: String) =
     language in setOf("zh-Hans", "zh-Hant", "ja", "ko", "th-TH", "hi-IN", "ar", "ru-RU", "uk-UA") && !english.equals(title, ignoreCase = true)
 
-/** A base spirit's heading: its little bottle stands on the right end of the rule, flush with the strengths below. */
-@Composable private fun FamilyHeader(family: DrinkFamily, modifier: Modifier) {
-    val (english, vessel, color) = familyLooks.getValue(family)
-    Box(modifier) {
-        MenuSectionHeader(LocalWords.current.tr(family.sourceName), english)
-        if (LocalDensity.current.fontScale < 1.5f) Doodle(vessel, color, Modifier.align(Alignment.BottomEnd).offset(x = 6.dp, y = (-2).dp).size(24.dp, 40.dp))
-    }
-}
-
-/** A cover: a few drinks standing together on a paper tint, then the title and how many; a lock while it waits for Plus. */
-@Composable private fun CollectionCover(shelf: Shelf, locked: Boolean, onClick: () -> Unit) {
-    val ink = LocalInk.current
-    val type = LocalInkType.current
-    val words = LocalWords.current
-    Column(Modifier.width(108.dp).clickable(role = Role.Button, onClick = onClick)
-        .semantics(mergeDescendants = true) {
-            contentDescription = words.count("{1}，{0} 杯", shelf.count, shelf.title)
-            if (locked) stateDescription = words.tr("买断后解锁")
-        },
-        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.size(108.dp, 112.dp).clearAndSetSemantics { }) {
-            PortraitLight(shelf.wash, Modifier.offset(2.dp, 8.dp).size(100.dp, 92.dp))
-            DrinkStack(shelf.cover.map { it.recipe }, Modifier.fillMaxSize(), flushLeading = true)
-        }
-        Column(Modifier.clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(shelf.title, style = type.item(16f), color = if (shelf.own) ink.accent else ink.ink, maxLines = 1)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(words.count("{0} 杯", shelf.count), style = type.caption(13f), color = ink.inkSoft)
-                if (locked) Icon(Icons.Outlined.Lock, null, Modifier.size(11.dp), tint = ink.inkSoft)
-            }
-        }
-    }
-}
-
 /**
  * A slim note on the menu that leads somewhere: a small drawing, a line, a smaller line and an arrow between two faint
  * rules, so the featured card keeps the page's only frame.
@@ -480,21 +313,6 @@ fun L10n.showsEnglishEcho(english: String, title: String) =
             Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(18.dp), tint = ink.ink)
         }
         HandRule(seed = 53, color = ink.inkFaint)
-    }
-}
-
-/** A collection opened from its cover: the page header, then its drinks as printed lines. */
-@Composable private fun ShelfPage(shelf: Shelf, catalog: Catalog, onRecipe: (String) -> Unit, onBack: () -> Unit) {
-    val ink = LocalInk.current
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
-        item("back") { IconButton(onClick = onBack, Modifier.padding(start = 8.dp, top = 4.dp)) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, tr("返回"), tint = ink.ink) } }
-        item("header") {
-            Column {
-                PageHeader(shelf.title, shelf.english, shelf.note.ifEmpty { null }, Modifier.padding(start = 22.dp, end = 22.dp, bottom = 18.dp))
-                HandRule(Modifier.padding(horizontal = 22.dp), seed = InkRandom.hash(shelf.id), color = ink.ink.copy(alpha = .7f))
-            }
-        }
-        menuLines(shelf.drinks, catalog, onRecipe)
     }
 }
 

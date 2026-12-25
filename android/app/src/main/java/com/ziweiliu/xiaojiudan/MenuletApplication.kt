@@ -7,6 +7,7 @@ import com.ziweiliu.xiaojiudan.billing.PlusStore
 import com.ziweiliu.xiaojiudan.widget.MenuletHomeSurfaces
 import com.ziweiliu.xiaojiudan.ui.art.withArtworkLayers
 import com.ziweiliu.xiaojiudan.ui.coast.CoastArt
+import com.ziweiliu.xiaojiudan.ui.paint.PaintShelf
 import com.ziweiliu.xiaojiudan.core.BarCollection
 import com.ziweiliu.xiaojiudan.core.BarOrder
 import com.ziweiliu.xiaojiudan.core.BarLetter
@@ -38,6 +39,7 @@ class MenuletApplication : Application() {
             val catalog = Catalog.load(read("ingredients.json"), read("products.json"),
                 names.filter { it.startsWith("recipes-") && it.endsWith(".json") }.sorted().map(::read), read("famous.json")).withArtworkLayers(programs)
             CoastArt.index(assets, catalog)
+            PaintShelf.load(read("Coast/pour.json"))
             val tables = names.filter { it.startsWith("locale-") }.associate { name ->
                 name.removePrefix("locale-").removeSuffix(".json") to Json.decodeFromString<Map<String, String>>(read(name))
             }.toMutableMap()

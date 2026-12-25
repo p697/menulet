@@ -36,10 +36,10 @@ data class InkColors(
     val night: Boolean,
 ) {
     companion object {
-        val day = InkColors(Color(0xFFFBF7ED), Color(0xFFF0E9D7), Color(0xFF203E36), Color(0xFF5C6150), Color(0xFFB3AD99),
-            Color(0xFFA0391E), Color(0xFFFFFDF8), night = false)
-        val night = InkColors(Color(0xFF112A26), Color(0xFF183831), Color(0xFFF4ECDD), Color(0xFFBAB6A1), Color(0xFF67746C),
-            Color(0xFFFF9076), Color(0xFFFFFFFF), night = true)
+        val day = InkColors(Color(0xFFFAF6EB), Color(0xFFF1EADB), Color(0xFF193C33), Color(0xFF68695B), Color(0xFFA4AAA0),
+            Color(0xFFAE4028), Color(0xFFFFFDF8), night = false)
+        val night = InkColors(Color(0xFF191715), Color(0xFF23201D), Color(0xFFF4EBDD), Color(0xFFBDB8A8), Color(0xFF64685E),
+            Color(0xFFFF9673), Color(0xFFFFFFFF), night = true)
     }
 }
 
@@ -133,5 +133,5 @@ fun Modifier.paper(colors: InkColors): Modifier = drawWithCache {
 
 internal fun DrawScope.drawPaper(colors: InkColors, grain: ShaderBrush) {
     drawRect(colors.paper)
-    drawRect(grain, alpha = if (colors.night) .25f else .2f, blendMode = if (colors.night) BlendMode.Screen else BlendMode.Multiply)
+    drawRect(grain, alpha = if (colors.night) .15f else .11f, blendMode = if (colors.night) BlendMode.Screen else BlendMode.Multiply)
 }
