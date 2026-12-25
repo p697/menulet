@@ -53,7 +53,7 @@ import Testing
             == ["starter", "classics", "party", "gentle", "after-dinner", "house", "winter", "corner-store", "alcohol-free"])
         let shown = Self.page(eastAsia: false).shelves.map(\.collection.id)
         #expect(shown == MenuCollection.all(eastAsia: false).map(\.id).filter(shown.contains))
-        #expect(L10n.$override.withValue("en") { MenuCollection.cornerStore.title } == "Asian-market highballs")
+        #expect(L10n.$override.withValue("en") { MenuCollection.cornerStore.title } == "Asian market")
     }
 
     /// The alcohol-free shelf lists every alcohol-free drink, whether or not the menu shows them; other shelves keep to

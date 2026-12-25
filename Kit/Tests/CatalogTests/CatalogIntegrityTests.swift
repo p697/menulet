@@ -53,7 +53,10 @@ import Testing
             if !(1...3).contains(recipe.difficulty) { problems.append("\(recipe.id): difficulty") }
             if recipe.look.colors.isEmpty || !recipe.look.colors.allSatisfy(Self.isHex) { problems.append("\(recipe.id): look colors") }
             if !(0.2...1).contains(recipe.look.fill) || !(0...1).contains(recipe.look.opacity) { problems.append("\(recipe.id): look range") }
-            if recipe.tagline.count > 40 { problems.append("\(recipe.id): tagline longer than 40 chars") }
+            // The limit is for the Chinese as written; translations run longer.
+            if L10n.$override.withValue("zh-Hans", operation: { recipe.tagline.count }) > 40 {
+                problems.append("\(recipe.id): tagline longer than 40 chars")
+            }
             for item in recipe.items where item.amount.value <= 0 { problems.append("\(recipe.id): non-positive amount") }
         }
         #expect(problems.isEmpty, "Malformed recipes:\n\(problems.joined(separator: "\n"))")

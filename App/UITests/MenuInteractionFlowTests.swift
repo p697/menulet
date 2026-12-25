@@ -22,6 +22,8 @@ final class MenuInteractionFlowTests: XCTestCase {
         let outside = app.otherElements["PopoverDismissRegion"]
         XCTAssertTrue(outside.waitForExistence(timeout: 5))
         outside.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.65)).tap()
+        // Until the popover is gone it takes the next tap too.
+        XCTAssertTrue(outside.waitForNonExistence(timeout: 5))
     }
 
     @MainActor func testCreationReopensFromBothEntriesAndReturnsFromPicking() {
@@ -40,7 +42,8 @@ final class MenuInteractionFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["menu.new-special"].waitForExistence(timeout: 8))
         app.buttons["sheet.close"].tap()
         XCTAssertTrue(app.buttons["menu.manage"].waitForExistence(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["返回"].waitForExistence(timeout: 5))
+        app.buttons["返回"].tap()
         XCTAssertTrue(app.buttons["menus.list-create"].waitForExistence(timeout: 5))
         capture(app, "酒单列表_末尾新建入口")
         app.buttons["menus.create"].tap()
@@ -59,6 +62,7 @@ final class MenuInteractionFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["删除这份酒单？"].waitForExistence(timeout: 5))
         dismissPopover(app)
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.open.'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["menu.manage"].waitForExistence(timeout: 5))
         app.buttons["menu.manage"].tap(); app.buttons["删除"].tap()
         XCTAssertTrue(app.staticTexts["删除这份酒单？"].waitForExistence(timeout: 5))
         capture(app, "删除确认_详情工具栏锚点")
@@ -80,13 +84,14 @@ final class MenuInteractionFlowTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         capture(app, "放弃编辑_关闭按钮锚点")
         dismissPopover(app)
-        XCTAssertEqual(name.value as? String, "Keep this draft")
+        assertValue(name, "Keep this draft")
         UIPasteboard.general.string = "Replacement\n45 ml gin\n15 ml lime juice"
         app.buttons["recipe.more"].tap(); app.buttons["recipe.paste"].tap()
         XCTAssertTrue(app.buttons["替换"].waitForExistence(timeout: 5))
         capture(app, "替换配方_粘贴菜单锚点")
         app.buttons["替换"].tap()
-        XCTAssertEqual(name.value as? String, "Replacement")
+        let replaced = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Replacement'"), object: name)
+        XCTAssertEqual(XCTWaiter.wait(for: [replaced], timeout: 5), .completed)
         app.buttons["sheet.close"].tap(); app.buttons["放弃编辑"].tap()
         app.buttons["bar.close"].tap()
         XCTAssertTrue(app.buttons["写配方"].waitForExistence(timeout: 5))
@@ -103,8 +108,11 @@ final class MenuInteractionFlowTests: XCTestCase {
     }
 
     @MainActor func testClearingCabinetAndAllDataCanBeCancelled() {
-        let app = launch(seed: true)
-        app.openChapter(.cabinet); app.buttons["添加材料"].tap()
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-seed-menus", "-route", "xiaojiudan://tab/cabinet"]
+        app.launch()
+        XCTAssertTrue(app.buttons["添加材料"].waitForExistence(timeout: 15))
+        app.buttons["添加材料"].tap()
         XCTAssertTrue(app.buttons["清空重来"].waitForExistence(timeout: 5))
         app.buttons["清空重来"].tap(); app.buttons["清空酒柜"].tap()
         XCTAssertTrue(app.staticTexts["清空酒柜？"].waitForExistence(timeout: 5))

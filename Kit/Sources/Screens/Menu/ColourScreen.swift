@@ -33,10 +33,12 @@ public struct ColourScreen: View {
     @State private var bloom = 0.0
     @State private var began: Date?
     @State private var leaving = false
+    @State private var standing: String?
     private let stage = PaintStage.shared
     @Environment(\.inkTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.isOpenSpread) private var isOpenSpread
+    @Environment(\.layoutDirection) private var direction
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// `had` holds the cocktails in the journal.
@@ -60,7 +62,9 @@ public struct ColourScreen: View {
     private var card: some View {
         PaintPage { page in
             let count = model.drinks.count + 1
-            let area = CGRect(x: 14, y: Self.head, width: max(1, page.size.width - 28), height: max(1, page.size.height - Self.head - Self.foot))
+            // Standing half open, the card lies flat under the hand and the drink it points at stands above the fold.
+            let top = page.bend.map { $0.upperBound + 12 } ?? Self.head
+            let area = CGRect(x: 14, y: top, width: max(1, page.size.width - 28), height: max(1, page.size.height - top - Self.foot))
             let grid = ColourGrid(count: count, in: area)
             let drops = order.drops(model.drinks, had: had, columns: grid.columns)
             let chosen = touch.chosen.flatMap { drops.indices.contains($0) ? model.recipe(drops[$0].id) : nil }
@@ -70,6 +74,9 @@ public struct ColourScreen: View {
                 foot.frame(height: Self.foot - 6, alignment: .bottomLeading)
             }
             .padding(.horizontal, 19)
+            .background(alignment: .top) {
+                if let bend = page.bend { upright(chosen).frame(height: max(1, bend.lowerBound - Self.head - 12)).padding(.top, Self.head) }
+            }
             .opacity(leaving ? 0 : 1)
             .background {
                 Color.clear.contentShape(.rect)
@@ -81,6 +88,8 @@ public struct ColourScreen: View {
                     let corner = sheet.frame(in: .global).origin
                     let shift = CGPoint(x: page.origin.x - corner.x, y: page.origin.y - corner.y)
                     ColourCard(drops, grid: grid.moved(by: shift), touch: touch.moved(by: shift), lift: lift, mine: mine ? 1 : 0, bloom: bloom)
+                        .mask { LinearGradient(colors: [isOpenSpread ? .clear : .black, .black], startPoint: direction == .rightToLeft ? .leading : .trailing,
+                                               endPoint: UnitPoint(x: direction == .rightToLeft ? 0.06 : 0.94, y: 0.5)) }
                 }
                 .environment(\.layoutDirection, .leftToRight)
                 .ignoresSafeArea()
@@ -94,6 +103,11 @@ public struct ColourScreen: View {
             }
             .overlay { bands(in: area) }
             .sensoryFeedback(.selection, trigger: touch.chosen) { _, new in new != nil }
+            // Swiped to another on the facing page, the card goes along to its colour.
+            .onChange(of: (stage.heading ?? stage.drink)?.id) { _, id in
+                guard isOpenSpread, began == nil, touch.chosen != nil, let index = drops.firstIndex(where: { $0.id == id }), index != touch.chosen else { return }
+                withAnimation(spring) { touch.chosen = index; touch.point = grid.center(of: index) }
+            }
         }
     }
 
@@ -154,6 +168,21 @@ public struct ColourScreen: View {
     private func calm() {
         touch.chosen = nil
         lift = 0
+    }
+
+    /// The drink under the finger, else the one in the glass. It waits for the finger to linger.
+    private func upright(_ chosen: Recipe?) -> some View {
+        let id = chosen.flatMap(FolioPlate.original) ?? stage.drink?.id
+        return ZStack {
+            if let standing { FolioPlate(standing).id(standing).transition(.opacity) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .allowsHitTesting(false).accessibilityHidden(true)
+        .task(id: id) {
+            if standing != nil { try? await Task.sleep(for: .milliseconds(110)) }
+            guard !Task.isCancelled else { return }
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) { standing = id }
+        }
     }
 
     // MARK: Words

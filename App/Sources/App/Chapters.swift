@@ -72,7 +72,6 @@ struct TabPane: View {
     @Binding var searchQuery: String
     static let splitThreshold: CGFloat = 820
     @Environment(Router.self) private var router
-    @Environment(\.layoutDirection) private var direction
     @Environment(\.foldReading) private var foldReading
 
     var body: some View {
@@ -81,7 +80,7 @@ struct TabPane: View {
             let target = router.tab == tab ? router.detailTarget.flatMap { $0.inline ? $0 : nil } : nil
             let alongside = geometry.size.width >= Self.splitThreshold
             // Side by side, the panes meet at iPhone Duo's fold rather than reading across it.
-            let spine = Fold.span(in: geometry, leaving: 320, direction: direction)
+            let spine = Fold.span(in: geometry, leaving: 320)
             let fold = spine ?? (geometry.size.width / 2)...(geometry.size.width / 2)
             let covered = target != nil && !alongside
             // Unclipped, so pages still scroll beneath the tab bar; a covered browser is only hidden.

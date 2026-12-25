@@ -3,16 +3,13 @@ import XCTest
 final class MenuSharingFlowTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
-    @MainActor private func launch() -> XCUIApplication {
+    /// 今晚能调 is reached by its link, as from the widget and Siri.
+    @MainActor private func launchTonight() -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-cabinet"]
+        app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-cabinet", "-route", "xiaojiudan://tab/tonight"]
         app.launch()
+        XCTAssertTrue(app.buttons["tonight.create-menu"].waitForExistence(timeout: 12))
         return app
-    }
-
-    @MainActor private func openTonight(_ app: XCUIApplication) {
-        app.openChapter(.tonight)
-        XCTAssertTrue(app.buttons["tonight.create-menu"].waitForExistence(timeout: 5))
     }
 
     @MainActor private func capture(_ app: XCUIApplication, _ name: String) {
@@ -21,8 +18,7 @@ final class MenuSharingFlowTests: XCTestCase {
     }
 
     @MainActor func testFilteredTonightBecomesAnEditableSavedMenu() {
-        let app = launch()
-        openTonight(app)
+        let app = launchTonight()
         app.buttons["金酒"].firstMatch.tap()
         capture(app, "今晚能调_制作酒单入口")
         app.buttons["tonight.create-menu"].tap()
@@ -58,11 +54,12 @@ final class MenuSharingFlowTests: XCTestCase {
         // The ink checkbox keeps native switch semantics for accessibility.
         let measures = app.switches["用量"]
         measures.tap()
-        XCTAssertEqual(measures.value as? String, "1")
+        assertValue(measures, "1")
         XCTAssertTrue(app.buttons["menu.design-done"].isEnabled)
         capture(app, "酒单_统一黑板图片")
         app.buttons["menu.design-done"].tap()
-        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["返回"].waitForExistence(timeout: 5))
+        app.buttons["返回"].tap()
         let menus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open."))
         XCTAssertTrue(menus.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(menus.count, 1)
@@ -73,12 +70,11 @@ final class MenuSharingFlowTests: XCTestCase {
         app.buttons["menu.panel.style"].tap()
         XCTAssertTrue(app.buttons["黑板"].isSelected)
         app.buttons["menu.panel.copy"].tap()
-        XCTAssertEqual(app.switches["用量"].value as? String, "1")
+        assertValue(app.switches["用量"], "1")
     }
 
     @MainActor func testCancelDoesNotLeaveDraftsAndAllSelectedDrinksSurvive() {
-        let app = launch()
-        openTonight(app)
+        let app = launchTonight()
         for _ in 0..<2 {
             app.buttons["tonight.create-menu"].tap()
             XCTAssertTrue(app.buttons["menu.select-all"].waitForExistence(timeout: 5))
@@ -88,7 +84,7 @@ final class MenuSharingFlowTests: XCTestCase {
         app.openChapter(.drinkMenus)
         XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open.")).count, 0)
-        openTonight(app)
+        app.openChapter(.tonight)
         app.buttons["tonight.create-menu"].tap()
         app.buttons["menu.select-all"].tap()
         let confirm = app.buttons["menu.confirm-drinks"]

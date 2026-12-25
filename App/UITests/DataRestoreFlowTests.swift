@@ -33,6 +33,12 @@ final class DataRestoreFlowTests: XCTestCase {
             reveal(restore, in: app)
             restore.tap()
             let file = app.cells.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+            // The picker opens on recent files, where a file saved a moment ago may not be listed yet.
+            if !file.waitForExistence(timeout: 5) {
+                app.buttons["Browse"].firstMatch.tap()
+                let device = app.cells.matching(NSPredicate(format: "label BEGINSWITH 'On My'")).firstMatch
+                if !file.waitForExistence(timeout: 3), device.waitForExistence(timeout: 5) { device.tap() }
+            }
             XCTAssertTrue(file.waitForExistence(timeout: 10), app.debugDescription)
             inspect(app, named: "选择备份第\(attempt)次")
             // Tap the file icon rather than its wrapping filename label in Files' icon layout.
@@ -72,7 +78,7 @@ final class DataRestoreFlowTests: XCTestCase {
     @MainActor private func launchSettings() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-seed-journal", "-app-language", "en",
-                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-route", "xiaojiudan://tab/menu"]
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-route", "xiaojiudan://tab/journal"]
         app.launch()
         app.openSettings()
         return app

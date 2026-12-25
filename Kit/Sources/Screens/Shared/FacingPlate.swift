@@ -96,7 +96,7 @@ public struct DailyPlate: View {
                 .padding(.horizontal, 24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(alignment: .top) {
-                    PaintBackdrop(stage: stage, drink: deck.first.flatMap { PaintDrink.of($0, catalog: model.catalog) }, page: page, area: DrinkFront.area(size: page.size, large: typeSize.isAccessibilitySize),
+                    PaintBackdrop(stage: stage, drink: deck.first.flatMap { PaintDrink.of($0, catalog: model.catalog) }, page: page, area: DrinkFront.area(on: page, large: typeSize.isAccessibilitySize),
                                   fade: page.size.height, aside: DrinkFront.aside(large: typeSize.isAccessibilitySize), scroll: scroll)
                 }
         }

@@ -337,29 +337,28 @@ final class MixingFlowTests: XCTestCase {
         assertAdvances(app.sliders["mixing.progress"])
     }
 
-    @MainActor func testRecipeExposesFilmAndJournalWithoutHeroButton() {
+    @MainActor func testFirstScreenOffersTheFilmAndTheCounterThenTheJournal() {
         let app = launch(recipe: "cosmopolitan")
         XCTAssertTrue(app.buttons["recipe.demonstration"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["recipe.follow"].isHittable, "Following along is visible without scrolling")
-        for id in ["recipe.log", "recipe.demonstration"] {
-            for _ in 0..<5 where !app.buttons[id].isHittable { app.swipeUp() }
-            XCTAssertTrue(app.buttons[id].isHittable, id)
+        for id in ["recipe.demonstration", "recipe.mix"] {
+            XCTAssertTrue(app.buttons[id].isHittable, id + " should be visible without scrolling")
         }
         attach(app, named: "配方首屏_大都会")
         XCTAssertFalse(app.buttons["recipe.hero-demonstration"].exists)
         app.buttons["recipe.demonstration"].tap()
         XCTAssertTrue(app.sliders["mixing.progress"].waitForExistence(timeout: 5))
         app.buttons["mixing.close"].tap()
-        XCTAssertTrue(app.buttons["recipe.log"].waitForExistence(timeout: 5))
-        app.buttons["recipe.log"].tap()
+        XCTAssertTrue(app.buttons["mixing.close"].waitForNonExistence(timeout: 5))
+        // 跟着调 and 记一杯 come after the ingredients.
+        XCTAssertTrue(app.buttons["recipe.follow"].exists)
+        tapRecipeTool("recipe.log", in: app)
         XCTAssertTrue(app.buttons["log-edit-measures"].waitForExistence(timeout: 5))
-        attach(app, named: "首屏记一杯仍然可用")
+        attach(app, named: "看完调酒再记一杯")
     }
 
     @MainActor func testFullFilmReturnsToPrepAndRunningStepTimer() {
         let app = launch(recipe: "negroni")
-        XCTAssertTrue(app.buttons["recipe.follow"].waitForExistence(timeout: 10))
-        app.buttons["recipe.follow"].tap()
+        tapRecipeTool("recipe.follow", in: app)
         let prep = app.buttons["follow.prep-demonstration"]
         XCTAssertTrue(prep.waitForExistence(timeout: 5))
         XCTAssertTrue(prep.isHittable)
@@ -436,8 +435,7 @@ final class MixingFlowTests: XCTestCase {
 
     @MainActor func testNestedFullFilmReplaysFromBottomAndReturnsToPrep() {
         let app = launch(recipe: "gin_rickey")
-        XCTAssertTrue(app.buttons["recipe.follow"].waitForExistence(timeout: 10))
-        app.buttons["recipe.follow"].tap()
+        tapRecipeTool("recipe.follow", in: app)
         let prep = app.buttons["follow.prep-demonstration"]
         XCTAssertTrue(prep.waitForExistence(timeout: 5))
         prep.tap()

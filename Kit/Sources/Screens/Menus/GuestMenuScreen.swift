@@ -12,7 +12,6 @@ public struct GuestMenuScreen: View {
     let follow: (RecipeSnapshot) -> Void
     @State private var ticket: HouseOrder.Ticket?
     @Environment(\.inkTheme) private var theme
-    @Environment(\.layoutDirection) private var direction
 
     public init(menu: DrinkMenu, catalog: Catalog, order: Binding<HouseOrder>, close: @escaping () -> Void,
                 follow: @escaping (RecipeSnapshot) -> Void) {
@@ -37,7 +36,7 @@ public struct GuestMenuScreen: View {
     /// Opened like a real menu on iPhone Duo: the cover on the left, the drinks on the right.
     private var page: some View {
         GeometryReader { geometry in
-            let fold = Fold.span(in: geometry, leaving: 320, direction: direction)
+            let fold = Fold.span(in: geometry, leaving: 320)
             HStack(spacing: 0) {
                 if let fold {
                     invitation(art: max(200, geometry.size.height * 0.5))

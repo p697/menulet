@@ -24,13 +24,15 @@ final class FlowTests: XCTestCase {
     @MainActor
     func testNewUserBrowsesFirstThenSetsUpTheCabinet() {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing"]
+        // A glass left at the counter by an earlier test counts as someone returning, and skips the welcome.
+        app.launchArguments = ["-ui-testing", "-reset-coast"]
         app.launch()
 
         // Entering is itself the age confirmation, and the button says so (the age follows the simulator's region).
         let start = app.buttons.matching(NSPredicate(format: "label CONTAINS '进来坐'")).firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 8))
         start.tap()
+        XCTAssertTrue(app.buttons["home.recipe"].waitForExistence(timeout: 8), "The menu suggests a drink before the cabinet has anything")
 
         XCTAssertTrue(app.buttons["home.recipe"].waitForExistence(timeout: 8), "There is a drink to look at before the cabinet has anything")
         app.openChapter(.cabinet)
@@ -88,14 +90,19 @@ final class HomeBarFlowTests: XCTestCase {
         app.launch(); return app
     }
 
-    /// An earlier attempt is kept on the drink's own page (你的改法) and is made again exactly as it was.
+    /// An earlier attempt is kept in the journal and is made again exactly as it was.
     @MainActor func testReplayUsesHistoricalMeasures() {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-seed-replay", "-route", "xiaojiudan://recipe/negroni"]
+        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-seed-replay"]
         app.launch()
-        XCTAssertTrue(app.buttons["detail.close"].waitForExistence(timeout: 10))
-        let replay = app.buttons.matching(NSPredicate(format: "label CONTAINS '定稿'")).firstMatch
-        for _ in 0..<6 where !replay.isHittable { app.swipeUp() }
+        app.openChapter(.journal)
+        app.buttons["folio.journal"].tap()
+        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS '尼格罗尼'")).firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        entry.tap()
+        let replay = app.buttons["照上次再调"]
+        XCTAssertTrue(replay.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !replay.isHittable { app.swipeUp() }
         replay.tap()
         // Straight onto the prep list, two glasses as they were made.
         let adjust = app.buttons["follow-adjust"]
@@ -105,8 +112,8 @@ final class HomeBarFlowTests: XCTestCase {
         adjust.tap()
         let servings = app.descendants(matching: .any)["measure-servings"]
         XCTAssertTrue(servings.waitForExistence(timeout: 5))
-        XCTAssertEqual(servings.value as? String, "2 杯")
-        XCTAssertTrue((app.buttons["金酒用量"].value as? String)?.contains("25") == true)
+        assertValue(servings, "2 杯")
+        assertValue(app.buttons["金酒用量"], contains: "25")
         XCTAssertTrue(app.buttons.matching(identifier: "measure-brand").firstMatch.label.contains("Test Gin"))
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "复现历史配方_这次换一下"; shot.lifetime = .keepAlways; add(shot)
     }
@@ -115,14 +122,14 @@ final class HomeBarFlowTests: XCTestCase {
     /// changes this drink only, and the prep list follows.
     @MainActor func testFollowAlongStartsOnTheRealCabinet() {
         let app = launch(route: "xiaojiudan://recipe/negroni")
-        XCTAssertTrue(app.buttons["跟着调"].waitForExistence(timeout: 10)); app.buttons["跟着调"].tap()
+        tapRecipeTool("recipe.follow", in: app)
         XCTAssertTrue(app.buttons["follow-adjust"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["把甜味美思加入购物清单"].exists)
         XCTAssertTrue(app.buttons["开始调"].exists)
         app.buttons["follow-adjust"].tap()
         let servings = app.descendants(matching: .any)["measure-servings"]
         XCTAssertTrue(servings.waitForExistence(timeout: 5)); tapPlus(on: servings)
-        XCTAssertEqual(servings.value as? String, "2 杯")
+        assertValue(servings, "2 杯")
         let sheet = XCTAttachment(screenshot: app.screenshot()); sheet.name = "这次换一下"; sheet.lifetime = .keepAlways; add(sheet)
         app.buttons["measure-confirm"].tap()
         XCTAssertTrue(app.buttons["measure-confirm"].waitForNonExistence(timeout: 5))
@@ -200,7 +207,7 @@ final class HomeBarFlowTests: XCTestCase {
         XCTAssertTrue(keep.waitForExistence(timeout: 8))
         XCTAssertTrue(app.staticTexts["糖浆 15 ml → 20 ml"].exists)
         keep.tap()
-        XCTAssertEqual(keep.value as? String, "1")
+        assertValue(keep, "1")
         let log = XCTAttachment(screenshot: app.screenshot()); log.name = "尝一口_记下这个比例"; log.lifetime = .keepAlways; add(log)
         app.buttons["记下这一杯"].tap()
         XCTAssertTrue(keep.waitForNonExistence(timeout: 5))
@@ -248,7 +255,8 @@ final class HomeBarFlowTests: XCTestCase {
             let name = app.textFields.matching(NSPredicate(format: "placeholderValue == '比如：自泡青梅酒'")).firstMatch
             XCTAssertTrue(name.waitForExistence(timeout: 5)); name.typeText(typed)
             let page = XCTAttachment(screenshot: app.screenshot()); page.name = "写配方时新建材料：\(typed)"; page.lifetime = .keepAlways; add(page)
-            app.buttons[done].tap()
+            // The recipe page underneath has its own 保存.
+            app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != 'recipe-save'", done)).firstMatch.tap()
             XCTAssertTrue(app.buttons[line].waitForExistence(timeout: 5))
         }
     }
@@ -279,11 +287,11 @@ final class HomeBarFlowTests: XCTestCase {
 
     @MainActor func testLogWithoutPhotoAndAdjustTwoServings() {
         let app = launch(route: "xiaojiudan://recipe/negroni")
-        XCTAssertTrue(app.buttons["记一杯"].waitForExistence(timeout: 10)); app.buttons["记一杯"].tap()
+        tapRecipeTool("recipe.log", in: app)
         XCTAssertTrue(app.buttons["log-edit-measures"].waitForExistence(timeout: 5)); app.buttons["log-edit-measures"].tap()
         let servings = app.descendants(matching: .any)["measure-servings"]
         XCTAssertTrue(servings.waitForExistence(timeout: 5)); tapPlus(on: servings)
-        XCTAssertEqual(servings.value as? String, "2 杯")
+        assertValue(servings, "2 杯")
         XCTAssertTrue(app.buttons["measure-confirm"].isEnabled)
         app.buttons["measure-confirm"].tap()
         XCTAssertTrue(app.buttons["measure-confirm"].waitForNonExistence(timeout: 5))
@@ -386,7 +394,7 @@ final class OunceFlowTests: XCTestCase {
 
     @MainActor func testSwitchingToOuncesInSettings() {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-route", "xiaojiudan://tab/menu"]
+        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-route", "xiaojiudan://tab/journal"]
         app.launch()
         app.openSettings()
         let units = app.buttons["settings.volume"]
@@ -412,7 +420,7 @@ final class DataFlowTests: XCTestCase {
     /// A simulator has no mail account and no mail app: writing to us falls back to the address, ready to copy.
     @MainActor func testWritingToUsFallsBackToTheAddress() {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-route", "xiaojiudan://tab/menu", "-skip-onboarding"]
+        app.launchArguments = ["-ui-testing", "-route", "xiaojiudan://tab/journal", "-skip-onboarding"]
         app.launch()
         app.openSettings()
         let contact = app.buttons["settings.contact"]
@@ -427,7 +435,7 @@ final class DataFlowTests: XCTestCase {
 
     @MainActor func testExportHandsTheArchiveToTheShareSheet() {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-seed-journal", "-route", "xiaojiudan://tab/menu"]
+        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-seed-journal", "-route", "xiaojiudan://tab/journal"]
         app.launch()
         app.openSettings()
         let export = app.buttons["settings.export"]

@@ -10,18 +10,24 @@ struct PaintFrame: Equatable {
     var size = CGSize(width: 393, height: 700)
     /// The top left of the safe area, on the screen.
     var origin = CGPoint.zero
+    /// iPhone Duo standing half open: the glass stays on the half that faces the reader (`Fold.bend`).
+    var bend: ClosedRange<CGFloat>?
 }
 
 /// The page's own size, known before anything on it is laid out. A gallery sheet has no window to ask and gets a phone's.
 struct PaintPage<Content: View>: View {
     @ViewBuilder let content: (PaintFrame) -> Content
     @Environment(\.isStaticRender) private var isStatic
+    @Environment(\.foldReading) private var foldReading
 
     var body: some View {
         if isStatic {
             content(PaintFrame())
         } else {
-            GeometryReader { content(PaintFrame(size: $0.size, origin: $0.frame(in: .global).origin)) }
+            GeometryReader { proxy in
+                let _ = foldReading
+                content(PaintFrame(size: proxy.size, origin: proxy.frame(in: .global).origin, bend: Fold.bend(in: proxy, leaving: 240)))
+            }
         }
     }
 }

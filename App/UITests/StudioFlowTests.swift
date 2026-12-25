@@ -128,6 +128,7 @@ import XCTest
         openOrder(app)
         app.swipeUp()
         let custom = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'guest.add.' AND NOT (identifier IN %@)", ["guest.add.spritz", "guest.add.mojito", "guest.add.tequila_sunrise", "guest.add.gin_tonic", "guest.add.daiquiri"])).firstMatch
+        for _ in 0..<4 where !custom.exists { app.swipeUp() }
         XCTAssertTrue(custom.waitForExistence(timeout: 5))
     }
 

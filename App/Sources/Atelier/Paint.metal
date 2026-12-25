@@ -153,7 +153,7 @@ struct Sheet {
         w = mix(w, w * w, .35f * smoothstep(.62f, .98f, abs(x)) * body);
         const float rr = length(float2(i.x - streamX, (i.y - lev) / max(round, .05f)));
         w *= 1 + (1 - body) * ring * .22f * sin(rr * 120 - time * 16) * exp(-rr * 11);
-        const float3 pencil = mix(float3(1), float3(.17, .21, .20), line * .80f * (1 - .72f * smoothstep(.15f, .40f, vivid))) * (1 - .035f * obj);
+        const float3 pencil = mix(float3(1), float3(.17, .21, .20), line * .80f * (1 - .72f * smoothstep(.15f, .40f, vivid)));
         const float here = max(cover, s);
         const float3 inGlass = mix(pencil, mix(w * mix(float3(1), pencil, .55f), img, s), here);
         // Glass, stem and garnish stay pencil until the drink is whole.

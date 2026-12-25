@@ -6,11 +6,18 @@ import Testing
 import Vision
 @testable import Scan
 
-private let visionReadsChinese = RecognizeTextRequest().supportedRecognitionLanguages
-    .contains { $0.minimalIdentifier.hasPrefix("zh") }
+/// Whether this machine reads text at all. A virtual Mac lists every language, then fails each request, so this asks
+/// Vision itself with a word, apart from the scanner under test.
+func visionReads(_ language: String) async -> Bool {
+    var request = RecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    guard request.supportedRecognitionLanguages.contains(where: { $0.minimalIdentifier.hasPrefix(language) }),
+          let word = LabelScannerTests.render(["GIN"]) else { return false }
+    return (try? await request.perform(on: word)) != nil
+}
 
 /// Runs real on-device OCR over text drawn with CoreText.
-@Suite(.enabled(if: visionReadsChinese, "Vision text recognition with zh-Hans is not available here"))
+@Suite(.enabled("Vision text recognition with zh-Hans is not available here") { await visionReads("zh") })
 struct LabelScannerTests {
     let scanner = LabelScanner()
     let matcher = LabelMatcher(catalog: Fixture.catalog)

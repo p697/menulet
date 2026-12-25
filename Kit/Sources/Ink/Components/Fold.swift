@@ -5,11 +5,10 @@ import SwiftUI
 public enum Fold {
     /// The span of a vertical fold across this proxy's view, measured from its leading edge, when it leaves at least
     /// `side` points on each side. Flat and half open alike, so a split never jumps as the hinge moves.
-    public static func span(in proxy: GeometryProxy, leaving side: CGFloat,
-                            direction: LayoutDirection = .leftToRight) -> ClosedRange<CGFloat>? {
+    public static func span(in proxy: GeometryProxy, leaving side: CGFloat) -> ClosedRange<CGFloat>? {
         guard #available(iOS 27.1, macOS 27.1, *) else { return nil }
         return span(across: proxy.reservedRegions(kind: .division, options: .includeInactive).map(\.frame),
-                    size: proxy.size, leaving: side, direction: direction)
+                    size: proxy.size, leaving: side)
     }
 
     /// The span of a horizontal fold across this proxy's view while the device stands half open, like a laptop: what
@@ -19,10 +18,11 @@ public enum Fold {
         return bend(across: proxy.reservedRegions(kind: .division).map(\.frame), size: proxy.size, leaving: side)
     }
 
-    nonisolated static func span(across regions: [CGRect], size: CGSize, leaving side: CGFloat,
-                                 direction: LayoutDirection) -> ClosedRange<CGFloat>? {
+    /// The regions come measured from the leading edge already, in a right-to-left language too. Turning them round again
+    /// only shows where the two margins differ: beside the open display's column of controls.
+    nonisolated static func span(across regions: [CGRect], size: CGSize, leaving side: CGFloat) -> ClosedRange<CGFloat>? {
         regions.first { $0.height > $0.width && $0.minX >= side && size.width - $0.maxX >= side }
-            .map { direction == .rightToLeft ? (size.width - $0.maxX)...(size.width - $0.minX) : $0.minX...$0.maxX }
+            .map { $0.minX...$0.maxX }
     }
 
     nonisolated static func bend(across regions: [CGRect], size: CGSize, leaving side: CGFloat) -> ClosedRange<CGFloat>? {
@@ -41,13 +41,12 @@ extension View {
 private struct FoldReader: ViewModifier {
     @Binding var fold: ClosedRange<CGFloat>?
     let side: CGFloat
-    @Environment(\.layoutDirection) private var direction
     @Environment(\.foldReading) private var reading
 
     func body(content: Content) -> some View {
-        content.onGeometryChange(for: ClosedRange<CGFloat>?.self) { [side, direction, reading] in
+        content.onGeometryChange(for: ClosedRange<CGFloat>?.self) { [side, reading] in
             _ = reading
-            return Fold.span(in: $0, leaving: side, direction: direction)
+            return Fold.span(in: $0, leaving: side)
         } action: { fold = $0 }
     }
 }
@@ -65,8 +64,8 @@ public struct PaperFold: Equatable, Sendable {
         self.bend = bend
     }
 
-    public init(in proxy: GeometryProxy, leaving side: CGFloat, direction: LayoutDirection) {
-        self.init(span: Fold.span(in: proxy, leaving: side, direction: direction),
+    public init(in proxy: GeometryProxy, leaving side: CGFloat) {
+        self.init(span: Fold.span(in: proxy, leaving: side),
                   bend: Fold.bend(in: proxy, leaving: min(side, 200)))
     }
 
@@ -88,15 +87,14 @@ extension View {
 private struct PaperFoldReader: ViewModifier {
     let side: CGFloat
     @State private var fold = PaperFold()
-    @Environment(\.layoutDirection) private var direction
     @Environment(\.foldReading) private var reading
 
     func body(content: Content) -> some View {
         content
             .environment(\.paperFold, fold)
-            .onGeometryChange(for: PaperFold.self) { [side, direction, reading] in
+            .onGeometryChange(for: PaperFold.self) { [side, reading] in
                 _ = reading
-                return PaperFold(in: $0, leaving: side, direction: direction)
+                return PaperFold(in: $0, leaving: side)
             } action: { fold = $0 }
     }
 }

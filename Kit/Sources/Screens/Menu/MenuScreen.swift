@@ -269,6 +269,7 @@ public struct MenuScreen: View {
                 .background(alignment: .top) {
                     PaintBackdrop(stage: stage, drink: deck.first.flatMap { PaintDrink.of($0, catalog: model.catalog) }, page: page, area: area(on: page),
                                   fade: page.size.height + (96 - page.size.height) * pushed, aside: DrinkFront.aside(large: large) * (1 - pushed), scroll: scroll)
+                        .animation(reduceMotion ? nil : .smooth(duration: 0.4), value: page.bend)
                 }
                 .modifier(PaintOpening(stage: stage, deck: deck, catalog: model.catalog))
         }
@@ -288,7 +289,7 @@ public struct MenuScreen: View {
     }
 
     private func area(on page: PaintFrame) -> CGRect {
-        let here = DrinkFront.area(size: page.size, large: typeSize.isAccessibilitySize)
+        let here = DrinkFront.area(on: page, large: typeSize.isAccessibilitySize)
         guard pushed > 0 else { return here }
         // The recipe page's own frame, seen from here.
         let bar: CGFloat = 54

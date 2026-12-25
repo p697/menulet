@@ -111,7 +111,8 @@ final class SearchUIFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-route", "xiaojiudan://tab/journal"]
         app.launch()
-        XCTAssertTrue(app.buttons["记一杯"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["folio.journal"].waitForExistence(timeout: 10))
+        app.buttons["folio.journal"].tap()
         app.buttons["记一杯"].firstMatch.tap()
         let browse = app.buttons["从酒单里挑"]
         XCTAssertTrue(browse.waitForExistence(timeout: 5))

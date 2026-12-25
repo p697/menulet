@@ -28,8 +28,9 @@ struct DrinkFront: View {
     static func head(large: Bool) -> CGFloat { large ? 184 : 122 }
     static func foot(large: Bool) -> CGFloat { large ? 250 : 178 }
 
-    static func area(size: CGSize, large: Bool) -> CGRect {
-        CGRect(x: 0, y: head(large: large), width: size.width, height: max(120, size.height - head(large: large) - foot(large: large) - 26))
+    static func area(on page: PaintFrame, large: Bool) -> CGRect {
+        let floor = page.bend.map { $0.lowerBound - 14 } ?? (page.size.height - foot(large: large) - 26)
+        return CGRect(x: 0, y: head(large: large), width: page.size.width, height: max(120, floor - head(large: large)))
     }
 
     /// The column of an upright name.

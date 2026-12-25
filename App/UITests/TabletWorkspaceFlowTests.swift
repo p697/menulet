@@ -69,7 +69,7 @@ final class TabletWorkspaceFlowTests: XCTestCase {
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
         XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertTrue(card.waitForExistence(timeout: 5)); card.tap()
+        XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 5)); card.tap()
         XCTAssertTrue(close.waitForExistence(timeout: 5)); close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
         app.openChapter(.journal)
@@ -93,6 +93,7 @@ final class TabletWorkspaceFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["金汤力"].waitForExistence(timeout: 5))
         XCTAssertTrue(drink.isHittable, "The list stays beside the drink picked from it")
         XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: 5))
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(drink.waitForExistence(timeout: 5))
         close.tap()
@@ -111,13 +112,17 @@ final class TabletWorkspaceFlowTests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5)); field.tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20) + "iPad Garden")
         app.buttons["menu.inspector-close"].tap()
+        // The tools ride on the keyboard, so they are in place once it has gone.
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         app.buttons["menu.panel.copy"].tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
         capture(app, "iPad_06_酒单工作台")
         XCUIDevice.shared.orientation = .portrait
-        XCTAssertEqual(field.value as? String, "iPad Garden")
+        assertValue(field, "iPad Garden")
         capture(app, "iPad_07_酒单竖屏")
         XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertEqual(field.value as? String, "iPad Garden")
+        assertValue(field, "iPad Garden")
         app.buttons["menu.design-done"].tap()
         XCTAssertTrue(app.buttons["menu.export-actions"].isEnabled)
     }
@@ -130,9 +135,9 @@ final class TabletWorkspaceFlowTests: XCTestCase {
         // A native navigation toolbar remains reachable with the keyboard visible.
         capture(app, "iPad_08_配方创作")
         XCUIDevice.shared.orientation = .portrait
-        XCTAssertEqual(name.value as? String, "Twilight Garden")
+        assertValue(name, "Twilight Garden")
         XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertEqual(name.value as? String, "Twilight Garden")
+        assertValue(name, "Twilight Garden")
         XCTAssertTrue(app.buttons["recipe.more"].isHittable)
     }
 
@@ -161,12 +166,13 @@ final class TabletWorkspaceFlowTests: XCTestCase {
         capture(app, "iPad_11_窄窗口配方")
         XCTAssertTrue(app.buttons["detail.close"].isHittable)
         let follow = app.buttons["recipe.follow"]
-        let followReady = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: follow)
-        let readyResult = XCTWaiter.wait(for: [followReady], timeout: 5)
-        if readyResult != .completed {
-            let tree = XCTAttachment(string: app.debugDescription); tree.name = "narrow-window-hierarchy"; tree.lifetime = .keepAlways; add(tree)
+        // The bar at the foot holds mixing and watching; following along comes after the ingredients.
+        // Dragged from inside the window: a swipe on the app itself is aimed as if the app still filled the screen.
+        for _ in 0..<4 where !follow.isHittable {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
         }
-        XCTAssertEqual(readyResult, .completed)
+        XCTAssertTrue(follow.isHittable)
         follow.tap()
         XCTAssertTrue(app.buttons["follow.close"].waitForExistence(timeout: 5))
         app.buttons["follow.close"].tap()

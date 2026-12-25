@@ -100,7 +100,7 @@ final class TabHeaderFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["按分类"].waitForExistence(timeout: 5))
     }
 
-    @MainActor func testLargestTypeKeepsWrappingHeadersAndActions() {
+    @MainActor func testLargestTypeKeepsChaptersAndActionsInReach() {
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         app.openChapter(.cabinet)
         XCTAssertTrue(app.buttons["添加材料"].firstMatch.waitForExistence(timeout: 5))

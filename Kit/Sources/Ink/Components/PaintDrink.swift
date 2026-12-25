@@ -92,7 +92,9 @@ public struct PaintDrink: Identifiable, Sendable {
             let out = rank == 0 ? 0.30 : 0.27 + 0.07 * jitter[index].1
             // Three washes at most, and only of what there is enough of; a dash or a leaf is a splash further out.
             guard rank < 3, paint.volume / total >= 0.05 else {
-                return Wash(x: cut.cx / 100 + side * cos(angle) * 0.42, y: 0.44 + sin(angle) * 0.34,
+                // Beside the glass, never on it: behind a clear stem it would shine through.
+                let lean = cos(angle) < 0 ? min(cos(angle), -0.72) : max(cos(angle), 0.72)
+                return Wash(x: cut.cx / 100 + side * lean * 0.42, y: 0.44 + sin(angle) * 0.34,
                             radius: paint.isClear ? 0 : 0.007 + 0.008 * jitter[index].1, density: 0.8)
             }
             return Wash(x: cut.cx / 100 + side * cos(angle) * out, y: 0.47 + sin(angle) * out * 0.78,

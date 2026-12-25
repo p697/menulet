@@ -5,7 +5,7 @@ final class LocalizationFlowTests: XCTestCase {
 
     @MainActor func testChangesLanguageWithoutChangingTheCabinet() {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-app-language", "zh-Hans", "-route", "xiaojiudan://tab/menu"]
+        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-app-language", "zh-Hans", "-route", "xiaojiudan://tab/journal"]
         app.launch()
         app.openSettings()
         app.buttons["settings.language"].tap()
@@ -56,17 +56,22 @@ final class LocalizationFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-app-language", "ar", "-route", "xiaojiudan://recipe/zombie"]
         app.launch()
         XCTAssertTrue(app.staticTexts["زومبي"].firstMatch.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["حضّر خطوة بخطوة"].isHittable)
         XCTAssertFalse(app.staticTexts["僵尸"].exists)
         let detail = XCTAttachment(screenshot: app.screenshot())
         detail.name = "阿拉伯语_配方与RTL排版"; detail.lifetime = .keepAlways; add(detail)
+        // Following along comes after the ingredients.
+        let follow = app.buttons["حضّر خطوة بخطوة"]
+        for _ in 0..<6 where !follow.isHittable { app.swipeUp() }
+        XCTAssertTrue(follow.isHittable)
         app.terminate()
-        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-app-language", "ar", "-route", "xiaojiudan://tab/menu"]
+        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-app-language", "ar", "-route", "xiaojiudan://tab/journal"]
         app.launch()
         app.openSettings()
         app.buttons["settings.language"].tap()
-        XCTAssertTrue(app.staticTexts["لغة التطبيق"].waitForExistence(timeout: 5))
-        XCTAssertGreaterThan(app.staticTexts["لغة التطبيق"].frame.midX, app.frame.midX)
+        // The page's own heading, not the centred title above it.
+        let heading = app.scrollViews.staticTexts["لغة التطبيق"].firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(heading.frame.midX, app.frame.midX)
         XCTAssertTrue(app.buttons["language.en"].isHittable)
         let settings = XCTAttachment(screenshot: app.screenshot())
         settings.name = "阿拉伯语_语言选择器"; settings.lifetime = .keepAlways; add(settings)

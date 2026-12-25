@@ -34,9 +34,13 @@ final class MenuDesignStudioFlowTests: XCTestCase {
         reveal(name, in: app)
         name.tap(); name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20) + "海边青柠")
         app.buttons["menu.panel.copy"].tap()
-        app.buttons["menu.design-done"].tap(); app.buttons["menu.design"].tap()
+        app.buttons["menu.design-done"].tap()
+        // The tools ride on the keyboard, so they are in place once it has gone.
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        app.buttons["menu.design"].tap()
+        XCTAssertTrue(app.buttons["menu.panel.copy"].waitForExistence(timeout: 5))
         app.buttons["menu.panel.copy"].tap(); reveal(name, in: app)
-        XCTAssertEqual(name.value as? String, "海边青柠")
+        assertValue(name, "海边青柠")
     }
 
     @MainActor func testDecorationEditingAndSingleExportMenu() {
@@ -82,7 +86,7 @@ final class MenuDesignStudioFlowTests: XCTestCase {
         XCTAssertTrue(slider.exists)
         slider.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).press(forDuration: 0.1,
             thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
-        XCTAssertEqual(slider.value as? String, "120%")
+        assertValue(slider, "120%")
         let layoutShot = XCTAttachment(screenshot: app.screenshot())
         layoutShot.name = "studio-layout"; layoutShot.lifetime = .keepAlways; add(layoutShot)
     }

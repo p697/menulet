@@ -49,8 +49,7 @@ final class PaperSheetFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["settings.close"].waitForExistence(timeout: 5))
         // Dismissing a child sheet leaves settings open; swiping the outer sheet releases its routing gate.
         let close = app.buttons["settings.close"]
-        let header = app.navigationBars.containing(.button, identifier: "settings.close").firstMatch
-            .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let header = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: close.frame.midY / app.frame.height))
         header.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
         app.buttons["menu.settings"].tap()

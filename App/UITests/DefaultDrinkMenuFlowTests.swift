@@ -42,7 +42,8 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
             XCTAssertTrue(app.buttons["menu.design-done"].isEnabled)
             capture(app, "默认酒单_\(title)_图片预览")
             app.buttons["menu.design-done"].tap()
-            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.buttons["返回"].waitForExistence(timeout: 5))
+            app.buttons["返回"].tap()
         }
         app.buttons["menus.open.\(ids[0])"].tap()
         app.buttons["menu.manage"].tap(); app.buttons["编辑酒单"].tap()
@@ -52,9 +53,13 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         app.buttons["清空"].firstMatch.tap()
         title.tap()
         title.typeText("Friday Home Bar")
-        XCTAssertEqual(title.value as? String, "Friday Home Bar")
+        assertValue(title, "Friday Home Bar")
         app.buttons["menu.metadata-done"].tap()
-        XCTAssertTrue(app.staticTexts["Friday Home Bar"].waitForExistence(timeout: 5))
+        // The poster is a picture; the page of drinks carries the name as text.
+        XCTAssertTrue(app.buttons["menu.metadata-done"].waitForNonExistence(timeout: 5))
+        app.buttons["menu.drinks"].tap()
+        XCTAssertTrue(app.buttons["menu.rename"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["menu.rename"].label.contains("Friday Home Bar"))
         app.buttons["menu.guests"].tap()
         let close = app.buttons["guest.close"]
         XCTAssertTrue(close.waitForExistence(timeout: 5))
