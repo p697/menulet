@@ -44,6 +44,8 @@ struct XiaojiudanApp: App {
             }
             L10n.defaults.set(value(after: "-app-language") ?? "zh-Hans", forKey: L10n.preferenceKey)
             L10n.defaults.removeObject(forKey: "hasPouredADrink")
+            // The gathering is kept outside the in-memory store: the last test's drinks would be missing from the next picker.
+            UserDefaults.standard.removeObject(forKey: LocalUserData.partyDraftKey)
             // Simulators default to a US region: tests read millilitres unless they ask for ounces.
             L10n.defaults.set(value(after: "-volume-unit") ?? VolumeUnit.millilitres.rawValue, forKey: VolumeUnit.preferenceKey)
         }
