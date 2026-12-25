@@ -67,6 +67,8 @@ struct MenuLines: View {
                     .inkZoomSource(source)
                 }
                 .buttonStyle(.plain)
+                // The page under a picker may list the same drink; its rows are named differently.
+                .accessibilityIdentifier("menu.line.\(drink.id)")
             }
         }
     }
