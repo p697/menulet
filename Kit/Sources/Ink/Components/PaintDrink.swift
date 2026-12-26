@@ -12,7 +12,7 @@ public struct PaintDrink: Identifiable, Sendable {
         public var isClear: Bool { min(color.r, color.g, color.b) > 0.82 }
     }
 
-    struct Wash { let x, y, radius, density: Double }
+    struct Wash { let x, y, radius, density: Double; let color: RGB }
     /// A layer that keeps to itself: the last paint on top, or sunk to the bottom.
     struct Band { let row: Double; let side: Double; let color: RGB }
 
@@ -51,7 +51,7 @@ public struct PaintDrink: Identifiable, Sendable {
 
     /// A drink with no print of its own still has its strokes.
     public static func sketch(_ recipe: Recipe, catalog: Catalog) -> PaintDrink? {
-        PaintDrink(recipe, catalog: catalog, cut: PaintCut(cx: 50, k: 0.2, foot: 90, top: 10, left: 20, right: 80, profile: [[20, 20], [80, 20]]))
+        PaintDrink(recipe, catalog: catalog, cut: PaintCut(cx: 50, foot: 90, top: 10, left: 20, right: 80, profile: [[20, 20, 50, 0.2], [80, 20, 50, 0.2]]))
     }
 
     /// Which stroke belongs to each line, leaving out what is optional.
@@ -95,10 +95,10 @@ public struct PaintDrink: Identifiable, Sendable {
                 // Beside the glass, never on it: behind a clear stem it would shine through.
                 let lean = cos(angle) < 0 ? min(cos(angle), -0.72) : max(cos(angle), 0.72)
                 return Wash(x: cut.cx / 100 + side * lean * 0.42, y: 0.44 + sin(angle) * 0.34,
-                            radius: paint.isClear ? 0 : 0.004 + 0.005 * jitter[index].1, density: 0.8)
+                            radius: paint.isClear ? 0 : 0.004 + 0.005 * jitter[index].1, density: 0.8, color: Self.stain(paint))
             }
             return Wash(x: cut.cx / 100 + side * cos(angle) * out, y: 0.47 + sin(angle) * out * 0.78,
-                        radius: rank == 0 ? 0.09 + 0.15 * part : 0.035 + 0.14 * part, density: paint.isClear ? -0.8 : 0.85)
+                        radius: rank == 0 ? 0.09 + 0.15 * part : 0.035 + 0.14 * part, density: paint.isClear ? -0.8 : 0.85, color: Self.stain(paint))
         }
         let look = recipe.look.colors.map(RGB.init(hex:))
         func chroma(_ c: RGB) -> Double { max(c.r, c.g, c.b) - min(c.r, c.g, c.b) }
@@ -107,12 +107,34 @@ public struct PaintDrink: Identifiable, Sendable {
         let share = 1 / Double(max(look.count, 1))
         finished = look.reduce(RGB(r: 0, g: 0, b: 0)) { RGB(r: $0.r + $1.r * share, g: $0.g + $1.g * share, b: $0.b + $1.b * share) }
         func distance(_ a: RGB, _ b: RGB) -> Double { abs(a.r - b.r) + abs(a.g - b.g) + abs(a.b - b.b) }
-        if recipe.look.layered, paints.count > 1, let low = look.first, let high = look.last, look.count > 1 {
-            let last = paints[paints.count - 1], part = last.volume / total
+        // A last splash is too little to lie as a layer of its own; the drink comes round to its picture as any other does.
+        if recipe.look.layered, paints.count > 1, look.count > 1, let low = look.first, let high = look.last, let last = paints.last, last.volume / total > 0.06 {
+            let part = last.volume / total
             let floats = distance(last.color, high) <= distance(last.color, low)
             let row = levels[Int(Double(levels.count - 1) * (floats ? 1 - part : part))]
             band = Band(row: row, side: floats ? 1 : -1, color: floats ? high : low)
         } else { band = nil }
+    }
+
+    /// What a paint leaves on the sheet. Thinned with water a black coffee is not grey but the warm brown it was all along,
+    /// and water itself dries to a cool edge.
+    static func stain(_ paint: Paint) -> RGB {
+        let c = paint.color
+        guard !paint.isClear else { return RGB(r: 0.70 * c.r, g: 0.80 * c.g, b: 0.82 * c.b) }
+        let depth = [c.r, c.g, c.b].map { -log(max($0, 0.02)) }, mean = depth.reduce(0, +) / 3
+        let dark = min(1, max(0, (mean - 0.9) / 0.9)), grey = min(1, max(0, 1 - (depth.max()! - depth.min()!) / max(mean, 0.01) / 0.45))
+        let sepia = [0.58, 1.04, 1.38]
+        let brown = depth.indices.map { i in
+            let own = max(0.05, mean + (depth[i] - mean) * 1.5)
+            return exp(-(own + (mean * sepia[i] - own) * grey))
+        }
+        return RGB(r: c.r * 0.9 + 0.1, g: c.g * 0.9 + 0.1, b: c.b * 0.9 + 0.1).mix(RGB(r: brown[0], g: brown[1], b: brown[2]), dark)
+    }
+
+    /// How far the drink has come round to the picture of it. One with a layer to come is itself before that goes in.
+    func finish(_ poured: Double) -> Double {
+        let t = min(1, max(0, (poured / (band == nil ? 1 : max(marks[marks.count - 2], 0.5)) - 0.35) / 0.65))
+        return t * t * (3 - 2 * t)
     }
 
     func level(_ poured: Double) -> Double {

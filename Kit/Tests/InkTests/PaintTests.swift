@@ -15,6 +15,11 @@ import Testing
             #expect(zip(drink.levels, drink.levels.dropFirst()).allSatisfy { $0 >= $1 }, "\(recipe.id) fills upwards")
             #expect(drink.cut.profile.contains { $0[1] > 1 }, "\(recipe.id) has room for a drink")
             #expect(drink.cut.top < drink.cut.foot)
+            // A tumbler has a base as thick as its kind of glass and no more: the drink stands in it and never hangs above.
+            if let kind = [Glassware.highball: 3.0...12, .collins: 3...12, .rocks: 2...18, .shot: 8...18][recipe.glass], let floor = drink.cut.profile.last {
+                let base = drink.cut.foot - floor[0] - floor[3] * floor[1]
+                #expect(kind.contains(base), "\(recipe.id) stands \(base) above the table")
+            }
             // The narrow page of a closed iPhone Duo: no garnish runs into the upright name.
             let page = CGRect(x: 0, y: 122, width: 366, height: 290), stand = PaintStand(drink, in: page, fade: 0, aside: 46)
             #expect(stand.center.x + (drink.cut.right / 100 - 0.5) * stand.side <= page.maxX - 45, "\(recipe.id) leaves its name alone")

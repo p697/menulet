@@ -31,6 +31,8 @@ let package = Package(
         .testTarget(name: "ScreensTests", dependencies: ["Catalog", "Engine", "Screens"]),
         .testTarget(name: "EngineTests", dependencies: ["Catalog", "Engine"]),
         .testTarget(name: "InkTests", dependencies: ["Ink"]),
+        // Keeps every core and the graphics device busy, so it runs in a process of its own.
+        .testTarget(name: "PourTests", dependencies: ["Catalog", "Ink"]),
         .testTarget(name: "ScanTests", dependencies: ["Scan"]),
     ],
     swiftLanguageModes: [.v6]

@@ -88,6 +88,8 @@ import UIKit
     @ObservationIgnored private var sway = 0.0
     @ObservationIgnored private var lean = 0.0
     @ObservationIgnored private var felt = 0.0
+    /// How the phone has been held of late. Against that the drink tips, and in a moment it lies level again.
+    @ObservationIgnored private var usual: Double?
     @ObservationIgnored private var turn: Turn?
     @ObservationIgnored private var landing = false
     @ObservationIgnored private var sheets: [(id: String, image: CGImage)] = []
@@ -287,6 +289,8 @@ import UIKit
         #if os(iOS)
         link?.isPaused = true
         motion?.stopDeviceMotionUpdates()
+        usual = nil
+        lean = 0
         #endif
     }
 
@@ -349,7 +353,7 @@ import UIKit
     }
     #endif
 
-    /// The liquid stays level while the phone leans.
+    /// The liquid sways when the phone is tipped, and comes to rest level in its glass.
     private func listen() {
         #if os(iOS)
         guard !still else { return }
@@ -363,14 +367,25 @@ import UIKit
                 // Lying flat there is no down to follow.
                 let upright = min(1, hypot(gravity.x, gravity.y) * 1.6)
                 let next = max(-0.13, min(0.13, -gravity.x * 0.42)) * upright
-                // A hand is never quite still; only a real tilt moves the drink.
-                self.felt += (next - self.felt) * 0.35
-                guard abs(self.felt - self.lean) > 0.012 else { return }
-                self.lean = self.felt
-                self.wake()
+                if self.lean(to: next) { self.wake() }
             }
         }
         #endif
+    }
+
+    /// How far the surface is asked to tip.
+    var leaning: Double { lean }
+
+    /// Thirty times a second. True when the drink has to move for it.
+    @discardableResult func lean(to next: Double) -> Bool {
+        guard let usual else { usual = next; felt = next; return false }
+        felt += (next - felt) * 0.35
+        self.usual = usual + (felt - usual) * 0.05
+        // A hand is never quite still; only a real tilt moves the drink.
+        let tip = abs(felt - usual) > 0.02 ? max(-0.13, min(0.13, felt - usual)) : 0
+        guard tip == 0 ? lean != 0 : abs(tip - lean) > 0.012 else { return false }
+        lean = tip
+        return true
     }
 
     /// Moves everything on by `dt`. False once nothing is left to move.

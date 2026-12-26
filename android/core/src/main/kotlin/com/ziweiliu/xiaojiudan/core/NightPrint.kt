@@ -14,7 +14,7 @@ class NightPrint private constructor(private val width: Int, private val height:
     private val green = whitened(channel(art, 8))
     private val blue = whitened(channel(art, 0))
 
-    private fun lit(cut: IntArray?, outline: IntArray?, solidGlass: Boolean, brimming: Boolean, holes: List<Pair<Float, Float>>): IntArray {
+    private fun lit(cut: IntArray?, outline: IntArray?, solidGlass: Boolean, brimming: Boolean, holes: List<Pair<Float, Float>>, fill: List<Double>?): IntArray {
         val lum = plane { .3f * red[it] + .59f * green[it] + .11f * blue[it] }
         val low = plane { min(red[it], min(green[it], blue[it])) }
         val chroma = plane { max(red[it], max(green[it], blue[it])) - low[it] }
@@ -36,7 +36,7 @@ class NightPrint private constructor(private val width: Int, private val height:
         var wash = .5f
         if (cut != null && object0 != null) {
             var thing = object0
-            val liquid = channel(cut, 8); val fruit = channel(cut, 0)
+            val liquid = drink(channel(cut, 8), fill); val fruit = channel(cut, 0)
             val coloured = step(box(chroma, 5f), .10f, .22f); val around = step(box(chroma, 41f), .03f, .08f)
             val surface = surface(liquid) * width; val held = solid
             val garnish = plane { fruit[it] * held[it] * max(coloured[it], if (it < surface) around[it] else 0f) }
@@ -177,6 +177,19 @@ class NightPrint private constructor(private val width: Int, private val height:
         return result
     }
 
+    /** The room inside the wall, up to the far edge of the surface. */
+    private fun drink(wall: FloatArray, surface: List<Double>?): FloatArray {
+        val liquid = step(wall, .49f, .51f)
+        if (surface == null || surface.size < 4) return liquid
+        val row = surface[0].toFloat() / 100 * height; val half = surface[1].toFloat() / 100 * width; val middle = surface[2].toFloat() / 100 * width
+        for (x in 0 until width) {
+            val across = (x - middle) / max(half, 1f)
+            val top = row - surface[3].toFloat() * half * sqrt(max(0f, 1 - across * across))
+            for (y in 0 until top.roundToInt().coerceIn(0, height)) liquid[y * width + x] = 0f
+        }
+        return liquid
+    }
+
     private fun through(holes: List<Pair<Float, Float>>, ink: FloatArray): FloatArray {
         if (holes.isEmpty()) return FloatArray(count)
         val points = holes.map { (it.second / 100 * height).toInt() / 2 * (width / 2) + (it.first / 100 * width).toInt() / 2 }
@@ -230,11 +243,11 @@ class NightPrint private constructor(private val width: Int, private val height:
         private val holes = mapOf("moscow_mule" to listOf(76f to 52f), "virgin_mule" to listOf(77f to 55f))
 
         /**
-         * Premultiplied pixels. `cut` marks object, liquid and garnish in red, green and blue; `outline` is for what has no
-         * cut. `brimming` drinks have foam, ice or fruit up to their rim, which hides the glass behind them.
+         * Premultiplied pixels. `cut` holds object, room inside the glass and garnish in red, green and blue, and `fill` is the
+         * surface as `PaintCut.profile` gives it; `outline` is for what has no cut. `brimming` drinks have foam, ice or fruit up to their rim, which hides the glass behind them.
          */
-        fun make(id: String, width: Int, height: Int, art: IntArray, cut: IntArray?, outline: IntArray?, brimming: Boolean): IntArray =
+        fun make(id: String, width: Int, height: Int, art: IntArray, cut: IntArray?, outline: IntArray?, brimming: Boolean, fill: List<Double>? = null): IntArray =
             // A white crown on white paper has nothing to be told apart by.
-            NightPrint(width, height, art).lit(cut, outline, id == "ramos_gin_fizz", brimming, holes[id].orEmpty())
+            NightPrint(width, height, art).lit(cut, outline, id == "ramos_gin_fizz", brimming, holes[id].orEmpty(), fill)
     }
 }

@@ -18,14 +18,17 @@ internal object PaintShaders {
         }
         float sq(float v) { return v * v; }
         float3 soak(float3 c, float by) { return pow(max(c, float3(.02)), float3(by)); }
+        float3 deepen(float3 c, float by) { return pow(max(c, float3(.004)), float3(by)); }
     """
 
     /** A drink painted into its own pencil drawing: paper, washes, the coloured shadow, pencil, paint and the hour's light. */
-    const val DRINK = "uniform float a[89]; uniform shader image;" + HELPERS + """
+    const val DRINK = "uniform float a[92]; uniform shader image;" + HELPERS + """
         float inside(float2 i) { return step(0, i.x) * step(i.x, 1) * step(0, i.y) * step(i.y, 1); }
         // One sheet, 1296 by 864: the print on the left; at the right the cut (above) and its soft light plus noise (below).
+        // The cut holds the drawn object, how far inside the glass wall a point lies (half is on it), and the garnish.
         float3 art(float2 u) { return float3(image.eval(float2(clamp(u.x, .001, .999), clamp(u.y, .001, .999)) * 864).rgb); }
         float3 cutAt(float2 u) { return float3(image.eval(float2(864, 0) + clamp(u, .003, .997) * 432).rgb); }
+        float wall(float2 u) { return (cutAt(u).g - .5) * .12; }
         float blurAt(float2 u) { return float(image.eval(float2(864, 432) + clamp(u, .003, .997) * 432).r); }
         float cloud(float2 p) { return float(image.eval(float2(864, 432) + clamp(fract(p * .125), .0015, .9985) * 432).b); }
         half4 main(float2 position) {
@@ -37,8 +40,9 @@ internal object PaintShaders {
             float sun = a[23], reach = a[24], night = a[25], noon = a[26], scale = a[27];
             float3 mixed = float3(a[28], a[29], a[30]), bandColor = float3(a[31], a[32], a[33]);
             float3 tint = float3(a[34], a[35], a[36]), streamColor = float3(a[37], a[38], a[39]), sky = float3(a[40], a[41], a[42]);
-            float flood = a[85];                // then the drop that ran over the page, and its colour: 89 in all
+            float flood = a[85];                // the drop that ran over the page, and its colour
             float3 dropColor = float3(a[86], a[87], a[88]);
+            float middle = a[89], finish = a[90], brim = a[91]; // of the surface, how near the drink is to its picture, and where it ends: 92 in all
 
             // Past its own end there is no canvas, only the page.
             if (position.y >= fade) { return half4(0); }
@@ -103,11 +107,13 @@ internal object PaintShaders {
                 for (int k = 0; k < 6; k++) {
                     float t = float(k) * 1.047;
                     float2 q = s + b * float2(cos(t), sin(t));
-                    if (inside(q) > .5) { float3 m = cutAt(q); thrown += float2(m.r, m.g * step(level, q.y)) / 6; }
+                    if (inside(q) > .5) { float3 m = cutAt(q); thrown += float2(m.r, step(.5, m.g) * step(level, q.y)) / 6; }
                 }
                 float f = (1 - smoothstep(0., .85, along)) * (1 - noon * .35);
                 float3 shade = mix(float3(.80, .81, .83), float3(1), .18 + .25 * g1);
-                float3 stain = mix(float3(1), pow(tint, float3(.72)), .82);
+                // Even a black coffee lets the warmth of the sheet through its shadow.
+                float weight = min(1., .60 / max(-log(dot(tint, float3(.3, .59, .11))), .01));
+                float3 stain = mix(float3(1), pow(tint, float3(.72 * weight)), .82);
                 float3 t = mix(float3(1), shade, thrown.x * .62);
                 t = mix(t, stain, thrown.y * step(.01, poured) * .86);
                 col *= mix(float3(1), t, f);
@@ -131,36 +137,51 @@ internal object PaintShaders {
             // The glass.
             if (inside(i) > .5) {
                 float3 m0 = cutAt(i);
-                float obj = m0.r, liq = m0.g, gar = m0.b;
+                float obj = m0.r, gar = m0.b, inner = wall(i), pixel = 1 / (side * scale);
+                // The wall is where the paint stops. Along it the paint is a little shy in places, and only ever on the inside.
+                float shy = .0030 * smoothstep(.42, .74, cloud(i * 7 + 60)) + .0010 * g2, held = inner - shy;
+                float room = smoothstep(-pixel * .5, pixel * 1.5, inner), liq = room * smoothstep(-pixel, max(.0014, pixel), held);
                 float deep = 1 - smoothstep(level, level + .30, i.y);
                 float2 j = i;
-                j.y -= tilt * (i.x - axis) * deep * liq;
+                j.y -= tilt * (i.x - middle) * deep * liq;
                 j.x += .0022 * sin(i.y * 38 + time * 1.1) * liq * gate * ring;
                 float3 img = art(j);
                 float lum = dot(art(i), float3(.3, .59, .11)), soften = max(blurAt(i), .02);
                 // Only a drawn line is pencilled; the pale edge of a wash on the print is not one.
                 // In the liquid that leaves the edges of its ice: the unevenness of the paint there would grey the whole glass.
-                float within = liq * (1 - gar);
+                float within = smoothstep(.002, .010, inner) * (1 - gar);
                 float line = clamp((soften - lum - .05 * within) * 6, 0., 1.) * smoothstep(.04, .13, 1 - lum) * (1 - .30 * within), detail = pow(clamp(lum / soften, .2, 1.7), .75);
                 float3 plain = art(i);
                 float vivid = max(plain.r, max(plain.g, plain.b)) - min(plain.r, min(plain.g, plain.b));
-                float x = (i.x - axis) / halfWidth, e = oval * halfWidth * sqrt(max(0., 1 - x * x));
-                float lev = level + tilt * (i.x - axis) + .0016 * sin(i.x * 70 + time * 9) * ring, nn = (g2 - .5) * .005;
+                // The surface is the rim seen again lower down: an ellipse from wall to wall, level once the glass is still.
+                float x = (i.x - middle) / halfWidth, bow = sqrt(max(0., 1 - x * x)), e = oval * halfWidth * bow;
+                float lev = level + tilt * (i.x - middle), nn = (g2 - .5) * .004 * bow;
                 float front = lev + e, back = lev - e, wet = step(.0005, poured);
-                float cover = smoothstep(-.003, .003, i.y + nn * .45 - back) * wet;
-                float body = smoothstep(-.003, .003, i.y + nn * .22 - front);
-                float3 mm = mix(mixed, bandColor, abs(band) * smoothstep(-.03, .03, (bandY - i.y) * sign(band) + (g1 - .5) * .10 + (g2 - .5) * .04));
+                float cover = smoothstep(-.0016, .0016, i.y + nn * .45 - back) * wet;
+                float body = smoothstep(-.0022, .0022, i.y + nn * .22 - front);
+                // A layer meets the rest in the same bow as the surface. What floats has the surface to itself from its first drop.
+                float apart = (bandY + e - i.y) * sign(band) + (g1 - .5) * .07 + (g2 - .5) * .03;
+                float layer = max(smoothstep(-.02, .02, apart), (1 - body) * step(0., band));
+                float3 mm = mix(mixed, bandColor, abs(band) * layer);
                 // Paint in water: thin here, gathered there, and never one flat tone.
                 float load = .80 + .62 * (g1 - .28) + .26 * (g2 - .5) + .22 * smoothstep(lev, lev + .34, i.y);
                 float3 w = soak(mm, clamp(load, .55, 1.35)) * mix(1., detail, .8) * (1 + tooth * .20);
                 w = mix(w, mm, (1 - body) * .55);
-                w *= 1 - .20 * exp(-abs(i.y + nn * .22 - front) / .0042) - .13 * exp(-abs(i.y + nn * .45 - back) / .004);
-                w = mix(w, w * w, .35 * smoothstep(.62, .98, abs(x)) * body);
+                // The nearer it is to being this drink, the more of the picture's own paint shows, its lights and its dark edge included.
+                // Where a layer is still to come it keeps to itself, and the painted surface rides down to wherever this one stands.
+                float own = finish * (1 - (1 - abs(band)) * step(.0005, abs(band)) * max(layer, smoothstep(-.17, -.05, apart)));
+                float2 lid = float2(j.x, j.y - level + brim);
+                w = mix(w, deepen(w, 1 - own) * deepen(img, own), body * own);
+                w = mix(w, art(lid), (1 - body) * own * own);
+                w *= 1 - .20 * exp(-abs(i.y + nn * .22 - front) / .0036) - .13 * exp(-abs(i.y + nn * .45 - back) / .0034);
+                // It dries darker along the wall, more where it stood wettest, and the round of the glass turns away from the light.
+                float gathered = exp(-sq((held - .0030) / .0030)) * (.10 + .34 * smoothstep(.34, .62, cloud(i * 5.3 + 17)));
+                w = mix(w, w * w, ((.30 * (1 - smoothstep(0., .030, held))) * body + gathered * (.35 + .65 * body)) * (1 - .8 * own));
                 float rr = length(float2(i.x - streamX, (i.y - lev) / max(oval, .05)));
                 w *= 1 + (1 - body) * ring * .22 * sin(rr * 120 - time * 16) * exp(-rr * 11);
                 float3 pencil = mix(float3(1), float3(.17, .21, .20), line * .80 * (1 - .72 * smoothstep(.15, .40, vivid)));
                 float here = max(cover, s);
-                float3 inGlass = mix(pencil, mix(w * mix(float3(1), pencil, .55), img, s), here);
+                float3 inGlass = mix(pencil, mix(w * mix(float3(1), pencil, .55 * (1 - own)), img, s), here);
                 // Glass, stem and garnish stay pencil until the drink is whole.
                 float3 c = mix(mix(pencil, img, s), inGlass, liq * (1 - gar * (1 - here)));
                 float opaque = max(gar * s * .96, liq * here * .72);
@@ -176,7 +197,10 @@ internal object PaintShaders {
             float run = grain(float2(i.y * 9 - time * 5, 1)), sw = mix(.0074, .0026, fall) * (.78 + .48 * run);
             float xs = streamX + .0045 * sin(i.y * 13 - time * 7) * (1 - smoothstep(level - .5, level, i.y)) * .6;
             float ends = smoothstep(streamTop, streamTop + .10, i.y) * (1 - smoothstep(streamHead - .05, streamHead, i.y));
-            float dx = abs(i.x - xs), body = sw * (.35 + .65 * ends), on = step(.001, ends) * step(i.y, level + .004) * streamOn;
+            // Into copper or clay it goes over the rim and is not seen again.
+            float shut = 1.;
+            if (inside(i) > .5 && wall(i) < -.055) { shut = 1 - smoothstep(brim - .030, brim - .004, i.y); }
+            float dx = abs(i.x - xs), body = sw * (.35 + .65 * ends), on = step(.001, ends) * step(i.y, level + .004) * streamOn * shut;
             // Pigment, not glass: thin in places, darker where it dries at the edge, and the edge itself unsteady.
             float bleed = (grain(float2(i.x * 260, i.y * 70 - time * 24)) - .5) * .0016;
             float thick = .62 + .55 * grain(float2(i.x * 120, i.y * 11 - time * 9)) + .30 * smoothstep(body * .45, body, dx);

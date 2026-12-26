@@ -37,23 +37,25 @@ class PaintRandom(private var state: ULong) {
 @Serializable
 data class PaintCut(
     val cx: Double,
-    /** How round the liquid's surface looks: height over width of its ellipse. */
-    val k: Double,
     val foot: Double,
     val top: Double,
     /** How far the drawing reaches to either side, garnish and handle included. */
     val left: Double,
     val right: Double,
-    /** Row and half width of the liquid, from its surface down. */
+    /** The room inside the wall from the surface down: row, half width, middle, and how round a surface looks there. */
     val profile: List<List<Double>>,
 ) {
-    fun halfWidth(row: Double): Double {
+    fun halfWidth(row: Double) = measure(1, row)
+    fun middle(row: Double) = measure(2, row)
+    fun roundness(row: Double) = measure(3, row)
+
+    private fun measure(column: Int, row: Double): Double {
         for (i in 1 until profile.size) {
             val above = profile[i - 1]; val below = profile[i]
             if (row > below[0]) continue
-            return above[1] + (below[1] - above[1]) * max(0.0, (row - above[0]) / max(below[0] - above[0], .001))
+            return above[column] + (below[column] - above[column]) * max(0.0, (row - above[0]) / max(below[0] - above[0], .001))
         }
-        return profile.lastOrNull()?.get(1) ?: 0.0
+        return profile.lastOrNull()?.get(column) ?: 0.0
     }
 
     /** Where the surface stands once a share of the drink is in: a martini fills fast at the point and slowly at the rim. */
@@ -77,7 +79,7 @@ data class PaintCut(
         /** `Coast/pour.json`. */
         fun load(json: String): Map<String, PaintCut> =
             Catalog.json.decodeFromString(MapSerializer(String.serializer(), serializer()), json)
-        internal val plain = PaintCut(50.0, .2, 90.0, 10.0, 20.0, 80.0, listOf(listOf(20.0, 20.0), listOf(80.0, 20.0)))
+        internal val plain = PaintCut(50.0, 90.0, 10.0, 20.0, 80.0, listOf(listOf(20.0, 20.0, 50.0, .2), listOf(80.0, 20.0, 50.0, .2)))
     }
 }
 
@@ -89,7 +91,7 @@ class PaintDrink private constructor(recipe: Recipe, catalog: Catalog, val cut: 
         val isClear get() = color.low > .82
     }
 
-    data class Wash(val x: Double, val y: Double, val radius: Double, val density: Double)
+    data class Wash(val x: Double, val y: Double, val radius: Double, val density: Double, val color: Pigment)
     /** A layer that keeps to itself: the last paint on top, or sunk to the bottom. */
     data class Band(val row: Double, val side: Double, val color: Pigment)
 
@@ -123,7 +125,8 @@ class PaintDrink private constructor(recipe: Recipe, catalog: Catalog, val cut: 
         finished = if (look.isEmpty()) Pigment(0.0, 0.0, 0.0) else
             Pigment(look.sumOf { it.r } / look.size, look.sumOf { it.g } / look.size, look.sumOf { it.b } / look.size)
         fun distance(a: Pigment, b: Pigment) = abs(a.r - b.r) + abs(a.g - b.g) + abs(a.b - b.b)
-        band = if (recipe.look.layered && paints.size > 1 && look.size > 1) {
+        // A last splash is too little to lie as a layer of its own; the drink comes round to its picture as any other does.
+        band = if (recipe.look.layered && paints.size > 1 && look.size > 1 && paints.last().volume / total > .06) {
             val last = paints.last(); val part = last.volume / total
             val floats = distance(last.color, look.last()) <= distance(last.color, look.first())
             Band(levels[((levels.size - 1) * (if (floats) 1 - part else part)).toInt()], if (floats) 1.0 else -1.0,
@@ -149,14 +152,21 @@ class PaintDrink private constructor(recipe: Recipe, catalog: Catalog, val cut: 
             val out = if (rank == 0) .30 else .27 + .07 * jitter[index].second
             if (rank < 3 && paint.volume / total >= .05)
                 Wash(cut.cx / 100 + side * cos(angle) * out, .47 + sin(angle) * out * .78,
-                    if (rank == 0) .09 + .15 * part else .035 + .14 * part, if (paint.isClear) -.8 else .85)
+                    if (rank == 0) .09 + .15 * part else .035 + .14 * part, if (paint.isClear) -.8 else .85, stain(paint))
             else {
                 // Three washes at most; a dash or a leaf is a splash further out, beside the glass and never on it.
                 val lean = if (cos(angle) < 0) min(cos(angle), -.72) else max(cos(angle), .72)
                 Wash(cut.cx / 100 + side * lean * .42, .44 + sin(angle) * .34,
-                    if (paint.isClear) 0.0 else .004 + .005 * jitter[index].second, .8)
+                    if (paint.isClear) 0.0 else .004 + .005 * jitter[index].second, .8, stain(paint))
             }
         }
+    }
+
+    /** How far the drink has come round to the picture of it. One with a layer to come is itself before that goes in. */
+    fun finish(poured: Double): Double {
+        val whole = if (band == null) 1.0 else max(marks[marks.size - 2], .5)
+        val t = ((poured / whole - .35) / .65).coerceIn(0.0, 1.0)
+        return t * t * (3 - 2 * t)
     }
 
     fun level(poured: Double): Double {
@@ -195,6 +205,24 @@ class PaintDrink private constructor(recipe: Recipe, catalog: Catalog, val cut: 
     }
 
     companion object {
+        /**
+         * What a paint leaves on the sheet. Thinned with water a black coffee is not grey but the warm brown it was all along,
+         * and water itself dries to a cool edge.
+         */
+        internal fun stain(paint: Paint): Pigment {
+            val c = paint.color
+            if (paint.isClear) return Pigment(.70 * c.r, .80 * c.g, .82 * c.b)
+            val depth = listOf(c.r, c.g, c.b).map { -ln(max(it, .02)) }; val mean = depth.sum() / 3
+            val dark = ((mean - .9) / .9).coerceIn(0.0, 1.0)
+            val grey = (1 - (depth.max() - depth.min()) / max(mean, .01) / .45).coerceIn(0.0, 1.0)
+            val sepia = doubleArrayOf(.58, 1.04, 1.38)
+            val brown = depth.mapIndexed { i, own ->
+                val deep = max(.05, mean + (own - mean) * 1.5)
+                exp(-(deep + (mean * sepia[i] - deep) * grey))
+            }
+            return Pigment(c.r * .9 + .1, c.g * .9 + .1, c.b * .9 + .1).mix(Pigment(brown[0], brown[1], brown[2]), dark)
+        }
+
         /** `cut` is null for a drink with no print of its own, which still has its strokes. */
         fun of(recipe: Recipe, catalog: Catalog, cut: PaintCut? = null): PaintDrink? =
             if (recipe.items.all { it.optional }) null else PaintDrink(recipe, catalog, cut ?: PaintCut.plain)

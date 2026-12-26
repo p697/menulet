@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.createBitmap
 import com.ziweiliu.xiaojiudan.core.NightPrint
 import com.ziweiliu.xiaojiudan.ui.ink.LocalInk
+import com.ziweiliu.xiaojiudan.ui.paint.PaintShelf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -45,7 +46,7 @@ internal object LampPlate {
             fun mask(folder: String) = runCatching { context.assets.open("Coast/$folder/$id.webp").use(BitmapFactory::decodeStream) }.getOrNull()
             val full = brimming ?: Json.decodeFromString<Set<String>>(context.assets.open("Coast/brimming.json").bufferedReader().use { it.readText() }).also { brimming = it }
             val pixels = NightPrint.make(id, width, height, pixels(art, width, height), mask("pour")?.let { pixels(it, width, height) },
-                mask("outline")?.let { pixels(it, width, height) }, id in full)
+                mask("outline")?.let { pixels(it, width, height) }, id in full, PaintShelf.surface(id))
             // The pixels are already premultiplied, which is how the bitmap keeps them.
             val print = createBitmap(width, height)
             print.copyPixelsFromBuffer(java.nio.IntBuffer.wrap(IntArray(pixels.size) { val c = pixels[it]; c and 0xFF00FF00.toInt() or (c shr 16 and 255) or (c and 255 shl 16) }))

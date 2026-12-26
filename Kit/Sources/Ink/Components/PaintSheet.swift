@@ -7,14 +7,12 @@ import ImageIO
 /// What `scripts/animation/pour-masks/cut.py` measured on a print, in hundredths of its side.
 public struct PaintCut: Decodable, Sendable {
     let cx: Double
-    /// How round the liquid's surface looks: height over width of its ellipse.
-    let k: Double
     let foot: Double
     let top: Double
     /// How far the drawing reaches to either side, garnish and handle included.
     let left: Double
     let right: Double
-    /// Row and half width of the liquid, from its surface down.
+    /// The room inside the wall from the surface down: row, half width, middle, and how round a surface looks there.
     let profile: [[Double]]
 
     static let all: [String: PaintCut] = {
@@ -23,12 +21,16 @@ public struct PaintCut: Decodable, Sendable {
         return (try? JSONDecoder().decode([String: PaintCut].self, from: data)) ?? [:]
     }()
 
-    func halfWidth(at row: Double) -> Double {
+    func halfWidth(at row: Double) -> Double { measure(1, at: row) }
+    func middle(at row: Double) -> Double { measure(2, at: row) }
+    func roundness(at row: Double) -> Double { measure(3, at: row) }
+
+    private func measure(_ column: Int, at row: Double) -> Double {
         for (above, below) in zip(profile, profile.dropFirst()) where row <= below[0] {
             let run = max(below[0] - above[0], 0.001)
-            return above[1] + (below[1] - above[1]) * max(0, (row - above[0]) / run)
+            return above[column] + (below[column] - above[column]) * max(0, (row - above[0]) / run)
         }
-        return profile.last?[1] ?? 0
+        return profile.last?[column] ?? 0
     }
 
     /// Where the surface stands once `share` of the drink is in the glass. A martini fills fast at the point and slowly
@@ -49,7 +51,7 @@ public struct PaintCut: Decodable, Sendable {
     }
 }
 
-/// The one picture `Paint.metal` reads: the print, and beside it its cut (object, liquid, garnish) over its soft light and
+/// The one picture `Paint.metal` reads: the print, and beside it its cut (object, how far inside the wall, garnish) over its soft light and
 /// a tile of noise.
 enum PaintSheet {
     private static let side = 864, half = 432
