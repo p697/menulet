@@ -33,6 +33,7 @@ struct MenuZoomCanvas: UIViewRepresentable {
     func updateUIView(_ scroll: UIScrollView, context: Context) {
         let coordinator = context.coordinator
         let reset = coordinator.identity != identity || coordinator.fitsPage != fitsPage
+        if coordinator.identity != identity { coordinator.place = 0 }
         coordinator.fitsPage = fitsPage
         coordinator.identity = identity
         coordinator.content = content
@@ -57,6 +58,9 @@ struct MenuZoomCanvas: UIViewRepresentable {
         var needsMeasurement = true
         var measured = CGSize.zero
         var previousSize = CGSize.zero
+        /// How far down the page the reader is, at print size. The page changes size while it is being read: bars give way,
+        /// a panel opens, iPhone Duo is folded. Each time it comes back to this place.
+        var place: CGFloat = 0
         func viewForZooming(in scrollView: UIScrollView) -> UIView? { canvas }
         func layout(_ scroll: UIScrollView) {
             guard scroll.bounds.width > 0, scroll.bounds.height > 0, !layingOut, !scroll.isZooming else { return }
@@ -76,7 +80,6 @@ struct MenuZoomCanvas: UIViewRepresentable {
             let whole = fitsPage ?? (heightFit >= widthFit * 0.75)
             let fit = max(0.1, whole ? min(widthFit, heightFit) : widthFit)
             let fitted = abs(scroll.zoomScale - 1) < 0.01
-            let resetOffset = needsReset || (fitted && previousSize != scroll.bounds.size)
             let fittedSize = CGSize(width: size.width * fit, height: size.height * fit)
             // Fit inside SwiftUI, where Canvas receives the correct drawing transform.
             // Applying a sub-1 UIKit zoom to a hosting view can clip its Canvas layers.
@@ -89,6 +92,11 @@ struct MenuZoomCanvas: UIViewRepresentable {
                 needsContent = false
             }
             let previousScale = baseScale
+            let resized = needsReset || previousSize != scroll.bounds.size || previousScale != fit
+            // A page shown whole has no place of its own, so the last one stays for when it is long again.
+            if !resized, fitted, scroll.contentSize.height > scroll.bounds.height {
+                place = max(0, scroll.contentOffset.y + scroll.contentInset.top) / fit
+            }
             baseScale = fit
             canvas.bounds = CGRect(origin: .zero, size: fittedSize)
             host.view.frame = CGRect(origin: .zero, size: fittedSize)
@@ -99,7 +107,11 @@ struct MenuZoomCanvas: UIViewRepresentable {
             scroll.contentSize = CGSize(width: fittedSize.width * scroll.zoomScale, height: fittedSize.height * scroll.zoomScale)
             canvas.center = CGPoint(x: scroll.contentSize.width / 2, y: scroll.contentSize.height / 2)
             scroll.contentInset = UIEdgeInsets(top: max(12, (scroll.bounds.height - scroll.contentSize.height) / 2), left: max(12, (scroll.bounds.width - scroll.contentSize.width) / 2), bottom: 12, right: 12)
-            if resetOffset { scroll.setContentOffset(CGPoint(x: -scroll.contentInset.left, y: -scroll.contentInset.top), animated: false) }
+            if needsReset || fitted && resized {
+                let top = -scroll.contentInset.top
+                let end = max(top, scroll.contentSize.height + scroll.contentInset.bottom - scroll.bounds.height)
+                scroll.setContentOffset(CGPoint(x: -scroll.contentInset.left, y: min(top + place * fit, end)), animated: false)
+            }
             needsReset = false
             previousSize = scroll.bounds.size
         }
