@@ -6,7 +6,7 @@ import ImageIO
 /// A print as it looks by lamplight on dark paper: the drink, fruit and bottles keep their paint, clear glass is left as
 /// the light along its edges, and the wash behind glows faintly. The paper itself is gone.
 ///
-/// The prints of drinks come with a cut (object, liquid, garnish) from `scripts/animation/pour-masks/cut.py`, bottles,
+/// The prints of drinks come with a cut (object, room inside the glass, garnish) from `scripts/animation/pour-masks/cut.py`, bottles,
 /// fruit and tools with an outline from `lift.swift` beside it; anything else is lifted off its paper by colour.
 enum NightPrint {
     static func make(_ key: String) -> CGImage? {
@@ -18,7 +18,7 @@ enum NightPrint {
                 return url.flatMap { CGImageSourceCreateWithURL($0 as CFURL, nil) }.flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
             }
             // A white crown on white paper has nothing to be told apart by.
-            return sheet.lit(cut: mask("pour"), outline: mask("outline"), solidGlass: key == "ramos_gin_fizz", brimming: brimming.contains(key), holes: holes[key] ?? [])
+            return sheet.lit(cut: mask("pour"), outline: mask("outline"), solidGlass: key == "ramos_gin_fizz", brimming: brimming.contains(key), holes: holes[key] ?? [], fill: PaintCut.all[key]?.profile.first)
         }
     }
 
@@ -76,7 +76,7 @@ enum NightPrint {
             red = whitened(red); green = whitened(green); blue = whitened(blue)
         }
 
-        mutating func lit(cut: CGImage?, outline: CGImage?, solidGlass: Bool, brimming: Bool, holes: [(Float, Float)]) -> CGImage? {
+        mutating func lit(cut: CGImage?, outline: CGImage?, solidGlass: Bool, brimming: Bool, holes: [(Float, Float)], fill: [Double]?) -> CGImage? {
             let count = width * height
             let lum = vDSP.add(vDSP.add(vDSP.multiply(0.3, red), vDSP.multiply(0.59, green)), vDSP.multiply(0.11, blue))
             let low = vDSP.minimum(red, vDSP.minimum(green, blue))
@@ -97,7 +97,7 @@ enum NightPrint {
             var body = solid, glass = Plane(repeating: 0, count: count), wash: Float = 0.5
             if let layers {
                 var object = layers[0]
-                let liquid = layers[1]
+                let liquid = drink(in: layers[1], to: fill)
                 let garnish = vDSP.multiply(vDSP.multiply(layers[2], solid), vDSP.maximum(step(box(chroma, 5), 0.10, 0.22), vDSP.multiply(above(liquid), step(box(chroma, 41), 0.03, 0.08))))
                 body = vDSP.maximum(liquid, garnish)
                 wash = 0.75
@@ -206,6 +206,18 @@ enum NightPrint {
         /// Widened by half of `size`, with a soft edge.
         private func spread(_ plane: Plane, _ size: Float) -> Plane {
             vDSP.clip(vDSP.multiply(1.6, box(plane, size + 1)), to: 0...1)
+        }
+
+        /// The room inside the wall, up to the far edge of the surface.
+        private func drink(in wall: Plane, to surface: [Double]?) -> Plane {
+            var liquid = step(wall, 0.49, 0.51)
+            guard let surface, surface.count > 3 else { return liquid }
+            let row = Float(surface[0]) / 100 * Float(height), half = Float(surface[1]) / 100 * Float(width), middle = Float(surface[2]) / 100 * Float(width)
+            for x in 0..<width {
+                let across = (Float(x) - middle) / max(half, 1), top = row - Float(surface[3]) * half * max(0, 1 - across * across).squareRoot()
+                for y in 0..<max(0, min(height, Int(top.rounded()))) { liquid[y * width + x] = 0 }
+            }
+            return liquid
         }
 
         /// The liquid fades out over a sixth of the print above and below itself.

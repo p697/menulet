@@ -86,6 +86,10 @@ class PaintMotion(private val senses: PaintSenses = PaintSenses.None, private va
     private var sway = 0.0
     private var lean = 0.0
     private var felt = 0.0
+    /** How the phone has been held of late. Against that the drink tips, and in a moment it lies level again. */
+    private var usual: Double? = null
+    /** How far the surface is asked to tip. */
+    internal val leaning get() = lean
     private var turn: Turn? = null
     private var landing = false
 
@@ -154,19 +158,28 @@ class PaintMotion(private val senses: PaintSenses = PaintSenses.None, private va
         return true
     }
 
-    /** Which way the phone leans, from -1 (its left side down) to 1. The liquid stays level; only a real tilt moves it. */
+    /**
+     * Which way the phone leans, from -1 (its left side down) to 1. The liquid sways when it is tipped and comes to rest level
+     * in its glass. True when the drink has to move for it.
+     */
     fun lean(gravityX: Double, gravityY: Double): Boolean {
         if (still) return false
         // Lying flat there is no down to follow.
         val upright = min(1.0, hypot(gravityX, gravityY) * 1.6)
-        felt += ((-gravityX * .42).coerceIn(-.13, .13) * upright - felt) * .35
-        if (abs(felt - lean) <= .012) return false
-        lean = felt
+        val next = (-gravityX * .42).coerceIn(-.13, .13) * upright
+        val before = usual ?: run { usual = next; felt = next; return false }
+        felt += (next - felt) * .35
+        val now = before + (felt - before) * .05
+        usual = now
+        // A hand is never quite still; only a real tilt moves the drink.
+        val tip = if (abs(felt - now) > .02) (felt - now).coerceIn(-.13, .13) else 0.0
+        if (if (tip == 0.0) lean == 0.0 else abs(tip - lean) <= .012) return false
+        lean = tip
         return true
     }
 
     /** The page is out of sight. A drink that was pouring itself goes on once it is back. */
-    fun pause() { held = false; hush() }
+    fun pause() { held = false; usual = null; lean = 0.0; hush() }
 
     fun silence() { held = false; auto = false; pouring = null; hush() }
 

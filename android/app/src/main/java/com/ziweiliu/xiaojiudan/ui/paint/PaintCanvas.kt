@@ -174,7 +174,7 @@ private class DrinkBrush {
     private val shader = RuntimeShader(PaintShaders.DRINK)
     val paint = ShaderBrush(shader)
     private var held: Bitmap? = null
-    private val a = FloatArray(89)
+    private val a = FloatArray(92)
     private var at = 0
 
     private fun put(vararg values: Double) { for (v in values) a[at++] = v.toFloat() }
@@ -186,18 +186,18 @@ private class DrinkBrush {
             shader.setInputBuffer("image", BitmapShader(sheet, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR })
         }
         val pose = stage.pose; val poured = stage.poured; val cut = drink.cut; val q = share.toDouble()
-        val level = drink.level(max(poured, .0001)); val width = cut.halfWidth(level * 100) / 100
+        val level = drink.level(max(poured, .0001)); val row = level * 100
         val x = stand.center.x - stand.side / 2 + pose.x * size.width; val y = stand.center.y - stand.side / 2.0
         val unit = max(size.width, size.height / 2.164f).toDouble(); val fresh = 1 - pose.dry
         val tint = Pigment.white.mix(drink.signature, min(1.0, poured * 1.2) * fresh)
         val mixed = drink.mixture(poured); val light = pose.light; val band = drink.band
-        val eased = min(1.0, drink.share(drink.paints.size - 1, poured) * 1.4)
+        val eased = min(1.0, drink.share(drink.paints.size - 1, poured) * if ((band?.side ?: 0.0) > 0) 4.0 else 1.4)
         val spout = (cut.cx - (cut.profile.firstOrNull()?.get(1) ?: 20.0) * .35) / 100
         // The order is written once here and once in the shader.
         at = 0
         put(size.width * q, size.height * q, x * q, y * q, stand.side * q, unit * q, stand.fade * q, pose.time)
-        put(level, width, cut.k, cut.cx / 100, cut.foot / 100 - .012, poured, PaintMotion.bloom(pose.gate), pose.tilt, pose.ring)
-        put(spout, pose.streamTop, pose.streamHead, pose.stream, band?.row ?: 0.0, (band?.side ?: 0.0) * eased * eased * (3 - 2 * eased))
+        put(level, cut.halfWidth(row) / 100, cut.roundness(row), cut.cx / 100, cut.foot / 100 - .012, poured, PaintMotion.bloom(pose.gate), pose.tilt, pose.ring)
+        put(spout, pose.streamTop, pose.streamHead, pose.stream, band?.row ?: 0.0, (band?.side ?: 0.0) * max(.001, eased * eased * (3 - 2 * eased)))
         put(light.sun, light.reach, light.night, light.noon, 1.0)
         put(mixed); put(band?.color ?: mixed); put(tint); put(pose.streamColor); put(light.sky)
         for (index in 0 until 6) {
@@ -207,12 +207,9 @@ private class DrinkBrush {
             put(wash.x, wash.y, wash.radius * grown * (.80 + .20 * pose.gate) * fresh, wash.density)
         }
         for (index in 0 until 6) {
-            val paint = drink.paints.getOrNull(index)
-            if (paint == null) { put(Pigment.white); continue }
-            val dim = if (paint.isClear) .72 else .9
-            put(paint.color.r * dim + .1, paint.color.g * dim + .1, paint.color.b * dim + .1)
+            put(drink.washes.getOrNull(index)?.color ?: Pigment.white)
         }
-        put(pose.flood); put(drink.drop)
+        put(pose.flood); put(drink.drop); put(cut.middle(row) / 100, drink.finish(poured), cut.profile.first()[0] / 100)
         shader.setFloatUniform("a", a)
     }
 }

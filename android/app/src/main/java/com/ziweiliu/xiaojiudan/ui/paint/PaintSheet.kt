@@ -32,13 +32,16 @@ internal object PaintShelf {
         return mixed[recipe.id] ?: cuts[recipe.id]?.let { PaintDrink.of(recipe, catalog, it) }?.also { mixed[recipe.id] = it }
     }
 
+    /** Where the drink ends in its print, for the prints by lamplight. */
+    fun surface(id: String) = cuts[id]?.profile?.firstOrNull()
+
     /** Whether a print can stand on the first page, without mixing it. */
     fun has(recipe: Recipe) = recipe.id in cuts && CoastArt.original(recipe) != null
 }
 
 /**
- * The one picture the shader reads: the print, and beside it its cut (object, liquid, garnish) over its soft light and a
- * tile of noise.
+ * The one picture the shader reads: the print, and beside it its cut (object, how far inside the wall, garnish) over its
+ * soft light and a tile of noise.
  */
 internal object PaintSheet {
     private const val SIDE = 864

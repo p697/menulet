@@ -21,6 +21,10 @@ class PaintTest {
             val levels = (0..80).map { drink.level(it / 80.0) }
             assertTrue(levels.zipWithNext().all { (a, b) -> a >= b }, "${recipe.id} fills upwards")
             assertTrue(drink.cut.profile.any { it[1] > 1 } && drink.cut.top < drink.cut.foot, recipe.id)
+            // A tumbler has a base as thick as its kind of glass and no more: the drink stands in it and never hangs above.
+            val floor = drink.cut.profile.last(); val base = drink.cut.foot - floor[0] - floor[3] * floor[1]
+            val kind = when (recipe.glass) { Glassware.highball, Glassware.collins -> 3.0..12.0; Glassware.rocks -> 2.0..18.0; Glassware.shot -> 8.0..18.0; else -> null }
+            if (kind != null) assertTrue(base in kind, "${recipe.id} stands $base above the table")
             assertEquals(recipe.items.count { !it.optional }, drink.paints.size)
             assertEquals(1.0, drink.marks.last(), 1e-9)
             assertTrue(File(prints, "pour/${recipe.id}.webp").isFile, recipe.id)
@@ -81,6 +85,22 @@ class PaintTest {
         assertEquals("bramble", stage.drink?.id)
         assertEquals(0.0, stage.pose.x, .001)
         assertEquals(1.0, stage.poured)
+    }
+
+    @Test fun aStillGlassIsLevel() {
+        val stage = motion("negroni")
+        stage.lean(0.0, 1.0)
+        repeat(10) { stage.lean(-.22, .97) }
+        assertTrue(stage.leaning > .03)
+        repeat(120) { stage.lean(-.22, .97) }
+        assertEquals(0.0, stage.leaning)
+    }
+
+    @Test fun thePictureComesInAsTheGlassFills() {
+        for (recipe in catalog.recipes) {
+            val drink = drink(recipe.id)
+            assertEquals(0.0, drink.finish(.1), recipe.id); assertEquals(1.0, drink.finish(1.0), recipe.id)
+        }
     }
 
     @Test fun reducedMotionShowsTheFinishedDrinkAtOnce() {
