@@ -29,16 +29,23 @@ final class MenuPreviewScrollFlowTests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: .slow, thenHoldForDuration: 0.4)
     }
 
+    /// In as many drags as the distance takes and one to spare: a page that keeps springing back can still creep to its end.
+    @MainActor private func bringUp(_ element: XCUIElement, in page: XCUIElement) {
+        let step = page.frame.height * 0.4, distance = element.frame.maxY - page.frame.maxY
+        guard distance > 0 else { return }
+        for _ in 0..<Int((distance / (step - 20)).rounded(.up)) + 1 where element.frame.maxY > page.frame.maxY { drag(page, by: -step) }
+    }
+
     @MainActor private func readToTheEnd(_ app: XCUIApplication, last drink: String, _ name: String,
                                          file: StaticString = #filePath, line: UInt = #line) {
         let page = app.descendants(matching: .any)["menu.image-preview"].firstMatch
         let last = printed(drink, in: app), imprint = printed("小酒单", in: app)
         XCTAssertTrue(last.waitForExistence(timeout: 5), file: file, line: line)
         capture(app, name + "_开头")
-        for _ in 0..<12 where last.frame.maxY > page.frame.maxY { drag(page, by: -page.frame.height * 0.4) }
+        bringUp(last, in: page)
         XCTAssertTrue(page.frame.contains(last.frame), "\(last.frame) is outside \(page.frame)", file: file, line: line)
         XCTAssertTrue(last.isHittable, file: file, line: line)
-        for _ in 0..<12 where imprint.frame.maxY > page.frame.maxY { drag(page, by: -page.frame.height * 0.4) }
+        bringUp(imprint, in: page)
         // Longer than any bounce: a page that springs back has not been read.
         _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Settle")], timeout: 0.8)
         capture(app, name + "_末尾")
