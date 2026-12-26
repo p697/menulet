@@ -58,11 +58,16 @@ internal object CoastArt {
         }
     }
 
+    /** The catalog's own print, for a page that already knows the drink is unchanged. */
+    fun path(id: String): String? = plates[id]?.path
+
     val worker = Dispatchers.Default.limitedParallelism(2)
     private val cache = object : LruCache<String, ImageBitmap>(16 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
     }
 
+    fun kept(key: String): ImageBitmap? = cache.get(key)
+    fun keep(key: String, image: ImageBitmap) { cache.put(key, image) }
     fun cached(path: String, sample: Int) = cache.get("$sample:$path")
 
     fun load(context: Context, path: String, sample: Int = 1): ImageBitmap? {

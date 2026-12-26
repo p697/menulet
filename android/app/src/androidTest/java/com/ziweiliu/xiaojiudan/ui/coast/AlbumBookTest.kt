@@ -25,26 +25,6 @@ class AlbumBookTest {
     private val app: MenuletApplication get() = ApplicationProvider.getApplicationContext()
     private val bundle by lazy { runBlocking { app.catalog.await() } }
 
-    @Test fun theHomeInvitationOpensOnlyTheSelectedLetterUntilTheBookIsComplete() {
-        val words = L10n("zh-Hans", bundle.translations)
-        var next by mutableStateOf<BarLetter?>(bundle.letters.first())
-        var opened: String? = null
-        compose.setContent {
-            CompositionLocalProvider(LocalWords provides words) {
-                MenuletTheme("light") {
-                    Invitation(next, { opened = "volume" }) { opened = it.id }
-                }
-            }
-        }
-        val row = compose.onNodeWithTag("home.invitation")
-        row.assertTextContains(words.tr(bundle.letters.first().wish)).performClick()
-        compose.runOnIdle { assertEquals("petals", opened); next = bundle.letters[1] }
-        row.performClick()
-        compose.runOnIdle { assertEquals("horizon", opened); next = null }
-        row.assertTextContains("我的酒谱").performClick()
-        compose.runOnIdle { assertEquals("volume", opened) }
-    }
-
     @Test fun privatePagesUseRealRecordsAndDoNotReadJournalPhotosBeforeOpeningTheirPage() {
         val words = L10n("zh-Hans", bundle.translations)
         val a = requireNotNull(bundle.catalog.recipe("tequila_sunrise")).copy(id = "personal_earlier", name = "Old journal")

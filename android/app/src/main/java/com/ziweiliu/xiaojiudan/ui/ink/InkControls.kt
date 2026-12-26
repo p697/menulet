@@ -43,10 +43,10 @@ enum class InkButtonKind { Primary, Secondary, Quiet }
 
 /**
  * iOS `InkButtonStyle`: primary is a filled ink blob whose edge wobbles slightly, secondary a hand-drawn capsule, quiet
- * just the words. All are at least a finger tall.
+ * just the words. All are at least a finger tall. `mark` is a small drawing before the words, in place of an icon.
  */
 @Composable fun InkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: InkButtonKind = InkButtonKind.Primary,
-    icon: ImageVector? = null, iconTrailing: Boolean = false, enabled: Boolean = true) {
+    icon: ImageVector? = null, iconTrailing: Boolean = false, enabled: Boolean = true, mark: (@Composable () -> Unit)? = null) {
     val ink = LocalInk.current
     val type = LocalInkType.current
     val interaction = remember { MutableInteractionSource() }
@@ -73,6 +73,7 @@ enum class InkButtonKind { Primary, Secondary, Quiet }
         .padding(horizontal = if (quiet) 12.dp else 22.dp, vertical = if (quiet) 8.dp else 13.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         val glyph = @Composable { icon?.let { Icon(it, null, Modifier.size(if (quiet) 16.dp else 18.dp), tint = content) } }
+        mark?.invoke()
         if (!iconTrailing) glyph()
         Text(text, style = type.item(if (quiet) 16f else 18f), color = content, textAlign = TextAlign.Center)
         if (iconTrailing) glyph()

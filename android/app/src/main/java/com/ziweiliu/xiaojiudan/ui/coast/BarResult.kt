@@ -81,7 +81,7 @@ import com.ziweiliu.xiaojiudan.ui.ink.LocalInkType
                 .clickable(role = Role.Button, onClickLabel = action) {
                     if (reference) onRecipe(match.recipe.id) else session.sheet = BarSheet.Letters
                 }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                if (reference) FolioDrink(match.recipe, Modifier.size(40.dp), small = true)
+                if (reference) FolioDrink(match.recipe, Modifier.size(40.dp), small = true, daylight = true)
                 else Icon(Icons.Outlined.MailOutline, null, Modifier.size(19.dp), tint = rust)
                 val title = if (reference) words.tr(match.label) + "  ·  " + words.recipeName(match.recipe)
                     else action + "   " + words.ratio(session.log.answered.size, session.letters.size)

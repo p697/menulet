@@ -253,9 +253,15 @@ internal suspend fun prepareSpread(
 
 @Composable private fun AlbumImage(item: Recipe, modifier: Modifier, main: Boolean, thumb: Boolean) {
     val path = CoastArt.original(item)
+    val night = LocalInk.current.night
+    if (night && path != null) {
+        // By lamplight the print is lifted off its paper, so it needs no light behind it.
+        val plate = rememberPlate(item.id, small = !main)
+        Box(modifier, contentAlignment = Alignment.Center) { if (plate != null) Image(plate, null, Modifier.fillMaxSize().scale(1.065f)) }
+        return
+    }
     val sample = sampleFor(path, main, thumb)
     val image = coastBitmap(path, sample) ?: path?.let { CoastArt.cached(it, sampleFor(it, false, true)) }
-    val night = LocalInk.current.night
     Box(modifier, contentAlignment = Alignment.Center) {
         if (night) Box(Modifier.fillMaxSize().drawBehind {
             drawCircle(Brush.radialGradient(listOf(cream.copy(alpha = .80f), cream.copy(alpha = .48f),

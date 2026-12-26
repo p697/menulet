@@ -17,7 +17,7 @@
 - iOS 用 inkToolbar、paperBack、sheetCloseButton 和 sheetConfirmButton。返回用 StudioBack，关闭用 StudioClose，确认用勾。按钮点击区域至少 44 pt，Android 至少 48 dp。长按、拖动、滑动均保留可点按或辅助功能等价路径。减少动态效果时跳过入场。
 - 主操作用 .ink，次操作用 .inkSecondary，行内动作用 .inkQuiet 或 .plain。图片和文字合为一个命中区域。搜索用 InkSearchField，二选状态用 InkToggle。Android 对应 InkButton、InkTextField 和 LocalInk。
 - iOS 选项用 PaperMenu。每行用 Button，选项关闭后再打开下一层。只在确认删除、系统权限、粘贴授权、选文件、购买和系统分享等场合交给系统。工具条和选项页不加系统浮层材质。弹层需要纸面底色和明确出口。
-- iPhone 和 iPad 共用 Studio 图标。没有标签栏和侧栏，各章从色谱进、底部一行「‹ 色谱」回（`Chapters`、`ChapterReturn`）。各章保留独立的栈，切章不重建已经访问的页面。语言、外观和用量单位独立于酒单纸张。
+- iPhone 和 iPad 共用 Studio 图标。各端都没有标签栏和侧栏，各章从色谱进、底部一行「‹ 色谱」回（`Chapters`、`ChapterReturn`）。各章保留独立的栈，切章不重建已经访问的页面。语言、外观和用量单位独立于酒单纸张。
 
 ## 调酒就是上色
 
@@ -37,6 +37,7 @@ App 只有三个画面：一杯、配方、色谱。还没调的酒是铅笔稿�
 | `PaintStage` | 倒了多少、纸有多湿、液面怎么晃。首页、配方页和 Duo 右页共用 `PaintStage.shared`，静止后停表。其他入口打开的配方用自己的一份。 |
 | `PaintCanvas`、`Paint.metal` | 画出整张纸。画廊、小组件和没有着色器的环境退回静态的 `FolioPlate`。 |
 | `FolioPlate`、`NightPrint` | 静态的原画。白天透出纸，夜里从纸上取下来。夜里的画在后台做，做好淡入，导出时当场做完。 |
+| Android `ui/paint`、`HomePage`、`ColourPage`、`LampPlate` | 上面各组件的 Android 版本，状态和算式同名同义。着色器改动两端一起做。Android 13 以下没有着色器，用静态原画。 |
 | `PaintStand`、`RecipeStand` | 杯子站在哪里。首页和配方页用同一个算式，转场时才对得上。 |
 | `PaintStroke`、`PaintBar`、`PaintMeasure` | 颜料笔触。凡是用长度表示用量的地方都用它。 |
 | `DrinkFront` | 首页，也是 Duo 打开时的右页。 |
