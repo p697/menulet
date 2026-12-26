@@ -81,7 +81,8 @@ final class MenuDesignStudioFlowTests: XCTestCase {
         app.buttons["menu.inspector-close"].tap()
         XCTAssertFalse(app.scrollViews["menu.design-inspector"].exists)
         app.buttons["menu.panel.layout"].tap()
-        XCTAssertTrue(app.buttons["menu.page-more"].isHittable)
+        // The panel slides in over 0.2 s.
+        XCTAssertTrue(app.buttons["menu.page-more"].wait(for: \.isHittable, toEqual: true, timeout: 5))
         let slider = app.otherElements["字号"]
         XCTAssertTrue(slider.exists)
         slider.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).press(forDuration: 0.1,

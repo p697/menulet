@@ -51,6 +51,7 @@ struct DrinkMenuWorkspace: View {
             .background(PaperBackground())
             .navigationTitle(designing ? L10n.tr("酒单设计") : "")
             .navigationBarTitleDisplayMode(.inline)
+            .fixedNavigationBar()
             .inkToolbar {
                 if designing {
                     // Beside a vertical bar the system places the name itself, clear of the fold.
@@ -212,6 +213,14 @@ struct DrinkMenuWorkspace: View {
         if let file = files.first { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
         files = []
         cover = nil
+    }
+}
+
+private extension View {
+    /// The poster is fitted to the space between the bar and the tools. A bar that shrinks under a scroll, as it does on
+    /// iPhone Duo's outer screen, would refit it mid-drag and pull it ahead of the finger.
+    @ViewBuilder func fixedNavigationBar() -> some View {
+        if #available(iOS 27.0, *) { toolbarMinimizationBehavior(.never, for: .navigationBar) } else { self }
     }
 }
 
