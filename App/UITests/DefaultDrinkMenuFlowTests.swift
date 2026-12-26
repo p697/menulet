@@ -91,15 +91,14 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
     }
 
 
-    @MainActor func testDuoKeepsTheCurrentMenuAndUnsavedPainting() throws {
-        guard #available(iOS 27.1, *), XCUIDevice.shared.hinge != nil else { throw XCTSkip("Requires iPhone Duo") }
+    @MainActor func testCurrentLayoutKeepsTheMenuAndUnsavedPainting() {
         let app = launch()
         let style = app.buttons["menus.painting"]
         let drawing = app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"]
         style.tap()
         // The simulator host controls the fold. Record the current position without changing it.
         assertValue(style, "合影")
-        capture(app, "酒单_Duo_\(XCUIDevice.shared.orientation.rawValue)")
+        capture(app, "酒单_当前布局_\(XCUIDevice.shared.orientation.rawValue)")
         XCTAssertTrue(app.windows.firstMatch.frame.contains(drawing.frame), drawing.debugDescription)
         XCTAssertTrue(app.buttons["menus.revert"].isHittable)
         // Activate the print itself. A hit on the wrong layer must not pass this test.

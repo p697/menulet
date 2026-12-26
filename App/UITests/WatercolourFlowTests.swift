@@ -93,18 +93,17 @@ import UIKit
         keep("10-selected", after: 1.3)
     }
 
-    func testCurrentFoldKeepsThePrimaryPagesReachable() throws {
-        guard #available(iOS 27.1, *), XCUIDevice.shared.hinge != nil else { throw XCTSkip("Requires iPhone Duo") }
+    func testCurrentLayoutKeepsThePrimaryPagesReachable() {
         let app = launch(["-seed-cabinet"])
         let glass = app.buttons.matching(NSPredicate(format: "identifier IN {'home.recipe','facing.recipe'}")).firstMatch
         XCTAssertTrue(glass.waitForExistence(timeout: 15))
-        keep("duo-mix", after: 6)
+        keep("layout-mix", after: 6)
         app.openColours()
-        keep("duo-colours")
+        keep("layout-colours")
         app.buttons["colours.drinkMenus"].firstMatch.tap()
         XCTAssertTrue(app.buttons["menus.painting"].waitForExistence(timeout: 8))
-        keep("duo-art")
+        keep("layout-art")
         app.openCounter()
-        keep("duo-counter")
+        keep("layout-counter")
     }
 }
