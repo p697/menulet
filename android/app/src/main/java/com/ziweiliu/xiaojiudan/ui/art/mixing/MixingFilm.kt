@@ -68,6 +68,7 @@ import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -77,6 +78,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -202,12 +204,30 @@ internal fun MixingFilm(
         if (maxWidth >= 780.dp) Row(horizontalArrangement = Arrangement.spacedBy(30.dp)) {
             scene(Modifier.weight(.62f))
             Column(Modifier.weight(.38f), verticalArrangement = Arrangement.spacedBy(10.dp)) { parts() }
-        } else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            scene(Modifier.fillMaxWidth())
-            parts()
+        } else FittedFilm(constraints.minHeight, { scene(Modifier) }) { parts() }
+    }
+}
+
+/**
+ * The scene above its captions and shelf. On a short screen the scene gives up height so the whole film, down to the
+ * measures under the bottles, shows without scrolling; it never shrinks below [smallestScene], and then the page scrolls.
+ */
+@Composable
+private fun FittedFilm(viewport: Int, scene: @Composable () -> Unit, parts: @Composable () -> Unit) {
+    Layout(listOf(scene, { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { parts() } })) { (scenes, columns), constraints ->
+        val width = constraints.maxWidth
+        val gap = 10.dp.roundToPx()
+        val below = columns.first().measure(Constraints(minWidth = width, maxWidth = width))
+        val room = if (viewport > 0) max(viewport - below.height - gap, smallestScene.roundToPx()) else Constraints.Infinity
+        val above = scenes.first().measure(Constraints(maxWidth = width, maxHeight = room))
+        layout(width, above.height + gap + below.height) {
+            above.placeRelative((width - above.width) / 2, 0)
+            below.placeRelative(0, above.height + gap)
         }
     }
 }
+
+private val smallestScene = 240.dp
 
 @Composable
 private fun MixingCaption(captions: MixingCaptions, time: Double, animate: Boolean, modifier: Modifier = Modifier) {

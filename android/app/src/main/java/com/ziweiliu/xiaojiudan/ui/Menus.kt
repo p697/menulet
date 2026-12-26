@@ -32,6 +32,7 @@ import com.ziweiliu.xiaojiudan.MenuletViewModel
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.*
 import com.ziweiliu.xiaojiudan.ui.art.artColor
+import com.ziweiliu.xiaojiudan.ui.ink.BalancedText
 import com.ziweiliu.xiaojiudan.ui.ink.*
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -227,18 +228,19 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
     val text: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier) {
             if (menu.isPinned) Text("✳︎ " + words.tr("常用"), Modifier.padding(bottom = 8.dp), style = type.body(14f), color = ink.accent)
-            Row(verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f).clickable(role = Role.Button, onClick = open), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(menu.displayTitle(words), style = type.title(27f), color = ink.ink)
-                    if (menu.subtitle.isNotBlank() && menu.subtitle != menu.displayTitle(words)) {
-                        val latin = menu.subtitle.all { it.code < 128 }
-                        Text(menu.subtitle, style = if (latin) type.english(18f) else type.body(15f), color = if (latin) ink.accent else ink.inkSoft)
-                    }
-                    Text(menuCaption(menu), Modifier.padding(top = 4.dp), style = type.caption(13f), color = ink.inkSoft)
+            Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                BalancedText(menu.displayTitle(words), style = type.title(27f), color = ink.ink)
+                if (menu.subtitle.isNotBlank() && menu.subtitle != menu.displayTitle(words)) {
+                    val latin = menu.subtitle.all { it.code < 128 }
+                    Text(menu.subtitle, style = if (latin) type.english(18f) else type.body(15f), color = if (latin) ink.accent else ink.inkSoft)
                 }
-                Box(Modifier.offset(x = 10.dp, y = (-8).dp)) { actions() }
             }
-            if (menu.drinks.isNotEmpty()) InkButton(words.tr("给朋友点酒"), order, Modifier.padding(top = 18.dp), icon = Icons.AutoMirrored.Outlined.MenuBook)
+            // "…" sits beside the count, so the name has the whole column to itself.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(menuCaption(menu), Modifier.weight(1f).clickable(role = Role.Button, onClick = open), style = type.caption(13f), color = ink.inkSoft)
+                Box(Modifier.offset(x = 10.dp)) { actions() }
+            }
+            if (menu.drinks.isNotEmpty()) InkButton(words.tr("给朋友点酒"), order, Modifier.padding(top = 8.dp), icon = Icons.AutoMirrored.Outlined.MenuBook)
         }
     }
     val cover: @Composable (Modifier) -> Unit = { modifier ->
