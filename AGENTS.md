@@ -4,6 +4,17 @@
 
 提交前运行 `python3 scripts/validate-design.py`。涉及调酒台、成杯图或配方的改动，还要按 [海岸酒馆](docs/design/coast.md) 检查数据边界，验证写配方、保存后重开和取消。不要用开发者的常用设备运行会重置数据的 UI 测试。
 
+## 合并与交付
+
+Owner 2026-12-26 的决定：该合就自己合，不等 owner 喊。做法和 Isaac Codex、Snuffle 一致。
+
+- 每个改动从最新的 `origin/main` 建独立 worktree 和分支，走 PR。主目录只快进，不在里面改东西。
+- 自己验证过就开正式 PR，不用草稿等批准。每次推送后在后台运行 `pr-land <PR号> --head "$(git rev-parse HEAD)"`，检查通过就合并。退出码非 0 时自己处理好再跑。没有触发云端检查的改动（例如只改文档），本地检查通过后加 `--no-cloud-checks`。
+- 不问“要不要合并”。界面和真机手感由 owner 在主干版本上验收，不满意就开新 PR 往前修。没看过的设备和姿态在 PR 里写明，不因此压着不合。
+- 只有这几种情况先停下：检查没过、发现会丢用户数据的风险、owner 说了要先看或设计还没定。
+- 合并后继续做完：核对主干的检查和官网部署，快进主目录并重新生成工程，删掉自己的 worktree 和分支。同一任务里拆给子会话的 PR 也由派活的会话跟到合并，不把合并留给 owner。
+- 合并不等于发布。上传 TestFlight 或 Google Play、提审和上架，仍要 owner 点名。
+
 ## iPhone Duo
 
 iOS 端的每个新功能、修复和优化都要考虑 iPhone Duo，和普通 iPhone、iPad 一起设计、一起验收，不留到以后补。做法见 [设计规范的 iPhone Duo 一节](docs/design/studio.md#iphone-duo)。
