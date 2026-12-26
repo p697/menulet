@@ -217,9 +217,11 @@ public struct PaintStroke: View {
     private let color: RGB
     private let seed: UInt64
     private let left: Double
+    private let dry: Bool
     @Environment(\.inkTheme) private var theme
 
-    public init(_ color: RGB, seed: Int, left: Double = 1) {
+    public init(_ color: RGB, seed: Int, left: Double = 1, dry: Bool = false) {
+        self.dry = dry
         self.color = color
         self.seed = UInt64(truncatingIfNeeded: seed &* 7_919 &+ 17)
         self.left = left
@@ -230,6 +232,10 @@ public struct PaintStroke: View {
         let water = theme.inkFaint, night = theme.isNight
         Canvas { context, size in
             let shape = StrokeShape(seed: seed).path(in: CGRect(origin: .zero, size: size))
+            if dry {
+                context.stroke(shape, with: .color(water), lineWidth: 0.85)
+                return
+            }
             var state = seed
             func random() -> CGFloat {
                 state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407

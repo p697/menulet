@@ -78,21 +78,23 @@ struct FacingPlate: View {
 public struct DailyPlate: View {
     private let model: MenuScreen.Model
     private let date: Date
+    private let counter: (() -> Void)?
     private let open: (Recipe) -> Void
     private let stage = PaintStage.shared
     @State private var scroll = PaintScroll()
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    public init(model: MenuScreen.Model, date: Date = .now, open: @escaping (Recipe) -> Void) {
+    public init(model: MenuScreen.Model, date: Date = .now, counter: (() -> Void)? = nil, open: @escaping (Recipe) -> Void) {
         self.model = model
         self.date = date
+        self.counter = counter
         self.open = open
     }
 
     public var body: some View {
         let deck = DrinkDeck.shared.recipes(model, on: date)
         PaintPage { page in
-            DrinkFront(deck: deck, catalog: model.catalog, stage: stage, facing: true, open: open)
+            DrinkFront(deck: deck, catalog: model.catalog, stage: stage, facing: true, open: open, counter: counter)
                 .padding(.horizontal, 24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(alignment: .top) {

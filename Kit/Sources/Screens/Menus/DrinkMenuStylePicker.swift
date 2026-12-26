@@ -80,6 +80,40 @@ private struct MenuStyleSample: View {
                 context.stroke(stem, with: .color(ink), lineWidth: 0.7)
             }
             switch style {
+            case .dusk:
+                for (i, hex) in ["#A9C5D5", "#DB4A41", "#E58E27", "#75442D"].enumerated() {
+                    let y = CGFloat(i*20)
+                    context.fill(Path(CGRect(x: 0, y: y, width: 78, height: 21)),with: .color(Color(hex:hex)))
+                    line(7, y+11, 27, i%2 == 0 ? ink : .white, 2.2)
+                }
+                line(7,92,36,ink,1.9)
+            case .swatch:
+                for (x,y,r,hex) in [(CGFloat(61),CGFloat(12),CGFloat(27),"#F57922"),(16,29,13,"#9FBA54"),(32,59,15,"#C83121"),(59,78,11,"#477BAD")] {
+                    wash(x,y,r,hex); centred(x, y+r+2, 14, ink, 1.6)
+                }
+            case .group:
+                wash(45,10,68,"#BA795A")
+                glass(31,9,2.2); glass(54,30,1.75,Color(hex:"#D28255")); glass(20,46,1.9,Color(hex:"#BE482B"))
+                line(7,87,33,ink,2); line(7,93,59,soft)
+            case .poem:
+                for i in 0..<5 {
+                    let x = CGFloat(14+i*12)
+                    for j in 0..<(3+i%3) { centred(x,CGFloat(11+j*7+i%2*4),5,ink,3) }
+                }
+                glass(30,53,2.4)
+            case .cut:
+                for (x,y,hex) in [(CGFloat(0),CGFloat(0),"#135052"),(40,0,"#3D6784"),(0,51,"#A62F19"),(40,51,"#E7A338")] {
+                    context.fill(Path(CGRect(x:x,y:y,width:38,height:49)),with:.color(Color(hex:hex)))
+                    glass(x+20,y+6,1.7); line(x+6,y+41,20,.white,2)
+                }
+            case .light:
+                line(5,14,41,ink,2)
+                for i in 0..<4 {
+                    let x = CGFloat(10+i*15)
+                    glass(x,24,0.76)
+                    var p = Path(); p.move(to: .init(x:x,y:36)); p.addLine(to:.init(x:x+17,y:90))
+                    context.stroke(p, with:.color(accent.opacity(0.26)),lineWidth:10)
+                }
             case .signature:
                 centred(39, 29, 36, ink, 1.6)
                 for (x, y, hex) in [(CGFloat(20), CGFloat(34), "#E8A27A"), (58, 34, "#E4D693"),

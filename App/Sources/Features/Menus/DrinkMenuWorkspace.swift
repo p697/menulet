@@ -19,16 +19,8 @@ struct DrinkMenuWorkspace: View {
     @Environment(Router.self) private var router
     @State private var selectedRound: RecipeSnapshot?
     @Environment(\.inkTheme) private var interfaceTheme
-    @State private var exportedCount = 0
-    @State private var saved = false
-    @State private var sharing = false
     @State private var showingExports = false
-    @State private var error: String?
-    @State private var files: [URL] = []
-    @State private var cover: MenuShareCover?
-    @State private var exportTask: Task<Void, Never>?
 
-    private var pageCount: Int { menu.artworkPages(in: model.catalog).count }
     /// The round lives in the app model so the shelf can show it and coming back to this poster keeps it.
     private var order: Binding<HouseOrder> {
         Binding(get: { [model, id = menu.id] in model.guestOrders[id] ?? HouseOrder() },
@@ -38,16 +30,6 @@ struct DrinkMenuWorkspace: View {
 
     private func studio(edge: HorizontalEdge?) -> some View {
         MenuStudio(menu: $menu, catalog: model.catalog, designing: $designing, actions: actions)
-            .disabled(exporting)
-            .overlay(alignment: .top) {
-                if exporting {
-                    HStack {
-                        ProgressView()
-                        Text(L10n.tr("正在生成 {0} / {1} 张", exportedCount, pageCount)).font(InkFont.caption(14))
-                    }.padding(12).background(interfaceTheme.paper, in: Capsule())
-                        .accessibilityIdentifier("menu.export-progress")
-                }
-            }
             .background(PaperBackground())
             .navigationTitle(designing ? L10n.tr("酒单设计") : "")
             .navigationBarTitleDisplayMode(.inline)
@@ -97,16 +79,8 @@ struct DrinkMenuWorkspace: View {
                     }
                 }
             }
-            .paperMenu(isPresented: $showingExports) {
-                Button { startExport(save: true) } label: {
-                    Label(saved ? L10n.tr("已保存") : L10n.tr("存到相册"), systemImage: "arrow.down.to.line")
-                }.disabled(saved).accessibilityIdentifier("menu.save-image")
-                Button { startExport(save: false) } label: {
-                    Label(L10n.tr("分享"), systemImage: "square.and.arrow.up")
-                }.accessibilityIdentifier("menu.share-image")
-            }
+            .modifier(MenuPrintExport(menu: isSaved ? menu : nil, exporting: $exporting, showingExports: $showingExports))
             .onChange(of: menu) { _, changed in
-                saved = false
                 if order.wrappedValue.total > 0 { order.wrappedValue.reconcile(with: changed) }
             }
             .fullScreenCover(isPresented: $ordering, onDismiss: {
@@ -124,6 +98,47 @@ struct DrinkMenuWorkspace: View {
                 .tint(paper.ink)
                 .localizedInterface()
             }
+    }
+}
+
+/// The browsing sheet and the editor share one exporter. Rendering uses the exact
+/// document shown when the host tapped share, even while browsing an unsaved style.
+struct MenuPrintExport: ViewModifier {
+    let menu: DrinkMenu?
+    @Binding var exporting: Bool
+    @Environment(AppModel.self) private var model
+    @Environment(\.inkTheme) private var interfaceTheme
+    @State private var exportedCount = 0
+    @State private var saved = false
+    @State private var sharing = false
+    @Binding var showingExports: Bool
+    @State private var error: String?
+    @State private var files: [URL] = []
+    @State private var cover: MenuShareCover?
+    @State private var exportTask: Task<Void, Never>?
+
+    private var pageCount: Int { menu?.artworkPages(in: model.catalog).count ?? 0 }
+    func body(content: Content) -> some View {
+        content
+            .disabled(exporting)
+            .overlay(alignment: .top) {
+                if exporting {
+                    HStack {
+                        ProgressView()
+                        Text(L10n.tr("正在生成 {0} / {1} 张", exportedCount, pageCount)).font(InkFont.caption(14))
+                    }.padding(12).background(interfaceTheme.paper, in: Capsule())
+                        .accessibilityIdentifier("menu.export-progress")
+                }
+            }
+            .paperMenu(isPresented: $showingExports) {
+                Button { startExport(save: true) } label: {
+                    Label(saved ? L10n.tr("已保存") : L10n.tr("存到相册"), systemImage: "arrow.down.to.line")
+                }.disabled(saved).accessibilityIdentifier("menu.save-image")
+                Button { startExport(save: false) } label: {
+                    Label(L10n.tr("分享"), systemImage: "square.and.arrow.up")
+                }.accessibilityIdentifier("menu.share-image")
+            }
+            .onChange(of: menu) { saved = false }
             .sheet(isPresented: $sharing, onDismiss: removeFiles) { ActivitySheet(items: shareItems) { sharing = false } }
             .onDisappear { exportTask?.cancel(); if !sharing { removeFiles() } }
             .alert(L10n.tr("暂时没能完成"), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
@@ -144,7 +159,7 @@ struct DrinkMenuWorkspace: View {
     }
 
     private func startExport(save: Bool) {
-        guard !exporting, isSaved, menu.isValid, !menu.drinks.isEmpty else { return }
+        guard !exporting, let menu, menu.isValid, !menu.drinks.isEmpty else { return }
         let document = menu
         let pages = document.artworkPages(in: model.catalog)
         let pageCount = pages.count

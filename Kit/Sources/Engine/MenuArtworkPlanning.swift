@@ -5,6 +5,8 @@ public extension DrinkMenu.PosterStyle {
     /// Recommended drinks per page; explicit page counts and long images may exceed this.
     var capacity: Int {
         switch self {
+        case .dusk, .swatch, .poem: 7
+        case .group, .cut, .light: 6
         case .signature: 5
         case .signatureList: 4
         case .handwritten: 8

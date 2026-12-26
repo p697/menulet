@@ -95,11 +95,12 @@ struct PaintMeasure: View {
     /// Its length beside the longest stroke, 0–1, and how long that one is.
     let share: Double
     let room: CGFloat
+    var dry = false
 
     var body: some View {
         let poured = stage?.drink?.id == drink.id ? stage?.poured ?? 1 : 1
         let left = poured < 1 ? 1 - drink.share(of: index, poured: poured) : 1
-        PaintStroke(drink.paints[index].color, seed: index + drink.id.count, left: left)
+        PaintStroke(drink.paints[index].color, seed: index + drink.id.count, left: dry ? 1 : left, dry: dry)
             .animation(.easeOut(duration: 0.5), value: poured >= 1)
             .frame(width: max(15, room * share), height: 11)
             .frame(maxWidth: .infinity, alignment: .leading)

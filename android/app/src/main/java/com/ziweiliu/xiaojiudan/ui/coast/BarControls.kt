@@ -227,8 +227,8 @@ private val popular = listOf(
     "white_rum", "espresso", "tequila", "campari", "sweet_vermouth", "vodka", "cream", "coffee_liqueur", "prosecco", "aperol",
 )
 private val freeShelf = (listOf(
-    "lemon_juice", "soda_water", "mint", "pea_tea", "orange_juice", "grenadine",
-    "gin", "campari", "sweet_vermouth", "tonic_water", "limeWheel",
+    "lime_juice", "lemon_juice", "simple_syrup", "gin", "pea_tea", "campari",
+    "soda_water", "sweet_vermouth", "angostura_bitters", "orange_juice", "triple_sec", "vodka",
 ) + popular).distinct()
 private val arranged = listOf(
     emptyList(),
@@ -272,7 +272,9 @@ private val arranged = listOf(
     }
     BoxWithConstraints(modifier) {
         val largeType = LocalDensity.current.fontScale > 1.3f
+        val paintRows = paper && session.free && !largeType && maxHeight >= 124.dp
         val perPage = when {
+            paintRows -> 2 * ((maxWidth.value - 36) / 55).toInt().coerceIn(3, 8)
             largeType && maxWidth < 365.dp -> 3
             paper || maxWidth < 365.dp || largeType -> 4
             maxWidth < 620.dp -> 5
@@ -291,10 +293,19 @@ private val arranged = listOf(
         }
         if (paper) {
             PaperShelf(session, page, pages) {
-                for (id in shown) key(id) {
-                    ShelfItem(session, id, id == next, short, true, Modifier.weight(1f), paper = true)
+                Column(Modifier.weight(1f)) {
+                    val rows = if (paintRows) 2 else 1
+                    val columns = perPage / rows
+                    repeat(rows) { line ->
+                        Row(Modifier.weight(1f).fillMaxWidth()) {
+                            repeat(columns) { column ->
+                                val id = shown.getOrNull(column * rows + line)
+                                if (id == null) Spacer(Modifier.weight(1f))
+                                else key(id) { ShelfItem(session, id, id == next, short, !paintRows, Modifier.weight(1f), paper = true) }
+                            }
+                        }
+                    }
                 }
-                repeat(perPage - shown.size) { Spacer(Modifier.weight(1f)) }
             }
             return@BoxWithConstraints
         }
@@ -363,7 +374,9 @@ private val arranged = listOf(
                 if (!paper) drawOval(Color(0x44351D0C), Offset(.19f * size.width, size.height - 5.dp.toPx()),
                     androidx.compose.ui.geometry.Size(.62f * size.width, 5.dp.toPx()))
             }.padding(horizontal = 3.dp, vertical = 3.dp), contentAlignment = Alignment.BottomCenter) {
-            if (objectArt != null) CoastImage(objectArt, Modifier.fillMaxSize(), sample = if (short) 2 else 1)
+            if (paper && ingredient != null && item == null) {
+                PaintPan(ingredient, wet = true, Modifier.fillMaxSize())
+            } else if (objectArt != null) CoastImage(objectArt, Modifier.fillMaxSize(), sample = if (short) 2 else 1)
             else if (ingredient != null) BottleArtwork(ingredient, Modifier.fillMaxSize())
             if (!paper && recommended) Icon(Icons.Outlined.AutoAwesome, null, tint = rust, modifier = Modifier.size(17.dp).align(Alignment.TopEnd))
         }

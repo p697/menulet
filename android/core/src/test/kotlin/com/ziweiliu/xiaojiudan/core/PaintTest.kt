@@ -125,6 +125,33 @@ class PaintTest {
         assertTrue(ColourGrid.flat(90f, 50f, 50f, 50f, 1f, 20f).first < 90f)
     }
 
+    @Test fun aFilteredCardOpensOnlyLitDropsWithinReach() {
+        val grid = ColourGrid(6, 5, 20f, 14f, 88f)
+        val grey = List(26) { ColourDrop(it.toString(), listOf("#123456"), false) }
+        fun pick(i: Int, drops: List<ColourDrop>) = grid.nearest(grid.centerX(i), grid.centerY(i), drops, true, 6f)
+        assertTrue(grey.indices.all { pick(it, grey) == null })
+        val lit = grey.mapIndexed { i, drop -> drop.copy(had = i == 9 || i == 11) }
+        assertEquals(9, pick(9, lit))
+        assertEquals(9, pick(8, lit))
+        assertNull(pick(7, lit))
+        assertNull(pick(12, lit))
+        assertEquals(11, grid.nearest(grid.centerX(10) + 6, grid.centerY(10), lit, true, 6f))
+        assertNull(grid.nearest(grid.centerX(10), grid.centerY(10) - 90, lit, true, 6f))
+    }
+
+    @Test fun theFullPrintFitsBesideEachFingerAndAwayFromTheControls() {
+        for ((width, height) in listOf(350f to 670f, 291f to 290f, 600f to 146f)) {
+            val grid = ColourGrid.fit(394, 14f, 75f, width, height)
+            for (i in 0 until 394) {
+                val fingerY = grid.centerY(i)
+                val at = grid.focus(grid.centerX(i), fingerY, 1f)
+                assertTrue(at.x - at.side / 2 >= 13.99f && at.x + at.side / 2 <= 14.01f + width)
+                assertTrue(at.y - at.side / 2 >= 74.99f && at.y + at.side / 2 <= 75.01f + height)
+                assertTrue(abs(fingerY - at.y) > at.side / 2)
+            }
+        }
+    }
+
     @Test fun aNightPrintLosesItsPaperAndKeepsItsPaint() {
         val side = 210; val white = 0xFFFFFFFF.toInt()
         fun at(i: Int) = i % side to i / side

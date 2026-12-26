@@ -12,7 +12,7 @@ final class MenuPosterStyleFlowTests: XCTestCase {
         app.buttons["menu.design"].tap()
         XCTAssertTrue(app.buttons["menu.panel.style"].waitForExistence(timeout: 10))
         app.buttons["menu.panel.style"].tap()
-        for style in ["signature", "signatureList", "handwritten", "gilded", "cellar", "list"] {
+        for style in ["dusk", "group", "swatch", "poem", "cut", "light", "signature", "signatureList", "handwritten", "gilded", "cellar", "list"] {
             let button = app.buttons["menu.style." + style]
             for _ in 0..<6 where !button.isHittable { app.scrollViews["menu.appearance"].swipeLeft() }
             XCTAssertTrue(button.isHittable); button.tap()

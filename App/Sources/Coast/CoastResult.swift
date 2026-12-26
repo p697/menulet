@@ -63,6 +63,11 @@ struct CoastResult: View {
             }
             .accessibilityIdentifier("bar.album")
             .symbolEffect(.bounce, value: game.newMark && !game.reduced)
+            if game.usesPaper && game.draft.savedID != nil {
+                Label(L10n.tr("已保存") + " · " + game.title, systemImage: "checkmark")
+                    .lineLimit(1).font(InkFont.item(15))
+                    .accessibilityIdentifier("bar.saved")
+            }
             HStack(spacing: 5) {
                 Button(CoastOrder.tr("继续调"), action: game.resume)
                     .buttonStyle(CoastButton(prominent: false))
@@ -71,7 +76,7 @@ struct CoastResult: View {
                     if let id = game.linkedRecipe { router.visitRecipeFromBar(id) }
                     else { game.present(.save) }
                 } label: {
-                    Text(CoastOrder.tr(game.linkedRecipe == nil ? "收进酒谱" : "看配方"))
+                    Text(game.linkedRecipe == nil ? L10n.tr("收进色谱") : CoastOrder.tr("看配方"))
                 }
                 .buttonStyle(CoastButton())
                 .accessibilityIdentifier("bar.save")
@@ -119,15 +124,13 @@ struct CoastSave: View {
     @Environment(AppModel.self) private var model
     @Environment(PlusStore.self) private var plus
     @Environment(\.dismiss) private var dismiss
-    @State private var name: String
     @FocusState private var editing: Bool
     @State private var paywall = false
     @State private var failed = false
     @State private var id = "personal_" + UUID().uuidString.lowercased()
 
-    init(game: CoastSession) {
-        self.game = game
-        _name = State(initialValue: game.draft.pendingTitle ?? "")
+    private var name: Binding<String> {
+        Binding(get: { game.enteredTitle }, set: { if !paywall { game.editTitle($0) } })
     }
 
     private var isClassic: Bool {
@@ -140,7 +143,7 @@ struct CoastSave: View {
     }
 
     private var resolvedTitle: String {
-        let entered = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let entered = game.enteredTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         return entered.isEmpty ? suggestedTitle : entered
     }
 
@@ -165,7 +168,7 @@ struct CoastSave: View {
                     .accessibilityHidden(true)
                 HStack(spacing: 0) {
                     Color.clear.frame(width: 44, height: 1)
-                    TextField(CoastOrder.tr("这一杯叫什么？"), text: $name,
+                    TextField(CoastOrder.tr("这一杯叫什么？"), text: name,
                               prompt: Text(verbatim: suggestedTitle).foregroundStyle(BarInk.forest.opacity(0.78)))
                         .focused($editing)
                         .multilineTextAlignment(.center)
@@ -187,7 +190,7 @@ struct CoastSave: View {
                     .font(InkFont.body(15)).foregroundStyle(BarInk.brown)
                     .multilineTextAlignment(.center)
                 if failed { Text(CoastOrder.tr("保存失败，请重试。")).foregroundStyle(BarInk.red) }
-                Button(isClassic ? L10n.tr("存为我的版本") : CoastOrder.tr("收进酒谱"), action: save)
+                Button(isClassic ? L10n.tr("存为我的版本") : L10n.tr("收进色谱"), action: save)
                     .buttonStyle(CoastButton())
                     .accessibilityIdentifier("bar.confirmSave")
             }
@@ -195,7 +198,9 @@ struct CoastSave: View {
             .padding(.bottom, 18)
         }
         .scrollDismissesKeyboard(.interactively)
-        .onChange(of: name) { _, value in if value.count > 60 { name = String(value.prefix(60)) } }
+        .onDisappear {
+            if game.isTrial, game.linkedRecipe == nil { game.keepTitle(game.enteredTitle) }
+        }
         .sheet(isPresented: $paywall, onDismiss: { if plus.hasPlus { save() } }) {
             PlusPaywallSheet(reason: .recipes, creation: .init(resolvedTitle) { portrait(height: 178) })
         }
@@ -203,17 +208,18 @@ struct CoastSave: View {
 
     private func save() {
         guard !paywall, game.linkedRecipe == nil else { return }
+        let typed = game.enteredTitle
         guard let recipe = game.personalRecipe(id: id, name: resolvedTitle, in: model.catalog) else { failed = true; return }
         do {
             try model.savePersonalRecipe(recipe, prefer: !game.isTrial, hasPlus: plus.hasPlus)
             game.didSave(recipe)
             dismiss()
         } catch is AppModel.PersonalRecipeLimit {
-            editing = false
-            game.keepTitle(name)
+            game.keepTitle(typed)
             paywall = true
+            editing = false
         } catch {
-            game.keepTitle(name)
+            game.keepTitle(typed)
             failed = true
         }
     }

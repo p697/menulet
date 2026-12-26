@@ -46,7 +46,34 @@ class BarExperienceTest {
     @Before fun open() {
         prefs.edit().clear().commit()
         session = BarSession(bundle.catalog, bundle.orders, bundle.letters, prefs, restore(), bundle.barCollection)
+        // Tavern tests start with the florist. The app itself now starts with the empty work glass.
+        session.receive(bundle.orders.first { it.id == "violet" }, blind = false)
     }
+
+    @Test fun aFreshCounterOpensOnTheWatercolourBoxAndReopensTheSameCup() {
+        prefs.edit().clear().commit()
+        session = BarSession(bundle.catalog, bundle.orders, bundle.letters, prefs, restore(), bundle.barCollection)
+        assertTrue(session.free)
+        assertEquals(BarGlass.rocks, session.cup.glass)
+        assertFalse(session.cup.hasLiquid)
+        compose.setContent {
+            CompositionLocalProvider(LocalWords provides words) {
+                MenuletTheme("light") {
+                    BarPlayback(session)
+                    PaperCounter(session, AppState(), null, {}, {}, {})
+                }
+            }
+        }
+        compose.onNodeWithTag("bar.add.gin").performClick()
+        compose.mainClock.advanceTimeBy(2100)
+        compose.runOnIdle {
+            assertTrue(session.cup.amount("gin") > 0)
+            assertEquals(session.cup, restore().round.cup)
+        }
+        compose.onNodeWithTag("bar.undo").performClick()
+        compose.runOnIdle { assertFalse(session.cup.hasLiquid) }
+    }
+
     @After fun clear() { prefs.edit().clear().commit() }
 
     private fun play() {
@@ -882,7 +909,7 @@ class BarExperienceTest {
             assertTrue(x(current) < x(slash) && x(slash) < x(slash + 2))
             if (label) assertTrue(x(0) > x(slash + 2))
         }
-        checkReading("30 ml  /  360 ml", label = false)
+        checkReading("30 ml  /  ${session.cup.capacity} ml", label = false)
         compose.runOnIdle {
             session.tap("gin")
             session.animate(BarFrame(Motion.Pour), ml = 12.0)

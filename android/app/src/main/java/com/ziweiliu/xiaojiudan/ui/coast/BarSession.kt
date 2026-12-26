@@ -102,7 +102,7 @@ private val BarRound.table: String?
         }.orEmpty()
 
         fun load(preferences: SharedPreferences, catalog: Catalog, orders: List<BarOrder>, letters: List<BarLetter>): BarLog {
-            val fallback = BarLog(BarDraft(BarRound()), separateTrials = true)
+            val fallback = BarLog(BarDraft(BarRound(cup = BarCup(BarGlass.rocks))), separateTrials = true)
             val data = raw(preferences) ?: return fallback
             val saved = runCatching { StorageJson.format.decodeFromString<BarLog>(data) }.getOrNull() ?: return fallback
             fun valid(round: BarRound) = round.cup.fits() && round.cup.doses.all { catalog[it.id] != null } &&
@@ -564,7 +564,7 @@ internal class BarSession(
         // A mode switch can return to the result card. Selecting a particular served order starts over.
         if (mode == BarMode.Guest && waiting == null) {
             receive(orders.firstOrNull { it.id !in log.seals } ?: orders.first(), blind = false)
-        } else choose(waiting ?: BarDraft(BarRound()))
+        } else choose(waiting ?: BarDraft(BarRound(cup = BarCup(BarGlass.rocks))))
     }
     fun receive(order: BarOrder, blind: Boolean) {
         val draft = log.draft(BarMode.Guest)?.takeIf { it.round.orderID == order.id && !it.served }

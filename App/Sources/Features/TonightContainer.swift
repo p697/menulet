@@ -15,10 +15,9 @@ struct TonightContainer: View {
     @State private var raid: KitchenRaid?
     @State private var kitchenGain = KitchenGain()
     @State private var draft: MenuDraft?
-    @State private var createdMenu: UUID?
 
     /// Capture the current filter, recipe versions and materials once, before the picker opens.
-    private struct MenuDraft: Identifiable {
+    struct MenuDraft: Identifiable {
         let id = UUID()
         let choices: [DrinkSummary]
         let catalog: Catalog
@@ -28,6 +27,7 @@ struct TonightContainer: View {
             self.choices = choices; self.catalog = catalog
             var menu = DrinkMenu(title: L10n.tr("今晚的酒单"))
             menu.usesIngredients = true
+            menu.selectedPosterStyle = .dusk
             let available = pantry.owned.union(pantry.includesStaples ? Pantry.staples : [])
             menu.ingredients = available.sorted().compactMap { catalog[$0] }
             self.menu = menu
@@ -76,6 +76,27 @@ struct TonightContainer: View {
                 }
             }
         }
+        .createFromShelf($draft)
+        .partyPlanner()
+        .sheet(item: $raid) { KitchenContainer(raid: $0) }
+    }
+}
+
+
+extension View {
+    func createFromShelf(_ draft: Binding<TonightContainer.MenuDraft?>) -> some View {
+        modifier(CreateFromShelf(draft: draft))
+    }
+}
+
+private struct CreateFromShelf: ViewModifier {
+    @Binding var draft: TonightContainer.MenuDraft?
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @State private var createdMenu: UUID?
+
+    func body(content: Content) -> some View {
+        content
         .sheet(item: $draft, onDismiss: {
             guard let createdMenu else { return }
             self.createdMenu = nil
@@ -91,7 +112,5 @@ struct TonightContainer: View {
                 } catch { return false }
             }
         }
-        .partyPlanner()
-        .sheet(item: $raid) { KitchenContainer(raid: $0) }
     }
 }

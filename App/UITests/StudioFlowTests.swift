@@ -20,7 +20,7 @@ import XCTest
     func testPhoneKeepsOnlyPaperTabs() {
         continueAfterFailure = false
         let app = launch(["-reset-coast"])
-        let glass = app.buttons["home.recipe"], mine = app.buttons["colours.mine"], all = app.buttons["colours.all"]
+        let glass = app.buttons["home.recipe"], all = app.buttons["colours.all"]
         XCTAssertTrue(glass.waitForExistence(timeout: 20))
         XCTAssertEqual(app.tabBars.count, 0)
 
@@ -35,7 +35,8 @@ import XCTest
         app.buttons["home.colours"].tap()
         XCTAssertTrue(all.waitForExistence(timeout: 8))
         XCTAssertFalse(glass.isHittable)
-        mine.tap()
+        XCTAssertFalse(app.buttons["colours.cabinet"].exists)
+        app.setLight("mine")
         for chapter in [XCUIApplication.Chapter.drinkMenus, .journal, .cabinet] {
             app.openChapter(chapter)
             let back = app.buttons["chapter.back"]
@@ -44,18 +45,18 @@ import XCTest
             XCTAssertEqual(app.tabBars.count, 0)
             back.tap()
             XCTAssertTrue(back.waitForNonExistence(timeout: 8), "\(chapter)")
-            XCTAssertTrue(mine.isHittable)
-            XCTAssertTrue(mine.isSelected)
+            XCTAssertTrue(all.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            XCTAssertTrue(all.label.contains("喝过"), all.label)
         }
 
-        all.tap()
+        app.setLight("showAll")
         app.openCounter()
         XCTAssertFalse(all.isHittable)
         XCTAssertEqual(app.tabBars.count, 0)
         app.buttons["bar.close"].tap()
         XCTAssertTrue(app.buttons["bar.close"].waitForNonExistence(timeout: 8))
         XCTAssertTrue(all.isHittable)
-        XCTAssertTrue(all.isSelected)
+        XCTAssertTrue(all.label.contains("全部"), all.label)
 
         // And back to the glass.
         app.buttons["colours.close"].tap()
@@ -137,6 +138,7 @@ import XCTest
     /// 给朋友点酒 on the first menu of the shelf, 海边的午后.
     private func openOrder(_ app: XCUIApplication) {
         app.openChapter(.drinkMenus)
+        app.buttons["menus.more"].tap()
         let order = app.buttons["menus.order.DC27A301-6373-4E04-983D-38A8A0B2D101"]
         XCTAssertTrue(order.waitForExistence(timeout: 8))
         order.tap()

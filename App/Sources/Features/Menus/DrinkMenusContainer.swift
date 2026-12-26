@@ -4,14 +4,16 @@ import Ink
 import Screens
 import SwiftUI
 
-/// 酒单's root on phone and iPad: the shelf of printed menus. A cover opens its poster; the leading menu
-/// also hands the phone to guests in one tap.
+/// Browse the actual prints before opening a saved menu for editing or ordering.
 struct DrinkMenusContainer: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @State private var archived = false
     @State private var creating = false
     @State private var pendingCreation: Bool?
+    @State private var printPreview: DrinkMenu?
+    @State private var showingExports = false
+    @State private var rendering = false
     @State private var error: String?
 
     private var libraryActions: DrinkMenuLibrary.Actions {
@@ -29,6 +31,26 @@ struct DrinkMenusContainer: View {
             archive: { menu in change(menu) { $0.isArchived.toggle() } },
             delete: { menu in perform { try model.deleteDrinkMenu(menu.id) } }
         )
+        actions.pour = {
+            router.selectTab(.menu)
+            router.paths[.menu] = []
+        }
+        actions.follow = { snapshot in
+            router.follow(recipeID: snapshot.recipe.id, servings: snapshot.servings, snapshot: snapshot)
+        }
+        actions.share = { menu in
+            printPreview = menu
+            showingExports = true
+        }
+        actions.apply = { menu, style, enter in
+            perform {
+                guard let stored = model.drinkMenus.first(where: { $0.id == menu.id }) else { return }
+                var latest = DefaultDrinkMenus.forDisplay(stored)
+                latest.selectedPosterStyle = style
+                try model.saveDrinkMenu(latest)
+                if enter { open(menu.id) }
+            }
+        }
         actions.order = { menu in
             router.push(.drinkMenu(menu.id, guests: true), in: .drinkMenus)
         }
@@ -37,8 +59,9 @@ struct DrinkMenusContainer: View {
     }
 
     var body: some View {
-        DrinkMenuLibrary(menus: model.drinkMenus, catalog: model.catalog, archived: archived,
-                         pending: model.guestOrders.mapValues(\.total), actions: libraryActions)
+        DrinkMenuLibrary(menus: model.drinkMenus.map(DefaultDrinkMenus.forDisplay), catalog: model.catalog, archived: archived,
+                         pending: model.guestOrders.mapValues(\.total), showingExport: showingExports, actions: libraryActions)
+            .modifier(MenuPrintExport(menu: printPreview, exporting: $rendering, showingExports: $showingExports))
             .onChange(of: model.drinkMenus.contains(where: \.isArchived)) { _, any in if !any { archived = false } }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarVisibility(.hidden, for: .navigationBar)
@@ -58,7 +81,13 @@ struct DrinkMenusContainer: View {
 
     private func open(_ id: UUID, ingredients: Bool? = nil) { router.push(.drinkMenu(id, ingredients: ingredients), in: .drinkMenus) }
     private func create(ingredients: Bool) {
-        perform { let menu = DrinkMenu(); try model.saveDrinkMenu(menu); archived = false; open(menu.id, ingredients: ingredients) }
+        perform {
+            var menu = DrinkMenu()
+            menu.selectedPosterStyle = .dusk
+            try model.saveDrinkMenu(menu)
+            archived = false
+            open(menu.id, ingredients: ingredients)
+        }
     }
     private func change(_ menu: DrinkMenu, _ update: (inout DrinkMenu) -> Void) { perform { var changed = menu; update(&changed); try model.saveDrinkMenu(changed) } }
     private func perform(_ action: () throws -> Void) { do { try action() } catch { self.error = L10n.tr("这次没能保存，请重试。刚才填写的内容还在。") } }
@@ -83,7 +112,9 @@ struct DrinkMenuContainer: View {
     @State private var deleting = false
     @State private var managing = false
 
-    private var menu: DrinkMenu? { unsavedMenu ?? model.drinkMenus.first { $0.id == id } }
+    private var menu: DrinkMenu? {
+        unsavedMenu ?? model.drinkMenus.first(where: { $0.id == id }).map(DefaultDrinkMenus.forDisplay)
+    }
 
     var body: some View {
         Group {

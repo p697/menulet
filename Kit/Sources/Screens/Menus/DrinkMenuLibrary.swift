@@ -13,7 +13,12 @@ public struct DrinkMenuLibrary: View {
         public var pin: (DrinkMenu) -> Void
         public var archive: (DrinkMenu) -> Void
         public var delete: (DrinkMenu) -> Void
+        public var share: ((DrinkMenu) -> Void)?
+        public var apply: ((DrinkMenu, DrinkMenu.PosterStyle, Bool) -> Void)?
         public var order: ((DrinkMenu) -> Void)?
+        /// Animated glass for a printed recipe, or the saved instructions for a personal one.
+        public var pour: (() -> Void)?
+        public var follow: ((RecipeSnapshot) -> Void)?
         /// Shows the archived menus, or the shelf again.
         public var showArchive: ((Bool) -> Void)?
         public init(open: @escaping (DrinkMenu) -> Void, create: @escaping () -> Void,
@@ -29,21 +34,35 @@ public struct DrinkMenuLibrary: View {
     /// Drinks guests have ordered that the host hasn't cleared, by menu.
     let pending: [UUID: Int]
     let actions: Actions
+    let showingExport: Bool
     @Environment(\.inkTheme) private var theme
     @Environment(\.isStaticRender) private var isStatic
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.isOpenSpread) private var isOpenSpread
 
-    public init(menus: [DrinkMenu], catalog: Catalog, archived: Bool = false, pending: [UUID: Int] = [:], actions: Actions) {
+    public init(menus: [DrinkMenu], catalog: Catalog, archived: Bool = false, pending: [UUID: Int] = [:],
+                showingExport: Bool = false, actions: Actions) {
+        self.showingExport = showingExport
         self.menus = DrinkMenu.sorted(menus, archived: archived)
         self.archivedCount = archived ? 0 : menus.count { $0.isArchived }
         self.archived = archived; self.catalog = catalog; self.pending = pending; self.actions = actions
     }
 
     /// The menu in use, printed on the facing page while iPhone Duo lies open.
+    @State private var shelf = false
+    private var printed: [DrinkMenu] { menus.filter { !$0.isDraft } }
     private var lead: DrinkMenu? { archived ? nil : menus.first }
 
     public var body: some View {
+        if !archived, !shelf, actions.apply != nil, !printed.isEmpty {
+            MenuDeck(menus: printed, catalog: catalog, pending: pending, showingExport: showingExport, actions: actions) { shelf = true }
+                .readsPaperFold(leaving: 320)
+        } else {
+            library
+        }
+    }
+
+    private var library: some View {
         PaperSpread {
             page
         } facing: {
@@ -62,6 +81,13 @@ public struct DrinkMenuLibrary: View {
                 if archived {
                     archiveHeader
                 } else {
+                    if shelf, !printed.isEmpty {
+                        Button { shelf = false } label: {
+                            Label(L10n.tr("酒单"), systemImage: "chevron.backward")
+                                .font(InkFont.body(16)).frame(minHeight: 44).contentShape(.rect)
+                        }
+                        .buttonStyle(.plain).accessibilityIdentifier("menus.back-to-print")
+                    }
                     StudioHeader("Menus", title: L10n.tr("酒单")) {
                         Button(action: actions.create) {
                             Label(L10n.tr("新建酒单"), systemImage: "plus").labelStyle(InkLabelStyle()).font(InkFont.body(17))

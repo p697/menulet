@@ -26,7 +26,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ziweiliu.xiaojiudan.MenuletViewModel
 import com.ziweiliu.xiaojiudan.core.*
@@ -48,13 +47,32 @@ fun menuId(menu: JsonObject) = menu["id"]?.jsonPrimitive?.content.orEmpty()
 fun menuRecipes(menu: JsonObject): List<Recipe> = runCatching { MenuDocument.decode(menu).menu.drinks.map { it.snapshot.recipe } }.getOrDefault(emptyList())
 /** iOS `DefaultDrinkMenus`: stable IDs and source-language copy, translated on display. */
 private class StarterMenu(val id: String, val title: String, val subtitle: String, val recipes: List<String>)
-private val starterMenus = listOf(
+private val legacyStarters = listOf(
     StarterMenu("DC27A301-6373-4E04-983D-38A8A0B2D101", "不用摇壶，也能开吧", "加冰、倒入、轻轻一搅，五杯轻松上手。", listOf("gin_tonic", "whisky_highball", "screwdriver", "cuba_libre", "garibaldi")),
     StarterMenu("DC27A301-6373-4E04-983D-38A8A0B2D102", "可乐开派对", "一瓶可乐，五种相聚的味道。", listOf("cuba_libre", "whisky_cola", "kalimotxo", "batanga", "roy_rogers")),
     StarterMenu("DC27A301-6373-4E04-983D-38A8A0B2D103", "酒吧经典五杯", "从清爽酸甜到醇厚微苦，把经典带回家。", listOf("margarita", "negroni", "daiquiri", "whiskey_sour", "espresso_martini"))
 )
+private val starterMenus = listOf(
+    StarterMenu(legacyStarters[0].id, "海边的午后", "An afternoon by the sea", listOf("spritz", "mojito", "tequila_sunrise", "gin_tonic", "daiquiri")),
+    StarterMenu(legacyStarters[1].id, "晚餐之后", "After dinner", listOf("negroni", "espresso_martini", "ramos_gin_fizz", "old_fashioned")),
+    StarterMenu(legacyStarters[2].id, "无酒精", "Zero proof", listOf("shirley_temple", "virgin_mojito", "lemon_mint", "half_and_half", "agua_de_jamaica", "espresso_tonic")),
+)
 /** Every initial copy predates user edits; the offsets keep the curated order without pinning samples above the user's own menus. */
 private val StarterMenu.initialRevision: Instant get() = Instant.ofEpochSecond((3 - starterMenus.indexOf(this)).toLong())
+private val starterPrints = listOf(MenuPosterStyle.dusk, MenuPosterStyle.group, MenuPosterStyle.swatch)
+
+/** Upgrade only the *appearance* of pristine samples. Keep stored IDs, text, ingredients and snapshots. */
+internal fun DrinkMenu.onDisplay(): DrinkMenu {
+    if (selectedPosterStyle.isPrint || design != null || isPinned || isArchived) return this
+    val preset = starterMenus.indexOfFirst { it.id == id && it.initialRevision == DrinkMenu.instant(modifiedAt) }
+    if (preset < 0) return this
+    val source = listOf(starterMenus[preset], legacyStarters[preset]).firstOrNull {
+        it.title == title && it.recipes == drinks.map { drink -> drink.snapshot.recipe.id }
+    } ?: return this
+    if (subtitle.isNotEmpty() && subtitle != source.subtitle) return this
+    return withPosterStyle(starterPrints[preset]).copy(showsDescriptions = false)
+}
+
 /** A card retains its illustration when pinned, reordered, or moved between the shelf and guest view. */
 internal val DrinkMenu.coverArt: String get() {
     val index = when (starterMenus.indexOfFirst { it.id == id }) {
@@ -67,12 +85,12 @@ internal val DrinkMenu.coverArt: String get() {
 }
 
 fun defaultMenus(catalog: Catalog, now: Instant = Instant.now()): List<JsonObject> = starterMenus.map { preset ->
-    val initial = DrinkMenu.create(preset.title, now).copy(id = preset.id, subtitle = preset.subtitle, modifiedAt = JsonPrimitive(preset.initialRevision.toString()))
+    val initial = DrinkMenu.create(preset.title, now).withPosterStyle(starterPrints[starterMenus.indexOf(preset)]).copy(id = preset.id, subtitle = preset.subtitle, modifiedAt = JsonPrimitive(preset.initialRevision.toString()))
     MenuDocument.create(preset.recipes.mapNotNull(catalog::recipe).fold(initial) { menu, recipe -> menu.adding(recipe, catalog) }).encode()
 }
 /** Untouched starters read in the current language and, like iOS, show their line instead of the 1970 revision as a date. */
 internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): DrinkMenu {
-    val preset = starterMenus.firstOrNull { it.id == menu.id && it.title == menu.title }
+    val preset = (starterMenus + legacyStarters).firstOrNull { it.id == menu.id && it.title == menu.title }
     return if (preset != null && json["androidTitleEdited"]?.jsonPrimitive?.booleanOrNull != true) menu.copy(title = words.tr(preset.title), subtitle = words.tr(preset.subtitle)) else menu
 }
 
@@ -80,7 +98,8 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
  * "酒单" (iOS `DrinkMenuLibrary`): the menus as printed posters on a shelf. The menu in use (pinned, else the latest
  * edited) leads beside its cover with "给朋友点酒"; every cover opens its poster in one tap; archived menus wait at the foot.
  */
-@Composable fun MenusScreen(catalog: Catalog, state: AppState, model: MenuletViewModel, onCabinet: () -> Unit, onOpen: (String) -> Unit, onOrder: (String) -> Unit) {
+@Composable fun MenusScreen(catalog: Catalog, state: AppState, model: MenuletViewModel, initialMenu: String, onCabinet: () -> Unit, onOpen: (String) -> Unit, onOrder: (String) -> Unit, onDrink: (RecipeSnapshot) -> Unit) {
+    var shelf by rememberSaveable { mutableStateOf(false) }
     var archived by rememberSaveable { mutableStateOf(false) }
     var create by remember { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
@@ -90,6 +109,7 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
     val type = LocalInkType.current
     val content by model.content.collectAsStateWithLifecycle()
     val programs = content.bundle?.programs.orEmpty()
+    var selected by rememberSaveable { mutableStateOf(initialMenu.takeIf(String::isNotBlank)) }
     var generating by rememberSaveable { mutableStateOf<String?>(null) }
     val saves by model.saves.collectAsStateWithLifecycle()
     LaunchedEffect(generating, saves, state.drinkMenus) {
@@ -99,6 +119,7 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
             com.ziweiliu.xiaojiudan.SaveStatus.SAVED -> if (state.drinkMenus.any { menuId(it) == id }) {
                 model.consumeSave(key)
                 generating = null
+                selected = id
                 onOpen(id)
             }
             null -> generating = null
@@ -113,7 +134,7 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
                 .filterNot { it.usesSubstitute }.take(6).map { it.recipe }.toList()
         }
     }
-    val documents = remember(state.drinkMenus, words) { state.drinkMenus.map { raw -> MenuDocument.decode(raw).menu.let { raw to displayedMenu(it, raw, words) } } }
+    val documents = remember(state.drinkMenus, words) { state.drinkMenus.map { raw -> MenuDocument.decode(raw).menu.let { raw to displayedMenu(it.onDisplay(), raw, words) } } }
     val archivedCount = documents.count { it.second.isArchived }
     val menus = documents.filter { it.second.isArchived == archived }.sortedWith(compareByDescending<Pair<JsonObject, DrinkMenu>> { it.second.isPinned }.thenByDescending { DrinkMenu.instant(it.second.modifiedAt) })
     LaunchedEffect(archivedCount) { if (archivedCount == 0) archived = false }
@@ -125,8 +146,14 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
         pin = { change(menu.id) { it.copy(isPinned = !it.isPinned) } }, archive = { change(menu.id) { it.copy(isArchived = !it.isArchived) } },
         delete = { deleting = menu })
     val large = LocalDensity.current.fontScale >= 1.6f
+    val gallery = remember(menus) { menus.map { it.second }.filterNot { it.isDraft } }
+    androidx.activity.compose.BackHandler(shelf && gallery.isNotEmpty()) { shelf = false }
     androidx.activity.compose.BackHandler(archived) { archived = false }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    if (!shelf && !archived && gallery.isNotEmpty()) {
+        MenuGallery(gallery, catalog, programs, selected, { selected = it }, { shelf = true }, { create = true }, onOpen, onOrder, onDrink) { id, style ->
+            change(id) { it.onDisplay().withPosterStyle(style) }
+        }
+    } else BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = if (large) 1 else ((maxWidth - 44.dp) / 170.dp).toInt().coerceIn(2, 4)
         val lead = if (archived) null else menus.firstOrNull()
         val cells: List<Pair<JsonObject, DrinkMenu>?> = menus.drop(if (lead == null) 0 else 1) + if (archived) emptyList() else listOf(null)
@@ -139,7 +166,8 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
                     }
                     PageHeader(words.tr("已归档"), null, null)
                 } else Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Menus", Modifier.semantics { heading() }, style = type.numeral(44f), color = ink.ink, maxLines = 1)
+                    if (gallery.isNotEmpty()) IconButton({ shelf = false }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, words.tr("返回")) }
+                    Text(words.tr("酒单架"), Modifier.semantics { heading() }, style = type.title(25f), color = ink.ink, maxLines = 1)
                     com.ziweiliu.xiaojiudan.ui.coast.CoastImage("tool-mintLeaves.webp", Modifier.size(40.dp).graphicsLayer { rotationZ = -16f }.offset(y = 4.dp))
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = { create = true }, Modifier.offset(x = 10.dp)) {
@@ -202,7 +230,10 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
         OutlinedTextField(name, { name = it.take(120) }, label = { Text(tr("酒单名称")) }, singleLine = true)
     }, confirmButton = { TextButton(onClick = {
         val menu = MenuDocument.create(DrinkMenu.create(name.trim(), Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS))).encode()
-        model.change { upsertDrinkMenu(menu); onOpen(menuId(menu)) }; create = false; name = ""; archived = false
+        val id = menuId(menu)
+        generating = id
+        model.save("menu-from-bar-$id") { upsertDrinkMenu(menu) }
+        create = false; name = ""; archived = false
     }) { Text(tr("创建")) } }, dismissButton = { TextButton(onClick = { create = false }) { Text(tr("取消")) } })
     deleting?.let { menu -> AlertDialog(onDismissRequest = { deleting = null }, title = { Text(tr("删除这份酒单？")) }, text = { Text(tr("酒单中的原配方会保留。")) },
         confirmButton = { TextButton(onClick = { model.change { deleteDrinkMenu(menu.id) }; deleting = null }) { Text(tr("删除"), color = ink.accent) } },
@@ -360,7 +391,7 @@ internal fun coverMenu(menu: DrinkMenu, catalog: Catalog, words: L10n): DrinkMen
     val scope = rememberCoroutineScope()
     val content by model.content.collectAsStateWithLifecycle()
     val document = remember(menu) { MenuDocument.decode(menu) }
-    val saved = document.menu
+    val saved = document.menu.onDisplay()
     val rendering = remember(saved, menu, words) { displayedMenu(saved, menu, words) }
     val pages = rememberMenuPages(rendering, catalog, content.bundle?.programs.orEmpty())
     var panel by rememberSaveable(saved.id) { mutableStateOf("") }
@@ -375,7 +406,7 @@ internal fun coverMenu(menu: DrinkMenu, catalog: Catalog, words: L10n): DrinkMen
     fun change(transform: (DrinkMenu) -> DrinkMenu) {
         model.change { update { old -> old.copy(drinkMenus = old.drinkMenus.map { raw ->
             if (menuId(raw) != saved.id) raw else MenuDocument.decode(raw).let { current ->
-                current.withMenu(transform(current.menu).copy(modifiedAt = JsonPrimitive(nowISO()))).encode()
+                current.withMenu(transform(current.menu.onDisplay()).copy(modifiedAt = JsonPrimitive(nowISO()))).encode()
             }
         }) } }
     }
@@ -385,11 +416,7 @@ internal fun coverMenu(menu: DrinkMenu, catalog: Catalog, words: L10n): DrinkMen
             try {
                 val files = MenuImageExporter.export(context, pages, gallery)
                 if (gallery) exportMessage = words.tr("酒单已保存到相册") else {
-                    val uris = ArrayList(files.map { FileProvider.getUriForFile(context, context.packageName + ".files", it) })
-                    val intent = Intent(if (uris.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).apply {
-                        type = "image/png"; addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        if (uris.size == 1) putExtra(Intent.EXTRA_STREAM, uris.first()) else putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-                    }
+                    val intent = menuShareIntent(context, files)
                     context.startActivity(Intent.createChooser(intent, words.tr("分享酒单")))
                 }
             } catch (cancelled: CancellationException) { throw cancelled }
@@ -469,7 +496,7 @@ internal fun coverMenu(menu: DrinkMenu, catalog: Catalog, words: L10n): DrinkMen
             "title" -> MenuTitlePanel(rendering, words) { title, subtitle, date, caption ->
                 model.change { update { old -> old.copy(drinkMenus = old.drinkMenus.map { raw -> if (menuId(raw) != saved.id) raw else {
                     val current = MenuDocument.decode(raw)
-                    JsonObject(current.withMenu(current.menu.copy(title = title, subtitle = subtitle, date = date, design = current.menu.designOptions.copy(caption = caption), modifiedAt = JsonPrimitive(nowISO()))).encode() + ("androidTitleEdited" to JsonPrimitive(true)))
+                    JsonObject(current.withMenu(current.menu.onDisplay().copy(title = title, subtitle = subtitle, date = date, design = current.menu.designOptions.copy(caption = caption), modifiedAt = JsonPrimitive(nowISO()))).encode() + ("androidTitleEdited" to JsonPrimitive(true)))
                 } }) } }; panel = ""
             }
             "drinks" -> MenuDrinksPanel(saved, catalog, ::change, onEdit = { selectedDrink = it; panel = "copy" }, onIngredients = { panel = "ingredients" })

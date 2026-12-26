@@ -9,6 +9,10 @@ public struct MenuScreen: View {
     public struct Model: Sendable {
         /// Every drink on the menu, summarised for the current cabinet, in menu order.
         public let drinks: [DrinkSummary]
+        let edition = UUID()
+        let pans: [Ingredient]
+        let personal: Set<String>
+        let swatches: [Recipe]
         /// Drinks kept off the menu (alcohol-free ones, `MenuBuilder.Menu.nonAlcoholic`) that a text search still finds.
         let offMenu: [DrinkSummary]
         public let catalog: Catalog
@@ -36,6 +40,25 @@ public struct MenuScreen: View {
                     cabinetMatches: [DrinkSummary] = []) {
             let ordered = drinks.sorted(by: Self.menuOrder)
             self.drinks = ordered
+            // The editorial deck has one version per cocktail. A saved variation is also a
+            // painting in its own right even if it has never been made the default.
+            let originals = ordered.map { item in
+                let recipe = item.recipe
+                guard recipe.isPersonal else { return recipe }
+                return catalog.versions(of: recipe.cocktailID).first { !$0.isPersonal } ?? recipe
+            }
+            let listedIDs = Set(originals.map(\.id))
+            let own = catalog.recipes.filter { $0.isPersonal }
+            personal = Set(own.map(\.id))
+            swatches = originals + own.filter { !listedIDs.contains($0.id) }
+            // Stable while the reader is editing their shelf. No per-frame counting or reordering.
+            var uses: [IngredientID: Int] = [:]
+            for drink in swatches {
+                for item in drink.items where !item.optional && !Pantry.staples.contains(item.ingredient) {
+                    uses[item.ingredient, default: 0] += 1
+                }
+            }
+            pans = uses.keys.sorted { (-(uses[$0] ?? 0), $0) < (-(uses[$1] ?? 0), $1) }.compactMap { catalog[$0] }
             self.offMenu = offMenu.sorted(by: Self.menuOrder)
             self.catalog = catalog
             recipeSearch = RecipeSearch(catalog: catalog)
@@ -238,8 +261,7 @@ public struct MenuScreen: View {
     let hand: ((Recipe) -> Void)?
     /// That recipe is still open over this page.
     let isAway: Bool
-    let colours: () -> Void
-    let tonight: (() -> Void)?
+    let counter: (() -> Void)?
     @State private var scroll = PaintScroll()
     @State private var leaving = false
     /// The sheet follows a finger that pushes it up; 1 is where its recipe page has it.
@@ -249,13 +271,12 @@ public struct MenuScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     static let fewReady = 5
 
-    public init(model: Model, date: Date = .now, isAway: Bool = false, colours: @escaping () -> Void = {}, tonight: (() -> Void)? = nil,
+    public init(model: Model, date: Date = .now, isAway: Bool = false, counter: (() -> Void)? = nil,
                 hand: ((Recipe) -> Void)? = nil, open: @escaping (Recipe) -> Void) {
         self.model = model
         self.date = date
         self.isAway = isAway
-        self.colours = colours
-        self.tonight = tonight
+        self.counter = counter
         self.open = open
         self.hand = hand
     }
@@ -265,7 +286,7 @@ public struct MenuScreen: View {
             let deck = DrinkDeck.shared.recipes(model, on: date)
             let large = typeSize.isAccessibilitySize
             DrinkFront(deck: deck, catalog: model.catalog, stage: stage, leaving: leaving || DrinkDeck.shared.isArriving, pushed: pushed,
-                       lift: { push($0, $1) }, open: { enter($0) }, colours: colours, tonight: tonight)
+                       lift: { push($0, $1) }, open: { enter($0) }, counter: counter)
                 .padding(.horizontal, 19)
                 .frame(maxWidth: 900).frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(alignment: .top) {

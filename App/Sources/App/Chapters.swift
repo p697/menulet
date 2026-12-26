@@ -2,8 +2,7 @@ import Catalog
 import Ink
 import SwiftUI
 
-/// The first page and the chapters kept behind the colour card. No bar holds them together: the card opens a chapter, and
-/// one line at its foot leads back.
+/// The three primary pages stay on paper. Secondary chapters return to the colour card.
 struct Chapters: View {
     @Binding var searchQuery: String
     @Environment(Router.self) private var router
@@ -154,7 +153,7 @@ struct TabPane: View {
             case .menu: MenuContainer()
             case .counter: Color.clear
             case .cabinet: CabinetContainer().chapterReturn(from: .cabinet).facingDailyDrink()
-            case .drinkMenus: DrinkMenusContainer().chapterReturn(from: .drinkMenus)
+            case .drinkMenus: DrinkMenusContainer().paperNavigation(.menus)
             case .journal: JournalContainer().chapterReturn(from: .journal)
             }
         }

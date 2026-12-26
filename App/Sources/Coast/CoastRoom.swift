@@ -59,6 +59,7 @@ struct CoastCounter: View {
     var record: (() -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var size
     @Environment(\.foldReading) private var foldReading
+    @Environment(\.inkTheme) private var theme
     @Environment(Router.self) private var router
     @State private var nextCreation: String?
 
@@ -66,7 +67,7 @@ struct CoastCounter: View {
         GeometryReader { proxy in
             let _ = foldReading
             let fold = PaperFold(in: proxy, leaving: 320)
-            let wide = proxy.size.width > proxy.size.height * 1.1
+            let wide = fold.span != nil || (fold.bend == nil && proxy.size.width > proxy.size.height * 1.1)
             // Standing half open, or open like a book, each half has room for full-size tools.
             let compact = proxy.size.height < 680 && fold == PaperFold()
             ZStack {
@@ -103,14 +104,14 @@ struct CoastCounter: View {
         }
         .background {
             if game.usesPaper {
-                BarInk.paper.overlay {
+                counterTheme.paper.overlay {
                     Image(decorative: PaperGrain.image, scale: 2)
                         .resizable(resizingMode: .tile).blendMode(.multiply).opacity(0.09)
                 }.ignoresSafeArea()
             } else { BarInk.forest.ignoresSafeArea() }
         }
-        .foregroundStyle(BarInk.dark)
-        .environment(\.inkTheme, .day)
+        .foregroundStyle(counterTheme.ink)
+        .environment(\.inkTheme, counterTheme)
         .buttonStyle(.plain)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .sheet(item: $game.sheet, onDismiss: {
@@ -121,6 +122,10 @@ struct CoastCounter: View {
             CoastSheet(game: game, page: item) { nextCreation = $0 }
                 .dynamicTypeSize(size)
         }
+    }
+
+    private var counterTheme: InkTheme {
+        game.usesPaper && !game.served ? theme : .day
     }
 
     @ViewBuilder private func wideBody(_ size: CGSize) -> some View {
@@ -166,6 +171,7 @@ struct CoastStage: View {
     let close: () -> Void
     var showingSlip = false
     var paper = false
+    var fromPan = false
     @State private var roomForFoam: Bool?
     @State private var lastAngle: Double?
     @State private var turns = 0.0
@@ -188,9 +194,10 @@ struct CoastStage: View {
             let title = wishes ? (small ? 145.0 : 178.0) : (small ? 121.0 : 154.0)
             let header = title + (UIDevice.current.userInterfaceIdiom == .pad ? 25 : 0)
             let reserved = (roomForFoam ?? game.needsCrownSpace) ? 1.115 : (wishes ? 0.96 : 0)
-            let scene = paper ? min(w * (short ? 0.85 : 0.94), h * 0.72)
+            let scene = paper ? paperScene(width: w, height: h, short: short)
                 : (reserved > 0 ? min(regularScene, max(1, h - header) / reserved) : regularScene)
-            let y = paper ? h * 0.49 : h - scene * 0.566 - (small ? 10 : 15)
+            let y = paper ? max(1, h - scene * 0.61 - 6) : h - scene * 0.566 - (small ? 10 : 15)
+            let plate = paper ? game.referencePlate : nil
             ZStack(alignment: .top) {
                 if paper, let wash = PaperWash(rawValue: game.wash), wash != .plain {
                     wash.disc.frame(width: scene * 0.86, height: scene * 0.86)
@@ -198,12 +205,24 @@ struct CoastStage: View {
                 }
                 artwork
                     .frame(width: max(w, scene), height: scene * 4 / 3)
+                    .anchorPreference(key: PanAnchors.self, value: .bounds) { [".glass": $0] }
+                    .opacity(plate == nil ? 1 : 0)
+                    .animation(game.reduced ? nil : .easeOut(duration: plate == nil ? 0.12 : 0.52), value: plate)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                         game.reach.glassFrame = frame
                     }
                     .position(x: w / 2, y: y)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
+                if let plate {
+                    let side = min(w * 0.90, h * 0.94)
+                    CoastBloom(plate: plate, reduced: game.reduced)
+                        .frame(width: side, height: side)
+                        .position(x: w / 2, y: h - side * 0.45)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                        .id(plate)
+                }
                 Color.clear
                     .frame(width: w * 0.58, height: h * 0.56)
                     .contentShape(Rectangle())
@@ -222,7 +241,10 @@ struct CoastStage: View {
                         }
                     }
                 if paper {
-                    if !game.served { PaperLevel(game: game, scene: scene, originY: y, width: w) }
+                    if !game.served {
+                        let bounds = CGRect(x: (w - scene) / 2, y: y - scene * 2 / 3, width: scene, height: scene * 4 / 3)
+                        CoastMargin(game: game, size: g.size, rim: AtelierFrame.rim(for: game.cup.glass, in: bounds))
+                    }
                 } else {
                     if !game.served {
                         tools(small: small)
@@ -272,6 +294,17 @@ struct CoastStage: View {
         }
     }
 
+    /// Crop camera air rather than shrinking a low tumbler to the height
+    /// of a tall drink. The projected lip stays inside the margin for a hand.
+    private func paperScene(width: CGFloat, height: CGFloat, short: Bool) -> CGFloat {
+        let reserved: CGFloat = game.served ? 94 : game.practice != nil ? 85 : 0
+        let room = max(1, height - reserved)
+        let rocks = game.cup.glass == .rocks
+        let hasFoam = roomForFoam ?? game.needsCrownSpace
+        let relativeHeight: CGFloat = hasFoam ? 0.83 : rocks ? 1.10 : short ? 0.95 : 0.91
+        return min(width * (rocks ? 1.08 : short ? 0.94 : 1.10), room * relativeHeight)
+    }
+
     private var hideRequest: Bool {
         guard !paper, !game.served else { return false }
         if game.reach.item != nil && !game.reach.returning { return true }
@@ -284,11 +317,21 @@ struct CoastStage: View {
 
     private var artwork: some View {
         // Preserve the same Metal view from the first frame through the end of the wash.
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: game.movie == nil || game.shakerAtRest)) { _ in
-            let frame = game.reach.preview ?? game.movie?.frame(at: CoastSession.now, catalog: game.catalog)
-                ?? CoastMotion.still(game.cup, catalog: game.catalog, bloom: game.served ? 2.65 : nil)
-            AtelierGlass(frame: frame)
+        let hasStroke = fromPan && game.ribbonIngredient != nil
+        return TimelineView(.animation(minimumInterval: 1 / 60, paused: game.movie == nil || game.shakerAtRest)) { _ in
+            AtelierGlass(frame: paperFrame, fromPan: hasStroke)
         }
+    }
+
+    /// A dab seeps through the page as the glass fills. Use the existing
+    /// pigment pass and let the final bloom continue from the wet edge.
+    private var paperFrame: AtelierFrame {
+        var frame = game.reach.preview ?? game.movie?.frame(at: CoastSession.now, catalog: game.catalog)
+            ?? CoastMotion.still(game.cup, catalog: game.catalog, bloom: game.served ? 2.65 : nil)
+        guard paper, frame.fill > 0 else { return frame }
+        let damp = min(0.86, sqrt(frame.fill) * 1.52)
+        frame.bloom = damp + (frame.bloom ?? 0) * (1 - damp / 2.5)
+        return frame
     }
 
     private var topBar: some View {

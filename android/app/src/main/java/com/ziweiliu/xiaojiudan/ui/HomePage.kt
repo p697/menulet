@@ -1,7 +1,8 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.ziweiliu.xiaojiudan.ui
 
-import android.content.Context
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -46,7 +47,7 @@ import kotlin.math.max
  * The first page (iOS `MenuScreen` and `DrinkFront`): one drink, painted, and nothing under it. Hold to pour it, swipe for
  * another; pushed up, or by its button, it becomes its recipe. The rest of the menu is a sheet of colours away.
  */
-@Composable internal fun HomePage(menu: HomeMenu, catalog: Catalog, insets: PaddingValues, onRecipe: (String) -> Unit, onColours: () -> Unit, onTonight: () -> Unit) {
+@Composable internal fun HomePage(menu: HomeMenu, catalog: Catalog, insets: PaddingValues, onRecipe: (String) -> Unit, onCounter: () -> Unit) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
@@ -108,16 +109,21 @@ import kotlin.math.max
         val room = PaintRoom(insets, direction, density, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         val d = density.density; val beside = room.beside
         val upright = !large && !beside && (words.isChinese || words.language == "ja")
-        val head = if (large) 184 else 122; val foot = if (large) 250 else 178
+        val head = if (large) 168 else 113; val foot = if (large) 104 else 88
         val here = if (beside) room.aside(.5f, room.top + 8 * d, room.top + room.height - 26 * d) else {
             val top = room.top + head * d
-            Rect(room.left, top, room.left + room.width, max(top + 120 * d, room.top + room.height - (foot + 26) * d))
+            Rect(room.left, top, room.left + room.width, max(top + 120 * d, room.top + room.height - foot * d))
         }
-        val there = RecipeStand.area(room, d)
+        // The recipe has no primary navigation. Account for the strip it will gain.
+        val recipeRoom = PaintRoom(PaddingValues(top = insets.calculateTopPadding(), bottom = with(density) {
+            WindowInsets.navigationBars.getBottom(density).toDp()
+        }, start = insets.calculateStartPadding(direction), end = insets.calculateEndPadding(direction)),
+            direction, density, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+        val there = RecipeStand.area(recipeRoom, d)
         PaintCanvas(stage, remember(recipe, catalog) { PaintShelf.of(recipe, catalog) }, Modifier.fillMaxSize()) { drink, _ ->
             val way = pushed.value
             val area = Rect(lerp(here.left, there.left, way), lerp(here.top, there.top, way), lerp(here.right, there.right, way), lerp(here.bottom, there.bottom, way))
-            PaintStand.of(drink, area, lerp(area.bottom + room.height, RecipeStand.fade(there, room, d), way), if (upright) 46 * d * (1 - way) else 0f, density)
+            PaintStand.of(drink, area, lerp(area.bottom + room.height, RecipeStand.fade(there, recipeRoom, d), way), if (upright && room.height < 595 * d) 40 * d * (1 - way) else 0f, density)
         }
         // The sheet itself, for a finger or for TalkBack.
         val hint = words.tr("按住倒酒，左右滑换一杯"); val another = words.tr("换一杯")
@@ -134,24 +140,16 @@ import kotlin.math.max
         val tools = animateFloatAsState(if (leaving) 0f else 1f, tween(if (motion) 240 else 0), label = "actions")
         fun clear() = (1 - pushed.value * 2.2f).coerceIn(0f, 1f)
         Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 900.dp).fillMaxSize().padding(horizontal = 19.dp).padding(top = 6.dp, bottom = 14.dp)) {
+            Column(Modifier.widthIn(max = 900.dp).fillMaxSize().padding(horizontal = 19.dp).padding(top = 12.dp, bottom = 5.dp)) {
                 val side = if (beside) Modifier.fillMaxWidth(.5f) else Modifier.fillMaxWidth()
                 // The pour falls through the name, which steps back for it.
                 key(recipe.id) { HomeTitle(recipe, large, upright, side.graphicsLayer { alpha = shown.value * name.value * clear() }) }
                 Spacer(Modifier.weight(1f))
-                key(recipe.id) { HomeWords(recipe, catalog, stage, large, side.graphicsLayer { alpha = shown.value * clear() }) }
-                Spacer(Modifier.height(14.dp))
-                FlowRow(side.graphicsLayer { alpha = tools.value * clear() }, horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        InkButton(words.tr("配方"), { enter(recipe) }, Modifier.widthIn(min = 118.dp).testTag("home.recipe"))
-                        InkButton(words.tr("色谱"), onColours, Modifier.testTag("home.colours"), InkButtonKind.Quiet) {
-                            // The way to the card is a drop of this drink.
-                            Spacer(Modifier.size(13.dp).background(stage.drink?.signature?.color ?: LocalInk.current.inkFaint, CircleShape)
-                                .border(.6.dp, LocalInk.current.inkSoft.copy(alpha = .5f), CircleShape))
-                        }
-                    }
-                    InkButton(words.tr("今晚能调"), onTonight, Modifier.testTag("home.tonight"), InkButtonKind.Quiet)
+                remember(recipe, catalog) { PaintShelf.of(recipe, catalog) }?.let {
+                    PaintBar(stage, it, side.graphicsLayer { alpha = shown.value * clear() })
                 }
+                HomeActions(catalog, stage, onCounter, { enter(recipe) },
+                    side.graphicsLayer { alpha = tools.value * clear() })
             }
         }
     }
@@ -197,25 +195,26 @@ import kotlin.math.max
     }
 }
 
-@Composable private fun HomeWords(recipe: Recipe, catalog: Catalog, stage: PaintStage, large: Boolean, modifier: Modifier) {
-    val words = LocalWords.current
+@Composable private fun HomeActions(catalog: Catalog, stage: PaintStage,
+    counter: () -> Unit, read: () -> Unit, modifier: Modifier) {
     val type = LocalInkType.current
     val ink = LocalInk.current
-    val preferences = LocalContext.current.getSharedPreferences("paint", Context.MODE_PRIVATE)
-    var practised by remember { mutableStateOf(preferences.getBoolean(POURED, false)) }
-    LaunchedEffect(stage.isPractised) { if (stage.isPractised && !practised) { practised = true; preferences.edit().putBoolean(POURED, true).apply() } }
-    // Until a drink has been poured by hand, how to do it stands where its line will.
-    val teaches = !practised && !large && PaintStage.paints
-    Column(modifier.widthIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        PouringWords(stage, catalog) {
-            Text(if (teaches) words.tr("按住倒酒，左右滑换一杯") else words.recipeContent(recipe, recipe.tagline), it, style = type.body(15.5f),
-                color = ink.ink.copy(alpha = if (ink.night) .86f else .78f), maxLines = if (large) 3 else 2, overflow = TextOverflow.Ellipsis)
+    val partial by remember(stage) { derivedStateOf { stage.poured > .001 && stage.poured < 1 } }
+    Row(modifier.heightIn(min = 55.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(tr("空杯"), Modifier.widthIn(min = 48.dp).testTag("home.counter")
+            .clickable(role = Role.Button, onClick = counter).padding(vertical = 12.dp),
+            style = type.item(17f), color = ink.ink, maxLines = 1)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            if (stage.pouring != null) PourLabel(stage, catalog)
+            else if (PaintStage.paints && rememberMotionAllowed()) Text(tr(if (partial) "按住，接着倒" else "按住，倒酒"),
+                style = type.body(16f), color = ink.inkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        remember(recipe, catalog) { PaintShelf.of(recipe, catalog) }?.let { PaintBar(stage, it) }
+        Text(tr("配方") + " ↑", Modifier.widthIn(min = 48.dp).testTag("home.recipe")
+            .clickable(role = Role.Button, onClick = read).padding(vertical = 12.dp),
+            style = type.item(17f), color = ink.ink, maxLines = 1)
     }
 }
-
-private const val POURED = "hasPouredADrink"
 
 /** The drink's own words, which give way to what is going into the glass while it pours. */
 @Composable internal fun PouringWords(stage: PaintStage, catalog: Catalog, resting: @Composable (Modifier) -> Unit) {

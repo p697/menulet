@@ -48,9 +48,10 @@ struct DrinkMenuStyleTests {
         }
     }
 
-    @Test func newMenusOpenOnTheSignatureTemplateAndEachTemplateOnItsOwnPaper() {
+    @Test func newMenusOpenAtDuskAndEachTemplateOnItsOwnPaper() {
         var menu = DrinkMenu(title: "New")
-        #expect(menu.selectedPosterStyle == .signature)
+        #expect(menu.selectedPosterStyle == .dusk)
+        #expect(!menu.showsDescriptions)
         #expect(menu.selectedPaper == .ivory)
         menu.selectedPosterStyle = .handwritten
         #expect(menu.selectedPaper == .kraft)
@@ -58,6 +59,48 @@ struct DrinkMenuStyleTests {
         menu.selectedPaper = .chalkboard
         menu.selectedPosterStyle = .gilded
         #expect(menu.selectedPaper == .chalkboard)
+    }
+
+    @Test(arguments: DefaultDrinkMenus.allCases)
+    func aNewViewOfAnOldStarterChangesNeitherStorageNorAnEditedCopy(_ preset: DefaultDrinkMenus) throws {
+        let current = try #require(preset.make(catalog: .shared))
+        var old = current
+        old.selectedPosterStyle = .signature
+        old.showsDescriptions = true
+        #expect(DefaultDrinkMenus.forDisplay(old) == current)
+        #expect(old.selectedPosterStyle == .signature)
+        #expect(old.showsDescriptions)
+        var edited = old
+        edited.modifiedAt = .now
+        #expect(DefaultDrinkMenus.forDisplay(edited) == edited)
+        let copy = old.duplicate()
+        #expect(DefaultDrinkMenus.forDisplay(copy) == copy)
+        old.drinks.removeLast()
+        #expect(DefaultDrinkMenus.forDisplay(old) == old)
+    }
+
+    @Test func alcoholFreeStarterDistinguishesEveryDrinkAndKeepsTheOriginalVariants() throws {
+        var menu = try #require(DefaultDrinkMenus.zeroProof.make(catalog: .shared))
+        #expect(Set(menu.drinks.map { $0.snapshot.recipe.nameEn }).count == menu.drinks.count)
+        menu.selectedPosterStyle = .signature
+        menu.drinks.removeAll()
+        for id in ["shirley_temple", "virgin_mojito", "virgin_mojito_ginger", "half_and_half", "half_and_half_shaken", "espresso_tonic"] {
+            menu.add(try #require(Catalog.shared.recipe(id)), catalog: .shared)
+        }
+        let display = DefaultDrinkMenus.forDisplay(menu)
+        #expect(display.selectedPosterStyle == .swatch)
+        #expect(display.drinks == menu.drinks)
+    }
+
+    @Test func paintingDeckCyclesInBothDirectionsAndKeepsOlderPrintsReadable() {
+        let deck = DrinkMenu.PosterStyle.paintings
+        #expect(deck.count == 6)
+        #expect(DrinkMenu.PosterStyle.signature.adjacentPainting(forward: true) == .dusk)
+        #expect(DrinkMenu.PosterStyle.list.adjacentPainting(forward: false) == .light)
+        for style in deck {
+            #expect(style.adjacentPainting(forward: true).adjacentPainting(forward: false) == style)
+        }
+        #expect(DrinkMenu.PosterStyle.light.adjacentPainting(forward: true) == .dusk)
     }
 
     @Test func anUnknownFutureTemplateOrPaperDoesNotDiscardTheMenu() throws {

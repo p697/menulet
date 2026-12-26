@@ -17,9 +17,7 @@ struct DrinkFront: View {
     var pushed = 0.0
     var lift: ((PaintLift, Recipe) -> Void)?
     let open: (Recipe) -> Void
-    var colours: (() -> Void)?
-    /// What the bottles at home will make.
-    var tonight: (() -> Void)?
+    var counter: (() -> Void)?
     /// Shown until the first drink has been poured by hand.
     @AppStorage("hasPouredADrink", store: L10n.defaults) private var hasPoured = false
     @Environment(\.inkTheme) private var theme
@@ -27,16 +25,16 @@ struct DrinkFront: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Room kept for the name above the glass and for the words below it.
-    static func head(large: Bool) -> CGFloat { large ? 184 : 122 }
-    static func foot(large: Bool) -> CGFloat { large ? 250 : 178 }
+    static func head(large: Bool) -> CGFloat { large ? 156 : 98 }
+    static func foot(large: Bool) -> CGFloat { large ? 146 : 79 }
 
     static func area(on page: PaintFrame, large: Bool) -> CGRect {
-        let floor = page.bend.map { $0.lowerBound - 14 } ?? (page.size.height - foot(large: large) - 26)
+        let floor = page.bend.map { $0.lowerBound - 14 } ?? (page.size.height - foot(large: large) - 6)
         return CGRect(x: 0, y: head(large: large), width: page.size.width, height: max(120, floor - head(large: large)))
     }
 
     /// The column of an upright name.
-    static func aside(large: Bool) -> CGFloat { setsNamesUpright && !large ? 46 : 0 }
+    static func aside(large: Bool) -> CGFloat { setsNamesUpright && !large ? 14 : 0 }
     private static var setsNamesUpright: Bool { L10n.isChinese || L10n.language == "ja" }
 
     private var position: Int? { stage.drink.flatMap { drink in deck.firstIndex { $0.id == drink.id } } }
@@ -57,11 +55,11 @@ struct DrinkFront: View {
                     .animation(.easeInOut(duration: reduceMotion ? 0 : 0.3), value: stage.pouring == nil)
                 Spacer(minLength: 0)
                 words(recipe).id(recipe.id).transition(.identity).opacity(hidden ? 0 : clear)
-                if !facing || !typeSize.isAccessibilitySize { Spacer().frame(height: 14) }
+                Spacer().frame(height: 4)
                 actions(recipe).opacity(leaving ? 0 : clear)
             }
             .animation(.easeOut(duration: reduceMotion ? 0 : 0.24), value: hidden)
-            .padding(.top, facing ? 18 : 6).padding(.bottom, 14)
+            .padding(.top, facing ? 18 : 6).padding(.bottom, 7)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .foregroundStyle(theme.ink)
             .background { touch(recipe) }
@@ -70,15 +68,19 @@ struct DrinkFront: View {
     }
 
     /// The sheet itself, for a finger or for VoiceOver.
-    private func touch(_ recipe: Recipe) -> some View {
-        Color.clear
+    @ViewBuilder private func touch(_ recipe: Recipe) -> some View {
+        let control = Color.clear
             .paintTouches(stage, turn: deck.count > 1 ? { step(by: Int($0), speed: $1) } : nil, lift: lift.map { lift in { lift($0, recipe) } })
             .accessibilityElement()
             .accessibilityLabel(recipe.name)
-            .accessibilityHint(L10n.tr("按住倒酒，左右滑换一杯"))
-            .accessibilityAdjustableAction { step(by: $0 == .increment ? 1 : -1) }
             .accessibilityAction { stage.finish() }
             .accessibilityIdentifier(facing ? "facing.glass" : "home.glass")
+        if deck.count > 1 {
+            control.accessibilityHint(L10n.tr("双击倒满，上下轻扫换一杯"))
+                .accessibilityAdjustableAction { step(by: $0 == .increment ? 1 : -1) }
+        } else {
+            control.accessibilityHint(L10n.tr("双击倒满"))
+        }
     }
 
     private func step(by count: Int, speed: Double = 0) {
@@ -111,65 +113,51 @@ struct DrinkFront: View {
     }
 
     private func words(_ recipe: Recipe) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            ZStack(alignment: .bottomLeading) {
-                // Until a drink has been poured by hand, how to do it stands where its line will.
-                Text(verbatim: teaches ? L10n.tr("按住倒酒，左右滑换一杯") : recipe.tagline).font(InkFont.body(15.5)).lineSpacing(3)
-                    .foregroundStyle(theme.isNight ? theme.ink.opacity(0.86) : theme.ink.opacity(0.78))
-                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 2)
-                    .accessibilityIdentifier(teaches ? "home.hint" : "home.line")
-                    .opacity(stage.pouring == nil ? 1 : 0)
+        VStack(alignment: .leading, spacing: 8) {
+            if stage.pouring != nil {
                 PourLabel(stage: stage)
+            } else if typeSize.isAccessibilitySize {
+                pourHint
             }
-            .animation(.easeOut(duration: 0.2), value: stage.pouring == nil)
             if let drink = PaintDrink.of(recipe, catalog: catalog) { PaintBar(stage: stage, drink: drink) }
         }
-        .frame(maxWidth: 460, alignment: .leading)
         .allowsHitTesting(false)
     }
 
-    private var teaches: Bool { !hasPoured && !typeSize.isAccessibilitySize }
+    private var pourHint: some View {
+        let more = stage.poured > 0.001 && stage.poured < 0.999
+        return Text(more ? L10n.tr("按住，接着倒") : L10n.tr("按住，倒酒"))
+            .font(InkFont.body(16)).foregroundStyle(theme.inkSoft)
+            .opacity(stage.pouring == nil ? 1 : 0)
+            .accessibilityIdentifier(hasPoured ? "home.line" : "home.hint")
+            .allowsHitTesting(false)
+    }
 
     private func actions(_ recipe: Recipe) -> some View {
-        // Long words, or large ones, put what can be made tonight on a line of its own.
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) {
-                ways(recipe)
+        HStack(spacing: 8) {
+            if let counter {
+                Button(action: counter) {
+                    Text(L10n.tr("空杯")).frame(minWidth: 44, minHeight: 44, alignment: .leading).contentShape(.rect)
+                }
+                .accessibilityIdentifier("home.counter")
+            }
+            Spacer(minLength: 0)
+            if !typeSize.isAccessibilitySize {
+                pourHint
                 Spacer(minLength: 0)
-                tonightButton
             }
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) { ways(recipe) }
-                tonightButton.padding(.leading, -12)
-            }
-        }
-    }
-
-    @ViewBuilder private var tonightButton: some View {
-        if let tonight {
-            Button(action: tonight) { Text(L10n.tr("今晚能调")).lineLimit(1) }
-                .buttonStyle(.inkQuiet).accessibilityIdentifier("home.tonight")
-        }
-    }
-
-    @ViewBuilder private func ways(_ recipe: Recipe) -> some View {
             Button { open(recipe) } label: {
-                Text(L10n.tr("配方")).lineLimit(1).frame(minWidth: 74)
+                HStack(spacing: 4) {
+                    Text(L10n.tr("配方"))
+                    if !facing { Image(systemName: "arrow.up").font(.system(size: 14, weight: .regular)) }
+                }
+                .frame(minWidth: 44, minHeight: 44, alignment: .trailing).contentShape(.rect)
             }
-            .buttonStyle(.ink)
             .accessibilityLabel(L10n.tr("配方") + L10n.listSeparator + recipe.name)
             .accessibilityIdentifier(facing ? "facing.recipe" : "home.recipe")
-            if let colours {
-                Button(action: colours) {
-                    HStack(spacing: 8) {
-                        // The way to the card is a drop of this drink.
-                        Circle().fill((stage.drink?.signature ?? RGB(hex: "#E2C79A")).color).frame(width: 13, height: 13)
-                            .overlay { Circle().stroke(theme.inkSoft.opacity(0.5), lineWidth: 0.6) }
-                        Text(L10n.tr("色谱")).lineLimit(1)
-                    }
-                }
-                .buttonStyle(.inkQuiet).accessibilityIdentifier("home.colours")
-            }
+        }
+        .lineLimit(1).minimumScaleFactor(0.6)
+        .font(InkFont.item(17)).buttonStyle(.plain)
     }
 }
 

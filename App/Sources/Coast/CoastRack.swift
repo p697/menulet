@@ -111,6 +111,8 @@ struct CoastObject: View {
     let item: CoastPalette.Item
     let pages: Int
     let compact: Bool
+    enum Display { case rack, pan, fruit }
+    var display = Display.rack
     var roomy = false
     @State private var press: Task<Void, Never>?
     @State private var touch = false
@@ -123,6 +125,7 @@ struct CoastObject: View {
     private var suggested: Bool { game.hint?.key == item.id }
     private var placed: Bool {
         switch item {
+        case .ice: game.removesIce
         case .leaves: game.cup.mint != nil
         case .sugarCube, .sugarSpoon: game.cup.sugar?.key == item.id
         case .garnish(let garnish): game.cup.garnishes.contains(garnish)
@@ -131,7 +134,60 @@ struct CoastObject: View {
     }
 
     var body: some View {
-        let label = item.label(game.catalog)
+        let label = item == .ice && placed ? CoastOrder.tr("去冰") : item.label(game.catalog)
+        Group {
+            switch display {
+            case .rack: rackItem(label)
+            case .pan:
+                CoastPan(game: game, item: item, compact: compact, roomy: roomy, touched: touch && !sliding, placed: placed)
+            case .fruit:
+                CoastIngredientArt(item: item, catalog: game.catalog)
+                    .rotationEffect(.degrees(item.angle))
+                    .scaleEffect(touch && !game.reduced ? 1.1 : 1)
+                    .opacity(game.reach.item == item ? 0 : placed ? 0.34 : 1)
+                    .animation(game.reduced ? nil : .easeOut(duration: 0.2), value: placed)
+            }
+        }
+        .frame(minWidth: 0, maxWidth: .infinity)
+        .contentShape(Rectangle())
+        .zIndex(touch ? 1 : 0)
+        .gesture(pressGesture)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(label)
+        .accessibilityHint(placed ? L10n.tr("删除") : CoastOrder.tr("加一份"))
+        .accessibilityAddTraits(placed ? .isSelected : [])
+        .accessibilityIdentifier(identifier)
+        .accessibilityAction { game.tap(item) }
+        .accessibilityActions {
+            if game.usesPaper && pages > 1 {
+                Button(CoastOrder.tr("上一页")) { game.changeShelfPage(-1, count: pages) }
+                Button(CoastOrder.tr("下一页")) { game.changeShelfPage(1, count: pages) }
+            }
+            if case let .garnish(fruit) = item, fruit.canPlaceByHand {
+                Button(CoastOrder.tr("放在杯口左侧")) { game.place(fruit, side: -1) }
+                Button(CoastOrder.tr("放在杯口右侧")) { game.place(fruit, side: 1) }
+            }
+        }
+        .onChange(of: tracking) { _, tracked in
+            if !tracked && touch { clear(cancelled: true) }
+        }
+        .onDisappear {
+            clear(cancelled: true)
+        }
+    }
+
+    private var identifier: String {
+        if item == .ice { return "bar.ice" }
+        // A fruit on the table and its labelled entry in the finder are
+        // separate, equally actionable targets.
+        if display == .fruit && (game.writing || !game.isFree || game.shelf == .garnish) {
+            return "bar.fruit." + item.id
+        }
+        return "bar.item." + item.id
+    }
+
+    private func rackItem(_ label: String) -> some View {
         VStack(spacing: 0) {
             ZStack {
                 if suggested && !game.usesPaper {
@@ -158,7 +214,7 @@ struct CoastObject: View {
                         .accessibilityHidden(true)
                 }
             }
-            .frame(height: compact ? 66 : roomy ? 158 : 94)
+            .frame(height: compact ? 66 : 94)
             Text(label)
                 .font(InkFont.headline(13.5))
                 .foregroundStyle(game.usesPaper ? (suggested ? BarInk.red : BarInk.dark) : (suggested ? BarInk.gilt : BarInk.chalk))
@@ -168,33 +224,6 @@ struct CoastObject: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 2)
                 .frame(height: 30)
-        }
-        .frame(minWidth: 0, maxWidth: .infinity)
-        .contentShape(Rectangle())
-        .zIndex(touch ? 1 : 0)
-        .gesture(pressGesture)
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(label)
-        .accessibilityHint(placed ? L10n.tr("删除") : CoastOrder.tr("加一份"))
-        .accessibilityAddTraits(placed ? .isSelected : [])
-        .accessibilityIdentifier("bar.item." + item.id)
-        .accessibilityAction { game.tap(item) }
-        .accessibilityActions {
-            if game.usesPaper && pages > 1 {
-                Button(CoastOrder.tr("上一页")) { game.changeShelfPage(-1, count: pages) }
-                Button(CoastOrder.tr("下一页")) { game.changeShelfPage(1, count: pages) }
-            }
-            if case let .garnish(fruit) = item, fruit.canPlaceByHand {
-                Button(CoastOrder.tr("放在杯口左侧")) { game.place(fruit, side: -1) }
-                Button(CoastOrder.tr("放在杯口右侧")) { game.place(fruit, side: 1) }
-            }
-        }
-        .onChange(of: tracking) { _, tracked in
-            if !tracked && touch { clear(cancelled: true) }
-        }
-        .onDisappear {
-            clear(cancelled: true)
         }
     }
 
@@ -224,7 +253,7 @@ struct CoastObject: View {
                     press?.cancel()
                     game.pickUp(item, at: value.startLocation)
                 }
-                if !attemptedHold && !dragging && abs(delta.width) > 24 && abs(delta.width) > abs(delta.height) * 1.25 {
+                if !attemptedHold && !dragging && abs(delta.width) > (display == .pan ? 10 : 24) && abs(delta.width) > abs(delta.height) * 1.25 {
                     sliding = true
                     press?.cancel()
                 } else if let owner {
@@ -235,7 +264,9 @@ struct CoastObject: View {
             }
             .onEnded { value in
                 if sliding {
-                    game.changeShelfPage(value.translation.width < 0 ? 1 : -1, count: pages)
+                    if pages > 1, abs(value.translation.width) > 24 {
+                        game.changeShelfPage(value.translation.width < 0 ? 1 : -1, count: pages)
+                    }
                 } else if let owner {
                     game.release(owner)
                 } else if dragging {
@@ -266,7 +297,9 @@ struct CoastIngredientArt: View {
 
     var body: some View {
         Group {
-            if let art = item.illustration(catalog) {
+            if item == .ice {
+                CoastArt("ice-bigCube").scaledToFit()
+            } else if let art = item.illustration(catalog) {
                 FolioPlate(art)
             } else if case .drink(let id) = item, let ingredient = catalog[id] {
                 BottleIllustration(ingredient)

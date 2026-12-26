@@ -6,7 +6,7 @@ import Ink
 /// Indexed once per visit. A finger move never scans the cabinet or catalogue.
 struct CoastPalette {
     enum Item: Hashable, Identifiable {
-        case leaves, sugarCube, sugarSpoon
+        case ice, leaves, sugarCube, sugarSpoon
         case drink(IngredientID)
         case garnish(Garnish)
 
@@ -21,6 +21,7 @@ struct CoastPalette {
 
         var id: String {
             switch self {
+            case .ice: "ice"
             case .leaves: "mintLeaves"
             case .sugarCube: "sugarCube"
             case .sugarSpoon: "sugarSpoon"
@@ -31,6 +32,7 @@ struct CoastPalette {
 
         func label(_ catalog: Catalog) -> String {
             switch self {
+            case .ice: CoastOrder.tr("加冰")
             case .leaves: CoastOrder.tr("薄荷叶")
             case .sugarCube: CoastOrder.tr("方糖")
             case .sugarSpoon: CoastOrder.tr("砂糖")
@@ -41,6 +43,7 @@ struct CoastPalette {
 
         @MainActor func illustration(_ catalog: Catalog) -> String? {
             switch self {
+            case .ice: return "ice-bigCube"
             case .leaves, .sugarCube, .sugarSpoon: return "tool-" + id
             case .drink(let id): return CoastArt.ingredient(id, in: catalog)
             case .garnish(let garnish):
@@ -69,6 +72,7 @@ struct CoastPalette {
         "espresso", "cream", "grenadine", "simple_syrup", "honey_syrup"
     ]
     let all: [Item]
+    let pans: [Item]
     let shelves: [CoastSession.Shelf: [Item]]
     let words: [Item: String]
 
@@ -103,6 +107,16 @@ struct CoastPalette {
         }
         for item in groups[.garnish] ?? [] { index[item] = L10n.searchKey(item.label(catalog)) }
         self.all = ingredients.map { .drink($0.id) } + solids + (groups[.garnish] ?? [])
+        // Column pairs keep the three Negroni ingredients and the first
+        // alcohol-free experiment within a thumb's reach, even on a small phone.
+        let first: [IngredientID] = [
+            "lime_juice", "lemon_juice", "simple_syrup", "gin", "pea_tea", "campari",
+            "soda_water", "sweet_vermouth", "angostura_bitters", "orange_juice",
+            "triple_sec", "vodka", "pineapple_juice", "white_rum"
+        ]
+        let featured = Set(first)
+        let rest = ingredients.lazy.map(\.id).filter { !featured.contains($0) }
+        self.pans = first.filter { index[.drink($0)] != nil }.map(Item.drink) + rest.map(Item.drink) + solids
         self.shelves = groups
         self.words = index
     }

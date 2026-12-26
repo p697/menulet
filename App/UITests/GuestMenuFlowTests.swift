@@ -9,7 +9,7 @@ final class GuestMenuFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-default-menus",
                                "-app-language", "zh-Hans", "-route", "xiaojiudan://tab/drinkMenus"]
         app.launch()
-        XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.buttons["menus.more"].waitForExistence(timeout: 12))
         return app
     }
 
@@ -32,6 +32,7 @@ final class GuestMenuFlowTests: XCTestCase {
 
     @MainActor func testLibraryCanSeatFriendsWithoutEditingAndKeepsTheirOrder() {
         let app = launch()
+        app.buttons["menus.more"].tap()
         let guest = app.buttons["menus.order.DC27A301-6373-4E04-983D-38A8A0B2D101"]
         XCTAssertTrue(guest.waitForExistence(timeout: 8))
         XCTAssertTrue(guest.isHittable)
@@ -54,9 +55,12 @@ final class GuestMenuFlowTests: XCTestCase {
         XCTAssertTrue(resume.waitForExistence(timeout: 8))
         // Back on the shelf the round is still waiting, and it is there again in the poster.
         app.navigationBars.buttons["返回"].firstMatch.tap()
+        app.buttons["menus.more"].tap()
         XCTAssertTrue(guest.waitForExistence(timeout: 8))
         assertValue(guest, "1 杯")
         capture(app, "酒单架_待调一杯")
+        app.buttons["关闭"].firstMatch.tap()
+        XCTAssertTrue(guest.waitForNonExistence(timeout: 5))
         app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"].tap()
         XCTAssertTrue(resume.waitForExistence(timeout: 8))
         resume.tap()

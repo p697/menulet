@@ -73,7 +73,7 @@ struct Scene {
     float handPour, aim, handStir, handMint;
     int activeDecoration;
     V baseColor, lowerColor;
-    bool release, interactive, fineStrainer, night, alongSpoon;
+    bool release, interactive, fineStrainer, night, alongSpoon, fromPan;
     int zest;
     float sugar, stained, suspension, iceTop;
     V root, strawTip;
@@ -208,6 +208,7 @@ Scene setup(constant float *a, float elapsed) {
     s.suspension = a[315] * S(a[11], .29, .91);
     s.form = int(a[2]);
     s.interactive = a[3] > .5;
+    s.fromPan = a[3] > 1.5;
     s.night = a[320] > .5;
     s.fineStrainer = a[313] > .5;
     s.alongSpoon = a[322] > .5;
@@ -2953,7 +2954,8 @@ void accent(thread Hit &h, V o, V d, thread Scene &s) {
             }
         }
     }
-    if (abs(s.dock) < .01 && (s.action == 1 || s.action == 2 || s.transfer)) pouringVessel(h, o, d, s);
+    // A visible paint pan supplies the stroke down to the liquid.
+    if (!s.fromPan && abs(s.dock) < .01 && (s.action == 1 || s.action == 2 || s.transfer)) pouringVessel(h, o, d, s);
 }
 
 // Ceramic cup, travelling brew head and the two converging crema threads.
@@ -3128,7 +3130,7 @@ V trace(V o, V d, thread Scene &s, thread float &groundCount) {
             tools(h, o, d, s);
             garnish(h, o, d, s);
         }
-        if (s.jet > 0) stream(h, o, d, s);
+        if (s.jet > 0 && !s.fromPan) stream(h, o, d, s);
         if (k < 3) accent(h, o, d, s);
         float plane = -o.y / d.y;
         if (h.m == 0 || (plane > .0001 && plane < h.d)) {

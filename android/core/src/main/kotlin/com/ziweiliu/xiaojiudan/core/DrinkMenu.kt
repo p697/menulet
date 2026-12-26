@@ -18,11 +18,14 @@ data class DrinkMenu(
     val showsDescriptions: Boolean = true, val showsMeasures: Boolean = false, val design: MenuDesign? = null,
 ) {
     enum class PosterStyle(val sourceName: String, val pageCapacity: Int) {
+        dusk("晚霞", 7), group("合影", 6), swatch("试色", 7), poem("诗笺", 7), cut("剪影", 6), light("长影", 6),
         signature("招牌", 5), signatureList("招牌·列表", 4), handwritten("手写双栏", 8),
         gilded("金框画廊", 9), cellar("酒窖手记", 6), list("列表", 8);
+        val isPrint: Boolean get() = this in prints
         val isPaged: Boolean get() = this != list
         val defaultPaper: Paper get() = if (this == handwritten) Paper.kraft else Paper.ivory
         companion object {
+            val prints = listOf(dusk, group, swatch, poem, cut, light)
             fun fromID(id: String?): PosterStyle = entries.firstOrNull { it.name == id } ?: when (id) {
                 "notebook", "bistro" -> signature
                 "gallery" -> gilded
@@ -84,7 +87,7 @@ data class DrinkMenu(
                 drink.snapshot.ingredients.size <= 1000 && drink.snapshot.ingredients.distinctBy { it.id }.size == drink.snapshot.ingredients.size
         }
     companion object {
-        fun create(title: String = "", now: Instant = Instant.now()): DrinkMenu = DrinkMenu(title = title, createdAt = JsonPrimitive(now.toString()), posterStyle = "signature")
+        fun create(title: String = "", now: Instant = Instant.now()): DrinkMenu = DrinkMenu(title = title, createdAt = JsonPrimitive(now.toString()), posterStyle = "dusk", showsDescriptions = false)
         fun sorted(menus: List<DrinkMenu>, archived: Boolean = false): List<DrinkMenu> = menus.filter { it.isArchived == archived }
             .sortedWith(compareByDescending<DrinkMenu> { it.isPinned }.thenByDescending { instant(it.modifiedAt) }.thenBy { it.id })
         /** Swift's ordinary JSONEncoder uses seconds since 2001; archive export uses ISO 8601. */

@@ -64,7 +64,7 @@ final class CoastFlowTests: XCTestCase {
         tap(app, "letter." + id)
     }
 
-    /// The paper shelf holds four items a page and turns with a swipe.
+    /// The paint box has paired rows and turns a page with each swipe.
     @MainActor private func pour(_ app: XCUIApplication, _ id: String) {
         let item = app.buttons["bar.item." + id].firstMatch
         let shelf = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bar.item.'"))
@@ -94,12 +94,40 @@ final class CoastFlowTests: XCTestCase {
         tap(app, "item.lemon_juice")
         let total = app.staticTexts["bar.total"]
         XCTAssertTrue(total.waitForExistence(timeout: 5))
-        let before = total.label
         tap(app, "close")
         XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 8))
         open(app)
         XCTAssertTrue(app.buttons["bar.contents"].label.contains("柠檬汁"), app.buttons["bar.contents"].label)
         tap(app, "close")
+    }
+
+    @MainActor func testMatchingThreePansShowsTheClassicAndUndoReturnsToTheSketch() {
+        let app = launch()
+        open(app)
+        func capture(_ name: String) {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "Studio-" + name
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        tap(app, "item.gin")
+        tap(app, "item.campari")
+        tap(app, "item.sweet_vermouth")
+        let label = app.buttons["bar.contents"]
+        XCTAssertTrue(label.waitForExistence(timeout: 6))
+        let original = app.descendants(matching: .any)["bar.original.negroni"]
+        XCTAssertTrue(original.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["bar.preview"].waitForExistence(timeout: 5))
+        for ingredient in ["金酒", "金巴利", "甜味美思"] {
+            XCTAssertTrue(label.label.contains(ingredient), label.label)
+        }
+        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Wait for the wash to settle")], timeout: 1)
+        capture("08-negroni")
+        tap(app, "undo")
+        XCTAssertTrue(original.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["bar.preview"].exists)
+        XCTAssertFalse(label.label.contains("甜味美思"))
+        capture("09-undo")
     }
 
     @MainActor func testVioletServeSaveAndOpenRecipe() {
@@ -335,6 +363,9 @@ extension CoastFlowTests {
     @MainActor func testFreestyleClueIsReversibleAndOpensTheMatchedEdition() {
         let app = launch()
         open(app)
+        // Begin with a different glass to keep testing the correction.
+        tap(app, "glass")
+        tap(app, "glass.highball")
         pour(app, "gin")
         pour(app, "campari")
         // The margin note waits with the contents of the glass.

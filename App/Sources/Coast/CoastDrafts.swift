@@ -13,9 +13,50 @@ extension CoastSession {
         var template: String?
         var improvised: Bool?
         var delivered: Bool?
+        /// A personal recipe can change while this glass is on the shelf.
+        /// Store the playable target only, never private notes or a whole recipe.
+        var trialSource: CoastCup?
+
+        /// nil is an ordinary unfinished lesson, false is a variation that
+        /// must survive a table change, true is a recreation or saved copy.
+        var protectsVariation: Bool {
+            template != nil && delivered == false && savedID == nil && cup.ingredientCount > 0
+        }
 
         mutating func validateLink(in catalog: Catalog) {
             if let savedID, catalog.recipe(savedID) == nil { self.savedID = nil }
+        }
+
+        mutating func validateTrial(in catalog: Catalog) -> Bool {
+            guard let template, !template.isEmpty, cup.isValid(in: catalog) else { return false }
+            guard let recipe = catalog.recipe(template) else {
+                // The source might have been removed, or not synced yet. Its
+                // ID still identifies the shelf slot, never a recipe to open.
+                guard savedID == nil, cup.ingredientCount > 0,
+                      trialSource?.sameRecipe(as: cup) != true else { return false }
+                improvised = true
+                delivered = false
+                return true
+            }
+            // Earlier journals marked *every* served trial complete. Recover
+            // those cups before the first open has a chance to discard them.
+            if delivered == true, savedID == nil {
+                let target = trialSource ?? CoastPractice(recipe, catalog: catalog)?.target
+                if target?.sameRecipe(as: cup) != true { delivered = false }
+            }
+            validateLink(in: catalog)
+            guard recipe.isPersonal else { return true }
+            let current = CoastPractice(recipe, catalog: catalog)?.target
+            if let previous = trialSource, previous != current {
+                // A plain preview of the old version should not conceal an
+                // updated recipe. A real edit stays intact and unguided.
+                if previous.sameRecipe(as: cup) { return false }
+                improvised = true
+                if cup.ingredientCount > 0 && savedID == nil { delivered = false }
+            } else {
+                trialSource = current
+            }
+            return true
         }
     }
 
@@ -29,7 +70,9 @@ extension CoastSession {
         var orderID: String?
         var letterID: String?
         var guest = Draft()
-        var own = Draft()
+        // Only a new freestyle glass starts on the low, broad tumbler.
+        // A decoded journal and the separate recipe composer keep their own vessel.
+        var own = Draft(cup: CoastCup(glass: .rocks))
         var letter = Draft()
         var trial = Draft()
         var collection = CoastCollection()
@@ -80,20 +123,21 @@ extension CoastSession {
             own.validateLink(in: catalog)
             guest.validateLink(in: catalog)
             letter.validateLink(in: catalog)
-            trial.validateLink(in: catalog)
-            if !own.cup.isValid(in: catalog) { own = Draft() }
-            if !trial.cup.isValid(in: catalog) { trial = Draft() }
+            if !own.cup.isValid(in: catalog) { own = Draft(cup: CoastCup(glass: .rocks)) }
+            if !trial.validateTrial(in: catalog) {
+                trial = Draft()
+                if place == .trial { place = beforeTrial == .trial ? .own : beforeTrial ?? .own }
+            }
             if !letter.cup.isValid(in: catalog) { letterID = nil }
             // Only shipped slots may be restored. Reject stale ingredient IDs.
             waiting = waiting?.filter { Self.places.contains($0.key) && $0.value.cup.isValid(in: catalog) }
-            earlierTrials = earlierTrials?.prefix(Self.trialLimit).filter {
-                $0.template.flatMap(Catalog.shared.recipe) != nil && $0.cup.isValid(in: catalog)
+            earlierTrials = earlierTrials?.prefix(Self.trialLimit).compactMap { old in
+                var draft = old
+                guard draft.validateTrial(in: catalog), draft.template != trial.template else { return nil }
+                return draft
             }
             if let keys = waiting?.keys {
                 for key in keys { waiting?[key]?.validateLink(in: catalog) }
-            }
-            if let indices = earlierTrials?.indices {
-                for i in indices { earlierTrials?[i].validateLink(in: catalog) }
             }
         }
 
@@ -145,24 +189,45 @@ extension CoastSession {
             waiting?[key] = draft
         }
 
-        /// Keep only the four most recently touched built-in recipes besides the
-        /// active trial. A mutable personal recipe is always read from its source.
-        mutating func open(_ recipe: Recipe, exercise: CoastPractice?) {
-            if place != .trial { beforeTrial = place }
-            place = .trial
+        var unfinishedTrials: [Draft] {
             var past = earlierTrials ?? []
-            if let id = trial.template, trial.delivered != true, Catalog.shared.recipe(id) != nil,
+            if let id = trial.template, trial.delivered != true, trial.savedID == nil,
                trial.cup.ingredientCount > 0 || trial.cup.hasIce || !trial.cup.garnishes.isEmpty {
                 past.removeAll { $0.template == id }
                 past.insert(trial, at: 0)
             }
+            return past
+        }
+
+        mutating func recoverTrial(_ id: String) -> Bool {
+            var past = unfinishedTrials
+            guard let index = past.firstIndex(where: { $0.template == id && $0.protectsVariation }) else { return false }
+            if place != .trial { beforeTrial = place }
+            place = .trial
+            trial = past.remove(at: index)
+            earlierTrials = past
+            return true
+        }
+
+        /// A new lesson can displace an unfinished tutorial but never a
+        /// personal variation. At capacity return to a real, editable draft.
+        mutating func open(_ recipe: Recipe, exercise: CoastPractice?) -> Bool {
+            if place != .trial { beforeTrial = place }
+            place = .trial
+            var past = unfinishedTrials
             if let index = past.firstIndex(where: { $0.template == recipe.id }) {
                 trial = past.remove(at: index)
-                if trial.savedID == nil { trial.name = recipe.name }
+                if trial.trialSource == nil || trial.trialSource == exercise?.target { trial.name = recipe.name }
             } else {
-                trial = Draft(cup: exercise?.empty ?? CoastCup(), name: recipe.name, template: recipe.id)
+                if past.count > Self.trialLimit {
+                    guard let index = past.lastIndex(where: { !$0.protectsVariation }) else { return false }
+                    past.remove(at: index)
+                }
+                trial = Draft(cup: exercise?.empty ?? CoastCup(), name: recipe.name,
+                              template: recipe.id, trialSource: recipe.isPersonal ? exercise?.target : nil)
             }
             earlierTrials = Array(past.prefix(Self.trialLimit))
+            return true
         }
     }
 }

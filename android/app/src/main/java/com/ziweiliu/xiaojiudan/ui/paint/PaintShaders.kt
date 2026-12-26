@@ -233,7 +233,7 @@ internal object PaintShaders {
     """
 
     /** Every drink on one sheet: a pencilled ring for each, and paint in the ones that have some. */
-    const val COLOURS = "uniform float a[20]; uniform shader image;" + HELPERS + """
+    const val COLOURS = "uniform float a[22]; uniform shader image;" + HELPERS + """
         half4 main(float2 position) {
             float2 size = float2(a[0], a[1]), origin = float2(a[2], a[3]);
             float cell = a[4];
@@ -252,35 +252,63 @@ internal object PaintShaders {
             float3 col = float3(.982, .967, .929) * (1 + tooth * .028 + (fine - .5) * .012);
             float3 clean = col;
 
-            // Under the finger the sheet swells, so a drop the size of a lentil can be read.
+            // Find candidate cells by undoing the radial push. Shade around their translated
+            // centres in screen space so the round watercolour stains keep their shape.
             float reach = cell * 4.6;
+            float2 focus = float2(a[19], a[20]);
+            float hollow = max(0., a[21]) * (1. - bloom);
+            float2 ray = position - focus;
+            float gap = length(ray);
+            float span = hollow * 2.15;
+            bool displaced = hollow > .5 && gap < span + cell * 1.5;
+            bool inside = displaced && gap < hollow - cell * .65;
             float2 away = position - touch;
-            float near = clamp(1 - dot(away, away) / (reach * reach), 0., 1.), swell = 1 + lift * 1.7 * near * near;
-            float2 q = (touch + away / swell - origin) / cell;
+            float near = clamp(1 - dot(away, away) / (reach * reach), 0., 1.);
+            float swell = 1 + lift * (hollow > 0. ? .28 : .78) * near * near;
+            float unpushed = max(0., (gap - hollow) * (2.15 / 1.15));
+            float2 sheetPoint = displaced ? focus + ray * (min(gap, unpushed) / max(.01, gap)) : touch + away / swell;
+            float2 q = (sheetPoint - origin) / cell;
             float pixel = 1 / (cell * swell);
             float ragged = (grain(q * 3.1) - .5) * .10 + (grain(q * 9) - .5) * .035;
             float cloud = grain(q * 2.1 + 40) * .65 + grain(q * 6.3 + 7) * .35;
 
-            float2 base = floor(q - .5);
-            for (int k = 0; k < 4; k++) {
-                float2 c = base + float2(mod(float(k), 2), floor(float(k) * .5));
+            float2 base = displaced ? floor(q) - 1. : floor(q - .5);
+            // AGSL loop bounds have to be static. Only the displaced annulus needs nine samples.
+            for (int k = 0; k < 9; k++) {
+                if (inside || (!displaced && k >= 4)) { continue; }
+                float2 c = base + (displaced ? float2(mod(float(k), 3), floor(float(k) / 3.))
+                                            : float2(mod(float(k), 2), floor(float(k) * .5)));
                 if (c.x < 0 || c.y < 0 || c.x >= columns) { continue; }
                 float n = c.y * columns + c.x;
                 if (n >= total) { continue; }
                 float s = hash(c + 3.1), s2 = hash(c * 1.7 + 11.), s3 = hash(c.yx * 2.3 + 5.);
-                float2 v = q - (c + .5 + (float2(s, s2) - .5) * .16);
+                float2 center = c + .5 + (float2(s, s2) - .5) * .16;
+                float2 v = q - center;
+                float visible = 1.;
+                if (displaced) {
+                    float2 initial = origin + center * cell - focus;
+                    float radius = max(length(initial), .001);
+                    float push = clamp(1. - radius / span, 0., 1.);
+                    float2 shifted = initial * (1. + push * hollow / radius);
+                    v = (ray - shifted) / (cell * (1. - push * .29));
+                    // A whole stain fades before it crosses the page title, the pan tray or the tabs.
+                    float2 landed = (focus + shifted - origin) / cell;
+                    float2 margin = min(landed, float2(columns, ceil(total / columns)) - landed);
+                    visible = smoothstep(-.02, .42, min(margin.x, margin.y));
+                }
+                if (dot(v, v) > .50) { continue; }
                 float angle = atan(v.y, v.x);
                 float shape = 1 + .05 * sin(angle * 2 + s * 6.28) + .035 * sin(angle * 3 + s2 * 6.28) + .02 * sin(angle * 5 + s3 * 6.28);
-                float r = (.345 + .10 * s3) * shape, d = length(v);
+                float r = (.411 + .105 * s3) * shape, d = length(v);
 
                 // Pencil, pressed harder on one side.
                 float press = .40 + .30 * sin(angle + s2 * 6.28), wide = max(.028, pixel * .62);
-                float ring = exp(-sq((d - r * 1.02) / wide)) * press * (.75 + .5 * fibre);
-                col *= mix(float3(1), float3(.36, .41, .39), ring * .46);
-
                 float2 slot = float2(mod(n, 64), floor(n / 64)) + .5;
+                float2 state = float2(image.eval(slot + float2(0, rows * 2)).rg);
+                float shrink = mine * (1. - state.x);
+                float ring = exp(-sq((d - r * (1.02 - .31 * shrink)) / wide)) * press * (.75 + .5 * fibre) * visible;
+                col *= mix(float3(1), float3(.36, .41, .39), ring * .46);
                 float3 low = float3(image.eval(slot).rgb), high = float3(image.eval(slot + float2(0, rows)).rgb);
-                float2 state = float2(image.eval(slot + float2(0, rows * 2)).rg); // had, painted at all
                 // Paint dries off the drinks not yet had, one after another across the sheet.
                 float order = clamp(mine * 1.9 - (c.x / columns * .35 + n / total * .45 + s * .1), 0., 1.);
                 float full = mix(1., state.x, smoothstep(0., 1., order)) * state.y;
@@ -293,8 +321,8 @@ internal object PaintShaders {
                 float pale = smoothstep(.80, .95, min(tone.r, min(tone.g, tone.b)));
                 // Laid thin in places, so the paper shows through it.
                 float bare = smoothstep(.60, .82, grain(q * 4.3 + s * 9 + 60));
-                float den = m * (.80 + .95 * (cloud - .5) + .26 * smoothstep(-.35, .35, v.y) - .26 * bare) + pooled * m * (.46 + .4 * pale);
-                den *= (1 + tooth * .36) * full;
+                float den = m * (.86 + .48 * (cloud - .5) + .32 * smoothstep(-.35, .35, v.y) - .12 * bare) + pooled * m * (.46 + .4 * pale);
+                den *= (1 + tooth * .36) * full * visible;
                 col *= soak(tone, max(den, 0.));
             }
 

@@ -8,6 +8,7 @@ import UIKit
 /// saved glass all use the same renderer.
 struct AtelierGlass: View {
     let frame: AtelierFrame
+    var fromPan = false
 
     // A print of the first guest's tea. Match its full pose so that an
     // edit, even during cold shader compilation, never shows a stale drink.
@@ -16,8 +17,9 @@ struct AtelierGlass: View {
         fill: 90.0 / 245.0, color: "#405EBA")
 
     var body: some View {
-        let scene = AtelierUniforms(frame)
-        AtelierSurface(scene: scene, blueTea: frame == Self.blueTea)
+        var scene = AtelierUniforms(frame)
+        scene.fromPan = fromPan
+        return AtelierSurface(scene: scene, blueTea: frame == Self.blueTea)
     }
 
     /// The same camera and optics as the live scene, with no controls or backdrop.

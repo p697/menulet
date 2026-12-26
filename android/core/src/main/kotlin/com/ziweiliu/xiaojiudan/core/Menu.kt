@@ -15,18 +15,34 @@ data class DrinkSummary(
     val canMake: Boolean get() = neededCount == 0
 }
 
+/** A personal variation is a drink in its own right on the colour sheet and tonight's shelf. */
+val Recipe.colourKey: String get() = if (isPersonal) id else cocktailID
+
 class MenuBuilder(val catalog: Catalog) {
     private val matcher = Matcher(catalog)
     private val estimator = StrengthEstimator(catalog)
     data class Menu(val ready: List<DrinkSummary>, val almost: List<DrinkSummary>, val all: List<DrinkSummary>, val nonAlcoholic: List<DrinkSummary>)
-    fun menu(pantry: Pantry, date: LocalDate = LocalDate.now(), preferred: Map<String, String> = emptyMap(), includesNonAlcoholic: Boolean = false): Menu {
+    fun menu(pantry: Pantry, date: LocalDate = LocalDate.now(), preferred: Map<String, String> = emptyMap(), includesNonAlcoholic: Boolean = false, separatePersonal: Boolean = false): Menu {
         val index = matcher.index(pantry)
-        val listed = catalog.drinks.filter { includesNonAlcoholic || !it.isNonAlcoholic }
-        val offMenu = catalog.drinks.filter { !includesNonAlcoholic && it.isNonAlcoholic }
-        fun preferredSummary(drink: Recipe): DrinkSummary = summary(catalog.preferredRecipe(drink.cocktailID, preferred) ?: drink, index)
+        // Retain the existing one-per-cocktail behaviour for recommendations, buying and search.
+        val independent = separatePersonal && catalog.recipes.any(Recipe::isPersonal)
+        val drinks = if (independent) {
+            catalog.drinks.mapNotNull { primary ->
+                if (primary.isPersonal) catalog.versions(primary.cocktailID).firstOrNull { !it.isPersonal } else primary
+            } + catalog.recipes.filter(Recipe::isPersonal)
+        } else catalog.drinks
+        fun visible(drink: Recipe) = includesNonAlcoholic || !drink.isNonAlcoholic || (independent && drink.isPersonal)
+        val listed = drinks.filter(::visible)
+        val offMenu = drinks.filterNot(::visible)
+        fun preferredSummary(drink: Recipe): DrinkSummary {
+            val choice = catalog.preferredRecipe(drink.cocktailID, preferred)
+            return summary(choice?.takeIf { !independent || it.colourKey == drink.colourKey } ?: drink, index)
+        }
+        fun alternatives(drink: Recipe) = if (independent && drink.isPersonal) listOf(drink)
+            else catalog.versions(drink.cocktailID).filterNot { independent && it.isPersonal }
         val tonight = listed.map { drink ->
             val desired = preferred[drink.cocktailID] ?: drink.id
-            catalog.versions(drink.cocktailID).map { summary(it, index) }.minWith(
+            alternatives(drink).map { summary(it, index) }.minWith(
                 compareBy<DrinkSummary> { it.neededCount }.thenBy { it.usesSubstitute }.thenBy { it.id != desired }.thenBy { it.id }
             )
         }

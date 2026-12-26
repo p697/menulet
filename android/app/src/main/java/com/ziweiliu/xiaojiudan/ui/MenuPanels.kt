@@ -20,6 +20,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.ui.art.MenuStickerArtwork
+import com.ziweiliu.xiaojiudan.ui.coast.FolioDrink
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import com.ziweiliu.xiaojiudan.ui.ink.*
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -100,6 +104,55 @@ import java.time.format.FormatStyle
         val state = rememberDatePickerState(LocalDate.parse(date).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
         DatePickerDialog(onDismissRequest = { showDate = false }, confirmButton = { TextButton(onClick = { state.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString() }; showDate = false }) { Text(tr("确定")) } }, dismissButton = { TextButton(onClick = { showDate = false }) { Text(tr("取消")) } }) {
             CompositionLocalProvider(LocalContext provides context, LocalConfiguration provides configuration) { DatePicker(state) }
+        }
+    }
+}
+
+/** Save only confirmed choices, in order, with a snapshot of the pantry that made them possible. */
+internal fun readyMenu(
+    choices: List<Recipe>, selected: List<String>, catalog: Catalog, owned: Set<String>, words: L10n,
+): DrinkMenu? {
+    val byID = choices.associateBy(Recipe::id)
+    val drinks = selected.distinct().mapNotNull(byID::get)
+    if (drinks.size !in 1..100) return null
+    val initial = DrinkMenu.create(words.tr("今晚的酒单")).copy(
+        usesIngredients = true, ingredients = (owned + Catalog.stapleIDs).sorted().mapNotNull(catalog::ingredient),
+    )
+    return drinks.fold(initial) { menu, recipe -> menu.adding(recipe, catalog) }
+}
+
+@Composable internal fun ReadyMenuPicker(
+    choices: List<Recipe>, catalog: Catalog, owned: Set<String>, onCancel: () -> Unit, onCreate: (DrinkMenu) -> Unit,
+) {
+    val words = LocalWords.current
+    val ink = LocalInk.current
+    val type = LocalInkType.current
+    var selected by rememberSaveable { mutableStateOf(listOfNotNull(choices.singleOrNull()?.id)) }
+    val draft = remember(choices, selected, catalog, owned, words) { readyMenu(choices, selected, catalog, owned, words) }
+    ModalBottomSheet(onDismissRequest = onCancel, containerColor = ink.paper, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 19.dp, vertical = 8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(words.tr("挑几杯喜欢的"), Modifier.weight(1f), style = type.title(23f), color = ink.ink)
+                IconButton(onCancel) { Icon(Icons.Outlined.Close, words.tr("取消"), tint = ink.inkSoft) }
+            }
+            LazyColumn(Modifier.weight(1f, fill = false)) {
+                items(choices, key = Recipe::id) { recipe ->
+                    val chosen = recipe.id in selected
+                    Row(Modifier.fillMaxWidth().heightIn(min = 72.dp)
+                        .toggleable(chosen, enabled = chosen || selected.size < 100, role = Role.Checkbox) {
+                            selected = if (it) selected + recipe.id else selected - recipe.id
+                        }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FolioDrink(recipe, Modifier.size(57.dp), small = true)
+                        Column(Modifier.weight(1f)) {
+                            Text(words.recipeName(recipe), style = type.item(18f), color = ink.ink)
+                            Text(words.recipeContent(recipe, recipe.versionName), style = type.caption(14f), color = ink.inkSoft)
+                        }
+                        if (chosen) HandCheck(Modifier.padding(end = 13.dp).size(20.dp), ink.accent)
+                    }
+                }
+            }
+            InkButton(words.tr("制作酒单（{0}）", draft?.drinks?.size ?: 0), { draft?.let(onCreate) },
+                Modifier.fillMaxWidth().padding(vertical = 10.dp).testTag("colours.confirm-menu"), enabled = draft != null)
         }
     }
 }

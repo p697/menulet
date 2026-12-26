@@ -53,6 +53,7 @@ struct AtelierUniforms: Equatable, Sendable {
     var infusion: AtelierFrame.Infusion?
     var handShake: AtelierFrame.HandShake?
     var interactive = false
+    var fromPan = false
     var illustratedLevel: Float?
     var fineStrainer = false
     var alongSpoon = false
@@ -273,7 +274,7 @@ struct AtelierUniforms: Equatable, Sendable {
         data[0] = Float(width)
         data[1] = Float(height ?? width * 4 / 3)
         data[2] = Float(vessel.rawValue)
-        data[3] = interactive ? 1 : 0
+        data[3] = interactive ? (fromPan && cue == .bottle ? 2 : 1) : 0
         data[4] = time
         data[5] = Float(samples)
         data[6] = reuseMeasure ? 1 : 0
