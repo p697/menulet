@@ -57,6 +57,39 @@ data class ColourGrid(val columns: Int, val rows: Int, val cell: Float, val x: F
         return min(count - 1, row.coerceIn(0, rows - 1) * columns + column.coerceIn(0, columns - 1))
     }
 
+    /** An unlit ring has no destination. Give a nearby lit drop a small touch allowance. */
+    fun nearest(px: Float, py: Float, drops: List<ColourDrop>, filtered: Boolean, inset: Float): Int? {
+        if (cell <= 0 || px < x - inset || py < y - inset ||
+            px > x + columns * cell + inset || py > y + rows * cell + inset) return null
+        val at = index(px, py, drops.size) ?: return null
+        if (!filtered) return at.takeIf { hypot(px - centerX(at), py - centerY(at)) <= cell + inset }
+        if (drops[at].had) return at
+        var distance = cell * 1.35f
+        var closest: Int? = null
+        for (row in -1..1) for (column in -1..1) {
+            val i = at + row * columns + column
+            if (i !in drops.indices || !drops[i].had) continue
+            val delta = hypot(px - centerX(i), py - centerY(i))
+            if (delta < distance) { distance = delta; closest = i }
+        }
+        return closest
+    }
+
+    data class Focus(val x: Float, val y: Float, val side: Float) {
+        val radius: Float get() = side * .51f
+    }
+
+    /** The print and the opening in the pigment must share a centre, including at the edges. */
+    fun focus(px: Float, py: Float, density: Float): Focus {
+        val width = cell * columns
+        val height = cell * rows
+        val gap = min(32 * density, height * .08f)
+        val side = minOf(220 * density, width * .54f, height * .5f - gap)
+        val left = (px - side / 2).coerceIn(x, x + width - side)
+        val top = if (py - y >= side + gap) py - gap - side else py + gap
+        return Focus(left + side / 2, top.coerceIn(y, y + height - side) + side / 2, side)
+    }
+
     companion object {
         fun fit(count: Int, left: Float, top: Float, width: Float, height: Float): ColourGrid {
             var columns = 1; var cell = 0f
@@ -71,7 +104,7 @@ data class ColourGrid(val columns: Int, val rows: Int, val cell: Float, val x: F
         /** Where a point on the swollen sheet lies on the flat one. The same swelling as in the card's shader. */
         fun flat(px: Float, py: Float, touchX: Float, touchY: Float, lift: Float, cell: Float): Pair<Float, Float> {
             val dx = px - touchX; val dy = py - touchY; val reach = cell * 4.6f
-            val near = max(0f, 1 - (dx * dx + dy * dy) / (reach * reach)); val swell = 1 + lift * 1.7f * near * near
+            val near = max(0f, 1 - (dx * dx + dy * dy) / (reach * reach)); val swell = 1 + lift * .78f * near * near
             return touchX + dx / swell to touchY + dy / swell
         }
     }

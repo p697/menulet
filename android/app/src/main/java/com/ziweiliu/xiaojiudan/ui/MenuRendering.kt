@@ -80,14 +80,20 @@ private fun pagePlates(context: Context, page: PreparedMenuPage, exporting: Bool
     // and halve both axes for each larger page tier.
     val sample = when {
         entries.size > 32 -> 8
-        !exporting || entries.size > 12 -> 4
+        entries.size > 12 -> 4
+        !exporting && (!page.layout.template.isPrint || entries.size > 6) -> 4
+        !exporting && page.layout.template != MenuPosterStyle.poem -> 2
         entries.size > 5 -> 2
         else -> 1
     }
-    val drinks = entries.asSequence().filter { it.illustration.width > 0 }.mapNotNull { cell ->
+    val pictures = page.layout.template != MenuPosterStyle.swatch
+    val drinks = entries.asSequence().filter { pictures && it.illustration.width > 0 }.mapNotNull { cell ->
         val recipe = cell.entry.recipe
         val path = CoastArt.original(recipe)
-        val bitmap = if (path != null) CoastArt.load(context, path, sample)
+        val cut = if (path != null && page.layout.template == MenuPosterStyle.cut)
+            CoastArt.load(context, "Coast/cuts/${recipe.id}.webp", if (exporting) maxOf(1, sample / 2) else 2)
+            else null
+        val bitmap = cut ?: if (path != null) CoastArt.load(context, path, sample)
             else CoastPrint.load(context, recipe, small = sample >= 4, dense = sample == 8)
         bitmap?.let { cell.entry.id to it }
     }
@@ -99,7 +105,10 @@ private fun pagePlates(context: Context, page: PreparedMenuPage, exporting: Bool
             ?: prop.asset?.let { tablePrint(context, it, page.words, artColor(page.layout.palette.ink).toArgb()) }
         image?.let { key to it }
     }
-    return (drinks + prints).toMap()
+    val masks = page.layout.paperMasks().mapNotNull { key ->
+        CoastArt.load(context, "Coast/$key.webp", if (exporting) 1 else 2)?.let { key to it }
+    }
+    return (drinks + prints + masks.asSequence()).toMap()
 }
 
 internal fun DrawScope.paintMenuPage(
@@ -108,6 +117,10 @@ internal fun DrawScope.paintMenuPage(
     val layout = page.layout
     val factor = size.width / layout.width.toFloat()
     withTransform({ scale(factor, factor, Offset.Zero) }) {
+        if (layout.template.isPrint) {
+            paintPrint(page, plates)
+            return@withTransform
+        }
         drawRect(artColor(layout.palette.paper), size = Size(layout.width.toFloat(), layout.height.toFloat()))
         paintMenuDecorations(layout, MenuDecorationLayer.Background, plates)
         layout.entries.forEach { entry ->
@@ -127,10 +140,11 @@ internal fun DrawScope.paintMenuPage(
 
 @Composable internal fun MenuArtwork(page: PreparedMenuPage, modifier: Modifier) {
     val context = LocalContext.current.applicationContext
-    val plates by produceState<Map<String, ImageBitmap>>(emptyMap(), page) {
-        value = withContext(Dispatchers.Default) { pagePlates(context, page) }
+    // Keep the previous complete sheet until all pigment and glasses for the new one have arrived.
+    val prepared by produceState<Pair<PreparedMenuPage, Map<String, ImageBitmap>>?>(null, page) {
+        value = page to withContext(CoastArt.worker) { pagePlates(context, page) }
     }
-    Canvas(modifier) { paintMenuPage(page, plates) }
+    Canvas(modifier) { prepared?.let { (ready, plates) -> paintMenuPage(ready, plates) } }
 }
 
 /** One page at a time. 16MP ceiling prevents long-image exports allocating unbounded native memory. */

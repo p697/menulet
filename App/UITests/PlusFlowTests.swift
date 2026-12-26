@@ -53,7 +53,7 @@ final class PlusFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 5), "Dismissing the paywall must not accidentally save a third recipe")
     }
 
-    @MainActor func testCounterKeepsTheNamedGlassWhenDismissingPlus() {
+    @MainActor func testCounterKeepsTheNamedGlassWhenDismissingPlus() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-reset-coast", "-skip-onboarding", "-seed-two-recipes", "-app-language", "zh-Hans"]
         app.launch()
@@ -67,13 +67,16 @@ final class PlusFlowTests: XCTestCase {
         let title = app.textFields["bar.name"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         title.typeText("Blue Hour")
+        assertValue(title, "Blue Hour")
         tap("confirmSave")
         XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts["Blue Hour"].exists)
+        XCTAssertTrue(app.staticTexts["Blue Hour"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '前两款个人配方免费，买断后继续收藏自己的创作。'")).firstMatch.exists)
         inspect(app, name: "海岸酒馆_第三杯_作品与权益")
-        app.buttons.matching(identifier: "sheet.close").allElementsBoundByIndex.last?.tap()
-        XCTAssertTrue(title.waitForExistence(timeout: 6))
+        let close = try XCTUnwrap(app.buttons.matching(identifier: "sheet.close").allElementsBoundByIndex.last)
+        close.tap()
+        XCTAssertTrue(app.buttons["plus.restore"].waitForNonExistence(timeout: 6))
+        XCTAssertTrue(title.wait(for: \.isHittable, toEqual: true, timeout: 6))
         assertValue(title, "Blue Hour")
         tap("sheet.close")
         tap("resume")

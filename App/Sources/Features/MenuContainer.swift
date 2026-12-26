@@ -16,8 +16,7 @@ struct MenuContainer: View {
             if isOpenSpread {
                 ColourContainer()
             } else {
-                MenuScreen(model: model.menuPage, isAway: router.detailTarget?.inline == false, colours: { router.push(.colours, in: .menu) },
-                           tonight: { router.push(.tonight, in: .menu) },
+                MenuScreen(model: model.menuPage, isAway: router.detailTarget?.inline == false, counter: { router.openBar() },
                            hand: router.detailsInline ? nil : { recipe in
                     // The glass is already where the recipe page has it, so the page is simply there.
                     var cut = Transaction()
@@ -25,6 +24,9 @@ struct MenuContainer: View {
                     withTransaction(cut) { openRecipe(recipe.id) }
                     router.tookTheGlass = true
                 }) { openRecipe($0.id) }
+                .accessibilityElement(children: .contain)
+                .accessibilityHidden(router.tab != .menu)
+                .paperNavigation(.mix)
             }
         }
         .facingDailyDrink()
@@ -38,7 +40,19 @@ struct ColourContainer: View {
     @Environment(Router.self) private var router
     @Environment(\.openRecipe) private var openRecipe
 
-    var body: some View { ColourScreen(model: model.menuPage, had: model.hadCocktails, actions: actions) }
+    @State private var removing: CabinetEntry?
+    @State private var draft: TonightContainer.MenuDraft?
+    @State private var printError: String?
+
+    var body: some View {
+        let supply = ColourPantry(ready: model.menu.colourReady, favorites: model.favoriteRecipes,
+                                  pantry: model.pantry, next: model.suggestions.first)
+        ColourScreen(model: model.menuPage, had: model.hadCocktails, supply: supply, actions: actions)
+            .paperNavigation(.colours)
+            .confirmBottleRemoval($removing)
+            .createFromShelf($draft)
+            .menuSaveError($printError)
+    }
 
     private var actions: ColourScreen.Actions {
         var actions = ColourScreen.Actions()
@@ -47,23 +61,45 @@ struct ColourContainer: View {
         actions.alcoholFree = { router.push(.collection(MenuCollection.alcoholFree.id), in: .menu) }
         actions.counter = { router.openBar() }
         actions.journal = { router.selectTab(.journal) }
-        actions.menus = { router.selectTab(.drinkMenus) }
+        actions.compose = {
+            guard !model.menu.colourReady.isEmpty else { return }
+            draft = TonightContainer.MenuDraft(choices: model.menu.colourReady, catalog: model.catalog, pantry: model.pantry)
+        }
+        actions.full = { printError = L10n.tr("一份酒单最多收录 100 款酒。") }
+        actions.printSelection = { recipes, fromShelf in
+            var menu = fromShelf
+                ? TonightContainer.MenuDraft(choices: [], catalog: model.catalog, pantry: model.pantry).menu
+                : DrinkMenu(title: L10n.tr("新建酒单"))
+            menu.selectedPosterStyle = .dusk
+            for recipe in recipes { menu.add(recipe, catalog: model.catalog) }
+            do {
+                try model.saveDrinkMenu(menu)
+                router.show(.drinkMenus, at: .drinkMenu(menu.id))
+                return true
+            } catch {
+                printError = L10n.tr("这次没能保存，请重试。刚才填写的内容还在。")
+                return false
+            }
+        }
+        actions.toggle = { ingredient in model.togglePan(ingredient, confirm: { removing = $0 }) }
         actions.cabinet = { router.selectTab(.cabinet) }
         actions.settings = router.showSettings
         actions.open = { openRecipe($0.id) }
+        if router.detailTarget?.inline == true { actions.replaceDetail = { router.selectDetail(.recipe($0.id)) } }
         // The colour has already run over the page; the first page is what it leaves.
         actions.picked = {
             var cut = Transaction()
             cut.disablesAnimations = true
             withTransaction(cut) { router.paths[.menu] = [] }
         }
-        if router.paths[.menu]?.contains(.colours) == true { actions.close = { router.paths[.menu] = [] } }
+
         return actions
     }
 }
 
 /// Opened on iPhone Duo, whatever is browsed in 酒谱 keeps to the left page, with the drink of the day beside it.
 private struct FacingDailyDrink: ViewModifier {
+    @Environment(Router.self) private var router
     @Environment(AppModel.self) private var model
     @Environment(\.openRecipe) private var openRecipe
 
@@ -71,7 +107,7 @@ private struct FacingDailyDrink: ViewModifier {
         PaperSpread {
             content
         } facing: {
-            DailyPlate(model: model.menuPage) { openRecipe($0.id) }
+            DailyPlate(model: model.menuPage, counter: { router.openBar() }) { openRecipe($0.id) }
         }
     }
 }

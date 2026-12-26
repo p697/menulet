@@ -6,7 +6,7 @@ final class DrinkMenuFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-route", "xiaojiudan://tab/drinkMenus"] + (seed ? ["-seed-menus"] : [])
         app.launch()
-        XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons[seed ? "menus.more" : "menus.create"].waitForExistence(timeout: 15))
         return app
     }
     @MainActor private func capture(_ app: XCUIApplication, _ name: String) {
@@ -94,6 +94,9 @@ final class DrinkMenuFlowTests: XCTestCase {
     }
     @MainActor func testDuplicateArchiveRestoreAndDeleteMenu() {
         let app = app(seed: true)
+        app.buttons["menus.more"].tap()
+        app.buttons["menus.shelf"].tap()
+        XCTAssertTrue(app.buttons["menus.back-to-print"].waitForExistence(timeout: 5))
         let menus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open."))
         menus.firstMatch.tap()
         app.buttons["menu.manage"].tap(); app.buttons["复制酒单"].tap()

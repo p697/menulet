@@ -42,7 +42,7 @@ fun interface MenuTextMeasure {
     }
 }
 
-data class MenuTextLayout(val role: String, val request: MenuTextRequest, val bounds: MenuRect, val ink: MenuInk = MenuInk.primary) {
+data class MenuTextLayout(val role: String, val request: MenuTextRequest, val bounds: MenuRect, val ink: MenuInk = MenuInk.primary, val rotation: Double = 0.0) {
     fun translated(dx: Double, dy: Double): MenuTextLayout = copy(bounds = bounds.translated(dx, dy))
 }
 
@@ -67,7 +67,9 @@ data class MenuEntry(
     }
 }
 
-data class MenuEntryLayout(val entry: MenuEntry, val bounds: MenuRect, val illustration: MenuRect, val texts: List<MenuTextLayout>, val illustrationOnRight: Boolean = false) {
+data class MenuRay(val angle: Double, val length: Double)
+data class MenuEntryLayout(val entry: MenuEntry, val bounds: MenuRect, val illustration: MenuRect, val texts: List<MenuTextLayout>,
+                           val illustrationOnRight: Boolean = false, val ray: MenuRay? = null) {
     fun translated(dx: Double, dy: Double): MenuEntryLayout = copy(bounds = bounds.translated(dx, dy), illustration = illustration.translated(dx, dy), texts = texts.map { it.translated(dx, dy) })
 }
 enum class MenuDecorationKind { print, produce, bottle, sticker, goldFlecks, rule }
@@ -95,6 +97,7 @@ data class MenuPageLayout(
     val template: MenuPosterStyle, val paper: MenuPaper, val palette: MenuPalette,
     val header: List<MenuTextLayout>, val footer: List<MenuTextLayout>, val contentBounds: MenuRect,
     val rows: List<MenuRowLayout>, val decorations: List<MenuDecoration>, val frames: List<MenuFrame>,
+    val detailedPrint: Boolean = false,
 ) {
     val entries: List<MenuEntryLayout> get() = rows.flatMap { it.entries }
     val texts: List<MenuTextLayout> get() = header + entries.flatMap { it.texts } + footer
@@ -118,6 +121,7 @@ class MenuLayoutPlanner(
     private fun page(menu: DrinkMenu, catalog: Catalog, l10n: L10n, drinks: List<MenuDrink>, page: Int, count: Int, stickers: List<MenuDesign.Sticker>): MenuPageLayout {
         val style = menu.selectedPosterStyle; val design = menu.designOptions
         val entries = drinks.map { MenuEntry.from(it, menu, catalog, l10n) }
+        if (style.isPrint) return PrintLayout(textMeasure, menu, l10n).compose(entries, page, count, stickers)
         val header = mutableListOf<MenuTextLayout>(); val footer = mutableListOf<MenuTextLayout>()
         val decorations = mutableListOf<MenuDecoration>()
         val hasSubtitle = menu.subtitle.isNotEmpty() && menu.subtitle != menu.displayTitle(l10n)
@@ -172,6 +176,7 @@ class MenuLayoutPlanner(
             MenuPosterStyle.gilded -> gilded(entries, menu, l10n, latin)
             MenuPosterStyle.cellar -> cellar(entries, drinks, menu, catalog, l10n, latin)
             MenuPosterStyle.list -> list(entries, menu, l10n)
+            else -> error("Printed pages are composed as a whole")
         }
         val contentHeight = relativeRows.lastOrNull()?.bounds?.bottom ?: 0.0
         y = contentTop + contentHeight + 4

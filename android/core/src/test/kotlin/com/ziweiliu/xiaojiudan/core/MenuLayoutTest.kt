@@ -2,11 +2,14 @@ package com.ziweiliu.xiaojiudan.core
 
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.*
+import kotlin.math.abs
+import kotlin.math.sin
+import kotlin.math.cos
 
 class MenuLayoutTest {
     private val catalog get() = Fixture.catalog
     private val ids = listOf("gin_tonic", "margarita", "negroni", "daiquiri", "screwdriver", "mojito", "old_fashioned", "whiskey_sour", "cuba_libre", "paloma", "french_75", "clover_club", "espresso_martini")
-    private fun menu(count: Int = 5): DrinkMenu = ids.take(count).fold(DrinkMenu.create("今晚喝什么")) { menu, id -> menu.adding(catalog.recipe(id)!!, catalog) }
+    private fun menu(count: Int = 5): DrinkMenu = ids.take(count).fold(DrinkMenu.create("今晚喝什么").copy(posterStyle = "signature", showsDescriptions = true)) { menu, id -> menu.adding(catalog.recipe(id)!!, catalog) }
 
     @Test fun allTemplatesAndPapersPreserveMeasuredTextWithoutOverlappingRows() {
         for (count in listOf(1, 2, 4, 5, 9, 13)) for (style in MenuPosterStyle.entries) for (paper in MenuPaper.entries) {
@@ -20,7 +23,13 @@ class MenuLayoutTest {
             page.texts.forEach { block ->
                 assertTrue(block.bounds.x >= 0 && block.bounds.right <= page.width + .001, "$style ${block.role} x ${block.bounds}")
                 assertTrue(block.bounds.y >= 0 && block.bounds.bottom <= page.height + .001, "$style ${block.role} y ${block.bounds}")
-                assertEquals(MenuTextMeasure.approximate.height(block.request), block.bounds.height)
+                val measured = MenuTextMeasure.approximate.height(block.request)
+                if (block.rotation == 0.0) assertEquals(measured, block.bounds.height) else {
+                    // The transformed hit box must enclose every corner of the same measured type.
+                    val angle = Math.toRadians(block.rotation)
+                    assertEquals(abs(cos(angle)) * measured + abs(sin(angle)) * block.request.width, block.bounds.height, .0001)
+                    assertEquals(abs(sin(angle)) * measured + abs(cos(angle)) * block.request.width, block.bounds.width, .0001)
+                }
             }
             page.entries.forEach { cell -> assertTrue(cell.texts.all { it.bounds.bottom <= cell.bounds.bottom + .001 }) }
             assertEquals(MenuPalette.forPaper(paper), page.palette)

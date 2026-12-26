@@ -99,7 +99,7 @@ internal class HomeMenu(private val menu: MenuBuilder.Menu, private val catalog:
 @Composable internal fun rememberHomeMenu(catalog: Catalog, state: AppState): HomeMenu =
     remember(catalog, state.cabinet, state.preferredVersions, state.settings.showNonAlcoholic) {
         HomeMenu(MenuBuilder(catalog).menu(Pantry(state.cabinetIngredientIDs), preferred = state.preferredVersions.associate { it.cocktail to it.recipe },
-            includesNonAlcoholic = state.settings.showNonAlcoholic), catalog)
+            includesNonAlcoholic = state.settings.showNonAlcoholic, separatePersonal = true), catalog)
     }
 
 /** The lists behind the first page and the card: `tonight`, `favorites`, or one of the collections by name. */
@@ -115,8 +115,12 @@ internal object MenuShelf { const val TONIGHT = "tonight"; const val FAVORITES =
     val drinks = remember(id, menu, state.favorites) {
         when {
             id == MenuShelf.FAVORITES -> {
-                val cocktails = state.favoriteRecipeIDs.mapNotNull { catalog.recipe(it)?.cocktailID }.toSet()
-                menu.everything.filter { it.recipe.cocktailID in cocktails }
+                val favorites = state.favoriteRecipeIDs.mapNotNull(catalog::recipe).associateBy(Recipe::colourKey)
+                val builder = MenuBuilder(catalog)
+                val pantry = Pantry(state.cabinetIngredientIDs)
+                menu.everything.mapNotNull { value ->
+                    favorites[value.recipe.colourKey]?.let { if (it.id == value.id) value else builder.summary(it, pantry) }
+                }
             }
             // Water alone makes nothing: an empty cabinet is asked what is in it instead.
             collection == null -> menu.ready.ifEmpty { if (state.cabinet.isEmpty()) emptyList() else menu.almost }.sortedBy { it.usesSubstitute }

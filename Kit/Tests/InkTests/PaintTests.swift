@@ -88,6 +88,21 @@ import Testing
         #expect(stage.isPractised)
     }
 
+    @Test func choosingAMenuNamePoursAgainAndHonoursReducedMotion() async throws {
+        let stage = try await stage("negroni")
+        let selected = try drink("negroni")
+        stage.pourItself()
+        run(stage, seconds: 12)
+        #expect(stage.poured == 1)
+        stage.pourFromMenu(selected, reduceMotion: false)
+        #expect(stage.poured == 0)
+        run(stage, seconds: 2)
+        #expect(stage.poured > 0 && stage.poured < 1)
+        stage.pourFromMenu(selected, reduceMotion: true)
+        #expect(stage.poured == 1)
+        #expect(stage.pouring == nil)
+    }
+
     @Test func turningBringsInAFinishedDrink() async throws {
         let stage = try await stage("negroni")
         let next = try drink("bramble")

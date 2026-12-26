@@ -20,7 +20,7 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
     public var posterStyle: PosterStyle?
     /// nil: the template's own paper, or the chalkboard for a menu saved on one.
     public var paper: Paper?
-    public var showsDescriptions = true
+    public var showsDescriptions = false
     public var showsMeasures = false
     /// Optional document extension; old menus and backups remain readable.
     public var design: MenuDesign?
@@ -33,13 +33,29 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
 
     /// The printed menu's template. Menus saved in a retired template open in the nearest one.
     public enum PosterStyle: String, Codable, CaseIterable, Sendable {
+        case dusk, group, swatch, poem, cut, light
         case signature, signatureList, handwritten, gilded, cellar, list
+
+        public static let paintings: [Self] = [.dusk, .group, .swatch, .poem, .cut, .light]
+        public var isPainting: Bool { Self.paintings.contains(self) }
+
+        public func adjacentPainting(forward: Bool) -> Self {
+            let deck = Self.paintings
+            guard let index = deck.firstIndex(of: self) else { return forward ? .dusk : .light }
+            return deck[(index + (forward ? 1 : deck.count - 1)) % deck.count]
+        }
 
         /// Every template but the plain list prints as phone-sized pages.
         public var isPaged: Bool { self != .list }
 
         public var name: String {
             switch self {
+            case .dusk: L10n.tr("晚霞")
+            case .group: L10n.tr("合影")
+            case .swatch: L10n.tr("试色")
+            case .poem: L10n.tr("诗笺")
+            case .cut: L10n.tr("剪影")
+            case .light: L10n.tr("长影")
             case .signature: L10n.tr("招牌")
             case .signatureList: L10n.tr("招牌·列表")
             case .handwritten: L10n.tr("手写双栏")
@@ -105,7 +121,7 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
 
     public init(id: UUID = UUID(), title: String = "", now: Date = .now) {
         self.id = id; self.title = title; createdAt = now; modifiedAt = now
-        posterStyle = .signature
+        posterStyle = .dusk
     }
 
     public var displayTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? L10n.tr("未命名酒单") : title }

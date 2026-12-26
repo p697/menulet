@@ -15,6 +15,27 @@ import Testing
         #expect(model.menu.ready.contains { $0.recipe.id == "negroni" })
     }
 
+    @Test func colourPansRespectTheCabinetAndNeverDiscardBrands() throws {
+        let model = makeModel()
+        let gin = try #require(model.catalog["gin"])
+        model.add(["campari", "sweet_vermouth"])
+        model.addToShoppingList("gin", reason: "为了尼格罗尼")
+        let original = model.shopping
+        var confirmation = false
+        model.togglePan(gin) { _ in confirmation = true }
+        #expect(!confirmation)
+        #expect(model.menu.ready.contains { $0.recipe.id == "negroni" })
+        model.togglePan(gin) { _ in confirmation = true }
+        #expect(model.shopping == original)
+        #expect(!model.pantry.contains("gin"))
+        #expect(!model.menu.ready.contains { $0.recipe.id == "negroni" })
+        model.addBottle("gin", brand: "A")
+        model.addBottle("gin", brand: "B")
+        model.togglePan(gin) { _ in confirmation = true }
+        #expect(confirmation)
+        #expect(model.bottles(for: "gin").count == 2)
+    }
+
     @Test func buyingRemovesFromShoppingList() {
         let model = makeModel()
         model.addToShoppingList("campari", reason: "为了尼格罗尼")

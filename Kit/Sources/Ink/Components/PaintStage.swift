@@ -152,6 +152,23 @@ import UIKit
         }
     }
 
+    /// Choosing a name is an explicit request to see this glass fill, even on a return visit.
+    public func pourFromMenu(_ next: PaintDrink, reduceMotion: Bool) {
+        still = reduceMotion
+        if drink?.id == next.id, sheet != nil {
+            silence()
+            turn = nil
+            isTurning = false
+            begin(.pencil)
+        } else {
+            show(next, entrance: .pencil)
+        }
+        opened = true
+        auto = !still
+        until = 1
+        wake()
+    }
+
     /// The first drink of the day pours itself, once.
     public func pourItself() {
         guard !still, !opened, poured < 1, !held else { return }

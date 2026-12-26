@@ -33,6 +33,7 @@ internal object PaintShelf {
     }
 
     /** Where the drink ends in its print, for the prints by lamplight. */
+    fun silhouette(id: String) = cuts[id]
     fun surface(id: String) = cuts[id]?.profile?.firstOrNull()
 
     /** Whether a print can stand on the first page, without mixing it. */

@@ -38,6 +38,8 @@ public struct MenuBuilder: Sendable {
     public struct Menu: Sendable {
         /// Makeable now. The first one is tonight's pick, which rotates daily.
         public var ready: [DrinkSummary]
+        /// The palette keeps personal variants separate from the makeable house edition.
+        public var colourReady: [DrinkSummary]
         /// Missing exactly one ingredient.
         public var almost: [DrinkSummary]
         /// The main menu: every drink, less the alcohol-free ones unless they were asked for.
@@ -47,6 +49,7 @@ public struct MenuBuilder: Sendable {
 
         public init(ready: [DrinkSummary], almost: [DrinkSummary], all: [DrinkSummary], nonAlcoholic: [DrinkSummary] = []) {
             self.ready = ready
+            colourReady = ready
             self.almost = almost
             self.all = all
             self.nonAlcoholic = nonAlcoholic
@@ -66,18 +69,32 @@ public struct MenuBuilder: Sendable {
             let selected = preferred[drink.cocktailID].flatMap(catalog.recipe)
             return summary(for: selected?.cocktailID == drink.cocktailID ? selected! : drink, index: index)
         }
+        var paintings: [DrinkSummary] = []
         let tonight = listed.map { drink in
-            catalog.versions(of: drink.cocktailID).map { summary(for: $0, index: index) }.sorted {
+            let versions = catalog.versions(of: drink.cocktailID).map { summary(for: $0, index: index) }.sorted {
                 if $0.neededCount != $1.neededCount { return $0.neededCount < $1.neededCount }
                 if $0.usesSubstitute != $1.usesSubstitute { return !$0.usesSubstitute }
                 let desired = preferred[drink.cocktailID] ?? drink.id
                 if ($0.id == desired) != ($1.id == desired) { return $0.id == desired }
                 return $0.id < $1.id
-            }.first!
+            }
+            if let house = versions.first(where: { !$0.recipe.isPersonal && $0.canMake }) { paintings.append(house) }
+            paintings.append(contentsOf: versions.filter { $0.recipe.isPersonal && $0.canMake })
+            return versions.first!
         }
         let ready = Self.featuring(tonight.filter(\.canMake).sorted(by: Self.readyOrder), on: date)
         let almost = tonight.filter { $0.missing.count == 1 && $0.needsConfirmation.isEmpty }.sorted(by: Self.readyOrder)
-        return Menu(ready: ready, almost: almost, all: listed.map(preferredSummary), nonAlcoholic: offMenu.map(preferredSummary))
+        var menu = Menu(ready: ready, almost: almost, all: listed.map(preferredSummary), nonAlcoholic: offMenu.map(preferredSummary))
+        // Private non-alcoholic drinks also have their own drop when the house alcohol-free index is hidden.
+        if !includesNonAlcoholic {
+            let hidden = Set(offMenu.map(\.cocktailID))
+            for recipe in catalog.recipes where recipe.isPersonal && hidden.contains(recipe.cocktailID) {
+                let item = summary(for: recipe, index: index)
+                if item.canMake { paintings.append(item) }
+            }
+        }
+        menu.colourReady = paintings.sorted(by: Self.readyOrder)
+        return menu
     }
 
     public func summary(for recipe: Recipe, pantry: Pantry) -> DrinkSummary {

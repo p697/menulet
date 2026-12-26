@@ -79,6 +79,7 @@ import kotlinx.coroutines.launch
     var more by remember { mutableStateOf(false) }
     var addingMenu by rememberSaveable { mutableStateOf(false) }
     var linkFailure by remember { mutableStateOf(false) }
+    val paint = rememberPaintToggle(state, model, availableCatalog, onRecipe)
     val match = remember(recipe, catalog, state.cabinet) { Matcher(catalog).match(recipe, Pantry(state.cabinetIngredientIDs)) }
     val strength = remember(recipe, catalog) { StrengthEstimator(catalog).estimate(recipe) }
     val onList = remember(state.shoppingList) { state.shoppingList.mapTo(mutableSetOf()) { it.ingredient } }
@@ -178,7 +179,9 @@ import kotlinx.coroutines.launch
             match.lines.forEachIndexed { index, line ->
                 val mark = marks[index]
                 IngredientLine(recipe, line, catalog, servings, historical?.brands?.get(line.item.ingredient), hasPantry, carts, line.item.ingredient in onList, pulses[index].value,
-                    Modifier.bringIntoViewRequester(lineRequests[index]), stroke = if (paints == null || mark == null) null else { modifier ->
+                    Modifier.bringIntoViewRequester(lineRequests[index]),
+                    toggle = if (historical == null && line.item.ingredient !in Catalog.stapleIDs && availableCatalog[line.item.ingredient] != null)
+                        { { paint(line.item.ingredient) } } else null, stroke = if (paints == null || mark == null) null else { modifier ->
                         PaintMeasure(stage.takeIf { drink != null }, paints, mark, (paints.paints[mark].volume / fullest).toFloat(), modifier)
                     }) {
                     model.change { upsertShopping(ShoppingItemRecord(line.item.ingredient, reason = ShoppingReason.forRecipes(listOf(recipe)).stored)) }
@@ -410,7 +413,7 @@ import kotlinx.coroutines.launch
  * its measure. A missing one keeps its own cart, and every amount ends where that one does.
  */
 @Composable private fun IngredientLine(recipe: Recipe, line: LineMatch, catalog: Catalog, servings: Int, brand: String?, marked: Boolean, carts: Boolean, isOnList: Boolean, pulse: Float,
-    modifier: Modifier, stroke: (@Composable (Modifier) -> Unit)?, add: () -> Unit) {
+    modifier: Modifier, toggle: (() -> Unit)?, stroke: (@Composable (Modifier) -> Unit)?, add: () -> Unit) {
     val words = LocalWords.current
     val ink = LocalInk.current
     val type = LocalInkType.current
@@ -421,18 +424,20 @@ import kotlinx.coroutines.launch
     val indent = if (marked) 28.dp else 0.dp
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).heightIn(min = 44.dp).padding(vertical = 7.dp).semantics(mergeDescendants = true) {
+            Column(Modifier.weight(1f).then(if (toggle != null) Modifier.clickable(role = Role.Button, onClick = toggle)
+                else Modifier).heightIn(min = 48.dp).padding(vertical = 7.dp).semantics(mergeDescendants = true) {
                 contentDescription = listOfNotNull(name, amount, words.tr("可省略").takeIf { line.item.optional }, words.tr("家里没有").takeIf { missing }).joinToString(words.listSeparator)
             }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 FlowRow(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.SpaceBetween) {
                     Row(Modifier.alignByBaseline(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (marked) LineStatusMark(line.status, Modifier.padding(top = 3.dp).size(18.dp).scale(pulse))
                         Text(name, Modifier.alignByBaseline().weight(1f, fill = false), style = type.item(17f), color = ink.ink)
+                        if (missing) Text(words.tr("家里没有"), Modifier.alignByBaseline(), style = type.caption(12f), color = ink.inkSoft)
                         if (line.item.optional) Text(words.tr("可省略"), Modifier.alignByBaseline(), style = type.caption(12f), color = ink.inkSoft)
                     }
                     Text(amount, Modifier.alignByBaseline().padding(start = 8.dp), style = type.body(16f).copy(fontFeatureSettings = "tnum"), color = ink.inkSoft, maxLines = 1, softWrap = false)
                 }
-                stroke?.invoke(Modifier.padding(start = indent))
+                stroke?.invoke(Modifier.padding(start = indent).graphicsLayer { alpha = if (missing) .24f else 1f })
             }
             if (carts) Box(Modifier.width(54.dp), contentAlignment = Alignment.CenterEnd) {
                 if (missing) { if (isOnList) HandCheck(Modifier.padding(end = 14.dp).size(18.dp).semantics { contentDescription = words.tr("已在清单") }) else ShoppingListButton(name, false, add) }

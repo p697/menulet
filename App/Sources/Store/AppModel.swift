@@ -40,7 +40,7 @@ final class AppModel {
     private(set) var logs: [LogEntry] = [] {
         didSet {
             lastLikedRecipe = logs.first { $0.rating >= 4 && $0.snapshot != nil }?.snapshot
-            hadCocktails = Set(logs.compactMap { $0.recordedRecipe(in: catalog)?.cocktailID })
+            hadCocktails = Set(logs.compactMap { $0.recordedRecipe(in: catalog)?.swatchID })
         }
     }
     /// What the journal says the reader has drunk; these have their colour on the card (`ColourScreen`).
@@ -389,13 +389,15 @@ final class AppModel {
     // MARK: Cabinet
 
     /// Adds ingredients. Never removes anything, so it is safe to call over data still arriving from iCloud.
-    func add(_ ids: some Sequence<IngredientID>, brands: [IngredientID: String] = [:]) {
+    func add(_ ids: some Sequence<IngredientID>, brands: [IngredientID: String] = [:], purchased: Bool = true) {
         let ids = Set(ids)
         let owned = pantry.owned
         for id in ids where !owned.contains(id) && catalog[id] != nil {
             context.insert(StoredItem(ingredientID: id.rawValue, brand: brands[id],
                                       productID: catalog.product(brand: brands[id], ingredient: id)?.id))
         }
+        // Marking an ingredient on a swatch says nothing about a planned purchase.
+        guard purchased else { commit([.cabinet]); return }
         // Buying something removes it from the shopping list, and a restocked bottle is no longer running low.
         let added = Set(ids.map(\.rawValue))
         for item in fetch(StoredShoppingItem.self) where added.contains(item.ingredientID) { context.delete(item) }

@@ -87,7 +87,8 @@ struct CoastRequest: View {
                                 .font(InkFont.item(15)).foregroundStyle(BarInk.brown)
                                 .padding(.vertical, 4).padding(.horizontal, 11)
                                 .background(BarInk.chalk.opacity(0.8), in: Capsule())
-                        } else if game.served, let practice = game.practice, game.ready {
+                        } else if game.served, let practice = game.practice, game.ready,
+                                  practice.target.sameRecipe(as: game.cup) {
                             HStack(spacing: 5) {
                                 Image(systemName: "checkmark.seal.fill")
                                 Text(CoastOrder.tr("已完成"))

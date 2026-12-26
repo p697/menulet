@@ -227,10 +227,19 @@ import com.ziweiliu.xiaojiudan.ui.coast.HouseOrders
                 logSession = UUID.randomUUID().toString(); logOrigin = origin; logAllowsChoice = allowsChoice; route = "log"
             }
             val saves by model.saves.collectAsStateWithLifecycle()
-            LaunchedEffect(pendingMenuID, saves) {
+            LaunchedEffect(pendingMenuID, saves, state.drinkMenus) {
                 val id = pendingMenuID ?: return@LaunchedEffect
                 val key = "cabinet-menu-$id"
-                if (saves[key] == SaveStatus.SAVED) { model.consumeSave(key); pendingMenuID = null; openMenu(id) }
+                if (saves[key] == SaveStatus.SAVED) {
+                    val fresh = state.drinkMenus.firstOrNull { menuId(it) == id } ?: return@LaunchedEffect
+                    model.consumeSave(key)
+                    pendingMenuID = null
+                    if (menuRecipes(fresh).isEmpty()) openMenu(id) else {
+                        tabState.removeState("drinkMenus")
+                        tab = "drinkMenus"
+                        openPoster(id)
+                    }
+                }
                 else if (saves[key] == null) pendingMenuID = null
             }
             LaunchedEffect(incomingVersion) {
@@ -272,8 +281,8 @@ import com.ziweiliu.xiaojiudan.ui.coast.HouseOrders
                 "privacy", "licenses", "plus" -> "settings"
                 else -> ""
             } }
-            // The card opens every chapter, and every chapter leads back to it.
-            fun leaveChapter() { tab = when (tab) { "colours" -> "menu"; "shelf" -> shelfOrigin; else -> "colours" } }
+            // The utilities behind the colour sheet return to it. The primary pages return home.
+            fun leaveChapter() { tab = when (tab) { "colours", "drinkMenus" -> "menu"; "shelf" -> shelfOrigin; else -> "colours" } }
             BackHandler(route.isEmpty() && tab != "menu") { leaveChapter() }
             val snackbar = remember { SnackbarHostState() }
             val message by model.message.collectAsStateWithLifecycle()
@@ -291,7 +300,10 @@ import com.ziweiliu.xiaojiudan.ui.coast.HouseOrders
                 val menu = rememberHomeMenu(catalog, state)
                 Scaffold(
                     modifier = Modifier.fillMaxSize().paper(ink), snackbarHost = { SnackbarHost(snackbar) }, containerColor = Color.Transparent,
-                    bottomBar = { if (route.isEmpty() && tab in chapters) ChapterReturn(::leaveChapter) }
+                    bottomBar = {
+                        if (route.isEmpty() && tab in studioTabs) StudioTabs(tab, ::switchTab)
+                        else if (route.isEmpty() && tab in chapters) ChapterReturn(::leaveChapter)
+                    }
                 ) { padding ->
                     // A painted sheet runs under the system bars, and its page keeps clear of them by itself.
                     val painted = route == "recipe" && recipe != null || route.isEmpty() && (tab == "menu" || tab == "colours")
@@ -383,25 +395,28 @@ import com.ziweiliu.xiaojiudan.ui.coast.HouseOrders
                                     val menu = DrinkMenu.create("").copy(usesIngredients = true, ingredients = (ids + Catalog.stapleIDs).sorted().mapNotNull(catalog::ingredient))
                                     pendingMenuID = menu.id; model.save("cabinet-menu-${menu.id}") { update { it.copy(drinkMenus = it.drinkMenus + MenuDocument.create(menu).encode()) } }
                                 })
-                                "drinkMenus" -> MenusScreen(catalog, state, model, onCabinet = { switchTab("cabinet") }, onOpen = ::openPoster, onOrder = { orderMenu(it, "") })
+                                "drinkMenus" -> MenusScreen(catalog, state, model, selectedMenu, onCabinet = { switchTab("cabinet") }, onOpen = ::openPoster, onOrder = { orderMenu(it, "") }, onDrink = ::showMenuRecipe)
                                 "journal" -> JournalScreen(catalog, state, model, onEntry = ::showJournal, onNew = { log(null, "", true) })
                                 "shelf" -> key(shelf) { ShelfPage(shelf, menu, catalog, state, model.plus, ::openRecipe, onBack = ::leaveChapter,
                                     onCabinet = { tab = "cabinet"; route = "ingredients" }, onNextBottle = { route = "nextBottle" }, onSearch = { route = "search" },
                                     onWrite = { selectedRecipe = ""; recipeOrigin = ""; snapshots["history"] = null; route = "editRecipe" }) }
-                                "colours" -> ColourPage(menu, catalog, remember(state.journal, catalog) { hadCocktails(state, catalog) }, doors = listOf(
+                                "colours" -> ColourPage(menu, catalog, state, model, remember(state.journal, catalog) { hadCocktails(state, catalog) }, doors = listOf(
                                     ColourDoor("今晚能调", "tonight") { openShelf(MenuShelf.TONIGHT) },
                                     ColourDoor("酒柜", "cabinet") { switchTab("cabinet") },
-                                    ColourDoor("找酒", "search") { route = "search" },
-                                    ColourDoor("酒单", "drinkMenus") { switchTab("drinkMenus") },
                                     ColourDoor("我的收藏", "favorites") { openShelf(MenuShelf.FAVORITES) },
                                     ColourDoor("记录", "journal") { switchTab("journal") },
                                     ColourDoor("我的酒谱", "volume", ::openVolume),
                                     ColourDoor("翻画册", "album") { route = "album" },
                                     ColourDoor("无酒精", "alcohol-free") { openShelf(MenuCollection.alcoholFree.name) },
-                                    ColourDoor("调酒台", "counter") { enterBar() },
                                     ColourDoor("设置", "settings") { route = "settings" }),
-                                    insets = padding, onPicked = { tab = "menu" }, onOpen = ::openRecipe, onCounter = { enterBar(mode = BarMode.Free) }, onClose = ::leaveChapter)
-                                else -> HomePage(menu, catalog, padding, ::openRecipe, onColours = { tab = "colours" }, onTonight = { openShelf(MenuShelf.TONIGHT, "menu") })
+                                    insets = padding, onPicked = { tab = "menu" }, onOpen = ::openRecipe, onCounter = { enterBar(mode = BarMode.Free) }, onSearch = { route = "search" },
+                                    onMenu = { draft ->
+                                        if (pendingMenuID == null) {
+                                            pendingMenuID = draft.id
+                                            model.save("cabinet-menu-${draft.id}") { upsertDrinkMenu(MenuDocument.create(draft).encode()) }
+                                        }
+                                    })
+                                else -> HomePage(menu, catalog, padding, ::openRecipe, onCounter = { enterBar(mode = BarMode.Free) })
                             } }
                         }
                     }
@@ -412,7 +427,7 @@ import com.ziweiliu.xiaojiudan.ui.coast.HouseOrders
 }
 
 /** The chapters behind the colour card. No bar holds them together: one line at the foot leads back. */
-private val chapters = setOf("cabinet", "drinkMenus", "journal")
+private val chapters = setOf("cabinet", "journal")
 
 @Composable private fun ChapterReturn(onBack: () -> Unit) {
     val ink = LocalInk.current
@@ -427,7 +442,7 @@ private val chapters = setOf("cabinet", "drinkMenus", "journal")
 
 /** The cocktails in the journal: whose drops keep their colour under "我喝过的". */
 private fun hadCocktails(state: AppState, catalog: Catalog): Set<String> = state.journal.mapNotNullTo(mutableSetOf()) { entry ->
-    entry.recipe?.let(catalog::recipe)?.cocktailID ?: entry.recipeSnapshot?.let {
-        runCatching { StorageJson.format.decodeFromJsonElement(RecipeSnapshot.serializer(), it).recipe.cocktailID }.getOrNull()
+    entry.recipe?.let(catalog::recipe)?.colourKey ?: entry.recipeSnapshot?.let {
+        runCatching { StorageJson.format.decodeFromJsonElement(RecipeSnapshot.serializer(), it).recipe.colourKey }.getOrNull()
     }
 }

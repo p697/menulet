@@ -75,13 +75,13 @@ struct CoastPage<Content: View>: View {
         case .glass: "换杯"
         case .formula: "杯中配方"
         case .palette: "找原料"
-        case .save: "收进酒谱"
+        case .save: "收进色谱"
         case .share: "分享酒卡"
         case .passport: "试调册"
         case .reply: "客人的回信"
         case .creations: "我的创作"
         }
-        return CoastOrder.tr(key)
+        return page == .save ? L10n.tr(key) : CoastOrder.tr(key)
     }
 }
 

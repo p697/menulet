@@ -24,10 +24,38 @@ public struct DrinkMenuArtPage: View {
         let entries = drinks.map { MenuEntry($0, in: menu, catalog: catalog) }
         let paper = menu.selectedPaper
         let theme = menu.selectedPaper.theme
+        Group {
+            if menu.selectedPosterStyle.isPainting && !entries.isEmpty {
+                MenuPainting(menu: menu, entries: entries)
+                    .overlay(alignment: .bottomTrailing) {
+                        MenuImprint(page: page, count: pages.count)
+                            .padding(.bottom, 20).padding(.horizontal, 26)
+                    }
+            } else {
+                traditional(entries: entries, drinks: drinks, pages: pages.count)
+            }
+        }
+        .foregroundStyle(paper.theme.ink)
+        .background { MenuPaper(paper: paper).environment(\.inkTheme, theme) }
+        .overlay {
+            if !hidesStickers {
+                MenuStickerLayer(stickers: menu.artworkStickers(in: catalog).filter { $0.page == page })
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .environment(\.inkTheme, theme)
+        .environment(\.colorScheme, paper.theme.isNight ? .dark : .light)
+        .environment(\.menuTypography, MenuTypography(scale: menu.designOptions.textScale, spacing: menu.designOptions.spacing, strength: menu.designOptions.showsStrength, measures: menu.showsMeasures, select: selectDrink))
+        .dynamicTypeSize(.large)
+        .environment(\.isStaticRender, true)
+    }
+
+    private func traditional(entries: [MenuEntry], drinks: [DrinkMenu.Drink], pages: Int) -> some View {
+        let paper = menu.selectedPaper
         let landscape = menu.designOptions.showsTitle && menu.selectedPosterStyle == .signature && menu.designOptions.stickers == nil
             ? MenuComposition.landscape(entries.map { $0.caption(scale: 1, measures: false) }, paper: paper) : nil
         let cellar = menu.designOptions.showsTitle && menu.selectedPosterStyle == .cellar
-        MenuPrintLayout(width: Self.size.width, coast: landscape != nil, cellar: cellar) {
+        return MenuPrintLayout(width: Self.size.width, coast: landscape != nil, cellar: cellar) {
             VStack(spacing: 0) {
                 if menu.designOptions.showsTitle {
                     MenuPageTitle(menu: menu, coastal: landscape != nil).padding(.bottom, 12)
@@ -45,6 +73,7 @@ public struct DrinkMenuArtPage: View {
                                                 .first { ![.rosemary, .cinnamon].contains($0) }
                                                 .flatMap { ProduceIllustration.Kind(rawValue: $0.rawValue) }
                                         })
+                    case .dusk, .swatch, .group, .poem, .cut, .light: EmptyView()
                     case .list:
                         var portion = menu
                         let _ = portion.drinks = drinks
@@ -54,7 +83,7 @@ public struct DrinkMenuArtPage: View {
                 .padding(.vertical, 4)
                 MenuPageNotes(menu: menu)
             }
-            MenuImprint(page: page, count: pages.count)
+            MenuImprint(page: page, count: pages)
             if landscape == nil && !cellar && menu.designOptions.showsTitle && menu.designOptions.stickers == nil {
                 CoastArt("menu-crest").frame(width: 112, height: 44)
             }
@@ -81,25 +110,12 @@ public struct DrinkMenuArtPage: View {
                 CoastArt(landscape.replacingOccurrences(of: "menu-", with: "menu-tide-")).frame(height: 80)
             }
         }
-        .foregroundStyle(paper.theme.ink)
-        .background { MenuPaper(paper: paper).environment(\.inkTheme, theme) }
         .overlay {
             if menu.selectedPosterStyle == .gilded { GildedFrame(gold: paper.gold) }
             if menu.selectedPosterStyle == .signatureList {
                 PrintBorder()
             }
         }
-        .overlay {
-            if !hidesStickers {
-                MenuStickerLayer(stickers: menu.artworkStickers(in: catalog).filter { $0.page == page })
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .environment(\.inkTheme, theme)
-        .environment(\.colorScheme, paper.theme.isNight ? .dark : .light)
-        .environment(\.menuTypography, MenuTypography(scale: menu.designOptions.textScale, spacing: menu.designOptions.spacing, strength: menu.designOptions.showsStrength, measures: menu.showsMeasures, select: selectDrink))
-        .dynamicTypeSize(.large)
-        .environment(\.isStaticRender, true)
     }
 
     /// The spirit most of `drinks` are built on, the first of them on a tie.

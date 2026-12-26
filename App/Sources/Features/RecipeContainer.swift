@@ -11,6 +11,7 @@ struct RecipeContainer: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.inkTheme) private var theme
     @Environment(\.openRecipe) private var openRecipe
+    @State private var removing: CabinetEntry?
     @State private var selectedID: String?
     @State private var detail: IngredientRoute?
     @State private var pendingRecipe: String?
@@ -55,12 +56,14 @@ struct RecipeContainer: View {
                         InkFeedback.added()
                     },
                     openIngredient: { detail = IngredientRoute(id: $0.id) },
+                    markIngredient: { ingredient in model.togglePan(ingredient, confirm: { removing = $0 }) },
                     reportProblem: { letter = Feedback.problem(with: recipe) },
                     batch: { batching = true },
                     addToMenu: { choosingMenu = true }, stamp: stamp(recipe),
                     replay: { snapshot in router.follow(recipeID: snapshot.recipe.id, servings: snapshot.servings, snapshot: snapshot) }
                 )
             )
+            .confirmBottleRemoval($removing)
             .onAppear { ProductAnalytics.capture(.recipe) }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)

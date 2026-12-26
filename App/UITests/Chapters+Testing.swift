@@ -1,7 +1,6 @@
 import XCTest
 
-/// The app has no tab bar: the glass (一杯) leads to a recipe and to the colour card (色谱), and everything else opens
-/// from the card. Tests go from wherever they are through these, so only this file knows the way.
+/// Use the printed navigation and the same menus a reader would.
 extension XCUIApplication {
     /// A place with its own door on the colour card. The raw value ends the door's identifier.
     enum Chapter: String {
@@ -74,17 +73,26 @@ extension XCUIApplication {
         if record { buttons["recipe.record"].tap() }
     }
 
-    /// The doors stand in one row along the foot of the card; the later ones are drawn in by hand.
-    @MainActor private func go(_ door: String, file: StaticString, line: UInt) {
+    @MainActor private func go(_ name: String, file: StaticString, line: UInt) {
         openColours(file: file, line: line)
-        let door = buttons["colours." + door].firstMatch
-        XCTAssertTrue(door.waitForExistence(timeout: 5), file: file, line: line)
-        let row = coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: buttons["colours.all"].firstMatch.frame.midX, dy: door.frame.midY))
-        for _ in 0..<4 where door.frame.maxX > frame.maxX || door.frame.minX < 0 {
-            let far: CGFloat = door.frame.midX < 0 ? 220 : -220, from = row.withOffset(CGVector(dx: far < 0 ? 240 : 0, dy: 0))
-            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: far, dy: 0)))
+        if name != "search" && name != "drinkMenus" {
+            let more = buttons["colours.more"].firstMatch
+            XCTAssertTrue(more.wait(for: \.isHittable, toEqual: true, timeout: 5), file: file, line: line)
+            more.tap()
         }
+        let door = buttons["colours." + name].firstMatch
+        XCTAssertTrue(door.wait(for: \.isHittable, toEqual: true, timeout: 5), file: file, line: line)
         door.tap()
+    }
+
+    @MainActor func setLight(_ name: String) {
+        let button = buttons["colours.all"].firstMatch
+        XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        button.tap()
+        let item = buttons["colours." + name].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        item.tap()
+        XCTAssertTrue(item.waitForNonExistence(timeout: 5))
     }
 
     /// The cross beside the search field has no identifier, and its label follows the app's language.

@@ -30,6 +30,7 @@ import Observation
     private var exercise: CoastPractice?
     let book: CoastPassport
     private(set) var nextPractice: Recipe?
+    private(set) var pendingTrial: Recipe?
     private(set) var discovery: CoastDiscovery?
     private(set) var newMark = false
     nonisolated static let saveKey = "coast.journal.v1"
@@ -60,6 +61,14 @@ import Observation
     private(set) var award: CoastCollection.Stamp = []
     private(set) var notice: String?
     var sheet: Sheet?
+    /// The sheet may be rebuilt during a purchase or a fold. Its live text
+    /// stays with this session. Commit to the journal only on an explicit save.
+    private(set) var enteredTitle = ""
+
+    func editTitle(_ value: String) {
+        guard sheet == .save, linkedRecipe == nil else { return }
+        enteredTitle = String(value.prefix(60))
+    }
     var shelf = Shelf.tray
     var page = 0
     var isNight: Bool
@@ -87,7 +96,7 @@ import Observation
         self.palette = CoastPalette(catalog: catalog, owned: owned)
         self.defaults = defaults
         self.wash = defaults.integer(forKey: "coast.paper.wash")
-        var journal = writing ? Journal(place: .own) : Journal.read(from: defaults)
+        var journal = writing ? Journal(place: .own, own: Draft()) : Journal.read(from: defaults)
         journal.validate(in: catalog)
         if !CoastLetter.all.contains(where: { $0.id == journal.letterID }) {
             if let first = CoastLetter.all.first {
@@ -103,12 +112,14 @@ import Observation
         }
         let source = recipe ?? journal.trial.template.flatMap(catalog.recipe)
         let practice = source.flatMap { CoastPractice($0, catalog: catalog) }
-        self.exercise = practice
-        if let recipe { journal.open(recipe, exercise: practice) }
+        if let recipe, !journal.open(recipe, exercise: practice) {
+            pendingTrial = recipe
+            self.exercise = journal.trial.template.flatMap(catalog.recipe).flatMap { CoastPractice($0, catalog: catalog) }
+        } else { self.exercise = practice }
         self.state = journal
         self.isNight = journal.place == .letter || journal.place == .guest && (CoastOrder.all.firstIndex { $0.id == journal.orderID } ?? 0) >= CoastOrder.guests.count
         self.sound = defaults.object(forKey: MixingSoundPlayer.preferenceKey) as? Bool ?? true
-        if recipe != nil { introducePractice() }
+        if recipe != nil && pendingTrial == nil { introducePractice() }
         refreshDiscovery()
         showNextItem()
         // A recipe preview occupies the sandbox temporarily until the first intentional edit.
@@ -132,7 +143,7 @@ import Observation
         return id
     }
     var completedPractice: Bool {
-        practice != nil && ready && draft.template.flatMap(Catalog.shared.recipe) != nil
+        practice?.target.sameRecipe(as: cup) == true && ready && draft.template.flatMap(Catalog.shared.recipe) != nil
     }
     var goalSteps: [CoastOrder.Step] { order?.steps ?? practice?.steps ?? [] }
     var targetGlass: Glassware? { draft.blind ? nil : (order?.glass ?? practice?.target.glass) }
@@ -265,18 +276,38 @@ import Observation
         openPractice(recipe, fromEmpty: true)
     }
 
+    var recoverableTrials: [Draft] {
+        state.unfinishedTrials.filter { trial in
+            trial.protectsVariation && trial.template.flatMap(catalog.recipe) == nil &&
+            (!isTrial || draft.template != trial.template)
+        }
+    }
+
+    func recoverTrial(_ id: String) {
+        guard !writing, !served, !serveNext, catalog.recipe(id) == nil else { return }
+        settle()
+        guard state.recoverTrial(id) else { return }
+        exercise = nil
+        pendingTrial = nil
+        history.removeAll(keepingCapacity: true)
+        resetStage()
+        persist()
+    }
+
     private func openPractice(_ recipe: Recipe, fromEmpty: Bool) {
         guard let goal = CoastPractice(recipe, catalog: catalog) else { return }
         settle()
-        state.open(recipe, exercise: goal)
-        exercise = goal
+        let opened = state.open(recipe, exercise: goal)
+        pendingTrial = opened ? nil : recipe
+        exercise = opened ? goal : state.trial.template.flatMap(catalog.recipe).flatMap { CoastPractice($0, catalog: catalog) }
         history.removeAll(keepingCapacity: true)
-        if fromEmpty && (cup != goal.empty || practice == nil) {
+        if opened && fromEmpty && !draft.protectsVariation && (cup != goal.empty || practice == nil) {
             remember()
-            draft = Draft(cup: goal.empty, name: recipe.name, template: recipe.id)
+            draft = Draft(cup: goal.empty, name: recipe.name, template: recipe.id,
+                          trialSource: recipe.isPersonal ? goal.target : nil)
         }
         resetStage()
-        introducePractice()
+        if opened { introducePractice() }
         showNextItem()
         persist()
     }
@@ -286,7 +317,7 @@ import Observation
         guard isTrial, exercise != nil, !served, !serveNext else { return }
         settle()
         draft.improvised = !enabled
-        draft.delivered = nil
+        if !draft.protectsVariation { draft.delivered = nil }
         history = history.map { previous in
             var copy = previous
             copy.improvised = !enabled
@@ -304,6 +335,7 @@ import Observation
         remember()
         let fill = practice != nil
         draft.cup = fill ? exercise.target : exercise.empty
+        if draft.trialSource != nil { draft.trialSource = exercise.target }
         draft.improvised = fill
         draft.pendingTitle = nil
         draft.delivered = nil
@@ -388,8 +420,14 @@ import Observation
     /// The gauge and the shelf must agree about which bottles are in
     /// reach. Look at one visible slice, never scan the whole cabinet.
     func shelfPage(slots: Int) -> (pages: Int, page: Int, visible: ArraySlice<CoastPalette.Item>) {
-        let selection = shelf == .tray ? palette.tray(for: order, practice: isTrial ? exercise : nil, letter: letter, draft: draft)
-                                       : palette.shelves[shelf, default: []]
+        let selection: [CoastPalette.Item]
+        if shelf != .tray {
+            selection = palette.shelves[shelf, default: []]
+        } else if isFree && draft.template == nil {
+            selection = palette.pans
+        } else {
+            selection = palette.tray(for: order, practice: isTrial ? exercise : nil, letter: letter, draft: draft)
+        }
         let pages = max(1, (selection.count + slots - 1) / slots)
         let index = min(page, pages - 1)
         // Overlap the preceding shelf on the final turn so the last
@@ -461,9 +499,16 @@ import Observation
         commit(motion)
     }
 
+    var removesIce: Bool {
+        let needs = hint?.key == "ice" || service?.correction == .ice
+        return cup.hasIce && (!needs || goalIce == .none)
+    }
+
     func tap(_ item: CoastPalette.Item) {
         guard !serveNext else { return }
         switch item {
+        case .ice:
+            receive(.ice(removesIce ? .none : goalIce))
         case .leaves:
             receive(.leaves(cup.mint == nil ? (practice?.target.mint?.leaves ?? 6) : 0))
         case .sugarCube, .sugarSpoon:
@@ -492,6 +537,7 @@ import Observation
         reach.move(item, to: point)
         guard let landing = reach.landing else { reach.sendBack(reduced: reduced); return }
         reach.cancel()
+        if item == .ice && removesIce { return }
         if case let .garnish(fruit) = item, fruit.canPlaceByHand {
             place(fruit, side: landing.side, origin: landing.origin)
         } else {
@@ -528,7 +574,9 @@ import Observation
             if !isTrial { draft.name = "" }
         }
         else { draft.byHand = draft.byHand || byHand }
-        draft.delivered = nil
+        let variation = isTrial && (draft.improvised == true || draft.protectsVariation)
+            && cup.ingredientCount > 0 && exercise?.target.sameRecipe(as: cup) != true
+        draft.delivered = variation ? false : nil
         draft.savedID = nil
         refreshDiscovery()
         showNextItem()
@@ -613,11 +661,15 @@ import Observation
         movie?.x = min(1, max(-1, x))
     }
 
-    func release(_ owner: UUID) {
+    func release(_ owner: UUID, at time: TimeInterval? = nil) {
         guard var current = movie, current.id == owner, current.phase == .holding, case let .pour(id, goal) = current.move else { return }
-        let elapsed = Self.now - current.start
+        let elapsed = max(0, (time ?? Self.now) - current.start)
         let raw = current.amount(at: elapsed)
-        if elapsed < CoastFlow.approach + 0.075 || raw < 0.5 {
+        // If the finger lifts while the stroke is still approaching, finish the tap.
+        // Once any liquid reaches the paper glass, preserve even a first trickle.
+        // A cancelled gesture never reaches this path.
+        let measured = usesPaper && !current.usesPipette
+        if measured ? raw == 0 : (elapsed < CoastFlow.approach + 0.075 || raw < 0.5) {
             current.phase = .automatic
             finishGesture(current, byHand: false)
             return
@@ -791,7 +843,11 @@ import Observation
         if isFree {
             visit = CoastLetterMatch.visit(for: cup, catalog: catalog, answered: fulfilled, busy: state.inProgress)
         }
-        if ready && !isFree { draft.delivered = true }
+        if isTrial {
+            // A freestyle glass is ready as soon as it contains liquid.
+            // A trial is disposable only once it has an actual recipe link.
+            draft.delivered = linkedRecipe != nil
+        } else if ready && !isFree { draft.delivered = true }
         served = true
         notice = nil
         persist()
@@ -820,7 +876,7 @@ import Observation
 
     func resume() {
         settle()
-        draft.delivered = nil
+        if !draft.protectsVariation { draft.delivered = nil }
         resetStage()
         persist()
     }
@@ -840,6 +896,7 @@ import Observation
     func present(_ sheet: Sheet) {
         guard !serveNext else { return }
         settle()
+        if sheet == .save { enteredTitle = draft.pendingTitle ?? "" }
         self.sheet = sheet
     }
 
@@ -854,7 +911,8 @@ import Observation
 
     func personalRecipe(id: String, name: String, in catalog: Catalog) -> Recipe? {
         guard linkedRecipe == nil, var item = cup.recipe(id: id, name: name, catalog: catalog) else { return nil }
-        if isTrial, let template = draft.template, let source = catalog.recipe(template) {
+        if isTrial, let template = draft.template, let source = catalog.recipe(template),
+           draft.trialSource == nil || draft.trialSource == exercise?.target {
             item.cocktailID = source.cocktailID
             item.sourceRecipeID = source.sourceRecipeID ?? source.id
         }
@@ -876,8 +934,17 @@ import Observation
         draft.pendingTitle = nil
         draft.savedID = recipe.id
         draft.name = recipe.name
+        if isTrial {
+            draft.delivered = true
+            if let pendingTrial { nextPractice = pendingTrial }
+        }
         persist()
         InkFeedback.saved()
+    }
+
+    func clearGlass() {
+        receive(.empty)
+        if isTrial, cup.ingredientCount == 0, let pendingTrial { practice(pendingTrial) }
     }
 
     private func animate(_ motion: CoastMotion) {

@@ -1,5 +1,7 @@
 package com.ziweiliu.xiaojiudan.ui.coast
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -22,7 +24,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,6 +103,26 @@ private val washes = listOf("素纸" to pageColor, "雾蓝" to Color(0xFFA6C9D3)
             }) {
                 CupAndTools(session, check, short, Modifier.matchParentSize(), paper = true)
                 if (!wide) header()
+                if (session.free && !served) {
+                    val match = session.discovery?.takeIf { it.exact && session.idle }
+                    val words = LocalWords.current
+                    val reveal by animateFloatAsState(if (match == null) 0f else 1f, tween(530), label = "painted")
+                    if (match != null) {
+                        Box(Modifier.align(Alignment.Center).fillMaxSize().graphicsLayer { alpha = reveal }.background(pageColor),
+                            contentAlignment = Alignment.Center) {
+                            FolioDrink(match.recipe, Modifier.fillMaxSize(.92f), daylight = true)
+                        }
+                    }
+                    Column(Modifier.align(Alignment.CenterEnd).padding(end = 10.dp)
+                        .widthIn(max = 82.dp).clickable { session.open(BarSheet.Recipe) }) {
+                        if (match != null) Text(words.recipeName(match.recipe), style = LocalInkType.current.item(17f), color = pine)
+                        session.cup.doses.takeLast(5).forEach { dose ->
+                            Text(words.volume(dose.ml), style = LocalInkType.current.hand(20f), color = pine)
+                            Text(words.barName(dose.id, session.catalog), style = LocalInkType.current.caption(12f),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, color = sepia)
+                        }
+                    }
+                }
             }
         }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -275,7 +297,24 @@ private val washes = listOf("素纸" to pageColor, "雾蓝" to Color(0xFFA6C9D3)
     var early by remember { mutableStateOf(false) }
     val ice = if (cup.iced) "去冰" else "加冰"
     Column(Modifier.fillMaxWidth().padding(horizontal = if (short) 12.dp else 20.dp)) {
-        Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically,
+        if (session.free && !tools) Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceEvenly) {
+            IconButton({ session.tap("ice") }, Modifier.testTag("bar.ice").semantics { contentDescription = words.tr(ice) },
+                enabled = cup.glass.takesIce) {
+                CoastImage("tool-ice.webp", Modifier.size(39.dp).graphicsLayer { rotationZ = -14f })
+            }
+            for ((index, id) in listOf("lemonWheel", "limeWedge", "orangeSlice", "mint").withIndex()) {
+                val item = barGarnish.firstOrNull { it.name == id } ?: continue
+                val name = words.barName(id, session.catalog)
+                CoastArt.objectArt(id)?.let { art ->
+                    Box(Modifier.size(48.dp).placeGesture(session, item, name), contentAlignment = Alignment.Center) {
+                        CoastImage(art, Modifier.offset(y = if (index % 2 == 0) 4.dp else (-5).dp)
+                            .size(40.dp).graphicsLayer { rotationZ = (index - 2) * 11f })
+                    }
+                }
+            }
+            PaperLink(words.barName(mix, session.catalog), "mix", next == mix, cup.hasLiquid || cup.awaitingPress) { session.tap(mix) }
+        } else Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center) {
             PaperLink(words.label(cup.glass.glass) + " ﹀", "glass") { session.open(BarSheet.Glass) }
             VerticalDivider(Modifier.height(14.dp), color = pine.copy(alpha = .2f))
@@ -283,8 +322,8 @@ private val washes = listOf("素纸" to pageColor, "雾蓝" to Color(0xFFA6C9D3)
             VerticalDivider(Modifier.height(14.dp), color = pine.copy(alpha = .2f))
             PaperLink(words.barName(mix, session.catalog), "mix", next == mix, cup.hasLiquid || cup.awaitingPress) { session.tap(mix) }
         }
-        PaperContents(session)
-        val rack = Modifier.fillMaxWidth().height(if (short) 102.dp else 137.dp).padding(vertical = 6.dp)
+        if (!session.free) PaperContents(session)
+        val rack = Modifier.fillMaxWidth().height(if (session.free) (if (short) 138.dp else 164.dp) else if (short) 102.dp else 137.dp).padding(vertical = 6.dp)
         if (tools) Row(rack) {
             PaperTool("obj3.webp", "换杯") { session.open(BarSheet.Glass) }
             PaperTool("obj0.webp", ice) { session.tap("ice") }

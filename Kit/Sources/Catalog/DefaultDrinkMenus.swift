@@ -34,7 +34,7 @@ public enum DefaultDrinkMenus: CaseIterable, Hashable, Sendable {
         switch self {
         case .afternoon: ["spritz", "mojito", "tequila_sunrise", "gin_tonic", "daiquiri"]
         case .afterDinner: ["negroni", "espresso_martini", "ramos_gin_fizz", "old_fashioned"]
-        case .zeroProof: ["shirley_temple", "virgin_mojito", "virgin_mojito_ginger", "half_and_half", "half_and_half_shaken", "espresso_tonic"]
+        case .zeroProof: ["shirley_temple", "virgin_mojito", "lemon_mint", "half_and_half", "agua_de_jamaica", "espresso_tonic"]
         }
     }
 
@@ -48,6 +48,38 @@ public enum DefaultDrinkMenus: CaseIterable, Hashable, Sendable {
         allCases.contains { $0.id == menu.id && $0.initialRevision == menu.modifiedAt }
     }
 
+    private var painting: DrinkMenu.PosterStyle {
+        switch self {
+        case .afternoon: .dusk
+        case .afterDinner: .group
+        case .zeroProof: .swatch
+        }
+    }
+
+    /// An older starter can be printed with today's artwork, without any write, sync
+    /// or change to its version. User edits, copies and imports retain their own paper.
+    public static func forDisplay(_ menu: DrinkMenu) -> DrinkMenu {
+        guard menu.selectedPosterStyle == .signature,
+              let preset = allCases.first(where: { $0.id == menu.id && $0.initialRevision == menu.modifiedAt }),
+              menu.design == nil, menu.paper == nil, !menu.isArchived, !menu.isPinned, menu.style == .paper,
+              menu.date == nil, !menu.usesIngredients, menu.ingredients.isEmpty, !menu.showsMeasures,
+              menu.drinks.allSatisfy({ !$0.snapshot.recipe.isPersonal }),
+              preset.matches(menu.drinks.map { $0.snapshot.recipe.id }) else { return menu }
+        var display = menu
+        display.selectedPosterStyle = preset.painting
+        display.showsDescriptions = false
+        return display
+    }
+
+    private func matches(_ ids: [String]) -> Bool {
+        if ids == recipeIDs { return true }
+        // The first edition had two pairs of drinks with identical names. Keep the
+        // original variants in any existing document, including a restored starter.
+        return self == .zeroProof && ids == [
+            "shirley_temple", "virgin_mojito", "virgin_mojito_ginger", "half_and_half", "half_and_half_shaken", "espresso_tonic"
+        ]
+    }
+
     public func make(catalog: Catalog, now: Date = .now) -> DrinkMenu? {
         let recipes = recipeIDs.compactMap(catalog.recipe)
         guard recipes.count == recipeIDs.count else { return nil }
@@ -55,6 +87,7 @@ public enum DefaultDrinkMenus: CaseIterable, Hashable, Sendable {
         menu.subtitle = subtitle
         menu.modifiedAt = initialRevision
         menu.style = .paper
+        menu.selectedPosterStyle = painting
         for recipe in recipes { menu.add(recipe, catalog: catalog) }
         return menu.isValid ? menu : nil
     }

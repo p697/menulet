@@ -15,6 +15,30 @@ import Testing
         return MenuScreen.Model(drinks: menu.all, offMenu: menu.nonAlcoholic, catalog: catalog, eastAsia: eastAsia)
     }
 
+    @Test func privatePaintingsKeepTheirOwnColourWhenTheyShareTheHouseRecipe() throws {
+        let source = Self.catalog
+        let original = try #require(source.recipe("negroni"))
+        var first = original, second = original
+        first.id = "personal_one"
+        second.id = "personal_two"
+        let catalog = Catalog(ingredients: Array(source.ingredients.values), products: source.products,
+                              recipes: source.recipes + [first, second])
+        let pantry = Pantry(owned: ["gin", "campari", "sweet_vermouth"])
+        let menu = MenuBuilder(catalog: catalog).menu(for: pantry, preferred: ["negroni": first.id])
+        let page = MenuScreen.Model(drinks: menu.all, catalog: catalog)
+        let ids = Set(["negroni", first.id, second.id])
+        #expect(Set(page.swatches.filter { $0.cocktailID == "negroni" }.map(\.id)) == ids)
+        #expect(menu.ready.filter { $0.recipe.cocktailID == "negroni" }.map(\.id) == [first.id])
+        let supply = ColourPantry(ready: menu.colourReady, favorites: [first, second], pantry: pantry)
+        #expect(Set(supply.ready.keys).isSuperset(of: ids))
+        #expect(supply.liked[original.swatchID] == nil)
+        #expect(supply.liked[first.swatchID]?.id == first.id)
+        #expect(supply.liked[second.swatchID]?.id == second.id)
+        var print = DrinkMenu(title: "两种尼格罗尼")
+        for id in [second.id, original.id] { print.add(try #require(supply.ready[id]), catalog: catalog) }
+        #expect(print.drinks.map { $0.snapshot.recipe.id } == [second.id, original.id])
+    }
+
     static func fame(_ drink: DrinkSummary) -> Int { Catalog.famousRank(of: drink.recipe.cocktailID) ?? .max }
 
     /// Among drinks made without a swap, the ones people order by name come first, best known first.

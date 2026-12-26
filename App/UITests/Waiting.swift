@@ -25,7 +25,8 @@ import XCTest
     let bar = app.buttons[app.buttons["recipe.menu"].exists ? "recipe.mix" : "recipe.follow"].firstMatch
     XCTAssertTrue(tool.waitForExistence(timeout: 10), file: file, line: line)
     XCTAssertTrue(bar.waitForExistence(timeout: 5), file: file, line: line)
-    if tool.identifier != bar.identifier { bringClear(tool, of: bar, in: app, file: file, line: line) }
+    let beside = (id == "recipe.mix" && bar.identifier == "recipe.follow")
+    if tool.identifier != bar.identifier && !beside { bringClear(tool, of: bar, in: app, file: file, line: line) }
     XCTAssertTrue(tool.isHittable, "\(id) cannot be touched", file: file, line: line)
     tool.tap()
 }

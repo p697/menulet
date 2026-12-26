@@ -16,9 +16,8 @@ final class FlowTests: XCTestCase {
         let recipe = app.buttons["home.recipe"]
         XCTAssertTrue(recipe.waitForExistence(timeout: 10))
         XCTAssertTrue(recipe.label.hasPrefix("配方"), recipe.label)
-        // With something at home, the glass itself leads to what it makes.
-        let tonight = app.buttons["home.tonight"]
-        XCTAssertTrue(tonight.waitForExistence(timeout: 5)); tonight.tap()
+        // The detailed list is still reachable beside the live colour filter.
+        app.openChapter(.tonight)
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'tonight.title' AND label MATCHES '今晚能调.*[0-9].*'")).firstMatch.waitForExistence(timeout: 5))
     }
 
@@ -28,8 +27,7 @@ final class FlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-skip-onboarding"]
         app.launch()
-        let tonight = app.buttons["home.tonight"]
-        XCTAssertTrue(tonight.waitForExistence(timeout: 10)); tonight.tap()
+        app.openChapter(.tonight)
         let fill = app.buttons["tonight.cabinet"]
         XCTAssertTrue(fill.waitForExistence(timeout: 5)); fill.tap()
         XCTAssertTrue(app.textFields["ink.search"].waitForExistence(timeout: 8))

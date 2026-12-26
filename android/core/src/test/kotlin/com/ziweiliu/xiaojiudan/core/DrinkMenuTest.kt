@@ -9,7 +9,7 @@ class DrinkMenuTest {
 
     @Test fun legacyTemplateAndPaperDefaultsResolveWithoutDestroyingRawIDs() {
         assertEquals(MenuPosterStyle.list, DrinkMenu().selectedPosterStyle)
-        assertEquals(MenuPosterStyle.signature, DrinkMenu.create().selectedPosterStyle)
+        assertEquals(MenuPosterStyle.dusk, DrinkMenu.create().selectedPosterStyle)
         assertEquals(MenuPosterStyle.signature, DrinkMenu(posterStyle = "notebook").selectedPosterStyle)
         assertEquals(MenuPosterStyle.gilded, DrinkMenu(posterStyle = "gallery").selectedPosterStyle)
         assertEquals(MenuPosterStyle.list, DrinkMenu(posterStyle = "future").selectedPosterStyle)

@@ -10,7 +10,7 @@ final class MenuInteractionFlowTests: XCTestCase {
             + (seed ? ["-seed-menus"] : [])
             + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : [])
         app.launch()
-        XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons[seed ? "menus.more" : "menus.create"].waitForExistence(timeout: 15))
         return app
     }
 
@@ -53,6 +53,9 @@ final class MenuInteractionFlowTests: XCTestCase {
 
     @MainActor func testRowAndToolbarDeletionCanCancelAndReopen() {
         let app = launch(seed: true)
+        app.buttons["menus.more"].tap()
+        app.buttons["menus.shelf"].tap()
+        XCTAssertTrue(app.buttons["menus.back-to-print"].waitForExistence(timeout: 5))
         let rowMenu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.actions.'")).firstMatch
         rowMenu.tap(); app.buttons["删除"].tap()
         XCTAssertTrue(app.staticTexts["删除这份酒单？"].waitForExistence(timeout: 5))

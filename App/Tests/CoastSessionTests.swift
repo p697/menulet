@@ -85,6 +85,116 @@ import Testing
         }
     }
 
+    @Test func thePaintBoxKeepsItsOrderAndTheArtworkFollowsOnlyTheMatchedEdition() throws {
+        try session { game, storage in
+            game.freestyle()
+            #expect(game.cup.glass == .rocks)
+            let first = Array(game.shelfPage(slots: 10).visible)
+            #expect(first.contains(.drink("gin")) && first.contains(.drink("campari")))
+            #expect(first.contains(.drink("sweet_vermouth")))
+            #expect(Set(game.palette.pans).count == game.palette.pans.count)
+            for id: IngredientID in ["gin", "campari", "sweet_vermouth"] {
+                game.tap(.drink(id))
+                #expect(game.referencePlate == nil)
+                game.settle()
+                #expect(Array(game.shelfPage(slots: 10).visible) == first)
+            }
+            #expect(game.referencePlate == "negroni")
+            #expect(game.previewsOriginal)
+            #expect(!game.cup.hasIce && game.cup.garnishes.isEmpty)
+            game.tap(.garnish(.orangeSlice))
+            game.settle()
+            #expect(game.referencePlate == "negroni")
+            game.tap(.garnish(.mint))
+            game.settle()
+            #expect(game.referencePlate == nil)
+            game.undo()
+            #expect(game.referencePlate == "negroni")
+            game.receive(.glass(.highball))
+            game.settle()
+            #expect(game.referencePlate == nil)
+            let next = CoastSession(catalog: catalog, owned: [], defaults: storage)
+            defer { next.leave() }
+            #expect(next.cup == game.cup && next.cup.glass == .highball)
+        }
+    }
+
+    @Test func aDeliberateTapFinishesOnePortionButACancelledPressAddsNothing() throws {
+        try session { game, _ in
+            game.freestyle()
+            let before = game.cup
+            let first = try #require(game.hold("gin"))
+            game.cancelGesture(first)
+            #expect(game.cup == before)
+            let aim = game.portion(for: "gin")
+            let second = try #require(game.hold("gin"))
+            let motion = try #require(game.movie)
+            game.release(second, at: motion.start + CoastFlow.approach / 2)
+            game.settle()
+            #expect(game.cup.amount("gin") == aim)
+            game.undo()
+            #expect(game.cup == before)
+        }
+    }
+
+    @Test func holdingAPanGrowsTheLayerAndReleaseStopsThePour() throws {
+        try session { game, _ in
+            game.freestyle()
+            game.tap(.drink("orange_juice"))
+            game.settle()
+            let start = game.cup
+            let hand = try #require(game.hold("grenadine"))
+            let movie = try #require(game.movie)
+            let first = movie.frame(at: movie.start + CoastFlow.approach + 0.06, catalog: catalog)
+            let later = movie.frame(at: movie.start + CoastFlow.approach + 0.75, catalog: catalog)
+            #expect(first.lowerColor != nil && first.lowerFraction > 0)
+            #expect(later.fill > first.fill && later.lowerFraction > first.lowerFraction)
+            #expect(game.cup == start)
+            game.release(hand, at: movie.start + CoastFlow.approach + 0.06)
+            let released = try #require(game.movie)
+            let captured = game.cup.amount("grenadine")
+            #expect(captured == 1 && game.cup.layer == "grenadine")
+            #expect(released.amount(at: released.duration) == captured)
+            #expect(released.amount(at: released.duration + 15) == captured)
+            game.settle()
+            game.receive(.mix(.stir))
+            #expect(CoastPigment(game.cup, catalog: catalog).lower == nil)
+            game.undo()
+            #expect(game.cup.layer == "grenadine")
+            game.undo()
+            #expect(game.cup == start)
+        }
+    }
+
+    @Test func aSecondAttemptStartsWithTheTitleOfThisGlassOnly() throws {
+        try session { game, _ in
+            game.freestyle()
+            game.tap(.drink("lemon_juice"))
+            game.tap(.drink("soda_water"))
+            game.tap(.garnish(.mint))
+            game.settle()
+            game.serve()
+            game.present(.save)
+            game.editTitle("Blue Hour")
+            game.keepTitle(game.enteredTitle)
+            game.sheet = nil
+            game.resume()
+            game.tap(.garnish(.mint))
+            game.tap(.garnish(.mint))
+            game.settle()
+            game.serve()
+            game.present(.save)
+            #expect(game.enteredTitle == "Blue Hour")
+            game.sheet = nil
+            game.goOn()
+            game.tap(.drink("gin"))
+            game.settle()
+            game.serve()
+            game.present(.save)
+            #expect(game.enteredTitle.isEmpty)
+        }
+    }
+
     @Test func interruptedSaveRemembersOnlyTheEditorsTitleForThisDraft() throws {
         try session { game, storage in
             game.freestyle()
@@ -301,6 +411,32 @@ import Testing
             #expect(game.cup == purple && game.ready)
             game.choose(order, restart: false)
             #expect(game.cup == CoastCup(order: order) && !game.ready)
+        }
+    }
+
+    @Test func draggingIceAddsACubeAndOnlyATapRemovesIt() throws {
+        try session { game, _ in
+            game.freestyle()
+            game.reduced = true
+            let start = game.cup
+            let shelf = CGPoint(x: 32, y: 676)
+            game.reach.glassFrame = CGRect(x: -14, y: 138, width: 420, height: 520)
+            game.pickUp(.ice, at: shelf)
+            let rim = try #require(game.reach.target?.rim)
+            let inside = CGPoint(x: rim.midX, y: rim.midY)
+            game.drop(.ice, at: shelf)
+            #expect(game.cup == start && !game.canUndo)
+            for _ in 0..<2 {
+                game.pickUp(.ice, at: shelf)
+                game.drop(.ice, at: inside)
+                #expect(game.cup.ice == .bigCube && game.reach.item == nil)
+            }
+            game.tap(.ice)
+            #expect(game.cup == start)
+            game.undo()
+            #expect(game.cup.ice == .bigCube)
+            game.undo()
+            #expect(game.cup == start && !game.canUndo)
         }
     }
 
@@ -677,6 +813,8 @@ extension CoastSessionTests {
     @Test func aFinishSuggestionRequiresTheCurrentGlassAndNeverRecordsAPracticeStamp() throws {
         try session { game, _ in
             game.changeMode()
+            // Start in the wrong glass to exercise the transfer suggestion.
+            game.receive(.glass(.highball))
             game.tap(.drink("gin"))
             game.tap(.drink("campari"))
             game.accept(try #require(game.discovery?.addition))

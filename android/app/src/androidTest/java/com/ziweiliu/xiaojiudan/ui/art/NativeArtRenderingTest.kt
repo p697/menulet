@@ -80,7 +80,7 @@ class NativeArtRenderingTest {
         }
     }
 
-    @Test fun sixProductionMenuTemplatesExportNativeTextArtAndDecorations() {
+    @Test fun productionMenuTemplatesExportNativeTextArtAndDecorations() {
         val realCatalog = catalog.withArtworkLayers(scores)
         val drinkIDs = listOf("irish_coffee", "b52", "negroni", "margarita", "mint_julep")
         val base = drinkIDs.fold(DrinkMenu.create("今晚这一杯", Instant.parse("2026-10-23T00:00:00Z"))) { menu, id -> menu.adding(requireNotNull(realCatalog.recipe(id)), realCatalog) }
@@ -104,7 +104,7 @@ class NativeArtRenderingTest {
         }
         compose.waitForIdle()
         compose.runOnIdle {
-            assertEquals(12, prepared.size)
+            assertEquals(MenuPosterStyle.entries.size * 2, prepared.size)
             val signatures = mutableSetOf<Int>()
             prepared.forEach { (key, pages) ->
                 val (style, language) = key
@@ -134,8 +134,8 @@ class NativeArtRenderingTest {
                     } finally { image.recycle(); file.delete() }
                 }
             }
-            assertTrue("templates must produce different geometry", signatures.size >= 6)
-            File(evidence, "README.txt").writeText("Android instrumentation 原生绘制证据：六模板的中英文使用生产 MenuRendering 的真实 TextMeasurer、MenuImageExporter 与 CanvasDrawScope。另含17杯型、15容器、22静物、真实分层与可寻址跟调帧。此目录是原生离屏渲染结果；Launcher/交互截屏由主任务单独记录。\n")
+            assertTrue("templates must produce different geometry", signatures.size >= MenuPosterStyle.entries.size)
+            File(evidence, "README.txt").writeText("Android instrumentation 原生绘制证据：所有画法的中英文使用生产 MenuRendering 的真实 TextMeasurer、MenuImageExporter 与 CanvasDrawScope。另含17杯型、15容器、22静物、真实分层与可寻址跟调帧。此目录是原生离屏渲染结果；Launcher/交互截屏由主任务单独记录。\n")
         }
     }
 

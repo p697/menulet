@@ -76,6 +76,7 @@ public struct ColourGrid: Equatable, Sendable {
 
     /// The drop under a finger, or the nearest one along the ragged last row.
     public func index(at point: CGPoint, count: Int) -> Int? {
+        guard cell > 0, count > 0 else { return nil }
         let x = Int(((point.x - origin.x) / cell).rounded(.down)), y = Int(((point.y - origin.y) / cell).rounded(.down))
         guard count > 0, x >= -1, x <= columns, y >= -1, y <= rows else { return nil }
         return min(count - 1, min(max(y, 0), rows - 1) * columns + min(max(x, 0), columns - 1))
@@ -108,25 +109,28 @@ public struct ColourCard: View {
     private let grid: ColourGrid
     private let touch: Touch
     private let lift, mine, bloom: Double
+    private let clearing: CGRect?
     @Environment(\.inkTheme) private var theme
     @Environment(\.isStaticRender) private var isStatic
     @Environment(\.displayScale) private var scale
 
     /// `lift` 0–1 is how far the sheet has swollen under the finger, `mine` how much only the drinks already had keep their
     /// paint, `bloom` how far the chosen one has run.
-    public init(_ drops: [ColourDrop], grid: ColourGrid, touch: Touch, lift: Double, mine: Double, bloom: Double) {
+    public init(_ drops: [ColourDrop], grid: ColourGrid, touch: Touch, lift: Double, mine: Double, bloom: Double, clearing: CGRect? = nil) {
         self.drops = drops
         self.grid = grid
         self.touch = touch
         self.lift = lift
         self.mine = mine
         self.bloom = bloom
+        self.clearing = clearing
     }
 
     public var body: some View {
         if PaintCanvas.paints, !isStatic, let picture = Self.picture(drops) {
             Film(picture: picture, count: drops.count, grid: grid, touch: touch, night: theme.isNight, scale: scale,
-                 lift: lift, mine: mine, bloom: bloom)
+                 focus: clearing.map { CGPoint(x: $0.midX, y: $0.midY) } ?? .zero,
+                 lift: lift, mine: mine, bloom: bloom, radius: (clearing?.width ?? 0) * 0.48)
                 .accessibilityHidden(true)
         } else {
             Canvas { context, _ in
@@ -151,11 +155,12 @@ public struct ColourCard: View {
         let touch: Touch
         let night: Bool
         let scale: CGFloat
-        var lift, mine, bloom: Double
+        let focus: CGPoint
+        var lift, mine, bloom, radius: Double
 
-        nonisolated var animatableData: AnimatablePair<Double, AnimatablePair<Double, Double>> {
-            get { .init(lift, .init(mine, bloom)) }
-            set { lift = newValue.first; mine = newValue.second.first; bloom = newValue.second.second }
+        nonisolated var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>> {
+            get { .init(.init(lift, radius), .init(mine, bloom)) }
+            set { lift = newValue.first.first; radius = newValue.first.second; mine = newValue.second.first; bloom = newValue.second.second }
         }
 
         var body: some View {
@@ -168,7 +173,7 @@ public struct ColourCard: View {
             let sky = PaintStage.Light.daylight(at: Calendar.current.component(.hour, from: .now)).sky
             let a: [Double] = [size.width, size.height, grid.origin.x, grid.origin.y, grid.cell, Double(grid.columns), Double(count),
                                touch.point.x, touch.point.y, lift, mine, night ? 1 : 0, scale, Double(touch.chosen ?? -1), bloom,
-                               sky.r, sky.g, sky.b, 0, 0]
+                               sky.r, sky.g, sky.b, focus.x, focus.y, radius]
             return a.map(Float.init)
         }
     }

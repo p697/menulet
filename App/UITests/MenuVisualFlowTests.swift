@@ -52,13 +52,15 @@ final class MenuVisualFlowTests: XCTestCase {
         app.buttons["menu.panel.copy"].tap()
         let measures = app.switches["用量"]
         XCTAssertTrue(measures.exists); measures.tap(); assertValue(measures, "1")
-        app.switches["介绍"].tap(); assertValue(app.switches["介绍"], "0")
+        assertValue(app.switches["介绍"], "0")
+        app.switches["介绍"].tap(); assertValue(app.switches["介绍"], "1")
         app.buttons["menu.design-done"].tap(); app.buttons["menu.design"].tap()
         XCTAssertTrue(app.buttons["menu.panel.layout"].waitForExistence(timeout: 12))
         app.buttons["menu.panel.style"].tap()
         XCTAssertTrue(app.buttons["黑板"].isSelected)
         app.buttons["menu.panel.copy"].tap()
         assertValue(app.switches["用量"], "1")
+        assertValue(app.switches["介绍"], "1")
         capture(app, "分享_圈选样式与手绘勾选")
     }
 

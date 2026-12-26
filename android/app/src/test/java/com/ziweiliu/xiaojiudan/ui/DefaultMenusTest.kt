@@ -17,18 +17,21 @@ class DefaultMenusTest {
         val menus = defaultMenus(catalog, now).map { MenuDocument.decode(it).menu }
         assertEquals(listOf("DC27A301-6373-4E04-983D-38A8A0B2D101", "DC27A301-6373-4E04-983D-38A8A0B2D102", "DC27A301-6373-4E04-983D-38A8A0B2D103"), menus.map { it.id })
         assertEquals(listOf(3L, 2L, 1L), menus.map { DrinkMenu.instant(it.modifiedAt).epochSecond })
-        assertTrue(menus.all { DrinkMenu.instant(it.createdAt) == now && it.drinks.size == 5 && it.subtitle.isNotBlank() && it.date == null })
+        assertEquals(listOf(5, 4, 6), menus.map { it.drinks.size })
+        assertTrue(menus.all { menu -> menu.drinks.distinctBy { it.snapshot.recipe.cocktailID }.size == menu.drinks.size })
+        assertEquals(listOf(MenuPosterStyle.dusk, MenuPosterStyle.group, MenuPosterStyle.swatch), menus.map { it.selectedPosterStyle })
+        assertTrue(menus.all { DrinkMenu.instant(it.createdAt) == now && it.subtitle.isNotBlank() && it.date == null })
     }
 
     @Test fun untouchedStartersShowTheirLineInsteadOfTheRevisionDate() {
         val raw = defaultMenus(catalog, now).first()
         val shown = displayedMenu(MenuDocument.decode(raw).menu, raw, english)
-        assertEquals("No Shaker, No Problem", shown.title)
-        assertEquals("Ice, pour, a gentle stir. Five easy drinks.", shown.subtitle)
+        assertEquals("An afternoon by the sea", shown.title)
+        assertEquals("An afternoon by the sea", shown.subtitle)
     }
 
     @Test fun startersSeededBeforeSubtitlesStillShowTheirLine() {
-        val legacy = MenuDocument.decode(defaultMenus(catalog, now).first()).let { it.withMenu(it.menu.copy(subtitle = "")).encode() }
+        val legacy = MenuDocument.decode(defaultMenus(catalog, now).first()).let { it.withMenu(it.menu.copy(title = "不用摇壶，也能开吧", subtitle = "", posterStyle = "signature")).encode() }
         assertEquals("Ice, pour, a gentle stir. Five easy drinks.", displayedMenu(MenuDocument.decode(legacy).menu, legacy, english).subtitle)
     }
 
@@ -36,6 +39,54 @@ class DefaultMenusTest {
         val raw = MenuDocument.decode(defaultMenus(catalog, now).first()).let { it.withMenu(it.menu.copy(subtitle = "")).encode() }
         val edited = JsonObject(raw + ("androidTitleEdited" to JsonPrimitive(true)))
         assertEquals("", displayedMenu(MenuDocument.decode(edited).menu, edited, english).subtitle)
+    }
+
+    @Test fun previousDefaultsChangeOnlyInAppearanceAndOnlyWhenPristine() {
+        val old = listOf("gin_tonic", "whisky_highball", "screwdriver", "cuba_libre", "garibaldi")
+            .fold(DrinkMenu(id = "DC27A301-6373-4E04-983D-38A8A0B2D101", title = "不用摇壶，也能开吧",
+                modifiedAt = JsonPrimitive(Instant.ofEpochSecond(3).toString()), posterStyle = "signature")) { menu, id ->
+                menu.adding(requireNotNull(catalog.recipe(id)), catalog)
+            }
+        val shown = old.onDisplay()
+        assertEquals(old.copy(posterStyle = "dusk", showsDescriptions = false), shown)
+        for (edited in listOf(old.copy(modifiedAt = JsonPrimitive(now.toString())), old.copy(title = "我的酒单"),
+            old.copy(drinks = old.drinks.reversed()), old.copy(design = MenuDesign()), old.copy(isPinned = true))) {
+            assertEquals(edited, edited.onDisplay())
+        }
+    }
+
+    @Test fun independentVariationsNeverOverwriteTheOriginalOrOneAnother() {
+        val classic = requireNotNull(catalog.recipe("negroni"))
+        val first = classic.copy(id = "personal_a", name = "我的尼格罗尼 A")
+        val second = classic.copy(id = "personal_b", name = "我的尼格罗尼 B")
+        val third = classic.copy(id = "personal_c", items = requireNotNull(catalog.recipe("screwdriver")).items)
+        val personal = listOf(first, second, third)
+        val library = catalog.withUserContent(emptyList(), personal)
+        val pantry = Pantry(setOf("gin", "campari", "sweet_vermouth"))
+        val menu = HomeMenu(MenuBuilder(library).menu(pantry, preferred = mapOf(classic.id to second.id),
+            separatePersonal = true), library)
+        val filters = colourFilters(menu, library, setOf(first.id), setOf(first.id, second.id))
+        val family = filters.getValue("全部").filter { it.cocktailID == classic.id }
+        assertEquals(setOf(classic, first, second, third), family.toSet())
+        fun lit(name: String) = colourSheet(filters.getValue("全部"), filters.getValue(name))
+            .filter { (recipe, wet) -> wet && recipe.cocktailID == classic.id }.map { it.first }.toSet()
+        assertEquals(setOf(classic, first, second), lit("家里能调"))
+        assertEquals(setOf(first, second), lit("喜欢"))
+        assertEquals(setOf(first), lit("喝过"))
+        assertEquals(personal.toSet(), lit("我调的"))
+
+        val choices = filters.getValue("家里能调")
+        assertEquals(null, readyMenu(choices, emptyList(), library, pantry.owned, english))
+        val draft = requireNotNull(readyMenu(choices, listOf(second.id, classic.id, second.id, third.id), library, pantry.owned, english))
+        assertEquals(listOf(second, classic), draft.drinks.map { it.snapshot.recipe })
+        assertTrue(draft.usesIngredients && draft.ingredientIDs.containsAll(pantry.owned + Catalog.stapleIDs))
+        assertEquals(draft, MenuDocument.decode(MenuDocument.create(draft).encode()).menu)
+    }
+
+    @Test fun builtInAlternatesShareTheirDropButOpenTheVersionOnHand() {
+        val classic = requireNotNull(catalog.recipe("virgin_mojito"))
+        val ginger = requireNotNull(catalog.recipe("virgin_mojito_ginger"))
+        assertEquals(listOf(ginger to true), colourSheet(listOf(classic), listOf(ginger)))
     }
 
     companion object {
