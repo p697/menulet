@@ -218,7 +218,6 @@ public struct PaintStroke: View {
     private let seed: UInt64
     private let left: Double
     private let dry: Bool
-    @Environment(\.inkTheme) private var theme
 
     public init(_ color: RGB, seed: Int, left: Double = 1, dry: Bool = false) {
         self.dry = dry
@@ -228,6 +227,26 @@ public struct PaintStroke: View {
     }
 
     public var body: some View {
+        Brush(color: color, seed: seed, dry: dry)
+            // The brush leaves a dry trace where its paint was.
+            .mask(alignment: .leading) {
+                GeometryReader { row in
+                    Rectangle().opacity(0.14)
+                    Rectangle().frame(width: row.size.width * left)
+                }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// The bristles and pigment stay the same while only the mask follows the pour.
+private struct Brush: View {
+    let color: RGB
+    let seed: UInt64
+    let dry: Bool
+    @Environment(\.inkTheme) private var theme
+
+    var body: some View {
         let clear = min(color.r, color.g, color.b) > 0.82, seed = seed, deep = color.mix(RGB(r: 0, g: 0, b: 0), 0.22).color, paint = color.color
         let water = theme.inkFaint, night = theme.isNight
         Canvas { context, size in
@@ -268,14 +287,6 @@ public struct PaintStroke: View {
             // A clear one leaves only the mark of its water.
             if clear, !night { context.stroke(shape, with: .color(water.opacity(0.75)), lineWidth: 0.7) }
         }
-        // The brush leaves a dry trace where its paint was.
-        .mask(alignment: .leading) {
-            GeometryReader { row in
-                Rectangle().opacity(0.14)
-                Rectangle().frame(width: row.size.width * left)
-            }
-        }
-        .accessibilityHidden(true)
     }
 }
 

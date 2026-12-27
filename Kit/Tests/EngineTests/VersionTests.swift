@@ -4,6 +4,72 @@ import Testing
 @testable import Engine
 
 @Suite struct VersionTests {
+    @Test func aFamilyWithoutAnEditorialRecipeKeepsItsFirstVersionOnTheMenu() throws {
+        var first = try #require(Catalog.shared.recipe("negroni"))
+        first.cocktailID = "custom"
+        first.id = "personal_z"
+        first.items = [RecipeItem("water", Amount(30, .ml))]
+        var second = first
+        second.id = "personal_a"
+        let catalog = Catalog(ingredients: [], products: [], recipes: [first, second])
+        #expect(catalog.drinks == [first])
+        #expect(catalog.versions(of: "custom") == [second, first])
+        #expect(catalog.versions(of: "unknown").isEmpty)
+        let builder = MenuBuilder(catalog: catalog)
+        let menu = builder.menu(for: Pantry())
+        #expect(menu.all.map(\.recipe) == [first])
+        #expect(menu.ready.map(\.recipe) == [first])
+        #expect(menu.colourReady.map(\.recipe) == [second, first])
+        let stale = builder.menu(for: Pantry(), preferred: ["custom": "deleted"])
+        #expect(stale.all.map(\.recipe) == [first])
+        #expect(stale.ready.map(\.recipe) == [second])
+    }
+
+    @Test func duplicateIDsKeepTheFirstRecipeEvenWhenTheSecondIsMakeable() throws {
+        var house = try #require(Catalog.shared.recipe("negroni"))
+        house.items = [RecipeItem("water", Amount(30, .ml))]
+        var first = house
+        first.id = "personal_copy"
+        first.items = [RecipeItem("gin", Amount(30, .ml))]
+        var second = house
+        second.id = first.id
+        let gin = try #require(Catalog.shared["gin"])
+        let catalog = Catalog(ingredients: [gin], products: [], recipes: [first, second, house])
+        #expect(catalog.drinks == [house])
+        #expect(catalog.versions(of: house.id) == [house, first, second])
+        let preferred = [house.id: first.id]
+        let menu = MenuBuilder(catalog: catalog).menu(for: Pantry(), preferred: preferred)
+        #expect(menu.all.map(\.recipe) == [first])
+        #expect(menu.ready.map(\.recipe) == [second])
+        #expect(menu.colourReady.map(\.recipe) == [house, second])
+
+        var foreign = first
+        foreign.cocktailID = "another"
+        let mixed = Catalog(ingredients: [gin], products: [], recipes: [foreign, second, house])
+        let mismatch = MenuBuilder(catalog: mixed).menu(for: Pantry(), preferred: preferred)
+        #expect(mismatch.all.map(\.recipe) == [foreign, house])
+    }
+
+    @Test func aHiddenAlcoholFreeFamilyStillShowsThePersonalPaintings() throws {
+        var house = try #require(Catalog.shared.recipe("negroni"))
+        house.items = [RecipeItem("water", Amount(30, .ml))]
+        house.isNonAlcoholic = true
+        var mine = house
+        mine.id = "personal_one"
+        mine.isNonAlcoholic = false
+        let builder = MenuBuilder(catalog: Catalog(ingredients: [], products: [], recipes: [mine, house]))
+        let preferred = [house.id: mine.id]
+        let hidden = builder.menu(for: Pantry(), preferred: preferred)
+        #expect(hidden.nonAlcoholic.map(\.recipe) == [mine])
+        #expect(hidden.all.isEmpty && hidden.ready.isEmpty)
+        #expect(hidden.colourReady.map(\.recipe) == [mine])
+        let shown = builder.menu(for: Pantry(), preferred: preferred, includesNonAlcoholic: true)
+        #expect(shown.nonAlcoholic.isEmpty)
+        #expect(shown.all.map(\.recipe) == [mine])
+        #expect(shown.ready.map(\.recipe) == [mine])
+        #expect(shown.colourReady.map(\.recipe) == [house, mine])
+    }
+
     @Test func versionsDoNotInflateCatalogOrMenu() throws {
         let c = try Catalog.bundled()
         #expect(c.drinks.count >= 300)

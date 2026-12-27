@@ -6,6 +6,49 @@ import Testing
 @Suite struct DrinkMenuTests {
     let catalog = Catalog.shared
 
+    @Test func snapshotWithUnchangedIngredientsIndexesOnlyItsRecordedVersion() throws {
+        var recorded = try #require(catalog.recipe("zombie_fruit"))
+        recorded.items[0] = RecipeItem("gin", Amount(12, .ml))
+        let saved = recorded.items.compactMap { catalog[$0.ingredient] }
+        let snapshot = RecipeSnapshot(recipe: recorded, ingredients: saved)
+        let merged = snapshot.catalog(merging: catalog)
+        #expect(merged.recipes == [recorded])
+        #expect(merged.drinks == [recorded])
+        #expect(merged.index(ofRecipe: recorded.id) == 0)
+        #expect(merged.recipe(recorded.id) == recorded)
+        #expect(merged.recipe("zombie") == nil)
+        #expect(merged.versions(of: "zombie") == [recorded])
+        #expect(merged.versions(of: "gin_tonic").isEmpty)
+        #expect(merged.ingredients == catalog.ingredients)
+        #expect(merged.products == catalog.products)
+        #expect(merged.lineage(of: "london_dry_gin") == catalog.lineage(of: "london_dry_gin"))
+        #expect(merged.descendants(of: "gin") == catalog.descendants(of: "gin"))
+        #expect(merged.children(of: "gin") == catalog.children(of: "gin"))
+        #expect(merged.alcoholFraction(of: "gin") == catalog.alcoholFraction(of: "gin"))
+    }
+
+    @Test func snapshotKeepsAnEditedParentWhileTheMenuFavorsCurrentStock() throws {
+        func base(_ abv: Double) -> Ingredient {
+            Ingredient(id: "custom_base", name: "Base", nameEn: "", kind: .spirit, abv: abv, vessel: .jar, color: "#FFFFFF")
+        }
+        let child = Ingredient(id: "custom_child", name: "Batch", nameEn: "", kind: .spirit,
+                               parent: "custom_base", vessel: .jar, color: "#FFFFFF")
+        var recipe = try #require(catalog.recipe("gin_tonic"))
+        recipe.items = [RecipeItem(child.id, Amount(30, .ml))]
+        let saved = RecipeSnapshot(recipe: recipe, ingredients: [child, base(0.25)])
+        let current = Catalog(ingredients: [child, base(0.4)], products: [], recipes: [])
+        let restored = saved.catalog(merging: current)
+        #expect(restored.alcoholFraction(of: child.id) == 0.25)
+        var menu = DrinkMenu()
+        menu.drinks = [.init(snapshot: saved)]
+        #expect(menu.catalog(merging: current).alcoholFraction(of: child.id) == 0.4)
+        let missingChild = Catalog(ingredients: [base(0.4)], products: [], recipes: [])
+        #expect(menu.catalog(merging: missingChild).alcoholFraction(of: child.id) == 0.4)
+        menu.ingredients = [base(0.3)]
+        let empty = Catalog(ingredients: [], products: [], recipes: [])
+        #expect(menu.catalog(merging: empty).alcoholFraction(of: child.id) == 0.3)
+    }
+
     @Test func eventPantryDoesNotBorrowKitchenStaplesOrChangeTheCabinet() {
         var menu = DrinkMenu(); menu.usesIngredients = true
         menu.ingredients = [catalog["gin"]!]

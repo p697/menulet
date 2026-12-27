@@ -189,15 +189,7 @@ struct IngredientPickerFlow: View {
         }) { result in
             switch result {
             case .success(let reading):
-                ScanDiagnostics.record("mapping_started id=\(review.id)")
-                let explanation = reading.note.trimmingCharacters(in: .whitespacesAndNewlines)
-                review.note = explanation.isEmpty ? nil : explanation
-                review.candidates = reading.bottles.enumerated().map { index, observation in
-                    ScanCandidate(observation: observation, index: index, catalog: catalog, alreadyOwned: holds)
-                }
-                review.isScanning = false
-                ScanDiagnostics.record("scan_completed id=\(review.id) count=\(reading.bottles.count)")
-                ScanReview.logger.info("scan_completed mode=cloud count=\(reading.bottles.count)")
+                review.match(reading, catalog: catalog, alreadyOwned: holds)
             case .failure(let error):
                 ScanDiagnostics.record("scan_failed id=\(review.id) type=\(String(describing: type(of: error)))")
                 ScanReview.logger.error("scan_failed mode=cloud error=\(String(describing: type(of: error)), privacy: .public)")
@@ -312,11 +304,33 @@ final class ScanReview: Identifiable {
     static let logger = Logger(subsystem: "com.ziweiliu.xiaojiudan", category: "BottleScan")
     @ObservationIgnored let decoding = ScanTask<(CGImage, UIImage?)>()
     @ObservationIgnored let cloud = ScanTask<CloudRecognition>()
+    @ObservationIgnored private(set) var mapping: Task<Void, Never>?
+
+    /// The network deadline has ended. Only check the current cabinet once matching returns to the UI thread.
+    func match(_ reading: CloudRecognition, catalog: Catalog, alreadyOwned: @escaping (IngredientID, String?) -> Bool) {
+        ScanDiagnostics.record("mapping_started id=\(id)")
+        mapping = Task {
+            guard !Task.isCancelled else { return }
+            let matches = await reading.matchedBottles(in: catalog)
+            guard !Task.isCancelled else { return }
+            let explanation = reading.note.trimmingCharacters(in: .whitespacesAndNewlines)
+            note = explanation.isEmpty ? nil : explanation
+            candidates = matches.enumerated().map { index, match in
+                ScanCandidate(observation: match.observation, index: index, ingredient: match.ingredient, alreadyOwned: alreadyOwned)
+            }
+            isScanning = false
+            mapping = nil
+            ScanDiagnostics.record("scan_completed id=\(id) count=\(reading.bottles.count)")
+            Self.logger.info("scan_completed mode=cloud count=\(reading.bottles.count)")
+        }
+    }
 
     func stop() {
         ScanDiagnostics.record("scan_stop id=\(id) scanning=\(isScanning)")
         decoding.cancel()
         cloud.cancel()
+        mapping?.cancel()
+        mapping = nil
     }
 }
 

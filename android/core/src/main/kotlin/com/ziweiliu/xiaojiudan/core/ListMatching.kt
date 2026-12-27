@@ -8,8 +8,7 @@ fun LabelMatcher.matchRecipeIngredients(lines: List<String>): List<List<LabelMat
     return lines.map { ingredientMatches(it) }
 }
 
-private fun LabelMatcher.ingredientMatches(item: String): List<LabelMatch> {
-    val text = fold(item)
+private fun LabelMatcher.ingredientMatches(item: String, text: FoldedText = fold(item)): List<LabelMatch> {
     val named = listWords.ingredient(text)
     val found = match(listOf(item))
     if (found.isEmpty() && named != null) return listOf(LabelMatch(named, null, item, 1.0))
@@ -23,7 +22,7 @@ fun LabelMatcher.matchList(lines: List<String>): ListReading {
     for (raw in lines) {
         val item = PastedList.itemText(raw); val text = fold(item)
         if (text.characters.isEmpty() || listWords.isNoise(text) && !listWords.isOwnName(text)) continue
-        val found = ingredientMatches(item)
+        val found = ingredientMatches(item, text)
         if (found.isEmpty()) { if (unreadKeys.add(text.characters)) unread += item } else rows += found
     }
     fun namedAlike(ingredient: String, category: String): Boolean {
@@ -50,9 +49,11 @@ object PastedList {
         LabelMatcher.checkInput(lines)
         return lines
     }
+    private val bullet = Regex("^(?:[•·\\-–—*+○●◦▪☐☑☒✓✔✗✘›>]|\\d{1,3}[.)、:]|\\(\\d{1,3}\\))\\s*")
+    private val count = Regex("\\s*(?:[x×]\\s?\\d{1,3}|\\(\\d{1,3}\\))$")
     internal fun itemText(line: String): String = line.trim()
-        .replace(Regex("^(?:[•·\\-–—*+○●◦▪☐☑☒✓✔✗✘›>]|\\d{1,3}[.)、:]|\\(\\d{1,3}\\))\\s*"), "")
-        .replace(Regex("\\s*(?:[x×]\\s?\\d{1,3}|\\(\\d{1,3}\\))$"), "").trim()
+        .replace(bullet, "")
+        .replace(count, "").trim()
 }
 
 internal class ListWords(private val matcher: LabelMatcher) {
@@ -63,18 +64,20 @@ internal class ListWords(private val matcher: LabelMatcher) {
     init {
         val catalog = matcher.catalog; val l10n = matcher.l10n
         val ingredients = catalog.ingredients.values.sortedBy { it.id }
+        val own = mutableSetOf<String>()
         ingredients.forEach { ingredient ->
-            (listOf(l10n.ingredientName(ingredient), ingredient.name, ingredient.nameEn) + ingredient.aliases).forEach { raw ->
+            (listOf(l10n.ingredientName(ingredient), ingredient.name, ingredient.nameEn) + ingredient.aliases).distinct().forEach { raw ->
                 val text = matcher.fold(raw)
+                if (raw == ingredient.name || raw == ingredient.nameEn) own += text.characters
                 if (text.length >= 2) {
                     val key = text.characters
                     if (!names.containsKey(key)) names[key] = ingredient.id else if (names[key] != ingredient.id) names[key] = null
                 }
             }
         }
-        ownNames = ingredients.flatMap { listOf(it.name, it.nameEn) }.map { matcher.fold(it).characters }.toSet()
-        brands = catalog.products.flatMap { listOf(l10n.tr(it.brand), it.brand, it.brandEn) }.map { matcher.fold(it).characters }.toSet()
-        drinks = catalog.recipes.filterNot { it.isPersonal }.flatMap { listOf(l10n.recipeName(it), it.name, it.nameEn) }.map { matcher.fold(it).characters }.toSet()
+        ownNames = own
+        brands = catalog.products.flatMap { listOf(l10n.tr(it.brand), it.brand, it.brandEn) }.distinct().map { matcher.fold(it).characters }.toSet()
+        drinks = catalog.recipes.filterNot { it.isPersonal }.flatMap { listOf(l10n.recipeName(it), it.name, it.nameEn) }.distinct().map { matcher.fold(it).characters }.toSet()
     }
     fun ingredient(text: FoldedText): String? {
         val words = text.words.filterNot { it in describing }.ifEmpty { text.words }

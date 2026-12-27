@@ -105,7 +105,7 @@ private sealed interface SearchFilter {
     }
     val all = remember(menus) { MenuBuilder(catalog).naturalOrder(menus.all) }
     val availablePool = remember(menus) { (menus.ready + menus.almost + all).distinctBy { it.recipe.cocktailID } }
-    val filter = SearchFilter.decode(filterKey)
+    val filter = remember(filterKey) { if (filterKey.isEmpty()) null else SearchFilter.decode(filterKey) }
     val chosen = SearchAvailability.valueOf(availability)
     val trimmed = query.trim()
     val active = trimmed.isNotEmpty() || filter != null || chosen != SearchAvailability.all
@@ -115,7 +115,9 @@ private sealed interface SearchFilter {
     }
     val found = remember(base, filter) { filter?.let { f -> base.filter { f.includes(it, catalog) } } ?: base }
     // Every choice's count in one pass over the results, worked out once per result set rather than as rows scroll in.
-    val counts = remember(base, catalog) {
+    val showFilters = !active || adjusting
+    val counts = remember(base, catalog, showFilters) {
+        if (!showFilters) return@remember emptyMap<String, Int>()
         buildMap<String, Int> {
             base.forEach { drink ->
                 val keys = listOfNotNull(SearchFilter.Family(DrinkFamily.of(drink.recipe, catalog)).key,
@@ -160,7 +162,7 @@ private sealed interface SearchFilter {
                 InkButton(words.tr(if (adjusting) "收起筛选" else "调整筛选"), { adjusting = !adjusting; focus.clearFocus() }, kind = InkButtonKind.Quiet)
             }
         }
-        if (!active || adjusting) {
+        if (showFilters) {
             if (recent.isNotEmpty()) item("recent") {
                 BrowseGroup(words.tr("最近搜索"), "Recent searches") {
                     FlowRow(Modifier.offset(x = (-10).dp)) { recent.forEach { word -> SearchWord(word, null) { searchWord(word) } } }

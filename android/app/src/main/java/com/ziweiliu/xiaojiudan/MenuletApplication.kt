@@ -31,28 +31,37 @@ class MenuletApplication : Application() {
         super.onConfigurationChanged(newConfig)
         MenuletHomeSurfaces.refresh(this)
     }
+    private fun read(name: String) = assets.open(name).bufferedReader().use { it.readText() }
+
+    /** The widget and the activity may start together. Both access these immutable assets from IO. */
+    internal class RecipeAssets(val names: List<String>, val catalog: Catalog, val programs: Map<String, PreparationProgram>)
+    internal val recipes by lazy {
+        val names = assets.list("").orEmpty().toList()
+        val programs = PreparationProgram.load(read("mixing-programs.json"))
+        val catalog = Catalog.load(read("ingredients.json"), read("products.json"),
+            names.filter { it.startsWith("recipes-") && it.endsWith(".json") }.sorted().map(::read), read("famous.json")).withArtworkLayers(programs)
+        RecipeAssets(names, catalog, programs)
+    }
+
     val catalog by lazy {
         scope.async {
-            val names = assets.list("").orEmpty()
-            fun read(name: String) = assets.open(name).bufferedReader().use { it.readText() }
-            val programs = PreparationProgram.load(read("mixing-programs.json"))
-            val catalog = Catalog.load(read("ingredients.json"), read("products.json"),
-                names.filter { it.startsWith("recipes-") && it.endsWith(".json") }.sorted().map(::read), read("famous.json")).withArtworkLayers(programs)
+            val names = recipes.names
+            val catalog = recipes.catalog
             CoastArt.index(assets, catalog)
             PaintShelf.load(read("Coast/pour.json"))
             val tables = names.filter { it.startsWith("locale-") }.associate { name ->
-                name.removePrefix("locale-").removeSuffix(".json") to Json.decodeFromString<Map<String, String>>(read(name))
+                name.removePrefix("locale-").removeSuffix(".json") to Json.decodeFromString<MutableMap<String, String>>(read(name))
             }.toMutableMap()
             names.filter { it.startsWith("android-locale-") }.forEach { name ->
                 val language = name.removePrefix("android-locale-").removeSuffix(".json")
-                tables[language] = tables[language].orEmpty() + Json.decodeFromString<Map<String, String>>(read(name))
+                tables.getOrPut(language) { mutableMapOf() }.putAll(Json.decodeFromString<Map<String, String>>(read(name)))
             }
             Json.decodeFromString<Map<String, Map<String, String>>>(read("coast.json")).forEach { (language, additions) ->
-                tables[language] = tables[language].orEmpty() + additions
+                tables.getOrPut(language) { mutableMapOf() }.putAll(additions)
             }
             val orders = Catalog.json.decodeFromString<List<BarOrder>>(read("coast-orders.json"))
             val letters = Catalog.json.decodeFromString<List<BarLetter>>(read("coast-letters.json"))
-            CatalogBundle(catalog, tables, programs, orders, letters) {
+            CatalogBundle(catalog, tables, recipes.programs, orders, letters) {
                 Catalog.json.decodeFromString<Map<String, List<String>>>(read("coast-discoveries.json"))
             }
         }

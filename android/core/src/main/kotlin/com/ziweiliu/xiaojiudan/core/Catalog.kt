@@ -177,10 +177,12 @@ class Catalog(
     fun root(id: String): String = lineage(id).last()
     fun containsAlcohol(id: String): Boolean = lineage(id).any { level -> ingredients[level]?.let { (it.abv ?: 0.0) > 0 || it.kind == IngredientKind.bitters } == true }
     fun famousRank(id: String): Int = famous.indexOf(id).takeIf { it >= 0 } ?: Int.MAX_VALUE
-    fun withUserContent(customIngredients: List<Ingredient>, personalRecipes: List<Recipe>): Catalog = Catalog(
-        customIngredients + ingredients.values, products,
-        personalRecipes + recipes.filterNot { recipe -> personalRecipes.any { it.id == recipe.id } }, famous,
-    )
+    fun withUserContent(customIngredients: List<Ingredient>, personalRecipes: List<Recipe>): Catalog {
+        if (customIngredients.isEmpty() && personalRecipes.isEmpty()) return this
+        val personalIDs = personalRecipes.mapTo(hashSetOf()) { it.id }
+        return Catalog(customIngredients + ingredients.values, products,
+            personalRecipes + recipes.filterNot { it.id in personalIDs }, famous)
+    }
     fun preferredRecipe(cocktailID: String, preferredVersions: Map<String, String> = emptyMap()): Recipe? =
         preferredVersions[cocktailID]?.let(::recipe)?.takeIf { it.cocktailID == cocktailID }
             ?: recipe(cocktailID) ?: versions(cocktailID).firstOrNull()

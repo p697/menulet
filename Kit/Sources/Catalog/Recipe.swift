@@ -544,6 +544,10 @@ public struct RecipeSnapshot: Codable, Hashable, Sendable {
     }
 
     public func catalog(merging current: Catalog) -> Catalog {
+        // A saved ingredient, including a parent with a different strength, takes precedence.
+        if ingredients.allSatisfy({ current[$0.id] == $0 }) {
+            return Catalog(snapshot: recipe, sharingIngredientsOf: current)
+        }
         let saved = Set(ingredients.map(\.id))
         return Catalog(ingredients: ingredients + current.ingredients.values.filter { !saved.contains($0.id) },
                        products: current.products, recipes: [recipe])

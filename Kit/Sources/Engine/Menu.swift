@@ -65,13 +65,21 @@ public struct MenuBuilder: Sendable {
         let drinks = catalog.drinks
         let listed = includesNonAlcoholic ? drinks : drinks.filter { !$0.isNonAlcoholic }
         let offMenu = includesNonAlcoholic ? [] : drinks.filter(\.isNonAlcoholic)
-        func preferredSummary(_ drink: Recipe) -> DrinkSummary {
-            let selected = preferred[drink.cocktailID].flatMap(catalog.recipe)
-            return summary(for: selected?.cocktailID == drink.cocktailID ? selected! : drink, index: index)
+        func preferredRecipe(_ drink: Recipe) -> Recipe {
+            guard let selected = preferred[drink.cocktailID].flatMap(catalog.recipe),
+                  selected.cocktailID == drink.cocktailID else { return drink }
+            return selected
         }
+        var all: [DrinkSummary] = []
+        all.reserveCapacity(listed.count)
         var paintings: [DrinkSummary] = []
         let tonight = listed.map { drink in
-            let versions = catalog.versions(of: drink.cocktailID).map { summary(for: $0, index: index) }.sorted {
+            var versions = catalog.versions(of: drink.cocktailID).map { summary(for: $0, index: index) }
+            // Both menu and cabinet use the same matches. Pick the listed version before ranking
+            // by availability, so even duplicate IDs keep the catalog's first match.
+            let listedID = preferredRecipe(drink).id
+            all.append(versions.first { $0.id == listedID }!)
+            versions.sort {
                 if $0.neededCount != $1.neededCount { return $0.neededCount < $1.neededCount }
                 if $0.usesSubstitute != $1.usesSubstitute { return !$0.usesSubstitute }
                 let desired = preferred[drink.cocktailID] ?? drink.id
@@ -84,7 +92,8 @@ public struct MenuBuilder: Sendable {
         }
         let ready = Self.featuring(tonight.filter(\.canMake).sorted(by: Self.readyOrder), on: date)
         let almost = tonight.filter { $0.missing.count == 1 && $0.needsConfirmation.isEmpty }.sorted(by: Self.readyOrder)
-        var menu = Menu(ready: ready, almost: almost, all: listed.map(preferredSummary), nonAlcoholic: offMenu.map(preferredSummary))
+        let hiddenDrinks = offMenu.map { summary(for: preferredRecipe($0), index: index) }
+        var menu = Menu(ready: ready, almost: almost, all: all, nonAlcoholic: hiddenDrinks)
         // Private non-alcoholic drinks also have their own drop when the house alcohol-free index is hidden.
         if !includesNonAlcoholic {
             let hidden = Set(offMenu.map(\.cocktailID))

@@ -84,24 +84,31 @@ val Mood.sourceName: String get() = when (this) {
     Mood.creamy -> "奶香"; Mood.fizzy -> "有气泡"; Mood.tea -> "茶感"; Mood.gentle -> "低度"; Mood.strong -> "烈一点"
 }
 
+/** A screen searches the same localized labels on every keystroke and when counting choices. */
+internal class BrowseTerm(val pattern: Regex, val written: Boolean, val predicate: (DrinkSummary) -> Boolean)
+
+internal fun localizedBrowseTerms(l10n: L10n): List<BrowseTerm> {
+    val meanings = Mood.entries.map { mood -> l10n.tr(mood.sourceName) to { d: DrinkSummary -> mood.matches(d.recipe, d.strength) } } +
+        Occasion.entries.map { occasion -> l10n.label(occasion) to { d: DrinkSummary -> occasion in d.recipe.occasions } }
+    return meanings.sortedByDescending { it.first.length }.mapNotNull { (label, predicate) ->
+        val word = L10n.searchKey(label)
+        if (word.isEmpty()) null else BrowseTerm(Regex(Regex.escape(word)), word.length > 1 && word.none { it in 'a'..'z' }, predicate)
+    }
+}
+
 /** Treat localized mood/occasion words as facts unless the whole phrase names a drink or ingredient. */
 fun RecipeSearch.browse(query: String, candidates: List<DrinkSummary>): List<DrinkSummary> {
     val whole = L10n.searchKey(query)
     if (whole.isEmpty()) return candidates
     var rest = whole
     val predicates = mutableListOf<(DrinkSummary) -> Boolean>()
-    val meanings = Mood.entries.map { mood -> l10n.tr(mood.sourceName) to { d: DrinkSummary -> mood.matches(d.recipe, d.strength) } } +
-        Occasion.entries.map { occasion -> l10n.label(occasion) to { d: DrinkSummary -> occasion in d.recipe.occasions } }
-    for ((label, predicate) in meanings.sortedByDescending { it.first.length }) {
-        val word = L10n.searchKey(label)
-        if (word.isEmpty()) continue
-        val written = word.length > 1 && word.none { it in 'a'..'z' }
-        val hit = Regex(Regex.escape(word)).findAll(rest).firstOrNull { result ->
+    for (term in browseTerms) {
+        val hit = term.pattern.findAll(rest).firstOrNull { result ->
             val start = result.range.first; val end = result.range.last + 1
             fun separator(c: Char) = c.isWhitespace() || c in ",、+/&"
-            ((start == 0 || separator(rest[start - 1])) && (end == rest.length || separator(rest[end]))) || written && (start == 0 || end == rest.length)
+            ((start == 0 || separator(rest[start - 1])) && (end == rest.length || separator(rest[end]))) || term.written && (start == 0 || end == rest.length)
         } ?: continue
-        rest = rest.replaceRange(hit.range, " "); predicates += predicate
+        rest = rest.replaceRange(hit.range, " "); predicates += term.predicate
     }
     rest = rest.trim { it.isWhitespace() || it in ",、+/&" }
     if (predicates.isNotEmpty() && rest.isNotEmpty() && names(whole, candidates.map { it.recipe })) { predicates.clear(); rest = whole }

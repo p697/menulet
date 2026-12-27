@@ -22,13 +22,13 @@ public enum Mood: String, CaseIterable, Sendable, Identifiable {
     }
 
     public func matches(_ recipe: Recipe, strength: Strength) -> Bool {
-        let flavors = Set(recipe.flavors)
+        let flavors = recipe.flavors
         switch self {
         case .refreshing: return flavors.contains(.refreshing)
         case .sweetSour: return flavors.contains(.sour) && (flavors.contains(.sweet) || flavors.contains(.fruity) || flavors.contains(.citrus))
         case .bitter: return flavors.contains(.bitter)
-        case .fruity: return !flavors.isDisjoint(with: [.fruity, .tropical])
-        case .creamy: return !flavors.isDisjoint(with: [.creamy, .coffee, .chocolate])
+        case .fruity: return flavors.contains(.fruity) || flavors.contains(.tropical)
+        case .creamy: return flavors.contains(.creamy) || flavors.contains(.coffee) || flavors.contains(.chocolate)
         case .fizzy: return flavors.contains(.fizzy) || recipe.look.bubbles
         case .tea: return flavors.contains(.tea)
         // Low in alcohol, not without it.

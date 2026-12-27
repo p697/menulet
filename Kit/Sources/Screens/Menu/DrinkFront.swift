@@ -124,18 +124,10 @@ struct DrinkFront: View {
     /// word lies on the glass.
     private var middle: some View {
         ZStack {
-            pourHint
+            PourHint(stage: stage, hasPoured: hasPoured)
             PourLabel(stage: stage)
         }
         .allowsHitTesting(false)
-    }
-
-    private var pourHint: some View {
-        let more = stage.poured > 0.001 && stage.poured < 0.999
-        return Text(more ? L10n.tr("按住，接着倒") : L10n.tr("按住，倒酒"))
-            .font(InkFont.body(16)).foregroundStyle(theme.lamplit)
-            .opacity(stage.pouring == nil ? 1 : 0)
-            .accessibilityIdentifier(hasPoured ? "home.line" : "home.hint")
     }
 
     private func actions(_ recipe: Recipe) -> some View {
@@ -163,6 +155,21 @@ struct DrinkFront: View {
         }
         .lineLimit(1).minimumScaleFactor(0.6)
         .font(InkFont.item(17)).buttonStyle(.plain)
+    }
+}
+
+/// Observe the changing fill here so the title, actions and gestures stay in place during a pour.
+private struct PourHint: View {
+    let stage: PaintStage
+    let hasPoured: Bool
+    @Environment(\.inkTheme) private var theme
+
+    var body: some View {
+        let more = stage.poured > 0.001 && stage.poured < 0.999
+        return Text(more ? L10n.tr("按住，接着倒") : L10n.tr("按住，倒酒"))
+            .font(InkFont.body(16)).foregroundStyle(theme.lamplit)
+            .opacity(stage.pouring == nil ? 1 : 0)
+            .accessibilityIdentifier(hasPoured ? "home.line" : "home.hint")
     }
 }
 
