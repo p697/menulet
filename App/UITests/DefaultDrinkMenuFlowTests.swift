@@ -29,19 +29,11 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         capture(app, "酒单_点名字倒酒")
     }
 
-    @MainActor func testEditingViaMoreAsksAboutTheSamePreviewAsThePrint() {
+    @MainActor func testEditingRightAfterASwipeKeepsThatPainting() {
         let app = launch()
         app.buttons["menus.painting"].tap()
         app.buttons["menus.more"].tap()
         app.buttons["menus.edit"].tap()
-        let save = app.buttons["menus.confirm-painting"]
-        XCTAssertTrue(save.waitForExistence(timeout: 5))
-        app.buttons["关闭"].firstMatch.tap()
-        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
-        assertValue(app.buttons["menus.painting"], "合影")
-        app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"].tap()
-        XCTAssertTrue(save.waitForExistence(timeout: 5))
-        save.tap()
         XCTAssertTrue(app.buttons["menu.design"].waitForExistence(timeout: 5))
         app.buttons["menu.design"].tap()
         let group = app.buttons["menu.style.group"]
@@ -49,7 +41,7 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         XCTAssertTrue(group.isSelected)
     }
 
-    @MainActor func testPaintingDeckDoesNotChangeSavedWorkUntilConfirmed() {
+    @MainActor func testASwipeBetweenPaintingsIsTheChoice() {
         let app = launch()
         let print = app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"]
         let style = app.buttons["menus.painting"]
@@ -58,40 +50,48 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         capture(app, "酒单_晚霞")
         print.swipeLeft()
         assertValue(style, "合影")
-        capture(app, "酒单_合影试印")
-        app.buttons["menus.revert"].tap()
-        assertValue(style, "晚霞")
+        XCTAssertFalse(app.buttons["menus.apply"].exists || app.buttons["menus.revert"].exists)
+        capture(app, "酒单_合影")
+        // Turning to the next menu straight away must not lose the painting just chosen.
         print.swipeUp()
         let dinner = app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D102"]
         XCTAssertTrue(dinner.waitForExistence(timeout: 5))
-        dinner.swipeDown()
-        XCTAssertTrue(print.waitForExistence(timeout: 5))
-        style.tap()
-        assertValue(style, "合影")
-        style.tap()
-        assertValue(style, "试色")
-        capture(app, "酒单_试色试印")
         for name in ["诗笺", "剪影", "长影", "晚霞", "合影", "试色"] {
-            style.tap()
+            for _ in 0..<6 where style.value as? String != name { style.tap(); RunLoop.current.run(until: .now + 0.4) }
             assertValue(style, name)
-            if ["诗笺", "剪影", "长影"].contains(name) { capture(app, "酒单_" + name) }
+            capture(app, "酒单_" + name)
         }
         app.buttons["menus.share"].tap()
         XCTAssertTrue(app.buttons["menu.share-image"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["menu.save-image"].isEnabled)
         app.buttons["关闭"].firstMatch.tap()
         XCTAssertTrue(app.buttons["menu.share-image"].waitForNonExistence(timeout: 5))
-        app.buttons["menus.apply"].tap()
-        XCTAssertTrue(app.buttons["menus.apply"].waitForNonExistence(timeout: 5))
-        print.tap()
+        // A name in the middle of the print leads to its drink, so editing starts from the menu here.
+        app.buttons["menus.more"].tap()
+        app.buttons["menus.edit"].tap()
         XCTAssertTrue(app.buttons["menu.design"].waitForExistence(timeout: 5))
         app.buttons["menu.design"].tap()
         XCTAssertTrue(app.buttons["menu.style.swatch"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["menu.style.swatch"].isSelected)
     }
 
+    @MainActor func testChoosingAPaintingLeavesTheMenusInTheirPlaces() {
+        let app = launch()
+        func menu(_ number: Int) -> XCUIElement { app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D10\(number)"] }
+        menu(1).swipeUp()
+        XCTAssertTrue(menu(2).waitForExistence(timeout: 5))
+        app.buttons["menus.painting"].tap()
+        // Long enough for the choice to be kept.
+        RunLoop.current.run(until: .now + 1.6)
+        menu(2).swipeUp()
+        XCTAssertTrue(menu(3).waitForExistence(timeout: 5))
+        menu(3).swipeDown()
+        XCTAssertTrue(menu(2).waitForExistence(timeout: 5))
+        menu(2).swipeDown()
+        XCTAssertTrue(menu(1).waitForExistence(timeout: 5))
+    }
 
-    @MainActor func testCurrentLayoutKeepsTheMenuAndUnsavedPainting() {
+    @MainActor func testCurrentLayoutKeepsTheMenuAndItsPainting() {
         let app = launch()
         let style = app.buttons["menus.painting"]
         let drawing = app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"]
@@ -100,14 +100,9 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         assertValue(style, "合影")
         capture(app, "酒单_当前布局_\(XCUIDevice.shared.orientation.rawValue)")
         XCTAssertTrue(app.windows.firstMatch.frame.contains(drawing.frame), drawing.debugDescription)
-        XCTAssertTrue(app.buttons["menus.revert"].isHittable)
         // Activate the print itself. A hit on the wrong layer must not pass this test.
         drawing.tap()
-        XCTAssertTrue(app.buttons["menus.confirm-painting"].waitForExistence(timeout: 5))
-        app.buttons["关闭"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["menus.revert"].wait(for: \.isHittable, toEqual: true, timeout: 5))
-        app.buttons["menus.revert"].tap()
-        assertValue(style, "晚霞")
+        XCTAssertTrue(app.buttons["menu.design"].waitForExistence(timeout: 5))
     }
 
     @MainActor private func capture(_ app: XCUIApplication, _ name: String) {

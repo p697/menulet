@@ -1593,7 +1593,7 @@
     "按你酒柜里现有的算：买哪一样，能多调几杯。": "See which bottle adds the most drinks to the bar you already have.",
     "暂时没有哪一瓶能立刻多调一杯": "No single bottle adds another drink just yet",
     "把果汁、糖浆和汽水也都摆上来，建议会准很多。": "Add your juices, syrups, and sodas for better suggestions.",
-    "{0}，多调 {1} 杯": "{0} · {1} more to make",
+    "有了{0}，能多调 {1} 杯": "{0} · {1} more to make",
     "买了它，{0}也只差一样了": "Get this and you'll be one ingredient away from {0}, too",
     "还有 {0} 杯": "{0} more",
     "还有 {0} 杯：": "{0} more:",

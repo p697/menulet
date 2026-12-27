@@ -23,6 +23,7 @@ struct MenuCover: View {
         GeometryReader { geometry in
             DrinkMenuArtPage(menu: cover, catalog: catalog, page: 0, hidesStickers: cut)
                 .environment(\.layoutDirection, direction)
+                .environment(\.menuPress, .cover)
                 // The page's drinks answer taps in the studio; here the whole cover is one button.
                 .allowsHitTesting(false)
                 .frame(width: page, height: page / Self.aspect, alignment: .top)

@@ -7,6 +7,8 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.content.ContentValues
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -20,19 +22,28 @@ import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.ui.art.*
 import com.ziweiliu.xiaojiudan.ui.coast.CoastPrint
 import com.ziweiliu.xiaojiudan.ui.coast.fitPrint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import androidx.compose.ui.graphics.toArgb
 import com.ziweiliu.xiaojiudan.ui.coast.CoastArt
+import com.ziweiliu.xiaojiudan.ui.art.mixing.rememberMotionAllowed
+import com.ziweiliu.xiaojiudan.ui.ink.InkColors
+import com.ziweiliu.xiaojiudan.ui.ink.InkType
+import com.ziweiliu.xiaojiudan.ui.ink.PaperGrain
+import com.ziweiliu.xiaojiudan.ui.paint.PigmentPlates
+import com.ziweiliu.xiaojiudan.ui.paint.PigmentPress
 import java.util.UUID
 import kotlin.math.floor
+import kotlin.math.min
 import kotlin.math.sqrt
 import kotlin.math.roundToInt
 
@@ -47,7 +58,12 @@ internal data class PreparedMenuPage(val layout: MenuPageLayout, val text: List<
         val serif = FontFamily(Font("Fonts/InstrumentSerif-Regular.ttf", assets))
         mapOf(MenuFont.title to if (words.isChinese) chinese else serif,
             MenuFont.body to if (words.isChinese) chinese else FontFamily(Font("Fonts/InstrumentSans-Regular.ttf", assets)),
-            MenuFont.english to FontFamily(Font("Fonts/InstrumentSerif-Italic.ttf", assets)), MenuFont.serif to serif, MenuFont.hand to FontFamily(Font("Fonts/Caveat-VF.ttf", assets)))
+            MenuFont.english to FontFamily(Font("Fonts/InstrumentSerif-Italic.ttf", assets)), MenuFont.serif to serif, MenuFont.hand to FontFamily(Font("Fonts/Caveat-VF.ttf", assets)),
+            MenuFont.face to when (words.language) {
+                "zh-Hans" -> FontFamily(Font("Fonts/LXGWWenKaiGB-Medium.ttc", assets))
+                in InkType.latinLanguages -> serif
+                else -> FontFamily.Default
+            })
     }
     val resolver = LocalFontFamilyResolver.current
     val direction = if (words.isRTL) LayoutDirection.Rtl else LayoutDirection.Ltr
@@ -68,33 +84,32 @@ internal data class PreparedMenuPage(val layout: MenuPageLayout, val text: List<
             override fun height(request: MenuTextRequest) = measure(request).size.height.toDouble()
             override fun preferredWidth(request: MenuTextRequest) = measure(request, false).size.width.toDouble()
         }
-        val artworkMenu = menu.copy(drinks = menu.drinks.map { drink -> drink.copy(snapshot = drink.snapshot.copy(recipe = drink.snapshot.recipe.withArtworkLayers(programs[drink.snapshot.recipe.id]))) })
-        MenuLayoutPlanner(native).plan(artworkMenu, catalog, words).map { page -> PreparedMenuPage(page, page.texts.map { it to measure(it.request) }, words) }
+        MenuLayoutPlanner(native, cut = PigmentPlates::cut).plan(menu.layered(programs), catalog, words).map { page -> PreparedMenuPage(page, page.texts.map { it to measure(it.request) }, words) }
     }
 }
 
 /** Load all drinks (at most 100), sampling long sheets at half resolution, decoded away from the UI. */
-private fun pagePlates(context: Context, page: PreparedMenuPage, exporting: Boolean = false): Map<String, ImageBitmap> {
+private fun pagePictures(context: Context, page: PreparedMenuPage, exporting: Boolean = false): Map<String, ImageBitmap> {
     val entries = page.layout.entries
+    val style = page.layout.template
     // The largest original is 840². Keep at most five full plates in memory
     // and halve both axes for each larger page tier.
     val sample = when {
         entries.size > 32 -> 8
         entries.size > 12 -> 4
-        !exporting && (!page.layout.template.isPrint || entries.size > 6) -> 4
-        !exporting && page.layout.template != MenuPosterStyle.poem -> 2
+        !exporting && (!style.isPrint || entries.size > 6) -> 4
+        !exporting && style != MenuPosterStyle.poem -> 2
         entries.size > 5 -> 2
         else -> 1
     }
-    val pictures = page.layout.template != MenuPosterStyle.swatch
-    val drinks = entries.asSequence().filter { pictures && it.illustration.width > 0 }.mapNotNull { cell ->
+    val standing = style == MenuPosterStyle.group || style == MenuPosterStyle.light
+    val drinks = entries.asSequence().filter { it.illustration.width > 0 }.mapNotNull { cell ->
         val recipe = cell.entry.recipe
         val path = CoastArt.original(recipe)
-        val cut = if (path != null && page.layout.template == MenuPosterStyle.cut)
-            CoastArt.load(context, "Coast/cuts/${recipe.id}.webp", if (exporting) maxOf(1, sample / 2) else 2)
-            else null
-        val bitmap = cut ?: if (path != null) CoastArt.load(context, path, sample)
-            else CoastPrint.load(context, recipe, small = sample >= 4, dense = sample == 8)
+        // A glass on a painted table is lifted off its own sheet; it stays opaque however pale it is.
+        val bitmap = (if (standing && PigmentPlates.cut(recipe) != null) PigmentPlates.lifted(context, recipe.id) else null)
+            ?: (if (path != null && style == MenuPosterStyle.cut) CoastArt.load(context, "Coast/cuts/${recipe.id}.webp", if (exporting) maxOf(1, sample / 2) else 2) else null)
+            ?: if (path != null) CoastArt.load(context, path, sample) else CoastPrint.load(context, recipe, small = sample >= 4, dense = sample == 8)
         bitmap?.let { cell.entry.id to it }
     }
     val prints = page.layout.allDecorations.asSequence().distinctBy { it.plateKey() }.mapNotNull { prop ->
@@ -105,24 +120,60 @@ private fun pagePlates(context: Context, page: PreparedMenuPage, exporting: Bool
             ?: prop.asset?.let { tablePrint(context, it, page.words, artColor(page.layout.palette.ink).toArgb()) }
         image?.let { key to it }
     }
-    val masks = page.layout.paperMasks().mapNotNull { key ->
-        CoastArt.load(context, "Coast/$key.webp", if (exporting) 1 else 2)?.let { key to it }
-    }
-    return (drinks + prints + masks.asSequence()).toMap()
+    val blot = if (style == MenuPosterStyle.poem) CoastArt.load(context, "Coast/$POEM_BLOT.webp", if (exporting) 1 else 2) else null
+    return (drinks + prints).toMap() + listOfNotNull(blot?.let { POEM_BLOT to it })
 }
 
+/** Everything a page is printed with. The paint of a long image is laid a little smaller, so the whole stays within one page's memory. */
+private suspend fun pagePlates(context: Context, page: PreparedMenuPage, exporting: Boolean = false, edge: PrintEdge = PrintEdge.page, width: Int = MenuPigments.WIDTH): PagePlates {
+    val paintings = page.layout.paintings
+    val sheets = paintings.map { PigmentPress.print(context, it.order, min(width, PigmentPress.width(paintings.size)), edge) }
+    return PagePlates(withContext(CoastArt.worker) { pagePictures(context, page, exporting) }, sheets)
+}
+
+/** What is already dry, so leafing back to a page never waits. */
+private fun dryPlates(page: PreparedMenuPage, edge: PrintEdge, width: Int): PagePlates? {
+    val layout = page.layout
+    if (layout.paintings.isEmpty() || layout.allDecorations.isNotEmpty()) return null
+    val sheets = layout.paintings.map { PigmentPress.ready(it.order, min(width, PigmentPress.width(layout.paintings.size)), edge) ?: return null }
+    val glasses = layout.entries.filter { it.illustration.width > 0 }.associate { cell ->
+        cell.entry.id to (cell.entry.recipe.takeIf { PigmentPlates.cut(it) != null }?.let { PigmentPlates.kept(it.id) } ?: return null)
+    }
+    return PagePlates(glasses, sheets)
+}
+
+/** Lay the neighbouring sheets out to dry. */
+internal suspend fun dryAhead(context: Context, menu: DrinkMenu, catalog: Catalog, words: L10n, programs: Map<String, PreparationProgram>, page: Int, styles: List<MenuPosterStyle>, edge: PrintEdge) {
+    for (style in styles.filter { it in MenuPosterStyle.pigments }) {
+        // The paint only follows the drinks and their order, never the type set over it.
+        val paintings = withContext(CoastArt.worker) {
+            MenuLayoutPlanner(cut = PigmentPlates::cut).plan(menu.withPosterStyle(style).layered(programs), catalog, words).getOrNull(page)?.paintings
+        }.orEmpty()
+        paintings.forEach { painting ->
+            PigmentPress.print(context, painting.order, PigmentPress.width(paintings.size), edge)
+            if (style == MenuPosterStyle.group || style == MenuPosterStyle.light) withContext(CoastArt.worker) {
+                painting.order.drinks.mapNotNull { it.plate }.forEach { PigmentPlates.lifted(context, it) }
+            }
+        }
+    }
+}
+
+private fun DrinkMenu.layered(programs: Map<String, PreparationProgram>) =
+    copy(drinks = drinks.map { drink -> drink.copy(snapshot = drink.snapshot.copy(recipe = drink.snapshot.recipe.withArtworkLayers(programs[drink.snapshot.recipe.id]))) })
+
+/** `onto`: the page a menu is shown on, when both are the same paper and should read as one sheet. */
 internal fun DrawScope.paintMenuPage(
-    page: PreparedMenuPage, plates: Map<String, ImageBitmap> = emptyMap(),
+    page: PreparedMenuPage, plates: PagePlates = PagePlates(), onto: InkColors? = null,
 ) {
     val layout = page.layout
-    val factor = size.width / layout.width.toFloat()
-    withTransform({ scale(factor, factor, Offset.Zero) }) {
+    val factor = size.height / layout.height.toFloat()
+    withTransform({ scale(size.width / layout.width.toFloat(), factor, Offset.Zero) }) {
         if (layout.template.isPrint) {
-            paintPrint(page, plates)
+            paintPrint(page, plates, onto, density / factor)
             return@withTransform
         }
-        drawRect(artColor(layout.palette.paper), size = Size(layout.width.toFloat(), layout.height.toFloat()))
-        paintMenuDecorations(layout, MenuDecorationLayer.Background, plates)
+        drawRect(onto?.paper ?: artColor(layout.palette.paper), size = Size(layout.width.toFloat(), layout.height.toFloat()))
+        paintMenuDecorations(layout, MenuDecorationLayer.Background, plates.pictures)
         layout.entries.forEach { entry ->
             val rect = entry.illustration
             if (rect.width > 0 && rect.height > 0) translate(rect.x.toFloat(), rect.y.toFloat()) {
@@ -134,17 +185,52 @@ internal fun DrawScope.paintMenuPage(
             val color = when (text.ink) { MenuInk.primary -> layout.palette.ink; MenuInk.soft -> layout.palette.soft; MenuInk.faint -> layout.palette.faint; MenuInk.accent -> layout.palette.accent; MenuInk.gold -> layout.palette.gold }
             drawText(measured, color = artColor(color), topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
         }
-        paintMenuDecorations(layout, MenuDecorationLayer.Foreground, plates)
+        paintMenuDecorations(layout, MenuDecorationLayer.Foreground, plates.pictures)
+        if (onto != null) drawRect(PaperGrain.brush(onto.night, density / factor), size = Size(layout.width.toFloat(), layout.height.toFloat()),
+            alpha = if (onto.night) .15f else .11f, blendMode = if (onto.night) BlendMode.Screen else BlendMode.Multiply)
     }
 }
 
-@Composable internal fun MenuArtwork(page: PreparedMenuPage, modifier: Modifier) {
+/** A page as printed. `onto` is the paper it lies on when that is its own; `edge` is how far its paint then stops short of it. */
+@Composable internal fun MenuArtwork(sheet: PreparedMenuPage, modifier: Modifier, onto: InkColors? = null, edge: PrintEdge = PrintEdge.page, width: Int = MenuPigments.WIDTH) {
     val context = LocalContext.current.applicationContext
+    val motion = rememberMotionAllowed()
     // Keep the previous complete sheet until all pigment and glasses for the new one have arrived.
-    val prepared by produceState<Pair<PreparedMenuPage, Map<String, ImageBitmap>>?>(null, page) {
-        value = page to withContext(CoastArt.worker) { pagePlates(context, page) }
+    var prepared by remember { mutableStateOf(dryPlates(sheet, edge, width)?.let { sheet to it }) }
+    var laid by remember { mutableStateOf(prepared?.let { Triple(sheet, edge, width) }) }
+    val drying = remember { Animatable(if (prepared == null) 0f else 1f) }
+    var absences by remember { mutableIntStateOf(0) }
+    LifecycleStartEffect(Unit) { onStopOrDispose { absences++ } }
+    LaunchedEffect(sheet, edge, width, absences) {
+        val wanted = Triple(sheet, edge, width)
+        // The system may refuse to paint while the app is leaving the screen. Ask once more, and again on its return.
+        for (wait in listOf(0L, 1_500L)) {
+            if (laid != wanted) {
+                delay(wait)
+                val plates = pagePlates(context, sheet, edge = edge, width = width)
+                prepared = sheet to plates
+                if (plates.finished) laid = wanted
+            }
+            if (motion) drying.animateTo(1f, tween(350)) else drying.snapTo(1f)
+            if (laid == wanted) break
+        }
     }
-    Canvas(modifier) { prepared?.let { (ready, plates) -> paintMenuPage(ready, plates) } }
+    Canvas(modifier) {
+        // The paint dries onto a sheet that already carries its title, so a slow first print is never an empty screen.
+        val dry = drying.value
+        if (dry < 1f && sheet.layout.template.isPrint) withTransform({ scale(size.width / sheet.layout.width.toFloat(), size.height / sheet.layout.height.toFloat(), Offset.Zero) }) {
+            paintBlankPrint(sheet, onto)
+        }
+        prepared?.let { (ready, plates) ->
+            if (dry >= 1f) return@let paintMenuPage(ready, plates, onto)
+            val beside = size.width * edge.of(ready.layout.template).spare.toFloat()
+            drawIntoCanvas { canvas ->
+                canvas.saveLayer(androidx.compose.ui.geometry.Rect(-beside, 0f, size.width + beside, size.height), Paint().apply { alpha = dry })
+                paintMenuPage(ready, plates, onto)
+                canvas.restore()
+            }
+        }
+    }
 }
 
 /** One page at a time. 16MP ceiling prevents long-image exports allocating unbounded native memory. */

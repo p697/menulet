@@ -98,7 +98,7 @@ internal fun L10n.remedy(issue: BarIssue?): String = tr(when (issue) {
 internal fun BarScreen(
     catalog: Catalog, bundle: CatalogBundle, state: AppState, model: MenuletViewModel,
     entry: String?, mode: BarMode?, onEntryHandled: () -> Unit, onBack: () -> Unit,
-    onRecipe: (String) -> Unit, onShare: (RecipeSnapshot) -> Unit,
+    onRecipe: (String) -> Unit, onShareCard: (RecipeSnapshot, String?) -> Unit,
 ) {
     val orders = bundle.orders
     val letters = bundle.letters
@@ -110,6 +110,8 @@ internal fun BarScreen(
         }
     }
     val session = loaded ?: return Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+    // A glass that is its recipe is shared in the recipe's own painting.
+    val onShare: (RecipeSnapshot) -> Unit = { onShareCard(it, session.finished?.id) }
     val guest = session.order
     val check = remember(session.guide, session.cup) { session.guide?.check(session.cup) }
     LaunchedEffect(entry, mode, session) {
@@ -225,7 +227,6 @@ internal fun BarScreen(
     }
     val discovery = session.discovery?.takeIf { invited == null && session.note == null && (!served || it.missing == null) }
     val visitor = session.visitor?.takeIf { discovery == null }
-    val inbox = session.free && served && invited == null && discovery == null && visitor == null
     val missing = discovery?.missing
     val finish = discovery?.finish?.takeUnless { served }
     val title = when {
@@ -244,7 +245,6 @@ internal fun BarScreen(
         discovery != null -> words.recipeName(discovery.recipe)
         invited != null -> words.tr(reply?.reply ?: invited.invitation)
         visitor != null -> words.tr(visitor.twist?.line ?: visitor.wish)
-        inbox -> words.tr("酒馆来信") + "   ·   " + words.ratio(session.log.answered.size, session.letters.size)
         served && letter != null -> words.tr(reply?.reply ?: "这一杯还有点不同。")
         served && guest != null -> if (success) words.tr(guest.reply) else words.remedy(check?.issue)
         served && trial?.earned(session.log.round) == true -> words.tr("已试调") + "  ·  " + words.label(trial.recipe.method)
@@ -270,7 +270,7 @@ internal fun BarScreen(
         else -> "obj3.webp"
     }
     val size = when { small -> 60.dp; cramped -> 68.dp; else -> 84.dp }
-    val panel = if (letter != null || inbox) BarSheet.Letters else if (served && guest != null) BarSheet.Album else BarSheet.Guests
+    val panel = if (letter != null) BarSheet.Letters else if (served && guest != null) BarSheet.Album else BarSheet.Guests
     val link = when {
         reply != null -> "打开回信"
         invited != null -> "请客"
@@ -291,7 +291,6 @@ internal fun BarScreen(
             discovery != null -> Modifier.testTag("bar.discovery")
             invited != null -> Modifier.testTag(if (reply == null) "bar.treat" else "bar.treated")
             visitor != null -> Modifier.testTag("bar.visitor")
-            inbox -> Modifier.testTag("bar.inbox")
             else -> Modifier
         })
         .clickable(role = Role.Button, onClickLabel = words.tr(link),
@@ -347,7 +346,7 @@ internal fun BarScreen(
                 style = type.item(if (small) 13.5f else 15f), color = cream)
         } else if (visitor != null) {
             Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.padding(end = 9.dp).size(19.dp), tint = rust)
-        } else if (inbox || invited != null) {
+        } else if (invited != null) {
             Icon(Icons.Outlined.MarkEmailRead, null, Modifier.padding(end = 9.dp).size(23.dp), tint = rust)
         } else if (discovery != null) {
             Icon(if (missing != null) Icons.Outlined.AddCircleOutline else Icons.AutoMirrored.Outlined.ArrowForward,

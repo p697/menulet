@@ -7,7 +7,7 @@ final class MenuVisualFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-skip-onboarding", "-route", "xiaojiudan://tab/drinkMenus"]
             + (large ? ["-app-language", "en", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : [])
         app.launch()
-        XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.buttons["menus.list-create"].waitForExistence(timeout: 12))
         return app
     }
     @MainActor private func capture(_ app: XCUIApplication, _ name: String) {
@@ -16,7 +16,7 @@ final class MenuVisualFlowTests: XCTestCase {
 
     @MainActor func testEmptyMenuThenCombinedFiltersSelectionAndInkPreviewControls() {
         let app = launch()
-        app.buttons["menus.create"].tap(); app.buttons["menus.create-drinks"].tap()
+        app.buttons["menus.list-create"].tap(); app.buttons["menus.create-drinks"].tap()
         XCTAssertTrue(app.buttons["menu.new-special"].waitForExistence(timeout: 5))
         app.buttons["sheet.close"].tap()
         XCTAssertTrue(app.staticTexts["把第一杯写进酒单"].waitForExistence(timeout: 5))
@@ -66,7 +66,7 @@ final class MenuVisualFlowTests: XCTestCase {
 
     @MainActor func testNoMakeableRecipesCanClearScopeAndCreateSignature() {
         let app = launch()
-        app.buttons["menus.create"].tap(); app.buttons["menus.create-ingredients"].tap()
+        app.buttons["menus.list-create"].tap(); app.buttons["menus.create-ingredients"].tap()
         XCTAssertTrue(app.buttons["下一步"].waitForExistence(timeout: 5)); app.buttons["下一步"].tap()
         XCTAssertTrue(app.staticTexts["没有找到合适的配方"].waitForExistence(timeout: 5))
         capture(app, "选酒_原料不足空状态")
@@ -82,7 +82,7 @@ final class MenuVisualFlowTests: XCTestCase {
 
     @MainActor func testLargeEnglishEmptyAndPickerKeepActionsReachable() {
         let app = launch(large: true)
-        app.buttons["menus.create"].tap(); app.buttons["menus.create-drinks"].tap()
+        app.buttons["menus.list-create"].tap(); app.buttons["menus.create-drinks"].tap()
         XCTAssertTrue(app.textFields["ink.search"].waitForExistence(timeout: 5))
         capture(app, "选酒_英文最大字号")
         XCTAssertTrue(app.textFields["ink.search"].isHittable)

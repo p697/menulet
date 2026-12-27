@@ -8,8 +8,11 @@ public struct MenuPlate: View {
     private let recipe: Recipe
     private let cutPaper: Bool
     private let onTable: Bool
+    /// The frame is the whole print, for a page that has already worked out where the glass stands.
+    private let square: Bool
 
-    public init(_ recipe: Recipe, cutPaper: Bool = false, onTable: Bool = false) {
+    public init(_ recipe: Recipe, cutPaper: Bool = false, onTable: Bool = false, square: Bool = false) {
+        self.square = square
         self.recipe = recipe
         self.cutPaper = cutPaper
         self.onTable = onTable
@@ -28,6 +31,8 @@ public struct MenuPlate: View {
                         .frame(width: width, height: height)
                         .position(x: box.size.width / 2,
                                   y: height / 2 + max(-height * 0.035, (box.size.height - height) * 0.48))
+                } else if square, let image = Self.print(key, clipped: true) {
+                    Image(decorative: image, scale: 1).resizable().interpolation(.high)
                 } else {
                     let side = min(box.size.width / max(0.1, (cut.right - cut.left) / 100),
                                    box.size.height / max(0.1, (cut.foot - cut.top) / 100))
@@ -49,7 +54,7 @@ public struct MenuPlate: View {
         .accessibilityHidden(true)
     }
 
-    private static let plates: NSCache<NSString, CGImage> = {
+    nonisolated(unsafe) private static let plates: NSCache<NSString, CGImage> = {
         let cache = NSCache<NSString, CGImage>()
         cache.totalCostLimit = 14 * 1_024 * 1_024
         return cache
@@ -57,7 +62,7 @@ public struct MenuPlate: View {
 
     /// Paper cuts come from the vector print shop. For the group portrait, lift the
     /// painted glass with the pouring mask so that even the palest glass stays opaque.
-    private static func print(_ key: String, clipped: Bool) -> CGImage? {
+    nonisolated static func print(_ key: String, clipped: Bool) -> CGImage? {
         let folder = clipped ? "pour" : "cuts"
         let cacheKey = (folder + "/" + key) as NSString
         if let cached = plates.object(forKey: cacheKey) { return cached }
@@ -69,7 +74,7 @@ public struct MenuPlate: View {
         return result
     }
 
-    private static func lift(_ key: String, _ matte: CGImage) -> CGImage? {
+    nonisolated private static func lift(_ key: String, _ matte: CGImage) -> CGImage? {
         guard let source = CoastArt.master(key) else { return nil }
         let n = min(source.width, 632)
         func page(_ image: CGImage) -> CGContext? {
@@ -83,11 +88,44 @@ public struct MenuPlate: View {
               let ink = picture.data?.assumingMemoryBound(to: UInt8.self),
               let outline = maskPage.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
         withExtendedLifetime(maskPage) {
-            for i in stride(from: 0, to: n*n*4, by: 4) {
-                let alpha = max(outline[i], outline[i+2])
-                guard alpha < 255 else { continue }
-                ink[i+3] = alpha
-                for k in 0...2 { ink[i+k] = UInt8(UInt16(ink[i+k]) * UInt16(alpha) / 255) }
+            // The matte is cut a little wide. Walk in from outside across the print's own white paper until the first
+            // stroke of paint, so no pale line follows the glass onto a dark wall.
+            var margin = [UInt8](repeating: 0, count: n * n), front: [Int] = []
+            func white(_ at: Int) -> Bool { min(ink[at * 4], ink[at * 4 + 1], ink[at * 4 + 2]) > 176 }
+            for at in 0..<n * n where max(outline[at * 4], outline[at * 4 + 2]) < 250 {
+                margin[at] = 1
+                front.append(at)
+            }
+            for step in 0..<max(3, n / 62) {
+                var next: [Int] = []
+                for at in front {
+                    let x = at % n
+                    for near in [x > 0 ? at - 1 : -1, x < n - 1 ? at + 1 : -1, at - n, at + n]
+                    where near >= 0 && near < n * n && margin[near] == 0 && (step < 2 || outline[near * 4] < 128) {
+                        margin[near] = 1
+                        if white(near) { next.append(near) }
+                    }
+                }
+                front = next
+            }
+            for at in 0..<n * n where margin[at] == 1 {
+                let i = at * 4, edge = Int(max(outline[i], outline[i + 2]))
+                let paint = min(255, max(0, 250 - Int(min(ink[i], ink[i + 1], ink[i + 2]))) * 255 / 250)
+                let alpha = min(edge, paint)
+                for k in 0...2 { ink[i + k] = UInt8(max(0, Int(ink[i + k]) - (255 - paint)) * alpha / max(1, paint)) }
+                ink[i + 3] = UInt8(alpha)
+            }
+            // Glass with nothing in it lets half the wall through.
+            let surface = (PaintCut.all[key]?.profile.first?.first ?? 0) / 100 * Double(n)
+            for y in 0..<min(n, Int(surface)) {
+                let clear = 0.5 * min(1, (surface - Double(y)) / (0.03 * Double(n)))
+                for at in y * n..<(y + 1) * n where margin[at] == 0 && outline[at * 4] > 128 && outline[at * 4 + 2] < 128 {
+                    let i = at * 4, low = Double(min(ink[i], ink[i + 1], ink[i + 2])), high = Double(max(ink[i], ink[i + 1], ink[i + 2]))
+                    // Peel and pith are painted, however pale.
+                    let open = Int(low * clear * min(1, max(0, (38 - high + low) / 16)))
+                    for k in 0...2 { ink[i + k] -= UInt8(open) }
+                    ink[i + 3] = UInt8(255 - open)
+                }
             }
         }
         return picture.makeImage()

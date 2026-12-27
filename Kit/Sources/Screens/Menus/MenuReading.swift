@@ -8,14 +8,18 @@ import SwiftUI
 @MainActor struct MenuFacing {
     let size: CGSize
     let fold: PaperFold
+    /// Drops spread onto the paper beside their page, so they get a wider column.
+    var style: DrinkMenu.PosterStyle = .dusk
+    static let room = 1.33
 
     private var natural: CGFloat {
         max(320, size.height * DrinkMenuArtPage.size.width / DrinkMenuArtPage.size.height)
     }
     private var open: Bool { fold.span == nil && fold.bend == nil && size.width >= natural + 398 }
     var divided: Bool { open || fold.span != nil || fold.bend != nil }
-    var artWidth: CGFloat? { fold.span?.lowerBound ?? (open ? natural : nil) }
-    var spreadWidth: CGFloat { open ? natural + 540 : .infinity }
+    var artWidth: CGFloat? { fold.span?.lowerBound ?? (open ? column : nil) }
+    private var column: CGFloat { style == .swatch ? max(natural, min(natural * Self.room, size.width - 434)) : natural }
+    var spreadWidth: CGFloat { open ? column + 540 : .infinity }
     var layout: AnyLayout {
         if open || fold.span != nil { return AnyLayout(HStackLayout(spacing: open ? 36 : 0)) }
         return AnyLayout(VStackLayout(spacing: 0))

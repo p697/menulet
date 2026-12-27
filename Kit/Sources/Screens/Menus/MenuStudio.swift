@@ -97,7 +97,7 @@ public struct MenuStudio: View {
                                 Spacer()
                                 if !wide && !faced {
                                     Button(expanded ? L10n.tr("收起") : L10n.tr("展开")) { expanded.toggle() }
-                                        .font(InkFont.caption(12)).buttonStyle(.plain).frame(minHeight: 44)
+                                        .font(InkFont.caption(12)).buttonStyle(.plain).foregroundStyle(theme.inkSoft).frame(minHeight: 44)
                                         .accessibilityIdentifier("menu.inspector-expand")
                                 }
                                 if !faced {
@@ -106,6 +106,7 @@ public struct MenuStudio: View {
                                     }.accessibilityIdentifier("menu.inspector-close")
                                 }
                             }.frame(minHeight: 48).padding(.leading, 20).padding(.trailing, faced ? 20 : 8)
+                                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                             HandRule(seed: 719, color: theme.inkFaint.opacity(0.45)).padding(.horizontal, 20)
                             if designing {
                                 ScrollView {
@@ -180,7 +181,8 @@ public struct MenuStudio: View {
                 }
                 workspaceButton(L10n.tr("本次原料"), icon: "shippingbox", selected: false, identifier: "menu.ingredients", action: actions.ingredients)
             }
-        }.padding(.horizontal, 12).padding(.top, 7).padding(.bottom, 2)
+        }.dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .padding(.horizontal, 12).padding(.top, 7).padding(.bottom, 2)
             .background { PaperBackground() }
             .overlay(alignment: .top) { HandRule(seed: 711, color: theme.inkFaint.opacity(0.45)).padding(.horizontal, 18) }
     }
@@ -195,7 +197,7 @@ public struct MenuStudio: View {
         Button(action: action) {
             VStack(spacing: 5) {
                 Image(systemName: icon).font(.system(size: 19, weight: .light)).frame(height: 21)
-                Text(title).font(InkFont.caption(12)).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(InkFont.caption(12)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
             }.frame(maxWidth: .infinity, minHeight: 55)
                 .background(selected ? theme.accent.opacity(0.055) : .clear, in: RoundedRectangle(cornerRadius: 6))
                 .overlay(alignment: .top) { if selected { Capsule().fill(theme.accent).frame(width: 18, height: 1.5) } }
@@ -236,6 +238,7 @@ public struct MenuStudio: View {
                 }
             }
         }
+        .environment(\.menuPress, .page)
         .environment(\.inkTheme, draft.selectedPaper.theme)
         .environment(\.locale, L10n.locale)
         .environment(\.layoutDirection, L10n.isRTL ? .rightToLeft : .leftToRight)

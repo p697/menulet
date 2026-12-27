@@ -35,9 +35,15 @@ data class InkColors(
     val shine: Color,
     val night: Boolean,
 ) {
+    /** The quieter words beside the glass. At night the lamp lights the paper behind them, where the soft ink would fade. */
+    val lamplit: Color get() = if (night) ink.copy(alpha = .86f) else inkSoft
+
     companion object {
         val day = InkColors(Color(0xFFFAF6EB), Color(0xFFF1EADB), Color(0xFF193C33), Color(0xFF68695B), Color(0xFFA4AAA0),
             Color(0xFFAE4028), Color(0xFFFFFDF8), night = false)
+        /** Wrapping paper, for a menu printed on it. */
+        val kraft = InkColors(Color(0xFFE3CDA2), Color(0xFFD3B888), Color(0xFF2C2218), Color(0xFF5C4631), Color(0xFFA88C63),
+            Color(0xFF9E3F27), Color(0xFFFFFDF8), night = false)
         val night = InkColors(Color(0xFF191715), Color(0xFF23201D), Color(0xFFF4EBDD), Color(0xFFBDB8A8), Color(0xFF64685E),
             Color(0xFFFF9673), Color(0xFFFFFFFF), night = true)
     }

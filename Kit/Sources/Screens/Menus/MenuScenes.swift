@@ -43,37 +43,32 @@ extension MenuCompositionScene {
         .padding(.top, 58)
     }
 
-    /// Each wet shadow starts at its own glass's foot and follows the same late afternoon light.
+    /// Late light through every glass: its colour runs along the cloth from the glass's own foot, with the name in it.
     var shadows: some View {
-        let breadth = 366 / CGFloat(entries.count)
-        let base: CGFloat = entries.count > 4 ? 188 : 228
-        return ZStack {
-            ForEach(entries.indices, id: \.self) { i in
-                let entry = entries[i]
-                let x = 19 + (CGFloat(i)+0.5)*breadth
-                let angle = -6.8 - 2.4 * (x-170)/170
-                let length = 682 - base - CGFloat(entry.seed % 47)
-                ZStack {
-                    entry.watercolour.mask { CoastArt("menu-ray") }
-                        .frame(width: min(breadth*1.04,125),height: length)
+        painting { print in
+            ForEach(print.marks, id: \.drink) { mark in
+                let entry = entries[mark.drink], length = mark.size.width * 440, breadth = mark.size.height * 440, plate = print.plates[mark.drink]
+                plainWash(print, mark)
+                Group {
                     if entry.upright && !entry.needsKey {
-                        title(entry, size: min(28,breadth*0.38), upright: true)
-                            .frame(width: breadth-6,height: length*0.74)
+                        title(entry, size: mark.type * 440, upright: true).frame(width: breadth, height: length + 12)
                     } else {
-                        title(entry, size: 25)
-                            .frame(width: length-64,height: breadth-8)
-                            .rotationEffect(.degrees(90))
+                        title(entry, size: mark.type * 440).frame(width: length + 12, height: breadth).rotationEffect(.degrees(90))
                     }
                 }
-                .frame(width: breadth, height: length)
-                .rotationEffect(.degrees(angle),anchor:.top)
-                .position(x: x, y: base+length/2)
-                let height = min(199, base - 15)
-                MenuPlate(entry.recipe).frame(width: breadth * 0.87, height: height)
-                    .position(x: x, y: base - height / 2)
+                .foregroundStyle(theme.isNight ? theme.ink : mark.color.color)
+                .rotationEffect(.degrees(mark.angle))
+                .position(x: mark.center.x * 440, y: mark.center.y * 440)
+                glass(entry, in: plate)
             }
         }
-        .frame(width: 440, height: 708)
+    }
+
+    /// The painted glass alone, lifted off its own sheet.
+    private func glass(_ entry: MenuEntry, in plate: CGRect) -> some View {
+        MenuPlate(entry.recipe, onTable: true, square: true)
+            .frame(width: plate.width * 440, height: plate.height * 440)
+            .position(x: plate.midX * 440, y: plate.midY * 440)
     }
 
     /// Room, window, table. The document order reads back to front, left to right.
@@ -115,50 +110,12 @@ extension MenuCompositionScene {
     }
 
     private var portrait: some View {
-        let wall = entries.map(\.pigment).min { $0.luminance < $1.luminance } ?? RGB(hex: "#94A0AA")
-        let tint = wall.mix(RGB(hex: "#805B3C"), 0.71).color
-        let seats = seats
-        return ZStack {
-            ZStack {
-                tint.opacity(0.82)
-                tint.mask { CoastArt("menu-wash-1").scaleEffect(1.5) }.blendMode(.multiply)
-                LinearGradient(colors: [.clear,Color(hex: "#F0B578").opacity(0.54),.clear],startPoint:.bottomLeading,endPoint:.topTrailing)
-                ForEach(0..<3, id: \.self) { i in
-                    Color(hex: "#FFDC99").opacity(0.18).frame(width: 78,height: 890).blur(radius: 12)
-                        .rotationEffect(.degrees(56))
-                        .position(x: CGFloat(i)*211,y: 132)
-                }
-            }
-            // The wet wall and the table both span the entire sheet. No hard
-            // rectangle may intersect the irregular edge of the wash or a cast shadow.
-            .frame(width: 440, height: 744)
-            .mask { CoastArt("menu-wash-0").frame(width: 670, height: 586).position(x: 220, y: 8) }
-            LinearGradient(stops: [.init(color: .clear, location: 0.20),
-                                   .init(color: tint.opacity(0.21), location: 0.36),
-                                   .init(color: Color(hex: "#FAC275").opacity(0.17), location: 0.57),
-                                   .init(color: .clear, location: 0.83)],
-                           startPoint: .top, endPoint: .bottom)
-                .frame(width: 440, height: 744)
-            ForEach(entries.indices, id: \.self) { i in
-                let rect = seats[i]
-                entries[i].pigment.mix(wall,0.38).color.opacity(0.55)
-                    .mask { CoastArt("menu-bloom-0") }
-                    .frame(width: rect.width*1.68, height: 39).blur(radius: 4)
-                    .rotationEffect(.degrees(9))
-                    .position(x: rect.midX+rect.width*0.45, y: rect.maxY+4)
-                Ellipse().fill(wall.color.opacity(0.29))
-                    .frame(width: rect.width * 0.63, height: 10).blur(radius: 3)
-                    .position(x: rect.midX, y: rect.maxY)
-            }
-            // A back-row shadow must never wash across a glass in front of it.
-            ForEach(entries.indices, id: \.self) { i in
-                let rect = seats[i]
-                MenuPlate(entries[i].recipe, onTable: true)
-                    .frame(width: rect.width,height: rect.height)
-                    .position(x: rect.midX,y: rect.midY)
+        painting { print in
+            // Back row first, so nobody's glass is drawn over the one in front.
+            ForEach(entries.indices.sorted { seats[$0].maxY < seats[$1].maxY }, id: \.self) { i in
+                glass(entries[i], in: print.plates[i])
             }
         }
-        .frame(width: 440,height: 744)
     }
 
     private var rows: [Range<Int>] {
@@ -172,7 +129,7 @@ extension MenuCompositionScene {
         }
     }
 
-    private var seats: [CGRect] {
+    var seats: [CGRect] {
         func seat(_ x: CGFloat,_ bottom: CGFloat,_ width: CGFloat,_ height: CGFloat) -> CGRect {
             CGRect(x: x-width/2, y: bottom-height, width: width, height: height)
         }

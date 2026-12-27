@@ -14,6 +14,9 @@ data class BarDiscovery(val recipe: Recipe, val missing: Dose?, val relativeErro
     }
 }
 
+/** A classic whose print can stand for the cup, the cup once finished, and the ice and garnish that would finish it. */
+data class BarOriginal(val recipe: Recipe, val complete: BarCup, val ice: Ice?, val garnish: List<Garnish>)
+
 /**
  * The offline catalog indexes exact ingredient sets and sets missing a single measured ingredient.
  * One committed cup sorts at most six IDs. One lookup yields at most six recipes of up to six doses.

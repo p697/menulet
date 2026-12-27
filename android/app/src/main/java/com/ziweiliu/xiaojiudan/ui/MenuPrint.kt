@@ -8,36 +8,34 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.ui.art.*
+import com.ziweiliu.xiaojiudan.ui.coast.CoastArt
 import com.ziweiliu.xiaojiudan.ui.coast.fitPrint
+import com.ziweiliu.xiaojiudan.ui.ink.InkColors
 import com.ziweiliu.xiaojiudan.ui.ink.PaperGrain
 import com.ziweiliu.xiaojiudan.ui.paint.PaintShelf
-import com.ziweiliu.xiaojiudan.ui.coast.CoastArt
+import com.ziweiliu.xiaojiudan.ui.paint.PigmentPress
 import kotlin.math.*
 
-internal fun MenuPageLayout.paperMasks(): List<String> = when (template) {
-    MenuPosterStyle.dusk -> listOf("menu-wash-0", "menu-wash-1", "menu-ridge-0", "menu-ridge-1", "menu-ripples")
-    MenuPosterStyle.swatch -> listOf("menu-bloom-0", "menu-bloom-1")
-    MenuPosterStyle.group -> listOf("menu-wash-0", "menu-bloom-0")
-    MenuPosterStyle.poem -> listOf("menu-bloom-0")
-    MenuPosterStyle.light -> listOf("menu-ray")
-    else -> emptyList()
+/** What a page is printed with: its pictures by drink and ornament, and one sheet of paint for each of its paintings. */
+internal class PagePlates(val pictures: Map<String, ImageBitmap> = emptyMap(), val sheets: List<PigmentPress.Sheet?> = emptyList()) {
+    operator fun get(key: String) = pictures[key]
+    /** False while the graphics device still owes this page a sheet. */
+    val finished get() = sheets.none { it == null }
 }
 
-private val paper = Color(0xFFFAF6EB)
+/** The colours of everything on and beside a menu's own paper. */
+internal val MenuPaper.colors get() = when (this) { MenuPaper.ivory -> InkColors.day; MenuPaper.kraft -> InkColors.kraft; MenuPaper.chalkboard -> InkColors.night }
+
+/** The dot of paint that signs a poem. */
+internal const val POEM_BLOT = "menu-bloom-0"
+
+private val ivory = Color(0xFFFAF6EB)
 private val forest = Color(0xFF173A34)
-
-private fun DrawScope.stamp(image: ImageBitmap?, tint: Color, x: Float, y: Float, w: Float, h: Float, opacity: Float = 1f, mode: BlendMode = BlendMode.SrcOver) {
-    if (image == null || w <= 0f || h <= 0f) return
-    drawImage(image, srcOffset = IntOffset.Zero, srcSize = IntSize(image.width, image.height),
-        dstOffset = IntOffset(x.roundToInt(), y.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()),
-        colorFilter = ColorFilter.tint(tint), alpha = opacity, blendMode = mode, filterQuality = FilterQuality.Medium)
-}
 
 private fun MenuEntryLayout.paint(): Color {
     val colors = entry.recipe.look.colors
     val base = artColor(colors.firstOrNull() ?: "#ADBFCB")
-    val color = if (colors.size > 1) base.mix(artColor(colors.last()), .24f) else base
-    return expandedInk(color)
+    return expandedInk(if (colors.size > 1) base.mix(artColor(colors.last()), .24f) else base)
 }
 
 private fun expandedInk(color: Color): Color {
@@ -52,178 +50,110 @@ private fun expandedInk(color: Color): Color {
     return Color(stain(color.red), stain(color.green), stain(color.blue))
 }
 
-/** Rotate only the wet edge. The actual liquid layers keep the drink's vertical order.
- * A bounded layer is needed because SrcIn must not see the opaque paper under the mask. */
-private fun DrawScope.wetStamp(
-    mask: ImageBitmap?, layers: List<Color>, cx: Float, cy: Float, w: Float, h: Float, angle: Float,
-    alpha: Float, blend: BlendMode,
-) {
-    if (mask == null || w <= 0f || h <= 0f) return
-    val center = Offset(cx, cy)
-    val x = cx - w * .5f; val y = cy - h * .5f
-    if (layers.size == 1) {
-        rotate(angle, center) { stamp(mask, layers.first(), x, y, w, h, alpha, blend) }
-        return
-    }
-    val box = if (angle == 0f) Rect(x - 1, y - 1, x + w + 1, y + h + 1) else Rect(center, hypot(w, h) * .5f + 1)
-    val brush = Brush.verticalGradient(layers, cy - h * .38f, cy + h * .38f)
-    clipRect(box.left, box.top, box.right, box.bottom) {
-        drawContext.canvas.withSaveLayer(box, Paint().apply { this.alpha = alpha; blendMode = blend }) {
-            rotate(angle, center) { stamp(mask, Color.White, x, y, w, h) }
-            drawRect(brush, box.topLeft, box.size, blendMode = BlendMode.SrcIn)
+private fun Color.lettering() = if (luminance() > .25f) Color(0xFF152E2A) else Color(0xFFFFFCF0)
+private val Pigment.color get() = Color(r.toFloat(), g.toFloat(), b.toFloat())
+
+/** A sheet of paint and the ink each name on it is set in. Without a graphics device the names still stand on their own colours. */
+private fun DrawScope.paintSheet(painting: MenuPainting, sheet: PigmentPress.Sheet?, cells: List<MenuEntryLayout>, dark: Boolean, inks: MutableMap<MenuTextLayout, Color>) {
+    val plan = MenuPigments.plan(painting.order); val width = MenuLayoutPlanner.width.toFloat(); val top = painting.top.toFloat()
+    if (sheet != null) drawImage(sheet.image, srcOffset = IntOffset.Zero, srcSize = IntSize(sheet.image.width, sheet.image.height),
+        dstOffset = IntOffset(-(width * sheet.spare).roundToInt(), painting.top.roundToInt()),
+        dstSize = IntSize((width * (1 + 2 * sheet.spare)).roundToInt(), painting.height.roundToInt()), filterQuality = FilterQuality.High)
+    val evening = plan.job as? PrintJob.Dusk
+    val read = evening?.let { sheet?.inks ?: it.settle<PrintProof> { null }.second }
+    plan.marks.forEachIndexed { i, mark ->
+        val cell = cells[painting.first + mark.drink]
+        if (sheet == null) {
+            val w = mark.width.toFloat() * width + 26; val h = mark.height.toFloat() * width
+            val at = Offset(mark.x.toFloat() * width - w / 2, top + mark.y.toFloat() * width - h / 2)
+            val colors = cell.entry.recipe.look.colors.asReversed().map { expandedInk(artColor(it)) }.ifEmpty { listOf(cell.paint()) }
+            withTransform({ rotate(mark.angle.toFloat() + if (painting.order.style == MenuPosterStyle.light) 90f else 0f, at + Offset(w / 2, h / 2)) }) {
+                painting.order.ground?.let { drawRect(it.color, at, Size(w, h)) }
+                drawRect(Brush.verticalGradient(colors + colors.last(), at.y, at.y + h), at, Size(w, h), alpha = .75f)
+            }
         }
+        val ink = read?.get(i)?.color ?: if (dark) ivory else mark.color.color
+        cell.texts.filter { it.role == "name" }.forEach { inks[it] = ink }
     }
 }
 
-private fun Color.lettering() = if (luminance() > .25f) Color(0xFF152E2A) else Color(0xFFFFFCF0)
+private val MenuPageLayout.sheetColor get() = if (paper == MenuPaper.ivory) ivory else artColor(palette.paper)
+private val MenuPageLayout.sheetInk get() = if (palette.dark) ivory else if (paper == MenuPaper.ivory) forest else artColor(palette.ink)
 
-internal fun DrawScope.paintPrint(page: PreparedMenuPage, plates: Map<String, ImageBitmap>) {
+/** A print before its paint: the paper, and what is written beside the drinks. */
+internal fun DrawScope.paintBlankPrint(page: PreparedMenuPage, onto: InkColors?) {
+    val layout = page.layout
+    val names = layout.entries.flatMapTo(HashSet()) { it.texts }
+    // On its own page the paper is already there.
+    if (onto == null) drawRect(layout.sheetColor, size = Size(layout.width.toFloat(), layout.height.toFloat()))
+    page.text.forEach { (text, measured) ->
+        if (text !in names && text.role != "rowName") drawText(measured, color = layout.sheetInk.copy(alpha = if (text.role == "subtitle") .8f else 1f),
+            topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
+    }
+}
+
+/** `onto`: the page a print is shown on, when both are the same paper and should read as one sheet. */
+internal fun DrawScope.paintPrint(page: PreparedMenuPage, plates: PagePlates, onto: InkColors? = null, grain: Float = 1f) {
     val layout = page.layout
     val w = layout.width.toFloat(); val h = layout.height.toFloat()
     val style = layout.template
     val cells = layout.entries
-    val detailed = layout.detailedPrint
-    val pageColor = artColor(layout.palette.paper)
-    val ink = if (layout.palette.dark) paper else forest
+    val dark = layout.palette.dark
+    val pageColor = onto?.paper ?: layout.sheetColor
+    val ink = layout.sheetInk
     val inks = mutableMapOf<MenuTextLayout, Color>()
-    drawRect(pageColor, size = Size(w, h))
-    clipRect(0f, 0f, w, h) {
-        if (style == MenuPosterStyle.group && !detailed) {
-            val wall = cells.minBy { it.paint().luminance() }.paint().mix(Color(0xFF805B3C), .71f)
-            val top = layout.contentBounds.y.toFloat()
-            translate(top = top) {
-                stamp(plates["menu-wash-0"], wall, -115f, -214f, 670f, 534f, .97f)
-                drawRect(Brush.verticalGradient(listOf(wall.copy(alpha = .31f), Color(0x24FAC275), Color.Transparent), 176f, 609f),
-                    size = Size(w, 609f))
-                repeat(3) { index ->
-                    val x = 41f + 177 * index
-                    val window = artPath { m(x, 0); l(x + 81, 0); l(x - 380, 305); l(x - 465, 305); close() }
-                    drawPath(window, Color(0x28FFDC99))
+    fun plate(cell: MenuEntryLayout) {
+        val art = cell.illustration
+        plates[cell.entry.id]?.let { translate(art.x.toFloat(), art.y.toFloat()) { fitPrint(it, Size(art.width.toFloat(), art.height.toFloat())) } }
+    }
+    // A drop near the edge is painted whole on the paper beside the page.
+    val beside = plates.sheets.maxOfOrNull { it?.spare ?: 0f }?.times(w) ?: 0f
+    drawRect(pageColor, Offset(-beside, 0f), Size(w + beside * 2, h))
+    clipRect(-beside, 0f, w + beside, h) {
+        layout.paintings.forEachIndexed { index, painting -> paintSheet(painting, plates.sheets.getOrNull(index), cells, dark, inks) }
+        when (style) {
+            // Back row first, so nobody's glass is drawn over the one in front.
+            MenuPosterStyle.group -> layout.paintings.forEach { painting ->
+                val count = painting.order.drinks.size; val chairs = painting.order.chairs
+                (0 until count).sortedBy { chairs[it].bottom }.forEach { plate(cells[painting.first + it]) }
+            }
+            MenuPosterStyle.cut -> cells.forEachIndexed { i, cell ->
+                val b = cell.bounds; val art = cell.illustration; val x = art.x.toFloat(); val y = art.y.toFloat()
+                val backing = listOf(Color(0xFF0F494D), Color(0xFF557C96), Color(0xFFBD3A2C),
+                    Color(0xFFDAA446), Color(0xFF1F343D), Color(0xFF728566))[i % 6].mix(cell.paint(), .09f)
+                drawRect(backing, Offset(b.x.toFloat() + 1, b.y.toFloat() + 1), Size(b.width.toFloat() - 2, b.height.toFloat() - 2))
+                cell.texts.forEach { inks[it] = backing.lettering() }
+                plates[cell.entry.id]?.let { plate ->
+                    clipRect(x, y, x + art.width.toFloat(), y + art.height.toFloat()) {
+                        scale(if (i == 0) 1.34f else 1.21f, Offset(x + art.width.toFloat() / 2, y)) {
+                            translate(x, y) { fitPrint(plate, Size(art.width.toFloat(), art.height.toFloat())) }
+                        }
+                    }
                 }
             }
-        }
-        if (style == MenuPosterStyle.group) {
-            // All shadows lie on the table, under every glass. Leave room for the names below.
-            cells.forEach { cell ->
-                val art = cell.illustration
-                val width = art.width.toFloat()
-                val base = art.bottom.toFloat()
-                val cx = art.x.toFloat() + width / 2
-                val length = min(258f, width * 1.58f)
-                rotate(8f, Offset(cx, base)) {
-                    stamp(plates["menu-bloom-0"], cell.paint().mix(forest, .35f), cx - length * .25f,
-                        base - 18, length, 36f, .45f)
+            MenuPosterStyle.poem -> cells.filter { it.illustration.width > 0 }.forEach { cell ->
+                val art = cell.illustration; val width = art.width.toFloat(); val height = art.height.toFloat()
+                plates[POEM_BLOT]?.let { blot ->
+                    drawImage(blot, srcOffset = IntOffset.Zero, srcSize = IntSize(blot.width, blot.height),
+                        dstOffset = IntOffset((art.x + width * .71).roundToInt(), (art.y + height * .81).roundToInt()), dstSize = IntSize(32, 32),
+                        colorFilter = ColorFilter.tint(cell.paint()), filterQuality = FilterQuality.Medium)
                 }
-            }
-        }
-        cells.forEachIndexed { i, cell ->
-            val b = cell.bounds; val art = cell.illustration
-            val x = art.x.toFloat(); val y = art.y.toFloat()
-            val width = art.width.toFloat(); val height = art.height.toFloat()
-            val cx = x + width / 2; val cy = y + height / 2
-            val tone = cell.paint()
-            val even = i % 2
-            var renderPlate = false
-            when (style) {
-                MenuPosterStyle.dusk -> {
-                    val fieldWidth = if (detailed) width + 12 else w + 62
-                    val fieldHeight = b.height.toFloat() * 1.52f
-                    stamp(plates["menu-wash-$even"], tone, if (detailed) 0f else -31f, b.y.toFloat() - fieldHeight * .26f,
-                        fieldWidth, fieldHeight, if (detailed) .6f else 1f)
-                    if (!detailed) {
-                        val seam = min(282f, 1100f / cells.size)
-                        val start = b.y.toFloat()
-                        val multiply = if (layout.palette.dark) BlendMode.SrcOver else BlendMode.Multiply
-                        scale(-1f, 1f, Offset(w / 2, start)) {
-                            stamp(plates["menu-wash-${1-even}"], tone, -24f, start - fieldHeight * .25f,
-                                w + 48, fieldHeight, .42f, multiply)
-                        }
-                        if (i > 0) stamp(plates["menu-ridge-$even"], tone, 0f, start - .43f * seam,
-                            w, seam, .47f, multiply)
-                        if (i == cells.lastIndex) {
-                            val line = if (i == 0) start + 529f else start
-                            stamp(plates["menu-ripples"], paper, 0f, line - 21, w, 126f, .78f)
-                            stamp(plates["menu-wash-1"], paper, 268f, line - 22, 205f, 35f, .44f)
-                        }
-                        cell.texts.forEach { inks[it] = tone.lettering() }
-                    }
-                    renderPlate = detailed
-                }
-                MenuPosterStyle.swatch -> {
-                    val d = min(width, height)
-                    val seed = cell.entry.recipe.id.hashCode().mod(317)
-                    val layers = cell.entry.recipe.look.colors.asReversed()
-                        .map { expandedInk(artColor(it)) }.ifEmpty { listOf(tone) }
-                    val blend = if (layout.palette.dark) BlendMode.SrcOver else BlendMode.Multiply
-                    wetStamp(plates["menu-bloom-$even"], layers, cx, cy, d * 1.05f, d * .97f,
-                        (seed % 180).toFloat(), .99f, blend)
-                    wetStamp(plates["menu-bloom-${1 - even}"], layers, cx + d * .055f, cy + d * .13f,
-                        d * .83f, d * .64f, 0f, .47f, blend)
-                    repeat(4) { k ->
-                        val a = (seed + 13 * k) * .1f
-                        val r = d * (.46f + k * .024f)
-                        val side = if (k == 1) 6f else k + 2f
-                        stamp(plates["menu-bloom-1"], tone, cx + r * cos(a), cy + r * sin(a), side, side)
-                    }
-                }
-                MenuPosterStyle.cut -> {
-                    val backing = listOf(Color(0xFF0F494D), Color(0xFF557C96), Color(0xFFBD3A2C),
-                        Color(0xFFDAA446), Color(0xFF1F343D), Color(0xFF728566))[i % 6].mix(tone, .09f)
-                    if (!detailed) {
-                        drawRect(backing, Offset(b.x.toFloat() + 1, b.y.toFloat() + 1), Size(b.width.toFloat() - 2, b.height.toFloat() - 2))
-                        cell.texts.forEach { inks[it] = backing.lettering() }
-                    }
-                    plates[cell.entry.id]?.let { plate ->
-                        clipRect(x, y, x + width, y + height) {
-                            scale(if (detailed) 1f else if (i == 0) 1.34f else 1.21f, Offset(cx, y)) {
-                                translate(x, y) { fitPrint(plate, Size(width, height)) }
-                            }
-                        }
-                    }
-                }
-                MenuPosterStyle.poem -> {
-                    if (width > 0) {
-                        stamp(plates["menu-bloom-0"], tone, x + width * .71f, y + height * .81f, 32f, 32f)
-                        renderPlate = true
-                    }
-                }
-                MenuPosterStyle.group, MenuPosterStyle.light -> {
-                    val base = y + height
-                    if (style == MenuPosterStyle.light) {
-                        val ray = cell.ray ?: MenuRay(-4.0, 38.0)
-                        val length = ray.length.toFloat()
-                        val span = min(122f, width * 1.19f)
-                        val layers = cell.entry.recipe.look.colors.asReversed()
-                            .map { expandedInk(artColor(it)) }.ifEmpty { listOf(tone) }
-                        rotate(ray.angle.toFloat(), Offset(cx, base)) {
-                            wetStamp(plates["menu-ray"], layers, cx, base - 4 + length * .5f, span, length,
-                                0f, if (layout.palette.dark) .29f else .86f, BlendMode.SrcOver)
-                            // Pigment pools on the far edge of the stroke, leaving the name readable.
-                            stamp(plates["menu-ray"], tone.mix(forest, .18f), cx + span * .16f, base - 2,
-                                span * .28f, length - 3, if (layout.palette.dark) .16f else .42f,
-                                if (layout.palette.dark) BlendMode.SrcOver else BlendMode.Multiply)
-                        }
-                    }
-                    renderPlate = true
-                }
-                else -> Unit
-            }
-            if (renderPlate) plates[cell.entry.id]?.let { plate ->
                 val recipe = cell.entry.recipe
-                val cut = if (!detailed && CoastArt.original(recipe) != null) PaintShelf.silhouette(recipe.id) else null
-                if (cut != null) {
+                val cut = if (CoastArt.original(recipe) != null) PaintShelf.silhouette(recipe.id) else null
+                if (cut == null) plate(cell)
+                else plates[cell.entry.id]?.let { plate ->
                     val side = min(100 * width / (cut.right - cut.left), 100 * height / (cut.foot - cut.top)).toFloat()
                     val center = ((cut.left + cut.right) / 200).toFloat()
-                    translate(cx - side * center, y + height - side * (cut.foot / 100).toFloat()) {
-                        fitPrint(plate, Size(side, side))
-                    }
-                } else translate(x, y) { fitPrint(plate, Size(width, height)) }
+                    translate(art.x.toFloat() + width / 2 - side * center, art.bottom.toFloat() - side * (cut.foot / 100).toFloat()) { fitPrint(plate, Size(side, side)) }
+                }
             }
+            else -> Unit
         }
-        drawRect(PaperGrain.brush(layout.palette.dark, 1f), size = Size(w, h),
-            alpha = .19f, blendMode = if (layout.palette.dark) BlendMode.Screen else BlendMode.Multiply)
+        // On the page it lies on, the sheet carries that page's own grain, so no edge shows between them.
+        drawRect(PaperGrain.brush(dark, if (onto == null) 1f else grain), Offset(-beside, 0f), Size(w + beside * 2, h),
+            alpha = if (dark) .15f else .11f, blendMode = if (dark) BlendMode.Screen else BlendMode.Multiply)
         page.text.forEach { (text, measured) ->
-            val color = inks[text] ?: if (text.ink == MenuInk.soft) artColor(layout.palette.soft) else ink
+            val color = inks[text] ?: if (text.role == "subtitle") ink.copy(alpha = .8f) else if (text.ink == MenuInk.soft) artColor(layout.palette.soft) else ink
             if (text.rotation == 0.0) {
                 drawText(measured, color = color, topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
             } else {
@@ -234,6 +164,8 @@ internal fun DrawScope.paintPrint(page: PreparedMenuPage, plates: Map<String, Im
                 }
             }
         }
-        paintMenuDecorations(layout, MenuDecorationLayer.Foreground, plates)
+        // The names of 长影 lie on the cloth, under the glasses that throw them.
+        if (style == MenuPosterStyle.light) cells.forEach(::plate)
+        paintMenuDecorations(layout, MenuDecorationLayer.Foreground, plates.pictures)
     }
 }

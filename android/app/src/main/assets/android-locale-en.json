@@ -270,7 +270,7 @@
   "选择照片": "Choose a photo",
   "选择照片或拍照后，文字识别在本机完成，图片和识别内容不会上传到我们的服务器或 Google。识别结果由你核对后才会加入酒柜。": "After you select or take a photo, text recognition runs on your device. Images and recognized content are not uploaded to our servers or Google. Results are added to your bar only after you review them.",
   "部分照片缺失，请重新选择照片或移除缺失照片后再保存。": "Some photos are missing. Choose them again or remove the missing photos before saving.",
-  "配 {0}，多调 {1} 杯": "{0} · {1} more to make",
+  "配 有了{0}，能多调 {1} 杯": "{0} · {1} more to make",
   "配方、酒柜和记录保存在这台设备上。": "Your recipes, cabinet, and journal are stored on this device.",
   "配方可能已被删除。": "This recipe may have been deleted.",
   "配方文字": "Recipe text",

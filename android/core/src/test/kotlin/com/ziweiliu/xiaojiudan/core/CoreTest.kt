@@ -20,6 +20,8 @@ internal object Fixture {
         File(resources, "famous.json").readText(),
     ) }
     fun resource(name: String): String = File(resources, name).readText()
+    /** What was measured on the original prints. */
+    val cuts: Map<String, PaintCut> by lazy { PaintCut.load(File(resources, "../../Ink/Resources/Coast/pour.json").readText()) }
     fun l10n(language: String): L10n = L10n(language, resources.listFiles()!!.filter { it.name.startsWith("locale-") }.associate {
         it.name.removePrefix("locale-").removeSuffix(".json") to Catalog.json.decodeFromString<Map<String, String>>(it.readText())
     })

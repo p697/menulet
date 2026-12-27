@@ -521,6 +521,10 @@ import Testing
             game.serve()
             #expect(game.book.marks.isEmpty)
             game.resume()
+            // The ice and garnish that serving put in come off first, on their own.
+            #expect(game.cup.hasIce)
+            game.undo()
+            #expect(!game.cup.hasIce && game.cup.garnishes.isEmpty && game.cup.volume == 90)
             game.undo()
             #expect(game.discovery?.addition == clue)
             let fresh = CoastSession(catalog: catalog, owned: [], defaults: storage)

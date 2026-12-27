@@ -117,6 +117,7 @@ struct CoastPan: View {
                 .lineLimit(short ? 1 : 2).minimumScaleFactor(0.78)
                 .allowsTightening(true)
                 .foregroundStyle(hint ? theme.accent : theme.ink)
+                .padding(.horizontal, 2)
                 .frame(height: roomy ? (short ? 20 : 32) : (short ? 17 : 27), alignment: .top)
                 .overlay(alignment: .bottom) {
                     if hint { PaintStroke(RGB(hex: "#AE4028"), seed: 4).frame(width: 24, height: 3) }

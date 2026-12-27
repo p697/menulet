@@ -142,6 +142,31 @@ private struct CoastDiscoveryNote: View {
     @Environment(Router.self) private var router
 
     var body: some View {
+        if game.served && game.usesPaper { title } else { clue }
+    }
+
+    /// The finished glass is the picture. Its name is all it needs above it.
+    private var title: some View {
+        let recipe = discovery.recipe
+        return Button { router.visitRecipeFromBar(recipe.id) } label: {
+            VStack(spacing: 1) {
+                Text(verbatim: recipe.name).font(InkFont.display(29))
+                if L10n.showsEnglishEcho(recipe.nameEn, title: recipe.name) {
+                    Text(verbatim: recipe.nameEn).font(InkFont.english(19)).foregroundStyle(BarInk.brown)
+                } else if !discovery.sameRatio {
+                    Text(CoastOrder.tr("同款用料")).font(InkFont.caption(13)).foregroundStyle(BarInk.brown)
+                }
+            }
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .foregroundStyle(BarInk.forest)
+            .frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(L10n.tr("看配方"))
+        .accessibilityIdentifier("bar.discovery")
+    }
+
+    private var clue: some View {
         HStack(spacing: 0) {
             match
             if !game.served, let move = discovery.finishing {

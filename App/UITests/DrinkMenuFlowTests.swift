@@ -6,7 +6,7 @@ final class DrinkMenuFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-route", "xiaojiudan://tab/drinkMenus"] + (seed ? ["-seed-menus"] : [])
         app.launch()
-        XCTAssertTrue(app.buttons[seed ? "menus.more" : "menus.create"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons[seed ? "menus.more" : "menus.list-create"].waitForExistence(timeout: 15))
         return app
     }
     @MainActor private func capture(_ app: XCUIApplication, _ name: String) {
@@ -15,7 +15,7 @@ final class DrinkMenuFlowTests: XCTestCase {
 
     @MainActor func testCreateFromIngredientsThenNameAndExportCompleteMenu() {
         let app = app()
-        app.buttons["menus.create"].tap()
+        app.buttons["menus.list-create"].tap()
         app.buttons["从原料开始"].tap()
         XCTAssertTrue(app.buttons["加入酒柜原料"].waitForExistence(timeout: 5))
         app.buttons["加入酒柜原料"].tap()
@@ -87,7 +87,8 @@ final class DrinkMenuFlowTests: XCTestCase {
         keep.tap()
         XCTAssertTrue(app.buttons["recipe-save"].waitForExistence(timeout: 5))
         app.buttons["recipe-save"].tap()
-        XCTAssertTrue(app.staticTexts["Garden Signature"].waitForExistence(timeout: 10))
+        // On the page being edited a name is a button.
+        XCTAssertTrue(app.buttons["Garden Signature"].waitForExistence(timeout: 10))
         capture(app, "酒单_新材料与特调已加入")
         app.buttons["menu.design"].tap()
         XCTAssertTrue(app.buttons["menu.panel.layout"].waitForExistence(timeout: 15))

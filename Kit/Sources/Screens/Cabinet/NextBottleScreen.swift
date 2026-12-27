@@ -125,7 +125,7 @@ struct SuggestionRow: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(L10n.tr("{0}，多调 {1} 杯", ingredient.name, suggestion.unlocks.count))
+                .accessibilityLabel(L10n.tr("有了{0}，能多调 {1} 杯", ingredient.name, suggestion.unlocks.count))
                 .accessibilityHint(L10n.tr("查看材料"))
                 ShoppingListButton(name: ingredient.name, isOnList: isOnList, add: add)
                     // The ring's edge sits 4 points inside its frame; line it up with the rule's end.

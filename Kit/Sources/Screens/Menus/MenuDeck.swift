@@ -12,41 +12,61 @@ struct MenuNameFrames: PreferenceKey {
     }
 }
 
-/// A sheet to leaf through. Swiping previews a different printing without writing to
-/// the user's document. The saved print remains available until explicitly replaced.
+/// A sheet to leaf through. Between the six paintings a swipe is the choice itself: it settles, then it is kept.
+/// A menu printed in an older style only previews them, and keeps its print until the reader says otherwise.
 struct MenuDeck: View {
-    let menus: [DrinkMenu]
+    let latest: [DrinkMenu]
     let catalog: Catalog
     let pending: [UUID: Int]
     let showingExport: Bool
     let actions: DrinkMenuLibrary.Actions
     let showShelf: () -> Void
     @State private var selection: UUID?
+    @State private var order: [UUID] = []
     @State private var preview: DrinkMenu.PosterStyle?
     @State private var confirm = false
     @State private var page = 0
     @State private var portion = 0
     @State private var overflow = 0
+    @State private var beside = 0.0
+    @State private var spread = false
     @Environment(\.inkTheme) private var theme
     @Environment(\.layoutDirection) private var direction
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.paperFold) private var fold
 
+    /// Keeping a style is an edit, and the latest edit leads the shelf. The pages here stay where they were until one is
+    /// added, removed or pinned, so the next page is still the next.
+    private var menus: [DrinkMenu] {
+        let place = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
+        guard place.count == latest.count, latest.allSatisfy({ place[$0.id] != nil }) else { return latest }
+        return latest.sorted { place[$0.id, default: 0] < place[$1.id, default: 0] }
+    }
+    private var bound: [UUID: Bool] { Dictionary(uniqueKeysWithValues: latest.map { ($0.id, $0.isPinned) }) }
+
     private var current: DrinkMenu { menus.first(where: { $0.id == selection }) ?? menus[0] }
     private var style: DrinkMenu.PosterStyle { preview ?? current.selectedPosterStyle }
 
     var body: some View {
+        deck.onChange(of: bound, initial: true) { order = latest.map(\.id) }
+    }
+
+    @ViewBuilder private var deck: some View {
         let menu = current
-        let isPreview = style != menu.selectedPosterStyle
+        let isPreview = style != menu.selectedPosterStyle && !menu.selectedPosterStyle.isPainting
         let printed = displayed(menu)
         let order = pending[menu.id] ?? 0
         let pages = printed.artworkPages(in: catalog)
         let index = min(page, max(0, pages.count - 1))
         GeometryReader { bounds in
-            let facing = MenuFacing(size: bounds.size, fold: fold)
+            let facing = MenuFacing(size: bounds.size, fold: fold, style: style)
+            // Above a crease only the print reaches the top edge; everything below keeps clear of the bend.
+            let raised = fold.bend != nil && runsOff ? bounds.safeAreaInsets.top : 0
             facing.layout {
                 artwork(menu, printed: printed, index: index, pages: pages)
-                    .frame(width: facing.artWidth, height: fold.bend?.lowerBound)
+                    .frame(width: facing.artWidth, height: fold.bend.map { $0.lowerBound + raised })
+                    .padding(.top, -raised)
+                    .onChange(of: facing.artWidth != nil, initial: true) { _, value in spread = value }
                 if let gap = fold.span { PaperGutter(width: gap.upperBound - gap.lowerBound) }
                 if let bend = fold.bend { Color.clear.frame(height: bend.upperBound - bend.lowerBound) }
                 VStack(spacing: 0) {
@@ -64,9 +84,30 @@ struct MenuDeck: View {
             .frame(maxWidth: facing.spreadWidth)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .foregroundStyle(theme.ink)
-        .background(PaperBackground())
+        .foregroundStyle(sheet.ink)
+        .background {
+            // The page lies on more of its own paper; only a sheet from the other half of the day shows its edge.
+            Group {
+                if sheet.isNight == theme.isNight { MenuPaper(paper: menu.selectedPaper) } else { PaperBackground() }
+            }
+            .environment(\.inkTheme, sheet)
+            .ignoresSafeArea()
+        }
         .ignoresSafeArea(.container, edges: bleeds ? .top : [])
+        .task(id: preview) {
+            guard preview != nil, menu.selectedPosterStyle.isPainting else { return }
+            try? await Task.sleep(for: .seconds(0.7))
+            if !Task.isCancelled { keep() }
+        }
+        .task(id: Drying(menu: menu.id, edited: menu.modifiedAt, style: style, page: index)) {
+            try? await Task.sleep(for: .seconds(0.35))
+            guard !Task.isCancelled else { return }
+            let beside = beside, spread = spread, below = fold.span != nil
+            await MenuCompositionScene.dry(printed, catalog: catalog, page: index,
+                                           styles: [style.adjacentPainting(forward: true), style.adjacentPainting(forward: false)],
+                                           mirrored: direction == .rightToLeft) { .deck($0, beside: beside, spread: spread, below: below) }
+        }
+        .onDisappear(perform: keep)
         .onChange(of: menu.modifiedAt) { preview = nil }
         .onChange(of: menu.id) { preview = nil; portion = 0 }
         .onChange(of: style) { page = 0; portion = 0 }
@@ -80,18 +121,32 @@ struct MenuDeck: View {
         }
     }
 
-    private var bleeds: Bool {
-        fold.bend == nil && fold.span == nil && (style == .dusk || style == .swatch)
+    private struct Drying: Equatable { let menu: UUID, edited: Date, style: DrinkMenu.PosterStyle, page: Int }
+
+    /// The colours of everything printed beside the page, from the paper it lies on.
+    private var sheet: InkTheme {
+        let paper = current.selectedPaper.theme
+        return paper.isNight == theme.isNight ? paper : theme
     }
 
+    private func keep() {
+        guard let preview, preview != current.selectedPosterStyle, current.selectedPosterStyle.isPainting else { return }
+        actions.apply?(current, preview, false)
+    }
+
+    private var runsOff: Bool { fold.span == nil && (style == .dusk || style == .swatch) }
+    private var bleeds: Bool { runsOff && fold.bend == nil }
+
     private func edit(_ menu: DrinkMenu) {
-        if style == menu.selectedPosterStyle { actions.open(menu) } else { confirm = true }
+        if style == menu.selectedPosterStyle { actions.open(menu) }
+        else if menu.selectedPosterStyle.isPainting { actions.apply?(menu, style, true) }
+        else { confirm = true }
     }
 
     private func artwork(_ menu: DrinkMenu, printed: DrinkMenu, index: Int, pages: [[DrinkMenu.Drink]]) -> some View {
         GeometryReader { geometry in
             FittedMenu(menu: printed, catalog: catalog, size: geometry.size,
-                       page: index, portion: portion, overflow: $overflow)
+                       page: index, portion: portion, overflow: $overflow, beside: $beside, spread: spread, below: !runsOff)
                 .id(printed.id.uuidString + style.rawValue + String(index))
                 .transition(.opacity)
                 .allowsHitTesting(false)
@@ -187,7 +242,7 @@ struct MenuDeck: View {
                     .overlay(alignment: .topTrailing) {
                         if pending > 0 {
                             Text(verbatim: String(pending)).font(InkFont.caption(13))
-                                .foregroundStyle(theme.accent).offset(x: 10, y: -13)
+                                .foregroundStyle(sheet.accent).offset(x: 10, y: -13)
                         }
                     }
                     .frame(width: 44, height: 44).contentShape(.rect)
@@ -196,7 +251,8 @@ struct MenuDeck: View {
             .accessibilityIdentifier("menus.more")
         }
         .font(InkFont.body(16)).buttonStyle(.plain)
-        .foregroundStyle(theme.inkSoft)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .foregroundStyle(sheet.inkSoft)
         .padding(.leading, 21).padding(.trailing, 10)
         .frame(maxWidth: 600)
     }
@@ -247,6 +303,7 @@ struct MenuDeck: View {
         } else if (0..<count).contains(page + delta) {
             withAnimation(animation) { portion = 0; page += delta }
         } else if menus.indices.contains(at + delta) {
+            keep()
             withAnimation(animation) {
                 selection = menus[at + delta].id
                 preview = nil
@@ -276,25 +333,32 @@ private struct FittedMenu: View {
     let page: Int
     let portion: Int
     @Binding var overflow: Int
+    @Binding var beside: Double
+    let spread: Bool
+    let below: Bool
     @State private var height: CGFloat = 855
     @Environment(\.layoutDirection) private var direction
 
     var body: some View {
         let width = DrinkMenuArtPage.size.width
         let heightScale = size.height / min(max(height, 1), 1060)
-        let scale = min(size.width / width, heightScale)
+        // Inside a spread the drops need room to end on their own half.
+        let scale = min(size.width / width / (spread && menu.selectedPosterStyle == .swatch ? MenuFacing.room : 1), heightScale)
         let bleed = menu.selectedPosterStyle == .dusk || menu.selectedPosterStyle == .swatch
-        let across = bleed ? min(size.width / width, scale * 1.09) : scale
+        let across = bleed ? min(size.width / width / (spread && menu.selectedPosterStyle == .swatch ? MenuFacing.room : 1), scale * 1.09) : scale
         let step = max(1, size.height * 0.84)
         let remaining = max(0, height * scale - size.height)
+        let margin = Double(max(0, (size.width / (width * across) - 1) / 2))
         DrinkMenuArtPage(menu: menu, catalog: catalog, page: page)
             .environment(\.layoutDirection, direction)
+            .environment(\.menuPress, .deck(menu.selectedPosterStyle, beside: margin, spread: spread, below: below))
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
             .scaleEffect(x: across, y: scale, anchor: .topLeading)
             .frame(width: width*across, height: height*scale, alignment: .topLeading)
             .frame(width: size.width, height: size.height, alignment: .top)
             .environment(\.layoutDirection, .leftToRight)
             .offset(y: -min(CGFloat(portion) * step, remaining))
+            .onChange(of: margin, initial: true) { _, value in beside = value }
             .onChange(of: remaining / step, initial: true) { _, value in
                 overflow = max(0, Int(ceil(value - 0.001)))
             }

@@ -1,6 +1,7 @@
 package com.ziweiliu.xiaojiudan.ui.coast
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -18,11 +19,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.SpanStyle
@@ -34,10 +36,12 @@ import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.AppState
 import com.ziweiliu.xiaojiudan.ui.*
 import com.ziweiliu.xiaojiudan.ui.art.mixing.rememberMixingSound
+import com.ziweiliu.xiaojiudan.ui.art.mixing.rememberMotionAllowed
 import com.ziweiliu.xiaojiudan.ui.ink.*
+import com.ziweiliu.xiaojiudan.ui.paint.PaintDrop
 import kotlin.math.*
 
-private val pageColor = Color(0xFFFAF7EE)
+private val pageColor = InkColors.day.paper
 private val washes = listOf("素纸" to pageColor, "雾蓝" to Color(0xFFA6C9D3), "晚霞" to Color(0xFFEFAC85),
     "青苔" to Color(0xFFA6BB8C), "紫藤" to Color(0xFFBDA6CD))
 
@@ -75,22 +79,19 @@ private val washes = listOf("素纸" to pageColor, "雾蓝" to Color(0xFFA6C9D3)
     onRecipe: (String) -> Unit, onShare: (RecipeSnapshot) -> Unit,
 ) {
     val wash = session.paperWash.takeIf { it in washes.indices } ?: 0
-    BoxWithConstraints(Modifier.fillMaxSize().background(pageColor).drawWithCache {
-        val grain = PaperGrain.brush(false, density)
-        onDrawBehind { drawRect(grain, alpha = .09f, blendMode = BlendMode.Multiply) }
-    }) {
+    // The counter is a sheet of the same paper by day and by night.
+    CompositionLocalProvider(LocalInk provides InkColors.day) { BoxWithConstraints(Modifier.fillMaxSize().paper(InkColors.day)) {
         val wide = maxWidth > maxHeight && maxWidth > 510.dp
         val short = maxHeight < 680.dp
         val served = session.log.served
         val header: @Composable () -> Unit = {
-            if (served) GuestLetter(session, check, onRecipe, small = true, cramped = short)
-            else PaperGuide(session, check, short)
+            if (!served) PaperGuide(session, check, short)
+            // A finished glass is its own picture. Only a guest who wants it, or a trial with its stamp, writes above it.
+            else if (!session.free || session.invitation != null) GuestLetter(session, check, onRecipe, small = true, cramped = short)
         }
         val footer: @Composable () -> Unit = {
-            if (served) {
-                Measure(session, check, short)
-                Served(session, state, onRecipe, onShare, Modifier.fillMaxWidth().height(if (short) 154.dp else 186.dp))
-            } else PaperFooter(session, state, check, short, onRecipe, onShare)
+            if (served) Served(session, state, onRecipe, onShare, Modifier.fillMaxWidth(), paper = true)
+            else PaperFooter(session, state, check, short, onRecipe, onShare)
         }
         val stage: @Composable (Modifier) -> Unit = { space ->
             Box(space.clipToBounds().drawBehind {
@@ -101,27 +102,16 @@ private val washes = listOf("素纸" to pageColor, "雾蓝" to Color(0xFFA6C9D3)
                         Color.Transparent), center, radius.coerceAtLeast(1f)), radius)
                 }
             }) {
-                CupAndTools(session, check, short, Modifier.matchParentSize(), paper = true)
-                if (!wide) header()
-                if (session.free && !served) {
-                    val match = session.discovery?.takeIf { it.exact && session.idle }
-                    val words = LocalWords.current
-                    val reveal by animateFloatAsState(if (match == null) 0f else 1f, tween(530), label = "painted")
-                    if (match != null) {
-                        Box(Modifier.align(Alignment.Center).fillMaxSize().graphicsLayer { alpha = reveal }.background(pageColor),
-                            contentAlignment = Alignment.Center) {
-                            FolioDrink(match.recipe, Modifier.fillMaxSize(.92f), daylight = true)
-                        }
-                    }
-                    Column(Modifier.align(Alignment.CenterEnd).padding(end = 10.dp)
-                        .widthIn(max = 82.dp).clickable { session.open(BarSheet.Recipe) }) {
-                        if (match != null) Text(words.recipeName(match.recipe), style = LocalInkType.current.item(17f), color = pine)
-                        session.cup.doses.takeLast(5).forEach { dose ->
-                            Text(words.volume(dose.ml), style = LocalInkType.current.hand(20f), color = pine)
-                            Text(words.barName(dose.id, session.catalog), style = LocalInkType.current.caption(12f),
-                                maxLines = 1, overflow = TextOverflow.Ellipsis, color = sepia)
-                        }
-                    }
+                val print = originalPrint(session)
+                val revealed by animateFloatAsState(if (print.showing) 1f else 0f, if (rememberMotionAllowed()) tween(530) else snap(), label = "painted")
+                CupAndTools(session, check, short, Modifier.matchParentSize().graphicsLayer { alpha = 1 - revealed }, paper = true)
+                if (revealed > 0) print.image?.let { image ->
+                    Image(image, null, Modifier.align(Alignment.BottomCenter).fillMaxSize().padding(top = if (short) 8.dp else 40.dp)
+                        .graphicsLayer { alpha = revealed; scaleX = 1.06f; scaleY = 1.06f })
+                }
+                Column(Modifier.matchParentSize()) {
+                    if (!wide) header()
+                    if (session.free) PaperMargin(session, onRecipe, Modifier.fillMaxWidth().weight(1f))
                 }
             }
         }
@@ -129,13 +119,91 @@ private val washes = listOf("素纸" to pageColor, "雾蓝" to Color(0xFFA6C9D3)
             PaperHeader(session, back, session::chooseWash)
             if (wide) Row(Modifier.fillMaxSize()) {
                 stage(Modifier.weight(1f).fillMaxHeight())
-                Column(Modifier.weight(.94f).verticalScroll(rememberScrollState())) { header(); footer() }
+                Column(Modifier.weight(.94f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) { header(); footer() }
             } else {
                 stage(Modifier.fillMaxWidth().weight(1f))
                 Box(Modifier.widthIn(max = 620.dp)) { Column { footer() } }
             }
         }
         RimOverlay(session, Modifier.matchParentSize())
+    } }
+}
+
+private class OriginalPrint(val image: ImageBitmap?, val showing: Boolean)
+
+/** The classic's own painting: while a free cup has its measures and glass, and once a glass is finished as written. */
+@Composable private fun originalPrint(session: BarSession): OriginalPrint {
+    val recipe = if (session.record != null) null else if (session.log.served) session.finished
+        else session.original?.recipe?.takeIf { session.free && session.action == null }
+    val ready = recipe?.takeIf { CoastArt.original(it) != null }?.let { rememberPrint(it, small = false) }
+    var last by remember { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(ready) { if (ready != null) last = ready }
+    return OriginalPrint(ready ?: last, ready != null)
+}
+
+/** What is written beside a free cup: its colour and name on the left, its measures on the right. */
+@Composable private fun PaperMargin(session: BarSession, onRecipe: (String) -> Unit, modifier: Modifier) {
+    val words = LocalWords.current
+    val type = LocalInkType.current
+    val cup = session.cup
+    val served = session.log.served
+    val classic = session.discovery?.takeIf { it.exact }?.recipe
+    BoxWithConstraints(modifier) {
+        if (cup.doses.isEmpty() && !served && session.idle && session.note == null) Text(words.tr("按住一格，倒一点"),
+            Modifier.align(Alignment.TopCenter).padding(top = maxHeight * .14f).widthIn(max = maxWidth * .65f).testTag("bar.hint"),
+            style = type.body(18f), color = sepia, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        val letters = ((maxHeight.value - 194) / (26 * LocalDensity.current.fontScale)).toInt().coerceIn(1, 6)
+        if (cup.hasLiquid && session.note == null) PaperSignature(session, classic, letters, Modifier.align(Alignment.TopStart)
+            .padding(start = 20.dp, top = 8.dp).widthIn(max = maxWidth * .54f)
+            .then(if (served && classic != null) Modifier.clickable(role = Role.Button, onClickLabel = words.tr("看配方")) { onRecipe(classic.id) } else Modifier))
+        val wanting = session.original?.takeIf { !served && session.record == null }?.let(words::wanting).orEmpty()
+        if (wanting.isNotEmpty()) Box(Modifier.align(Alignment.TopEnd).padding(end = 10.dp).widthIn(max = maxWidth * .52f)
+            .heightIn(min = 48.dp).testTag("bar.wanting").clickable(role = Role.Button) { session.open(BarSheet.Recipe) }.padding(horizontal = 6.dp),
+            contentAlignment = Alignment.CenterEnd) {
+            Text(words.tr("还差{0}", wanting.joinToString(" · ")), style = type.item(15f), color = sepia,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        }
+        if (cup.doses.isNotEmpty()) Column(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).width(82.dp).testTag("bar.notes")
+            .clickable(role = Role.Button, onClickLabel = words.tr("杯中配方")) {
+                if (served) session.sheet = BarSheet.Recipe else session.open(BarSheet.Recipe)
+            }) {
+            cup.doses.takeLast(5).forEach { dose ->
+                Text(words.volume(dose.ml), style = type.hand(20f), color = pine)
+                Text(words.barName(dose.id, session.catalog), style = type.caption(12f), maxLines = 1, overflow = TextOverflow.Ellipsis, color = sepia)
+            }
+        }
+    }
+}
+
+internal fun L10n.wanting(original: BarOriginal) = listOfNotNull(original.ice?.let(::label)) + original.garnish.map(::label)
+
+/** The drop this glass would leave on the colour card, and its name written down the page. */
+@Composable private fun PaperSignature(session: BarSession, classic: Recipe?, letters: Int, modifier: Modifier) {
+    val words = LocalWords.current
+    val type = LocalInkType.current
+    val name = session.log.name.ifBlank { classic?.let(words::recipeName).orEmpty() }
+    val drop = remember(classic, session.cup, session.catalog) {
+        ColourDrop(classic?.id ?: "cup", classic?.look?.colors ?: BarPigment.of(session.cup, session.catalog).look().colors.orEmpty(), true)
+    }
+    Column(modifier.testTag("bar.signature").clearAndSetSemantics { contentDescription = name.ifEmpty { words.title(session) } },
+        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        PaintDrop(drop, Modifier.size(42.dp))
+        if (name.isEmpty()) return@Column
+        if (words.isChinese && name.length <= letters) Row(Modifier.padding(start = 9.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                name.forEach { Text("$it", style = type.title(23f).copy(lineHeight = 26.sp), color = pine) }
+            }
+            if (classic != null && words.recipeName(classic) == name && words.showsEnglishEcho(classic.nameEn, name))
+                Text(classic.nameEn, Modifier.padding(top = 4.dp).sideways(), style = type.english(15f), color = sepia, maxLines = 1, softWrap = false)
+        } else Text(name, style = type.title(21f), color = pine, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Set on its side, reading down the page. */
+private fun Modifier.sideways() = layout { measurable, _ ->
+    val line = measurable.measure(Constraints())
+    layout(line.height, line.width) {
+        line.placeWithLayer((line.height - line.width) / 2, (line.width - line.height) / 2) { rotationZ = 90f }
     }
 }
 
@@ -200,7 +268,7 @@ private val washes = listOf("素纸" to pageColor, "雾蓝" to Color(0xFFA6C9D3)
         return
     }
     val count = session.guide?.steps?.size ?: return
-    Column(Modifier.fillMaxWidth().background(pageColor).padding(horizontal = 22.dp)) {
+    Column(Modifier.fillMaxWidth().paper(InkColors.day).padding(horizontal = 22.dp)) {
         Row(Modifier.fillMaxWidth().height(32.dp).clickable { session.open(BarSheet.Recipe) },
             verticalAlignment = Alignment.CenterVertically) {
             Text(words.recipeName(trial.recipe), Modifier.weight(1f), style = type.item(15f), color = sepia,

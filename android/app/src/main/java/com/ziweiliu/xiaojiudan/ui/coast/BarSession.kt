@@ -213,6 +213,18 @@ internal class BarSession(
         private set
     var discovery by mutableStateOf(book.discover(initial.round))
         private set
+    /** The classic whose print may stand on the counter for this cup. */
+    var original by mutableStateOf(book.original(initial.round))
+        private set
+    /** What serving added to finish the glass as its print shows it. Taken back in one tap, until the glass changes. */
+    var completed by mutableStateOf<BarOriginal?>(null)
+        private set
+    /** The recipe a served glass is, down to its ice and garnish. Anything the maker changed keeps its own drawing. */
+    val finished: Recipe? get() = when {
+        !log.served -> null
+        free -> original?.takeIf { it.complete == cup }?.recipe
+        else -> trial?.takeIf { !it.recipe.isPersonal && it.unchanged(cup) }?.recipe
+    }
     var action by mutableStateOf<BarAction?>(null)
         private set
     var sheet by mutableStateOf<BarSheet?>(null)
@@ -351,6 +363,9 @@ internal class BarSession(
                 is Request.Open -> sheet = request.sheet
                 Request.Serve -> if (letter != null && cup.ml < BarLetter.MIN_ML) note = "至少倒入 45 ml"
                 else if (cup.hasLiquid) {
+                    // The print already shows its ice and garnish. Put them in the glass as well, as one step to undo.
+                    val whole = original?.takeIf { it.complete != cup }
+                    whole?.complete?.let(::replace)
                     val selected = order
                     val earned = log.round.awards(selected)
                     val marks = if (selected != null && earned > 0)
@@ -360,6 +375,7 @@ internal class BarSession(
                     stamp()
                     val result = log.copy(current = log.current.copy(served = true, invitation = invite), seals = marks)
                     store(if (reply != null) result.answeredBy(reply) else result)
+                    completed = whole
                     start(BarAction(Motion.Reveal, "", cup, cup))
                 } else note = "至少加一样材料"
                 is Request.Ingredient -> plan(request)
@@ -598,6 +614,19 @@ internal class BarSession(
     fun replace(cup: BarCup) {
         if (this.cup != cup && cup.fits()) store(log.edited(log.round.copy(cup = cup), catalog))
     }
+    /** Not once it is a saved recipe, or a guest has already had it. */
+    val canLeaveAsPoured: Boolean get() = log.served && completed != null && catalog.recipe(log.saveID) == null &&
+        letter?.ready(cup, catalog) != true && invitation?.id !in log.replies
+    /** Only the glass goes back: the drink stays served, a name typed since then stays, and the guests are asked again. */
+    fun leaveAsPoured() {
+        if (!canLeaveAsPoured || sheet != null) return
+        val before = log.undo.lastOrNull() ?: return
+        stop()
+        val back = log.edited(before, catalog, undoing = true)
+        val invite = if (free) BarLetter.willingGuest(letters, before.cup, catalog, back.replies)?.id else null
+        store(back.copy(current = back.current.copy(served = true, invitation = invite, name = log.name, saveID = log.saveID)))
+        start(BarAction(Motion.Reveal, "", cup, cup))
+    }
     fun resume() {
         stop()
         frame = BarFrame()
@@ -612,7 +641,11 @@ internal class BarSession(
         if (log.round.trialID != value.round.trialID) {
             trial = value.round.trialID?.let(catalog::recipe)?.let { book.trial(it, catalog) }
         }
-        if (value.round != log.round) discovery = book.discover(value.round)
+        if (value.round != log.round || !value.served) completed = null
+        if (value.round != log.round) {
+            discovery = book.discover(value.round)
+            original = book.original(value.round, discovery)
+        }
         log = value
         visible = value.round.cup
         if (record == null) value.persist(prefs)

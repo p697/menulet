@@ -130,6 +130,27 @@ final class CoastFlowTests: XCTestCase {
         capture("09-undo")
     }
 
+    @MainActor func testServingFinishesAnExactGlassAndTheArrowTakesItBack() {
+        let app = launch()
+        open(app)
+        for key in ["gin", "campari", "sweet_vermouth"] { tap(app, "item." + key) }
+        XCTAssertTrue(app.buttons["bar.preview"].waitForExistence(timeout: 8))
+        let missing = app.buttons["bar.preview"].label
+        XCTAssertTrue(missing.contains("大冰块") && missing.contains("橙"), missing)
+        tap(app, "serve")
+        let back = app.buttons["bar.leaveAsPoured"]
+        XCTAssertTrue(back.waitForExistence(timeout: 8))
+        let whole = XCTAttachment(screenshot: app.screenshot())
+        whole.name = "出杯_补上冰和装饰"; whole.lifetime = .keepAlways; add(whole)
+        back.tap()
+        XCTAssertTrue(back.waitForNonExistence(timeout: 5))
+        let mine = XCTAttachment(screenshot: app.screenshot())
+        mine.name = "出杯_保留刚才的样子"; mine.lifetime = .keepAlways; add(mine)
+        XCTAssertTrue(app.buttons["bar.save"].exists && app.buttons["bar.share"].exists)
+        tap(app, "resume")
+        XCTAssertTrue(app.buttons["bar.preview"].waitForExistence(timeout: 5))
+    }
+
     @MainActor func testVioletServeSaveAndOpenRecipe() {
         let app = launch()
         open(app)

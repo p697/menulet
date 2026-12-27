@@ -270,7 +270,7 @@
   "选择照片": "Chọn ảnh",
   "选择照片或拍照后，文字识别在本机完成，图片和识别内容不会上传到我们的服务器或 Google。识别结果由你核对后才会加入酒柜。": "Sau khi chọn hoặc chụp ảnh, nhận dạng văn bản được thực hiện trên thiết bị. Ảnh và nội dung nhận dạng không được tải lên máy chủ của chúng tôi hay Google. Kết quả chỉ được thêm vào tủ rượu sau khi bạn kiểm tra.",
   "部分照片缺失，请重新选择照片或移除缺失照片后再保存。": "Một số ảnh bị thiếu. Hãy chọn lại hoặc gỡ các ảnh bị thiếu trước khi lưu.",
-  "配 {0}，多调 {1} 杯": "{0}, pha thêm {1} món",
+  "配 有了{0}，能多调 {1} 杯": "{0}, pha thêm {1} món",
   "配方、酒柜和记录保存在这台设备上。": "Công thức, tủ rượu và nhật ký của bạn được lưu trên thiết bị này.",
   "配方可能已被删除。": "Công thức này có thể đã bị xóa.",
   "配方文字": "Văn bản công thức",

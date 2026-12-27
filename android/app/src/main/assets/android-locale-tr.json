@@ -270,7 +270,7 @@
   "选择照片": "Bir fotoğraf seç",
   "选择照片或拍照后，文字识别在本机完成，图片和识别内容不会上传到我们的服务器或 Google。识别结果由你核对后才会加入酒柜。": "Fotoğraf seçtiğinizde veya çektiğinizde metin tanıma cihazda yapılır. Görseller ve tanınan içerik sunucularımıza ya da Google'a yüklenmez. Sonuçlar yalnızca siz kontrol ettikten sonra içki dolabına eklenir.",
   "部分照片缺失，请重新选择照片或移除缺失照片后再保存。": "Bazı fotoğraflar eksik. Kaydetmeden önce fotoğrafları yeniden seçin veya eksik fotoğrafları kaldırın.",
-  "配 {0}，多调 {1} 杯": "{0} ile {1} farklı kokteyl daha",
+  "配 有了{0}，能多调 {1} 杯": "{0} ile {1} farklı kokteyl daha",
   "配方、酒柜和记录保存在这台设备上。": "Tariflerin, barın ve günlüğün bu cihazda saklanır.",
   "配方可能已被删除。": "Bu tarif silinmiş olabilir.",
   "配方文字": "Tarif metni",

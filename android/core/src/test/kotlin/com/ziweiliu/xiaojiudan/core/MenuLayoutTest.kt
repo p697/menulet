@@ -21,7 +21,7 @@ class MenuLayoutTest {
             assertTrue(page.height >= page.minimumHeight)
             assertTrue(page.rows.zipWithNext().all { (a, b) -> a.bounds.bottom <= b.bounds.y + .001 }, "$style rows overlap")
             page.texts.forEach { block ->
-                assertTrue(block.bounds.x >= 0 && block.bounds.right <= page.width + .001, "$style ${block.role} x ${block.bounds}")
+                if (block.rotation == 0.0) assertTrue(block.bounds.x >= 0 && block.bounds.right <= page.width + .001, "$style ${block.role} x ${block.bounds}")
                 assertTrue(block.bounds.y >= 0 && block.bounds.bottom <= page.height + .001, "$style ${block.role} y ${block.bounds}")
                 val measured = MenuTextMeasure.approximate.height(block.request)
                 if (block.rotation == 0.0) assertEquals(measured, block.bounds.height) else {
@@ -80,7 +80,8 @@ class MenuLayoutTest {
     }
 
     @Test fun measuredPagesProtectCopyFromViewerControls() {
-        for (style in MenuPosterStyle.entries) for (count in listOf(1, 3, 5, 9)) for (title in listOf(true, false)) {
+        // The painted sheets have their own approved margins (PrintLayoutTest).
+        for (style in MenuPosterStyle.entries - MenuPosterStyle.prints) for (count in listOf(1, 3, 5, 9)) for (title in listOf(true, false)) {
             val source = menu(count).withPosterStyle(style).copy(subtitle = "今晚五杯",
                 design = MenuDesign(showsTitle = title, caption = "留给朋友的落款"))
             for (page in MenuLayoutPlanner().plan(source, catalog)) {

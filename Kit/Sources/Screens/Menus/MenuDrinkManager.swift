@@ -33,6 +33,7 @@ struct MenuDrinkManager: View {
                 .accessibilityIdentifier("menu.reorder")
                 #endif
             }.font(InkFont.caption(14)).buttonStyle(.plain).foregroundStyle(theme.accent)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .frame(minHeight: 44).padding(.horizontal, 18)
             List {
                 ForEach(menu.drinks) { drink in
@@ -77,7 +78,7 @@ struct MenuDrinkManager: View {
             .accessibilityIdentifier("menu.drinks-inspector")
             Button(action: actions.add) {
                 Label(L10n.tr("添加酒款"), systemImage: "plus").frame(maxWidth: .infinity)
-            }.buttonStyle(.inkSecondary).padding(.horizontal, 18).padding(.bottom, 10)
+            }.buttonStyle(.inkSecondary).dynamicTypeSize(...DynamicTypeSize.accessibility1).padding(.horizontal, 18).padding(.bottom, 10)
                 .accessibilityIdentifier("menu.add-drinks")
         }.foregroundStyle(theme.ink)
     }

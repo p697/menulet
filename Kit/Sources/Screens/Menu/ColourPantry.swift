@@ -110,7 +110,7 @@ struct ColourBox: View {
                                 paper.scrollTo(suggested.id, anchor: .center)
                             }
                         } label: {
-                            Text(L10n.tr("{0}，多调 {1} 杯", suggested.name, next.unlocks.count))
+                            Text(L10n.tr("有了{0}，能多调 {1} 杯", suggested.name, next.unlocks.count))
                                 .font(InkFont.body(16)).foregroundStyle(theme.inkSoft)
                                 .multilineTextAlignment(.leading).lineLimit(2).minimumScaleFactor(0.72)
                                 .frame(minHeight: 44).contentShape(.rect)

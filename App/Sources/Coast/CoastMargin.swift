@@ -9,7 +9,6 @@ extension CoastSession {
     var previewsOriginal: Bool {
         guard referencePlate != nil, let discovery else { return false }
         return cup.ice != discovery.recipe.ice || Set(cup.garnishes) != Set(discovery.recipe.garnish)
-            || discovery.finishing != nil
     }
 
     /// The original is a *reference* while discovering a classic. The live
@@ -25,6 +24,41 @@ extension CoastSession {
               cup.garnishes.allSatisfy(discovery.recipe.garnish.contains),
               !cup.hasIce || cup.ice == discovery.recipe.ice else { return nil }
         return FolioPlate.original(for: discovery.recipe)
+    }
+}
+
+extension CoastSession {
+    /// A finished glass that is the original recipe, down to its ice and garnish, is shown as the original painting.
+    /// Anything the maker changed keeps the portrait of their own glass.
+    var finishedPlate: String? {
+        guard usesPaper, !writing, served else { return nil }
+        if isTrial { return linkedRecipe.flatMap(catalog.recipe).flatMap(FolioPlate.original) }
+        guard isFree, let recipe = discovery?.recipe, isAsWritten(cup) else { return nil }
+        return FolioPlate.original(for: recipe)
+    }
+
+    /// Same amounts, glass, ice and garnish as the bundled recipe, with nothing placed by hand.
+    func isAsWritten(_ cup: CoastCup) -> Bool {
+        guard let discovery, discovery.sameRatio else { return false }
+        let recipe = discovery.recipe
+        return recipe.glass == cup.glass && cup.ice == recipe.ice && Set(cup.garnishes) == Set(recipe.garnish)
+            && cup.garnishSides?.isEmpty != false
+    }
+
+    /// Ice and garnish the original still waits for, in the order they go in.
+    var wanting: [String] {
+        guard let recipe = discovery?.recipe else { return [] }
+        return (cup.ice == recipe.ice ? [] : [recipe.ice.name]) + recipe.garnish.filter { !cup.garnishes.contains($0) }.map(\.name)
+    }
+
+    /// The page already shows the original, so serving puts its last ice and garnish in the glass as well.
+    /// All of it goes in or none does; nothing poured is ever changed.
+    func finishedAsWritten() -> CoastCup? {
+        guard previewsOriginal, let recipe = discovery?.recipe else { return nil }
+        var next = cup
+        if next.ice != recipe.ice { try? next.apply(.ice(recipe.ice), in: catalog) }
+        for garnish in recipe.garnish where !next.garnishes.contains(garnish) { try? next.apply(.garnish(garnish), in: catalog) }
+        return next != cup && next.volume == cup.volume && isAsWritten(next) ? next : nil
     }
 }
 
@@ -59,11 +93,11 @@ struct CoastMargin: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .padding(.leading, size.width > 380 ? 24 : 15).padding(.top, 13)
             }
-            if game.previewsOriginal {
+            if game.previewsOriginal, !game.wanting.isEmpty {
                 Button { game.present(.formula) } label: {
                     HStack(spacing: 3) {
-                        Text(L10n.tr("原谱预览")).font(InkFont.item(15))
-                            .lineLimit(2).minimumScaleFactor(0.8)
+                        Text(L10n.tr("还差{0}", game.wanting.joined(separator: " · "))).font(InkFont.item(15))
+                            .multilineTextAlignment(.trailing).lineLimit(3).minimumScaleFactor(0.8)
                         Image(systemName: "chevron.forward").font(.caption2)
                     }
                     .foregroundStyle(theme.inkSoft)
@@ -71,7 +105,7 @@ struct CoastMargin: View {
                     .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("bar.preview")
-                .frame(maxWidth: size.width * 0.37, alignment: .trailing)
+                .frame(maxWidth: size.width * 0.52, alignment: .trailing)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 .padding(.trailing, 16).padding(.top, 4)
             }
@@ -129,10 +163,17 @@ struct CoastMargin: View {
     }
 
     private func neighbour(_ choice: Glassware, trailing: Bool) -> some View {
-        Button { game.receive(.glass(choice)) } label: {
+        let right = trailing != L10n.isRTL
+        return Button { game.receive(.glass(choice)) } label: {
             CoastGlassPrint(glass: choice)
                 .frame(width: 76, height: 104)
-                .offset(x: (trailing != L10n.isRTL ? 1 : -1) * 20, y: -3)
+                // The page can end in the middle of the paper, beside a crease or a camera, so the pencil fades out before it.
+                .mask {
+                    LinearGradient(stops: [.init(color: .black, location: 0.37), .init(color: .clear, location: 0.525)],
+                                   startPoint: right ? .leading : .trailing, endPoint: right ? .trailing : .leading)
+                        .padding(-40)
+                }
+                .offset(x: right ? 20 : -20, y: -3)
                 .frame(width: 48, height: 98)
                 .opacity(0.57)
                 .contentShape(Rectangle())
@@ -186,10 +227,9 @@ struct CoastMargin: View {
         let maxLetters = max(1, min(6, Int((size.height - 194) / 26)))
         let bright = game.discovery?.sameRatio == true || game.discovery == nil || game.draft.pendingTitle != nil
         return VStack(alignment: .leading, spacing: 7) {
-            Circle()
-                .fill(RadialGradient(colors: [ink.opacity(0.48), ink], center: UnitPoint(x: 0.41, y: 0.44), startRadius: 0, endRadius: 17))
-                .overlay { Circle().strokeBorder(theme.ink.opacity(0.26), lineWidth: 0.7) }
-                .frame(width: 32, height: 33)
+            LinearGradient(colors: [ink.opacity(0.72), ink], startPoint: .top, endPoint: .bottom)
+                .mask { CoastArt("menu-bloom-0") }
+                .frame(width: 38, height: 38)
             if let name {
                 if L10n.isChinese && name.count <= maxLetters {
                     HStack(alignment: .top, spacing: 2) {

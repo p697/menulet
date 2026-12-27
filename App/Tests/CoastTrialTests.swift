@@ -1,6 +1,7 @@
 import Catalog
 import Engine
 import Foundation
+import Ink
 import Testing
 @testable import Xiaojiudan
 
@@ -53,6 +54,78 @@ import Testing
             game.settle()
             #expect(game.referencePlate == "negroni" && !game.previewsOriginal)
             game.leave()
+        }
+    }
+
+    @Test func servingPutsTheLastIceAndGarnishInTheGlassAndCanTakeThemBack() throws {
+        try withStorage { defaults in
+            let game = CoastSession(catalog: base, owned: [], defaults: defaults)
+            game.freestyle()
+            for id: IngredientID in ["gin", "campari", "sweet_vermouth"] { game.tap(.drink(id)) }
+            game.settle()
+            let poured = game.cup, recipe = try #require(base.recipe("negroni"))
+            #expect(game.wanting == [recipe.ice.name] + recipe.garnish.map(\.name))
+            game.serve()
+            #expect(game.finishedPlate == "negroni")
+            #expect(game.cup.ice == recipe.ice && game.cup.garnishes == recipe.garnish && game.cup.measures == poured.measures)
+            // What is saved is what is in the glass.
+            let saved = try #require(game.personalRecipe(id: "personal_test", name: "Mine", in: base))
+            #expect(saved.ice == recipe.ice && saved.garnish == recipe.garnish)
+            game.keepTitle("Mine")
+            game.leaveAsPoured()
+            #expect(game.draft.pendingTitle == "Mine")
+            #expect(game.served && game.cup == poured && game.finishedPlate == nil && game.completed == nil)
+            game.resume()
+            #expect(game.cup == poured && !game.served)
+            game.leave()
+        }
+    }
+
+    /// Taking the garnish back can leave a guest's letter unanswered; one who stays must still like the glass that is there.
+    @Test func aGuestIsOnlyTreatedToTheGlassThatIsThere() throws {
+        try withStorage { defaults in
+            var finished = 0, treated = 0
+            for recipe in base.recipes where FolioPlate.original(for: recipe) != nil {
+                let (cup, simplified) = CoastCup.remix(recipe, in: base)
+                guard !simplified, cup.glass == recipe.glass else { continue }
+                let game = CoastSession(catalog: base, owned: [], defaults: defaults)
+                game.freestyle()
+                game.receive(.empty)
+                game.receive(.glass(cup.glass))
+                for measure in cup.measures { game.receive(.pour(measure.id, measure.ml)) }
+                game.settle()
+                game.serve()
+                guard game.completed != nil else { game.leave(); continue }
+                finished += 1
+                game.leaveAsPoured()
+                if let guest = game.admirer {
+                    #expect(CoastLetterMatch(guest, cup: game.cup, catalog: base).ready, "\(recipe.id)")
+                    game.offerTaste()
+                    treated += 1
+                    #expect(game.reply(to: guest) == game.cup && !game.canLeaveAsPoured)
+                }
+                game.leave()
+                defaults.removeObject(forKey: CoastSession.saveKey)
+            }
+            #expect(finished > 5, "\(finished) finished, \(treated) treated")
+        }
+    }
+
+    @Test func servingNeverFinishesAGlassTheMakerChanged() throws {
+        try withStorage { defaults in
+            for change: CoastCup.Move in [.garnish(.mint), .glass(.highball), .measure("gin", 45)] {
+                let game = CoastSession(catalog: base, owned: [], defaults: defaults)
+                game.freestyle()
+                game.receive(.empty)
+                for id: IngredientID in ["gin", "campari", "sweet_vermouth"] { game.tap(.drink(id)) }
+                game.settle()
+                game.receive(change)
+                game.settle()
+                let mine = game.cup
+                game.serve()
+                #expect(game.served && game.cup == mine && game.completed == nil && game.finishedPlate == nil)
+                game.leave()
+            }
         }
     }
 

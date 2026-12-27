@@ -87,7 +87,7 @@ import kotlinx.coroutines.withContext
                 ListItem(modifier = Modifier.clickable(enabled = !saver.saving) { selected = if (id in selected) selected - id else selected + id }, headlineContent = { Text(words.ingredientName(ingredient)) }, supportingContent = {
                     when (val hint = advice?.hints?.get(id)) {
                         is KitchenHint.Adds -> Text(words.count("多调 {0} 杯", hint.count))
-                        is KitchenHint.Pairs -> Text(words.tr("配 {0}，多调 {1} 杯", catalog.ingredient(hint.partner)?.let(words::ingredientName).orEmpty(), hint.adds))
+                        is KitchenHint.Pairs -> Text(words.tr("配 有了{0}，能多调 {1} 杯", catalog.ingredient(hint.partner)?.let(words::ingredientName).orEmpty(), hint.adds))
                         else -> Unit
                     }
                 }, leadingContent = { BottleArtwork(ingredient, Modifier.width(44.dp).height(66.dp)) }, trailingContent = {
