@@ -21,14 +21,16 @@ public enum L10n {
     ]
     public static let preferenceKey = "appLanguage"
     public static let appGroup = "group.com.ziweiliu.xiaojiudan"
-    public static var defaults: UserDefaults {
+    // The suite is fixed for the lifetime of this process. Share the thread-safe store,
+    // while continuing to read the current language and unit on each request.
+    nonisolated(unsafe) public static let defaults: UserDefaults = {
         #if DEBUG
         let testing = ProcessInfo.processInfo.arguments.contains("-ui-testing")
         #else
         let testing = false
         #endif
         return UserDefaults(suiteName: testing ? appGroup + ".uitesting" : appGroup) ?? .standard
-    }
+    }()
     /// Test/scoped rendering overrides never change the user's saved preference.
     @TaskLocal public static var override: String?
     private static let tables = Mutex<[String: [String: String]]>([:])
@@ -177,7 +179,10 @@ public enum L10n {
         guard let value = Double(normalized), value.isFinite else { return nil }
         return value
     }
-    public static func searchKey(_ text: String) -> String {
+    public static func searchKey(_ text: String) -> String { searchKey(text, locale: locale) }
+
+    /// A batch of search fields can share its resolved locale.
+    public static func searchKey(_ text: String, locale: Locale) -> String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
             .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: locale)
             .lowercased()

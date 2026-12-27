@@ -40,14 +40,18 @@ class MenuBuilder(val catalog: Catalog) {
         }
         fun alternatives(drink: Recipe) = if (independent && drink.isPersonal) listOf(drink)
             else catalog.versions(drink.cocktailID).filterNot { independent && it.isPersonal }
-        val tonight = listed.map { drink ->
+        // Reuse the visible version for this pantry. A different preferred or feasible
+        // version must still be matched with its own ingredients and strength.
+        val all = listed.map(::preferredSummary)
+        val tonight = listed.mapIndexed { position, drink ->
+            val shown = all[position]
             val desired = preferred[drink.cocktailID] ?: drink.id
-            alternatives(drink).map { summary(it, index) }.minWith(
+            alternatives(drink).map { if (it === shown.recipe) shown else summary(it, index) }.minWith(
                 compareBy<DrinkSummary> { it.neededCount }.thenBy { it.usesSubstitute }.thenBy { it.id != desired }.thenBy { it.id }
             )
         }
         return Menu(featuring(naturalOrder(tonight.filter { it.canMake }), date),
-            naturalOrder(tonight.filter { it.missing.size == 1 && it.needsConfirmation.isEmpty() }), listed.map(::preferredSummary), offMenu.map(::preferredSummary))
+            naturalOrder(tonight.filter { it.missing.size == 1 && it.needsConfirmation.isEmpty() }), all, offMenu.map(::preferredSummary))
     }
     fun summary(recipe: Recipe, pantry: Pantry): DrinkSummary = summary(recipe, matcher.index(pantry))
     private fun summary(recipe: Recipe, index: PantryIndex): DrinkSummary {
@@ -73,10 +77,10 @@ enum class Mood {
     refreshing, sweetSour, bitter, fruity, creamy, fizzy, tea, gentle, strong;
     fun matches(recipe: Recipe, strength: Strength): Boolean = when (this) {
         refreshing -> Flavor.refreshing in recipe.flavors
-        sweetSour -> Flavor.sour in recipe.flavors && recipe.flavors.any { it in setOf(Flavor.sweet, Flavor.fruity, Flavor.citrus) }
+        sweetSour -> Flavor.sour in recipe.flavors && recipe.flavors.any { it == Flavor.sweet || it == Flavor.fruity || it == Flavor.citrus }
         bitter -> Flavor.bitter in recipe.flavors
-        fruity -> recipe.flavors.any { it in setOf(Flavor.fruity, Flavor.tropical) }
-        creamy -> recipe.flavors.any { it in setOf(Flavor.creamy, Flavor.coffee, Flavor.chocolate) }
+        fruity -> recipe.flavors.any { it == Flavor.fruity || it == Flavor.tropical }
+        creamy -> recipe.flavors.any { it == Flavor.creamy || it == Flavor.coffee || it == Flavor.chocolate }
         fizzy -> Flavor.fizzy in recipe.flavors || recipe.look.bubbles
         tea -> Flavor.tea in recipe.flavors
         gentle -> strength.isKnown && !recipe.isNonAlcoholic && strength.abv < 0.1

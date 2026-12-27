@@ -7,7 +7,6 @@ import com.ziweiliu.xiaojiudan.MenuletApplication
 import com.ziweiliu.xiaojiudan.data.LocalRepository
 import com.ziweiliu.xiaojiudan.data.StorageJson
 import com.ziweiliu.xiaojiudan.data.projectCustomIngredients
-import com.ziweiliu.xiaojiudan.ui.art.withArtworkLayers
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -38,7 +37,7 @@ class WidgetRepository(context: Context, private val repository: LocalRepository
 
     suspend fun load(date: LocalDate = LocalDate.now()): WidgetSnapshot = withContext(Dispatchers.IO) {
         val state = repository.load()
-        val assets = bundled(context)
+        val assets = (context as MenuletApplication).recipes
         val languageChoice = com.ziweiliu.xiaojiudan.platform.LanguageController.current(context)
         val preferred = if (languageChoice == "system") com.ziweiliu.xiaojiudan.platform.LanguageController.systemLanguageTags(context) else listOf(languageChoice)
         val language = L10n.resolve(preferred)
@@ -46,20 +45,8 @@ class WidgetRepository(context: Context, private val repository: LocalRepository
     }
 
     companion object {
-        private data class Bundled(val catalog: Catalog, val names: List<String>)
         private val loadMutex = Mutex()
         private val translations = mutableMapOf<String, Map<String, String>>()
-        @Volatile private var cache: Bundled? = null
-
-        private suspend fun bundled(context: Context): Bundled = cache ?: loadMutex.withLock {
-            cache ?: run {
-                fun read(name: String) = context.assets.open(name).bufferedReader().use { it.readText() }
-                val names = context.assets.list("").orEmpty()
-                val catalog = Catalog.load(read("ingredients.json"), read("products.json"),
-                    names.filter { it.startsWith("recipes-") && it.endsWith(".json") }.sorted().map(::read), read("famous.json")).withArtworkLayers(PreparationProgram.load(read("mixing-programs.json")))
-                Bundled(catalog, names.toList()).also { cache = it }
-            }
-        }
 
         private suspend fun translationTables(context: Context, names: List<String>, language: String): Map<String, Map<String, String>> = loadMutex.withLock {
             // A cold widget only needs its selected language and English fallback, not all 19 tables.

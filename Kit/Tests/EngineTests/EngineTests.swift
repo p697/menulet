@@ -75,6 +75,48 @@ private let fixture = Catalog(
 }
 
 @Suite struct NextBottleTests {
+    @Test func purchasesKeepCatalogOrderAndRecheckIndirectMatches() {
+        func drink(_ id: String, _ ingredients: IngredientID...) -> Recipe {
+            recipe(id, ingredients.map { RecipeItem($0, Amount(20, .ml)) })
+        }
+        let whole = drink("whole", "lemon")
+        let juice = drink("juiced", "juice")
+        var variation = juice
+        variation.id = "another_version"
+        let tart = drink("tart", "lime")
+        let both = drink("both", "lemon", "juice")
+        let mixed = drink("mixed", "lime", "spirit")
+        let base = drink("base", "spirit")
+        let specific = drink("specific", "spirit", "gin")
+        let sweet = drink("sweet", "syrup", "lemon")
+        var virgin = drink("virgin", "syrup")
+        virgin.isNonAlcoholic = true
+        let catalog = Catalog(ingredients: [
+            Ingredient(id: "lemon", name: "Lemon", nameEn: "", kind: .fruit,
+                       provides: ["juice"], vessel: .fruit, color: "#FFFFFF"),
+            ingredient("juice"),
+            ingredient("lime", substitutes: [Substitute(id: "juice", note: nil)]),
+            ingredient("spirit", abv: 0.4),
+            ingredient("gin", parent: "spirit", abv: 0.4, substitutes: [Substitute(id: "stock", note: nil)]),
+            ingredient("stock", abv: 0.4),
+            ingredient("syrup", substitutes: [Substitute(id: "spirit", note: nil)]),
+        ], products: [], recipes: [whole, juice, variation, tart, both, mixed, base, specific, sweet, virgin])
+        // Stock can stand in for gin until a generic spirit triggers confirmation.
+        // A spirit can stand in for syrup only in the alcoholic drink.
+        let advisor = NextBottleAdvisor(catalog: catalog)
+        let pantry = Pantry(owned: ["stock"])
+        let expected: [BottleSuggestion] = [
+            .init(ingredient: "lemon", unlocks: [whole, juice, tart, both], nearer: [mixed, sweet]),
+            .init(ingredient: "gin", unlocks: [base, specific], nearer: [mixed, sweet]),
+            .init(ingredient: "juice", unlocks: [juice, tart], nearer: [both, mixed]),
+            .init(ingredient: "spirit", unlocks: [base], nearer: [mixed, sweet]),
+            .init(ingredient: "lime", unlocks: [tart], nearer: [mixed]),
+            .init(ingredient: "syrup", unlocks: [virgin], nearer: [sweet]),
+        ]
+        #expect(advisor.suggestions(for: pantry, limit: 10, includesNonAlcoholic: true) == expected)
+        #expect(advisor.suggestions(for: pantry, limit: 10) == Array(expected.dropLast()))
+    }
+
     @Test func suggestsTheBottleThatUnlocksMost() {
         let advisor = NextBottleAdvisor(catalog: fixture)
         let pantry = Pantry(owned: ["gin", "bourbon", "vermouth", "lime_juice"])

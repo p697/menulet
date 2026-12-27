@@ -27,8 +27,10 @@ class RecipeSearch(val catalog: Catalog, val l10n: L10n = L10n()) {
         fun mentions(ingredient: String, term: String): Boolean = catalog.lineage(ingredient).any { level -> ingredients[level].orEmpty().any { term in it } }
     }
     private data class Fields(val names: List<String>, val ingredients: List<String>, val tagline: String, val flavors: List<String>)
+    internal val browseTerms by lazy { localizedBrowseTerms(l10n) }
+    private val flavorNames = Flavor.entries.associateWith { L10n.searchKey(l10n.label(it)) }
     private val ingredientNames = catalog.ingredients.mapValues { (_, item) ->
-        (listOf(l10n.ingredientName(item), item.name, item.nameEn) + item.aliases).map(L10n::searchKey)
+        (listOf(l10n.ingredientName(item), item.name, item.nameEn) + item.aliases).distinct().map(L10n::searchKey)
     }
     private val words: Set<String> = buildSet {
         ingredientNames.values.flatten().filter { it.isNotEmpty() }.forEach { name ->
@@ -37,10 +39,10 @@ class RecipeSearch(val catalog: Catalog, val l10n: L10n = L10n()) {
         }
     }
     private fun fields(recipe: Recipe): Fields = Fields(
-        (listOf(l10n.recipeName(recipe), recipe.name, recipe.nameEn) + recipe.aliases).map(L10n::searchKey),
+        (listOf(l10n.recipeName(recipe), recipe.name, recipe.nameEn) + recipe.aliases).distinct().map(L10n::searchKey),
         recipe.items.flatMap { catalog.lineage(it.ingredient) }.flatMap { ingredientNames[it].orEmpty() },
         L10n.searchKey(l10n.recipeContent(recipe, recipe.tagline)),
-        recipe.flavors.map { L10n.searchKey(l10n.label(it)) },
+        recipe.flavors.map(flavorNames::getValue),
     )
     private val groups = catalog.recipes.groupBy { it.cocktailID }.mapValues { (_, recipes) -> recipes.map(::fields) }
     private fun versions(recipe: Recipe): List<Fields> = groups[recipe.cocktailID] ?: listOf(fields(recipe))

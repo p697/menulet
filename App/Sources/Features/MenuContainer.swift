@@ -134,7 +134,7 @@ struct SearchContainer: View {
                 InkCloseButton {
                     query = ""
                     dismiss()
-                }.frame(minHeight: 44)
+                }.frame(minHeight: 44).accessibilityIdentifier("search.close")
             }.padding(.horizontal, 18).padding(.vertical, 8).font(InkFont.body(16))
             SearchScreen(model: model.menuPage, query: $query, recentSearches: $recentSearches,
                          isEditing: searchFocused, reportMissing: { letter = Feedback.missing($0) },

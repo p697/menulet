@@ -95,14 +95,9 @@ extension XCUIApplication {
         XCTAssertTrue(item.waitForNonExistence(timeout: 5))
     }
 
-    /// The cross beside the search field has no identifier, and its label follows the app's language.
+    // Geometry alone can select a keyboard button as the results change.
     @MainActor private var searchClose: XCUIElement? {
-        let field = textFields["ink.search"]
-        guard field.exists, field.isHittable else { return nil }
-        let row = field.frame
-        return buttons.allElementsBoundByIndex.first {
-            $0.identifier != "search.clear" && abs($0.frame.midY - row.midY) < 24 && !row.intersects($0.frame) && $0.isHittable
-        }
+        buttons.matching(identifier: "search.close").shown
     }
 }
 

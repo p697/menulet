@@ -46,6 +46,21 @@ import Testing
         }
     }
 
+    @Test func compoundKeepsAWholeTaglineHitAndDeduplicatesSplitTerms() throws {
+        var recipe = try #require(catalog.recipe("gimlet"))
+        recipe.id = "personal_search"
+        recipe.cocktailID = recipe.id
+        recipe.tagline = "金酒青柠"
+        L10n.$override.withValue("zh-Hans") {
+            let hit = search.search("金酒青柠", in: [recipe])
+            #expect(hit.terms == ["金酒青柠"])
+            #expect(hit.recipes == [recipe])
+            let split = search.search("金酒金酒青柠", in: catalog.drinks)
+            #expect(split.terms == ["金酒", "青柠"])
+            #expect(split.recipes.map(\.id) == ids("金酒 青柠"))
+        }
+    }
+
     @Test func everyWordMustMatch() {
         L10n.$override.withValue("zh-Hans") {
             let found = search.search("金酒 青柠", in: catalog.drinks)

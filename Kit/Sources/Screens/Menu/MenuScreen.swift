@@ -209,7 +209,7 @@ public struct MenuScreen: View {
             var poses: [String: Int] = [:]
             let shelves = MenuCollection.all(eastAsia: eastAsia).compactMap { collection -> Shelf? in
                 let members = collection.listsEveryDrink ? everything.filter { collection.contains($0, in: catalog) }
-                    : Array(ordered.filter { collection.contains($0, in: catalog) }.prefix(MenuCollection.limit))
+                    : Array(ordered.lazy.filter { collection.contains($0, in: catalog) }.prefix(MenuCollection.limit))
                 guard members.count >= MenuCollection.minimumCount else { return nil }
                 let cover = cover(from: members, avoiding: poses)
                 for (slot, drink) in cover.enumerated() { poses[drink.id] = slot }

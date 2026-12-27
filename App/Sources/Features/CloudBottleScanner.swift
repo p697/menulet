@@ -72,11 +72,10 @@ enum CloudBottleScanner {
 extension ScanCandidate {
     /// A bottle the cloud read: named as its label says, in the reader's language where the service gave one, filed under
     /// the catalog's kind when one fits. Unsure readings, and bottles of no known kind, wait for the user to tick them.
-    init(observation: BottleObservation, index: Int, catalog: Catalog, alreadyOwned: (IngredientID, String?) -> Bool) {
+    init(observation: BottleObservation, index: Int, ingredient: Ingredient?, alreadyOwned: (IngredientID, String?) -> Bool) {
         let original = [observation.brand, observation.product].filter { !$0.isEmpty }.joined(separator: " · ")
         let name = observation.displayName.flatMap { $0.isEmpty ? nil : $0 } ?? original
         let brand = name.isEmpty ? nil : name
-        let ingredient = observation.suggestedIngredient(in: catalog).flatMap { catalog[$0] }
         self.init(id: "cloud-\(index)", ingredient: ingredient, brand: brand, evidence: observation.labelText,
                   alreadyOwned: ingredient.map { alreadyOwned($0.id, brand) } ?? false, needsReview: observation.needsReview)
     }

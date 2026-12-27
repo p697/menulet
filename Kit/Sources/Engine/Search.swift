@@ -1,4 +1,5 @@
 import Catalog
+import struct Foundation.Locale
 import Synchronization
 
 /// Finds drinks by name, ingredient, tagline or flavour.
@@ -42,25 +43,32 @@ public struct RecipeSearch: Sendable {
         func matches(_ term: String, scoring minimum: Int = 1) -> Bool {
             drinks.contains { $0.1.contains { Self.score(term, $0) >= minimum } }
         }
-        var terms = [phrase]
-        if !matches(phrase, scoring: Self.ingredientScore) {
-            let words = phrase.split(whereSeparator: Self.separates).map(String.init)
-            let listed = words.filter { !Self.joiners.contains($0) }
-            var seen = Set<String>()
-            terms = (listed.isEmpty ? words : listed).flatMap { word in
-                guard !matches(word), let words = Self.segment(word, into: reading.words), words.count > 1 else { return [word] }
-                return words
+        func ranked(_ terms: [String]) -> Found {
+            let ranked = drinks.compactMap { recipe, versions -> (recipe: Recipe, score: Int)? in
+                versions.compactMap { Self.total(terms, $0) }.max().map { (recipe, $0) }
             }
-            // A word said twice is one word.
-            .filter { seen.insert($0).inserted }
+            return Found(recipes: ranked.sorted { $0.score > $1.score }.map(\.recipe), terms: terms, catalog: catalog,
+                         ingredients: reading.ingredients)
         }
-        // Nothing but separators ("+") finds nothing.
+        // A single word already has its final ranking unless it missed and can be split.
+        // Keep hits in taglines and flavours too, before trying a compound like 金酒青柠.
+        if !phrase.contains(where: Self.separates) {
+            let whole = ranked([phrase])
+            guard whole.recipes.isEmpty, let parts = Self.segment(phrase, into: reading.words), parts.count > 1 else { return whole }
+            var seen = Set<String>()
+            return ranked(parts.filter { seen.insert($0).inserted })
+        }
+        if matches(phrase, scoring: Self.ingredientScore) { return ranked([phrase]) }
+        let words = phrase.split(whereSeparator: Self.separates).map(String.init)
+        let listed = words.filter { !Self.joiners.contains($0) }
+        var seen = Set<String>()
+        let terms = (listed.isEmpty ? words : listed).flatMap { word in
+            guard !matches(word), let words = Self.segment(word, into: reading.words), words.count > 1 else { return [word] }
+            return words
+        }
+        .filter { seen.insert($0).inserted }
         guard !terms.isEmpty else { return Found(recipes: [], terms: []) }
-        let ranked = drinks.compactMap { recipe, versions -> (recipe: Recipe, score: Int)? in
-            versions.compactMap { Self.total(terms, $0) }.max().map { (recipe, $0) }
-        }
-        return Found(recipes: ranked.sorted { $0.score > $1.score }.map(\.recipe), terms: terms, catalog: catalog,
-                     ingredients: reading.ingredients)
+        return ranked(terms)
     }
 
     /// Whether `query`, whole, is (part of) what one of `recipes` or an ingredient in it is called ("Gingembre frais"):
@@ -150,7 +158,12 @@ public struct RecipeSearch: Sendable {
         init(catalog: Catalog, language: String, ounces: Bool) {
             self.language = language
             self.ounces = ounces
-            let ingredients = catalog.ingredients.mapValues { $0.searchNames.map(L10n.searchKey) }
+            let locale = L10n.locale
+            let flavors = Dictionary(uniqueKeysWithValues: Flavor.allCases.map { ($0, L10n.searchKey($0.name, locale: locale)) })
+            let ingredients = catalog.ingredients.mapValues { ingredient in
+                var seen = Set<String>()
+                return ingredient.searchNames.map { L10n.searchKey($0, locale: locale) }.filter { seen.insert($0).inserted }
+            }
             self.ingredients = ingredients
             var words = Set<String>()
             for name in ingredients.values.joined() where !name.isEmpty {
@@ -164,7 +177,7 @@ public struct RecipeSearch: Sendable {
             }
             self.words = words
             drinks = Dictionary(grouping: catalog.recipes, by: \.cocktailID).mapValues { versions in
-                versions.map { Self.fields(of: $0, ingredients: ingredients, in: catalog) }
+                versions.map { Self.fields(of: $0, ingredients: ingredients, in: catalog, locale: locale, flavors: flavors) }
             }
         }
 
@@ -173,11 +186,12 @@ public struct RecipeSearch: Sendable {
             drinks[recipe.cocktailID] ?? [Self.fields(of: recipe, ingredients: ingredients, in: catalog)]
         }
 
-        private static func fields(of recipe: Recipe, ingredients: [IngredientID: [String]], in catalog: Catalog) -> Fields {
-            Fields(names: ([recipe.name, recipe.canonicalName, recipe.nameEn] + recipe.aliases).map(L10n.searchKey),
+        private static func fields(of recipe: Recipe, ingredients: [IngredientID: [String]], in catalog: Catalog,
+                                   locale: Locale = L10n.locale, flavors: [Flavor: String] = [:]) -> Fields {
+            Fields(names: ([recipe.name, recipe.canonicalName, recipe.nameEn] + recipe.aliases).map { L10n.searchKey($0, locale: locale) },
                    ingredients: recipe.items.flatMap { catalog.lineage(of: $0.ingredient) }.flatMap { ingredients[$0] ?? [] },
-                   tagline: L10n.searchKey(recipe.tagline),
-                   flavors: recipe.flavors.map { L10n.searchKey($0.name) })
+                   tagline: L10n.searchKey(recipe.tagline, locale: locale),
+                   flavors: recipe.flavors.map { flavors[$0] ?? L10n.searchKey($0.name, locale: locale) })
         }
     }
 

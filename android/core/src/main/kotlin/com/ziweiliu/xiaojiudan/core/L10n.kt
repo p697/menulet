@@ -51,8 +51,13 @@ class L10n(
             }
             return "en"
         }
-        fun searchKey(text: String): String = Normalizer.normalize(Normalizer.normalize(text.trim(), Normalizer.Form.NFKC), Normalizer.Form.NFD)
-            .replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT)
+        private val combiningMarks = Regex("\\p{M}+")
+        fun searchKey(text: String): String {
+            val trimmed = text.trim()
+            if (trimmed.all { it.code < 128 }) return trimmed.lowercase(Locale.ROOT)
+            return Normalizer.normalize(Normalizer.normalize(trimmed, Normalizer.Form.NFKC), Normalizer.Form.NFD)
+                .replace(combiningMarks, "").lowercase(Locale.ROOT)
+        }
         fun decimal(text: String): Double? = buildString {
             text.trim().forEach { char ->
                 val digit = Character.digit(char, 10)

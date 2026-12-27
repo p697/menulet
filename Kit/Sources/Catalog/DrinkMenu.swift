@@ -130,8 +130,13 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
 
     /// Keep menu-only materials available while a custom ingredient is deleted or still syncing.
     public func catalog(merging current: Catalog) -> Catalog {
-        Catalog(ingredients: Array(current.ingredients.values) + ingredients + drinks.flatMap { $0.snapshot.ingredients },
-                products: current.products, recipes: current.recipes)
+        // Menu planning gives current ingredients priority. Only missing IDs need to be added.
+        if ingredients.allSatisfy({ current[$0.id] != nil }),
+           drinks.allSatisfy({ drink in drink.snapshot.ingredients.allSatisfy { current[$0.id] != nil } }) {
+            return current
+        }
+        return Catalog(ingredients: Array(current.ingredients.values) + ingredients + drinks.flatMap { $0.snapshot.ingredients },
+                       products: current.products, recipes: current.recipes)
     }
 
     @discardableResult public mutating func add(_ recipe: Recipe, catalog: Catalog) -> Bool {

@@ -1,4 +1,5 @@
 import Catalog
+import Foundation
 import Scan
 import Screens
 import Testing
@@ -6,7 +7,8 @@ import Testing
 
 struct LocalizedCloudRecognitionTests {
     private func candidate(_ observation: BottleObservation, owned: Set<IngredientID> = []) -> ScanCandidate {
-        ScanCandidate(observation: observation, index: 0, catalog: .shared) { id, _ in owned.contains(id) }
+        let ingredient = observation.suggestedIngredient(in: .shared).flatMap { Catalog.shared[$0] }
+        return ScanCandidate(observation: observation, index: 0, ingredient: ingredient) { id, _ in owned.contains(id) }
     }
 
     @Test func reviewUsesLocalizedNameButMatchesCanonicalIngredient() {
@@ -28,6 +30,28 @@ struct LocalizedCloudRecognitionTests {
         #expect(bottle.brand == "Cointreau · L'Unique")
         #expect(bottle.needsReview)
         #expect(bottle.alreadyOwned)
+    }
+
+    @Test @MainActor func stoppingSuppressesPendingMatchesAndTheNextScanCompletes() async throws {
+        let data = Data(#"""
+            {"bottles":[{"brand":"Cointreau","product":"L'Unique","category":"orange liqueur",
+                         "labelText":"COINTREAU","needsReview":false}],"note":"  note  "}
+            """#.utf8)
+        let reading = try JSONDecoder().decode(CloudRecognition.self, from: data)
+        let review = ScanReview()
+        review.match(reading, catalog: .shared) { _, _ in true }
+        let pending = try #require(review.mapping)
+        review.stop()
+        await pending.value
+        #expect(review.candidates.isEmpty)
+        #expect(review.note == nil)
+
+        review.match(reading, catalog: .shared) { _, _ in false }
+        await review.mapping?.value
+        #expect(!review.isScanning)
+        #expect(review.note == "note")
+        #expect(review.candidates.map(\.ingredient?.id) == ["triple_sec"])
+        #expect(review.candidates.map(\.alreadyOwned) == [false])
     }
 
     @Test func aBottleOfNoKnownKindWaitsForOne() {

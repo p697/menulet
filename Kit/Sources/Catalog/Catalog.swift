@@ -7,6 +7,8 @@ public struct Catalog: Sendable {
     public let recipes: [Recipe]
 
     private let recipeIndex: [String: Int]
+    private let drinkIndices: [Int]
+    private let versionIndices: [String: [Int]]
     private let childrenIndex: [IngredientID: [IngredientID]]
     private let lineageIndex: [IngredientID: [IngredientID]]
     private let descendantsIndex: [IngredientID: [IngredientID]]
@@ -25,6 +27,19 @@ public struct Catalog: Sendable {
         self.products = products
         self.recipes = recipes
         recipeIndex = Dictionary(recipes.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        // Index offsets, not copies of the recipes. Without an editorial version the first
+        // one in the source is the default, even if another version sorts ahead of it.
+        let groups = Dictionary(grouping: recipes.indices) { recipes[$0].cocktailID }
+        drinkIndices = groups.keys.sorted().compactMap { id in
+            groups[id]?.first { recipes[$0].id == id } ?? groups[id]?.first
+        }
+        versionIndices = groups.mapValues { indices in
+            indices.sorted { lhs, rhs in
+                let a = recipes[lhs], b = recipes[rhs]
+                if (a.id == a.cocktailID) != (b.id == b.cocktailID) { return a.id == a.cocktailID }
+                return a.id < b.id
+            }
+        }
         var children: [IngredientID: [IngredientID]] = [:]
         for ingredient in all.values {
             if let parent = ingredient.parent { children[parent, default: []].append(ingredient.id) }
@@ -52,6 +67,20 @@ public struct Catalog: Sendable {
         alcoholIndex = lineages.compactMapValues { Self.alcoholFraction(in: $0, ingredients: byID) }
     }
 
+    /// A snapshot exposes just its recorded recipe, even when all its ingredients are current.
+    init(snapshot recipe: Recipe, sharingIngredientsOf current: Catalog) {
+        ingredients = current.ingredients
+        products = current.products
+        childrenIndex = current.childrenIndex
+        lineageIndex = current.lineageIndex
+        descendantsIndex = current.descendantsIndex
+        alcoholIndex = current.alcoholIndex
+        recipes = [recipe]
+        recipeIndex = [recipe.id: 0]
+        drinkIndices = [0]
+        versionIndices = [recipe.cocktailID: [0]]
+    }
+
     public subscript(id: IngredientID) -> Ingredient? { ingredients[id] }
 
     public func recipe(_ id: String) -> Recipe? { recipeIndex[id].map { recipes[$0] } }
@@ -59,16 +88,10 @@ public struct Catalog: Sendable {
     public func index(ofRecipe id: String) -> Int? { recipeIndex[id] }
 
     /// Exactly one editorial default per drink. Extra versions never inflate the drink count.
-    public var drinks: [Recipe] {
-        let groups = Dictionary(grouping: recipes, by: \.cocktailID)
-        return groups.keys.sorted().compactMap { id in groups[id]?.first(where: { $0.id == id }) ?? groups[id]?.first }
-    }
+    public var drinks: [Recipe] { drinkIndices.map { recipes[$0] } }
 
     public func versions(of cocktailID: String) -> [Recipe] {
-        recipes.filter { $0.cocktailID == cocktailID }.sorted {
-            if ($0.id == cocktailID) != ($1.id == cocktailID) { return $0.id == cocktailID }
-            return $0.id < $1.id
-        }
+        (versionIndices[cocktailID] ?? []).map { recipes[$0] }
     }
 
     /// `id` followed by each more general ancestor, e.g. `london_dry_gin`, `gin`.

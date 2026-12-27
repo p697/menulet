@@ -66,19 +66,21 @@ internal object PaintSheet {
             small.getPixels(pixels, 0, HALF, 0, 0, HALF, HALF)
             art.recycle(); cut.recycle(); small.recycle()
             // The shader's own weights, so a deep red is not read as lighter than its own light.
-            var light = IntArray(pixels.size) { val c = pixels[it]; ((c shr 16 and 255) * 77 + (c shr 8 and 255) * 151 + (c and 255) * 28) shr 8 }
-            // A few box blurs come close to a wide gaussian.
-            repeat(4) { light = blurred(light) }
-            for (i in pixels.indices) pixels[i] = 0xFF shl 24 or (light[i] shl 16) or (noise[i].toInt() and 255)
+            for (i in pixels.indices) {
+                val c = pixels[i]
+                pixels[i] = ((c shr 16 and 255) * 77 + (c shr 8 and 255) * 151 + (c and 255) * 28) shr 8
+            }
+            // Each pass overwrites every sample. Keep only the source and one scratch plane per load.
+            val across = IntArray(pixels.size)
+            repeat(4) {
+                run(pixels, across, HALF, 1)
+                run(across, pixels, 1, HALF)
+            }
+            val grain = noise
+            for (i in pixels.indices) pixels[i] = 0xFF shl 24 or (pixels[i] shl 16) or (grain[i].toInt() and 255)
             page.setPixels(pixels, 0, HALF, SIDE, HALF, HALF, HALF)
             page
         }.getOrNull()
-    }
-
-    private fun blurred(from: IntArray): IntArray {
-        val across = IntArray(from.size); val down = IntArray(from.size)
-        run(from, across, HALF, 1); run(across, down, 1, HALF)
-        return down
     }
 
     private fun run(from: IntArray, to: IntArray, line: Int, next: Int) {

@@ -23,7 +23,7 @@ class LabelMatcher(val catalog: Catalog, internal val l10n: L10n = L10n(), priva
     private val plain: Set<Int>
     private val forgiving: List<Int>
     private val knownWords: Set<String>
-    internal fun fold(raw: String): FoldedText = FoldedText(simplifyHan(raw.replace(Regex("\\R"), " ")))
+    internal fun fold(raw: String): FoldedText = FoldedText(simplifyHan(raw.replace(lineBreak, " ")))
     init {
         val brands = mutableMapOf<String, Int>(); val categories = mutableMapOf<String, Int>()
         val owners = mutableMapOf<String, MutableList<Int>>(); val keywords = mutableMapOf<Int, MutableList<String>>()
@@ -159,6 +159,7 @@ class LabelMatcher(val catalog: Catalog, internal val l10n: L10n = L10n(), priva
     internal fun related(a: String, b: String): Boolean = b in catalog.lineage(a) || a in catalog.lineage(b)
     private fun commonAncestor(ids: List<String>): String? = ids.firstOrNull()?.let { first -> catalog.lineage(first).firstOrNull { ancestor -> ids.all { ancestor in catalog.lineage(it) } } }
     companion object {
+        private val lineBreak = Regex("\\R")
         val labelledKinds = setOf(IngredientKind.spirit, IngredientKind.liqueur, IngredientKind.wine, IngredientKind.bitters, IngredientKind.soda, IngredientKind.juice, IngredientKind.syrup, IngredientKind.tea, IngredientKind.dairy)
         /** Reject an oversized batch whole, instead of treating a silently cut list as complete. */
         internal fun checkInput(lines: List<String>) {

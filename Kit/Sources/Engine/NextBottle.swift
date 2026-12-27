@@ -35,9 +35,14 @@ public struct NextBottleAdvisor: Sendable {
         let reachable = current.filter { !$0.lines.contains(where: { $0.status.needsConfirmation }) && (1...2).contains($0.missingCount) && !alreadyMakeable.contains($0.recipe.cocktailID) }
         // Each candidate remembers which requirement(s) it would fill, so varieties can fold back into them.
         var requested: [IngredientID: Set<IngredientID>] = [:]
-        for match in reachable {
+        var affected: [IngredientID: [Int]] = [:]
+        for (offset, match) in reachable.enumerated() {
             for id in match.missing {
                 for candidate in purchasable(for: id) { requested[candidate, default: []].insert(id) }
+                affected[id, default: []].append(offset)
+                for substitute in catalog[id]?.substitutes ?? [] {
+                    affected[substitute.id, default: []].append(offset)
+                }
             }
         }
         let candidates = Set(requested.keys)
@@ -45,9 +50,18 @@ public struct NextBottleAdvisor: Sendable {
             var extended = pantry
             extended.owned.insert(candidate)
             let index = matcher.index(for: extended)
+            // A purchase can help only if it covers a missing line or one of its substitutes.
+            // Use the pantry's actual coverage (including ancestors and provided ingredients).
+            var offsets = Set<Int>()
+            for (id, owned) in index.cover where owned == candidate {
+                if let matches = affected[id] { offsets.formUnion(matches) }
+            }
             var unlocks: [Recipe] = []
             var nearer: [Recipe] = []
-            for match in reachable {
+            // Recheck whole recipes in catalog order: a new generic bottle can also turn a
+            // substitution into a line that needs confirmation.
+            for offset in offsets.sorted() {
+                let match = reachable[offset]
                 let after = matcher.match(match.recipe, index: index).missingCount
                 if after == 0 { unlocks.append(match.recipe) } else if after < match.missingCount { nearer.append(match.recipe) }
             }

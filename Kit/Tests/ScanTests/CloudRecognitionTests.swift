@@ -27,3 +27,37 @@ import Testing
         }
     }
 }
+
+@Suite struct BatchRecognitionTests {
+    @Test func keepsEveryObservationInOrderIncludingUnresolvedAndRepeatedBottles() async {
+        let syrup = BottleObservation(brand: "Monin", product: "Blue Curaçao", category: "syrup", labelText: "", needsReview: false)
+        let orange = BottleObservation(brand: "Cointreau", product: "L'Unique", category: "orange liqueur",
+                                       labelText: "COINTREAU", needsReview: true)
+        let unknown = BottleObservation(brand: "", product: "", category: "unknown", labelText: "", needsReview: true)
+        var conflict = orange
+        conflict.category = "Lemon"
+        let bottles = [syrup, orange, unknown, conflict, orange]
+        let response = CloudRecognition(bottles: bottles, note: "", model: nil)
+        let matches = await response.matchedBottles(in: .shared)
+        #expect(matches.map(\.observation) == bottles)
+        #expect(matches.map { $0.ingredient?.id } == ["blue_curacao_syrup", "triple_sec", nil, nil, "triple_sec"])
+        let empty = CloudRecognition(bottles: [], note: "", model: nil)
+        #expect(await empty.matchedBottles(in: .shared).isEmpty)
+    }
+
+    @Test func firstAliasByIDWinsOnlyWithinTheCurrentCatalog() async {
+        func herb(_ id: IngredientID, _ alias: String) -> Ingredient {
+            Ingredient(id: id, name: id.rawValue, nameEn: id.rawValue, kind: .herb, aliases: [alias], vessel: .leaf, color: "#223344")
+        }
+        let first = herb("custom_a", "Sweet & Súr")
+        let second = herb("custom_b", "sweet-sur")
+        let bottle = BottleObservation(brand: "", product: "", category: "Sweet Sur", labelText: "", needsReview: false)
+        let response = CloudRecognition(bottles: [bottle, bottle], note: "", model: nil)
+        let both = Catalog(ingredients: [second, first], products: [], recipes: [])
+        let changed = Catalog(ingredients: [second], products: [], recipes: [])
+        let initial = await response.matchedBottles(in: both)
+        let next = await response.matchedBottles(in: changed)
+        #expect(initial.map { $0.ingredient?.id } == [first.id, first.id])
+        #expect(next.map { $0.ingredient?.id } == [second.id, second.id])
+    }
+}

@@ -68,16 +68,17 @@ public struct PantryIndex: Sendable {
         self.pantry = pantry
         var cover: [IngredientID: IngredientID] = [:]
         var uncertain: [IngredientID: IngredientID] = [:]
-        for owned in pantry.owned.sorted() {
+        let bottles = pantry.owned.sorted()
+        for owned in bottles {
             cover[owned] = owned
         }
         // One-way "gives you": a lemon covers lemon juice (and anything under it).
-        for owned in pantry.owned.sorted() {
+        for owned in bottles {
             for provided in catalog[owned]?.provides ?? [] {
                 for id in [provided] + catalog.descendants(of: provided) where cover[id] == nil { cover[id] = owned }
             }
         }
-        for owned in pantry.owned.sorted() {
+        for owned in bottles {
             // A generic rum entry does not prove that a specific style is present.
             for descendant in catalog.descendants(of: owned) where uncertain[descendant] == nil { uncertain[descendant] = owned }
             // … and owning something specific covers its more general forms.
