@@ -98,7 +98,7 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
  * "酒单" (iOS `DrinkMenuLibrary`): the menus as printed posters on a shelf. The menu in use (pinned, else the latest
  * edited) leads beside its cover with "给朋友点酒"; every cover opens its poster in one tap; archived menus wait at the foot.
  */
-@Composable fun MenusScreen(catalog: Catalog, state: AppState, model: MenuletViewModel, initialMenu: String, onCabinet: () -> Unit, onOpen: (String) -> Unit, onOrder: (String) -> Unit, onDrink: (RecipeSnapshot) -> Unit) {
+@Composable fun MenusScreen(catalog: Catalog, state: AppState, model: MenuletViewModel, initialMenu: String, onCabinet: () -> Unit, onOpen: (String) -> Unit, onOrder: (String) -> Unit, onDrink: (RecipeSnapshot) -> Unit, onPaper: (DrinkMenu.Paper?) -> Unit = {}) {
     var shelf by rememberSaveable { mutableStateOf(false) }
     var archived by rememberSaveable { mutableStateOf(false) }
     var create by remember { mutableStateOf(false) }
@@ -150,8 +150,11 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
     androidx.activity.compose.BackHandler(shelf && gallery.isNotEmpty()) { shelf = false }
     androidx.activity.compose.BackHandler(archived) { archived = false }
     if (!shelf && !archived && gallery.isNotEmpty()) {
-        MenuGallery(gallery, catalog, programs, selected, { selected = it }, { shelf = true }, { create = true }, onOpen, onOrder, onDrink) { id, style ->
-            change(id) { it.onDisplay().withPosterStyle(style) }
+        MenuGallery(gallery, catalog, programs, selected, { selected = it }, { shelf = true }, { create = true }, onOpen, onOrder, onDrink, onPaper) { id, style ->
+            // How a sheet is painted is not an edit to the menu: its date and its place in the pile stay.
+            model.change { update { old -> old.copy(drinkMenus = old.drinkMenus.map { raw ->
+                if (menuId(raw) != id) raw else MenuDocument.decode(raw).let { it.withMenu(it.menu.onDisplay().withPosterStyle(style)) }.encode()
+            }) } }
         }
     } else BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = if (large) 1 else ((maxWidth - 44.dp) / 170.dp).toInt().coerceIn(2, 4)
@@ -166,11 +169,11 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
                     }
                     PageHeader(words.tr("已归档"), null, null)
                 } else Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (gallery.isNotEmpty()) IconButton({ shelf = false }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, words.tr("返回")) }
-                    Text(words.tr("酒单架"), Modifier.semantics { heading() }, style = type.title(25f), color = ink.ink, maxLines = 1)
+                    if (gallery.isNotEmpty()) IconButton({ shelf = false }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, words.tr("返回"), tint = ink.ink) }
+                    Text(words.tr(if (menus.isEmpty()) "酒单" else "酒单架"), Modifier.semantics { heading() }, style = type.title(25f), color = ink.ink, maxLines = 1)
                     com.ziweiliu.xiaojiudan.ui.coast.CoastImage("tool-mintLeaves.webp", Modifier.size(40.dp).graphicsLayer { rotationZ = -16f }.offset(y = 4.dp))
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { create = true }, Modifier.offset(x = 10.dp)) {
+                    if (menus.isNotEmpty()) TextButton(onClick = { create = true }, Modifier.offset(x = 10.dp)) {
                         Icon(Icons.Outlined.Add, null, Modifier.size(20.dp), tint = ink.ink)
                         Text(words.tr("新建酒单"), Modifier.padding(start = 6.dp), style = type.body(17f), color = ink.ink, maxLines = 1)
                     }
@@ -181,11 +184,7 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
                 Column(Modifier.fillMaxWidth().padding(vertical = 60.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     Icon(Icons.AutoMirrored.Outlined.MenuBook, null, Modifier.size(44.dp), tint = ink.inkSoft)
                     Text(words.tr(if (archived) "还没有归档的酒单" else "为下一次相聚，写一份酒单"), style = type.title(23f), color = ink.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    if (!archived) {
-                        Text(words.tr("从手边的原料开始，或直接加入喜欢的酒和自己的特调。"), style = type.body(15f), color = ink.inkSoft,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        InkButton(words.tr("新建酒单"), { create = true }, icon = Icons.Outlined.Add)
-                    }
+                    if (!archived) InkButton(words.tr("新建酒单"), { create = true }, icon = Icons.Outlined.Add)
                 }
             } else {
                 lead?.let { (raw, menu) -> item("lead") {
@@ -204,7 +203,7 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
                     }
                 }
             }
-            if (!archived && ready != null) item("from-cabinet") {
+            if (!archived && menus.isNotEmpty() && ready != null) item("from-cabinet") {
                 val chosen = ready.orEmpty()
                 InkButton(words.tr(if (chosen.isNotEmpty()) "用酒柜生成" else "我的酒柜"), {
                     if (chosen.isEmpty()) onCabinet()
@@ -263,7 +262,7 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
                 BalancedText(menu.displayTitle(words), style = type.title(27f), color = ink.ink)
                 if (menu.subtitle.isNotBlank() && menu.subtitle != menu.displayTitle(words)) {
                     val latin = menu.subtitle.all { it.code < 128 }
-                    Text(menu.subtitle, style = if (latin) type.english(18f) else type.body(15f), color = if (latin) ink.accent else ink.inkSoft)
+                    ShrunkLine(menu.subtitle, if (latin) type.english(18f) else type.body(15f), if (latin) ink.accent else ink.inkSoft)
                 }
             }
             // "…" sits beside the count, so the name has the whole column to itself.
@@ -284,6 +283,19 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
         text(Modifier.weight(1f)); cover(Modifier.width(150.dp))
     }
 }
+
+/** Slightly smaller type before a second line: a subtitle one word too long leaves that word on its own. */
+@Composable private fun ShrunkLine(text: String, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color) {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val fit = remember(text, style, constraints.maxWidth) {
+            constraints.maxWidth / measurer.measure(text, style, softWrap = false, maxLines = 1).size.width.coerceAtLeast(1).toFloat()
+        }
+        Text(text, style = if (fit < 1f && fit >= SMALLEST_LINE) style.copy(fontSize = style.fontSize * (fit * .985f)) else style, color = color)
+    }
+}
+
+private const val SMALLEST_LINE = .74f
 
 /** A cover on the shelf, its name beneath and its actions behind "…". */
 @Composable private fun ShelfMenu(menu: DrinkMenu, catalog: Catalog, programs: Map<String, PreparationProgram>, open: () -> Unit, actions: @Composable () -> Unit) {
@@ -345,7 +357,7 @@ internal fun coverMenu(menu: DrinkMenu, catalog: Catalog, words: L10n): DrinkMen
         .border(.5.dp, ink.ink.copy(alpha = .18f))) {
         if (page != null) {
             val height = maxWidth * (page.layout.height / page.layout.width).toFloat()
-            MenuArtwork(page, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).size(maxWidth, height))
+            MenuArtwork(page, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).size(maxWidth, height), width = 480)
         } else {
             // A draft has no page yet: its name on the sheet it will be printed on.
             val card = if (chalk) InkColors.night else InkColors.day
@@ -376,12 +388,25 @@ internal fun coverMenu(menu: DrinkMenu, catalog: Catalog, words: L10n): DrinkMen
 }
 
 /** One tool under the studio's page: a fine icon over its name. */
-@Composable private fun StudioTab(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, enabled: Boolean, onClick: () -> Unit) {
+@Composable private fun RowScope.StudioTab(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, enabled: Boolean, onClick: () -> Unit) {
     val ink = LocalInk.current
-    Column(Modifier.widthIn(min = 64.dp).clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(vertical = 6.dp),
+    Column(Modifier.weight(1f).clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 3.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(icon, null, Modifier.size(22.dp), tint = if (enabled) ink.inkSoft else ink.inkFaint)
-        Text(title, style = LocalInkType.current.caption(13f), color = if (enabled) ink.inkSoft else ink.inkFaint)
+        val large = LocalInkType.current.caption(13f).upTo(1.65f)
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        BoxWithConstraints {
+            // Two lines at most, and never a word broken across them.
+            val style = remember(title, large, constraints.maxWidth) {
+                generateSequence(large) { it.copy(fontSize = it.fontSize * .92f) }.take(10).firstOrNull { style ->
+                    val within = androidx.compose.ui.unit.Constraints(maxWidth = constraints.maxWidth)
+                    !measurer.measure(title, style, maxLines = 2, constraints = within).hasVisualOverflow &&
+                        title.split(' ').all { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width <= constraints.maxWidth }
+                } ?: large.copy(fontSize = large.fontSize * .5f)
+            }
+            Text(title, style = style, color = if (enabled) ink.inkSoft else ink.inkFaint, maxLines = 2,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
     }
 }
 
@@ -432,9 +457,12 @@ internal fun coverMenu(menu: DrinkMenu, catalog: Catalog, words: L10n): DrinkMen
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, tr("返回"), tint = ink.ink) }
             Text(rendering.displayTitle(words), Modifier.weight(1f).padding(horizontal = 4.dp), style = type.item(17f), color = ink.inkSoft, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            if (saved.drinks.isNotEmpty()) TextButton(enabled = !exporting, onClick = onGuests) {
+            // In large type it gives way before the buttons beside it do.
+            if (saved.drinks.isNotEmpty()) TextButton(enabled = !exporting, onClick = onGuests,
+                modifier = if (LocalDensity.current.fontScale > 1.2f) Modifier.weight(2f, fill = false) else Modifier) {
                 Icon(Icons.AutoMirrored.Outlined.MenuBook, null, Modifier.size(18.dp), tint = ink.accent)
-                Text(tr("给朋友点酒"), Modifier.padding(start = 6.dp), style = type.item(16f), color = ink.accent, maxLines = 1)
+                Text(tr("给朋友点酒"), Modifier.padding(start = 6.dp), style = type.item(16f).upTo(1.3f), color = ink.accent, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             Box {
                 IconButton(enabled = !exporting, onClick = { more = true }) { Icon(Icons.Outlined.MoreHoriz, tr("更多"), tint = ink.ink) }
@@ -469,7 +497,7 @@ internal fun coverMenu(menu: DrinkMenu, catalog: Catalog, words: L10n): DrinkMen
                         customActions = layout.layout.entries.map { entry -> CustomAccessibilityAction(entry.entry.name) { selectedDrink = entry.entry.id; panel = "copy"; true } }
                     }.pointerInput(layout, fit, density) { detectTapGestures(onDoubleTap = { zoom = 1f; offset = Offset.Zero }, onTap = { tap ->
                         val x = tap.x / (fit * density.density); val y = tap.y / (fit * density.density)
-                        layout.layout.entries.firstOrNull { x >= it.bounds.x && x <= it.bounds.right && y >= it.bounds.y && y <= it.bounds.bottom }?.let { selectedDrink = it.entry.id; panel = "copy" }
+                        layout.layout.drinkAt(x.toDouble(), y.toDouble())?.let { selectedDrink = it.entry.id; panel = "copy" }
                     }) })
             }
             if (exporting) Row(Modifier.background(ink.paper, RoundedCornerShape(12.dp)).border(.7.dp, ink.inkFaint, RoundedCornerShape(12.dp)).padding(24.dp),

@@ -11,7 +11,7 @@ data class MenuRect(val x: Double, val y: Double, val width: Double, val height:
     fun translated(dx: Double, dy: Double): MenuRect = copy(x = x + dx, y = y + dy)
 }
 
-enum class MenuFont { title, body, english, hand, serif }
+enum class MenuFont { title, body, english, hand, serif, /** Names and titles on a painted sheet: the script's medium face. */ face }
 enum class MenuAlignment { leading, center, trailing }
 enum class MenuInk { primary, soft, faint, accent, gold }
 data class MenuTextRequest(
@@ -67,9 +67,8 @@ data class MenuEntry(
     }
 }
 
-data class MenuRay(val angle: Double, val length: Double)
 data class MenuEntryLayout(val entry: MenuEntry, val bounds: MenuRect, val illustration: MenuRect, val texts: List<MenuTextLayout>,
-                           val illustrationOnRight: Boolean = false, val ray: MenuRay? = null) {
+                           val illustrationOnRight: Boolean = false) {
     fun translated(dx: Double, dy: Double): MenuEntryLayout = copy(bounds = bounds.translated(dx, dy), illustration = illustration.translated(dx, dy), texts = texts.map { it.translated(dx, dy) })
 }
 enum class MenuDecorationKind { print, produce, bottle, sticker, goldFlecks, rule }
@@ -97,18 +96,36 @@ data class MenuPageLayout(
     val template: MenuPosterStyle, val paper: MenuPaper, val palette: MenuPalette,
     val header: List<MenuTextLayout>, val footer: List<MenuTextLayout>, val contentBounds: MenuRect,
     val rows: List<MenuRowLayout>, val decorations: List<MenuDecoration>, val frames: List<MenuFrame>,
-    val detailedPrint: Boolean = false,
+    val paintings: List<MenuPainting> = emptyList(),
 ) {
     val entries: List<MenuEntryLayout> get() = rows.flatMap { it.entries }
     val texts: List<MenuTextLayout> get() = header + entries.flatMap { it.texts } + footer
     val allDecorations: List<MenuDecoration> get() = rows.flatMap { it.decorations } + decorations
+
+    /** The drink printed at a point: its name first, then the glass that stands in front, then the space that is its own. */
+    fun drinkAt(x: Double, y: Double): MenuEntryLayout? {
+        fun MenuRect.holds() = x in this.x..right && y in this.y..bottom
+        val all = entries
+        all.firstOrNull { cell -> cell.texts.any { it.bounds.holds() } }?.let { return it }
+        // A print's square is mostly empty paper; only the glass on it answers.
+        val glasses = paintings.flatMap { painting -> painting.order.drinks.mapIndexed { i, drink -> all[painting.first + i] to drink.box } }.map { (cell, box) ->
+            val side = cell.illustration.width
+            cell to MenuRect(cell.illustration.x + box.left * side, cell.illustration.y + box.top * side, (box.right - box.left) * side, (box.foot - box.top) * side)
+        }.ifEmpty { all.map { it to it.illustration } }
+        return glasses.filter { it.second.width > 0 && it.second.holds() }.maxByOrNull { it.second.bottom }?.first ?: all.firstOrNull { it.bounds.holds() }
+    }
 }
+
+/** One sheet of paint on a page. Its drinks start at `first` among the page's entries. */
+data class MenuPainting(val top: Double, val height: Double, val first: Int, val order: PrintOrder)
 
 /** Geometry follows the SwiftUI templates. Pages grow from measured content; 16:9 is never a clipping rectangle. */
 class MenuLayoutPlanner(
     private val textMeasure: MenuTextMeasure = MenuTextMeasure.approximate,
     /** Empty top space in the illustration's 100-wide frame. Return 0 when the renderer cannot supply optical framing. */
     private val glassHeadroom: (Recipe) -> Double = { 0.0 },
+    /** What was measured on a drink's original print; null when it has none. */
+    private val cut: (Recipe) -> PaintCut? = { null },
 ) {
     companion object { const val width = 440.0 }
     fun plan(menu: DrinkMenu, catalog: Catalog, l10n: L10n = L10n()): List<MenuPageLayout> {
@@ -121,7 +138,7 @@ class MenuLayoutPlanner(
     private fun page(menu: DrinkMenu, catalog: Catalog, l10n: L10n, drinks: List<MenuDrink>, page: Int, count: Int, stickers: List<MenuDesign.Sticker>): MenuPageLayout {
         val style = menu.selectedPosterStyle; val design = menu.designOptions
         val entries = drinks.map { MenuEntry.from(it, menu, catalog, l10n) }
-        if (style.isPrint) return PrintLayout(textMeasure, menu, l10n).compose(entries, page, count, stickers)
+        if (style.isPrint) return PrintLayout(textMeasure, menu, l10n, cut).compose(entries, page, count, stickers)
         val header = mutableListOf<MenuTextLayout>(); val footer = mutableListOf<MenuTextLayout>()
         val decorations = mutableListOf<MenuDecoration>()
         val hasSubtitle = menu.subtitle.isNotEmpty() && menu.subtitle != menu.displayTitle(l10n)

@@ -270,7 +270,7 @@
   "选择照片": "Scegli una foto",
   "选择照片或拍照后，文字识别在本机完成，图片和识别内容不会上传到我们的服务器或 Google。识别结果由你核对后才会加入酒柜。": "Dopo aver scelto o scattato una foto, il riconoscimento del testo avviene sul dispositivo. Immagini e contenuti riconosciuti non vengono caricati sui nostri server né su Google. I risultati vengono aggiunti alla dispensa solo dopo la tua verifica.",
   "部分照片缺失，请重新选择照片或移除缺失照片后再保存。": "Mancano alcune foto. Selezionale di nuovo o rimuovi le foto mancanti prima di salvare.",
-  "配 {0}，多调 {1} 杯": "{0}, per {1} cocktail in più",
+  "配 有了{0}，能多调 {1} 杯": "{0}, per {1} cocktail in più",
   "配方、酒柜和记录保存在这台设备上。": "Le tue ricette, il bar e il diario sono salvati su questo dispositivo.",
   "配方可能已被删除。": "Questa ricetta potrebbe essere stata eliminata.",
   "配方文字": "Testo della ricetta",

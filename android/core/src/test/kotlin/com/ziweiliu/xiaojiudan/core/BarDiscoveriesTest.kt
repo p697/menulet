@@ -108,4 +108,22 @@ class BarDiscoveriesTest {
         assertNull(book.find(highball.copy(trialID = matched.recipe.id)))
         assertNull(book.find(source(Dose("vodka", 30.0))))
     }
+
+    /** Ice and garnish are all serving may add; anything of the maker's own keeps their glass as it is. */
+    @Test fun onlyIceAndGarnishAreEverAddedToAClassic() {
+        val collection = BarCollection(catalog, PreparationProgram.load(Fixture.resource("mixing-programs.json")), index)
+        val poured = BarCup(glass = BarGlass.rocks, doses = listOf(Dose("gin", 30.0), Dose("campari", 30.0), Dose("sweet_vermouth", 30.0)))
+        val whole = assertNotNull(collection.original(BarRound(cup = poured)))
+        assertEquals("negroni", whole.recipe.id)
+        assertEquals(Ice.bigCube, whole.ice)
+        assertEquals(listOf(Garnish.orangeSlice), whole.garnish)
+        assertEquals(poured.doses, whole.complete.doses)
+        assertEquals(poured.glass, whole.complete.glass)
+        val done = assertNotNull(collection.original(BarRound(cup = whole.complete)))
+        assertEquals(whole.complete, done.complete)
+        assertNull(done.ice); assertTrue(done.garnish.isEmpty())
+        for (own in listOf(poured.copy(ice = Ice.cubes), poured.copy(garnish = listOf(Garnish.lemonWheel)),
+            poured.copy(glass = BarGlass.highball), poured.copy(doses = poured.doses.dropLast(1)),
+            whole.complete.copy(garnishSides = mapOf("orangeSlice" to -1)))) assertNull(collection.original(BarRound(cup = own)), "$own")
+    }
 }

@@ -2688,7 +2688,7 @@
     ]
   },
   {
-    "source": "{0}，多调 {1} 杯",
+    "source": "有了{0}，能多调 {1} 杯",
     "contexts": [
       "Kit/Sources/Screens/Cabinet/NextBottleScreen.swift:126"
     ],

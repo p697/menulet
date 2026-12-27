@@ -79,7 +79,7 @@ import kotlin.math.*
             BarSheet.Recipe -> "杯中配方"
             BarSheet.Glass -> "换杯"
             BarSheet.Search -> "找原料"
-            BarSheet.Save -> "收进酒谱"
+            BarSheet.Save -> "收进色谱"
             BarSheet.Amount -> "修改配方"
             BarSheet.Tools -> "做法"
             BarSheet.Trials -> "试调册"
@@ -126,7 +126,7 @@ import kotlin.math.*
         }
     }
     PlusSaveGate(model, saveKey, catalog, creation = {
-        CupBookplate(session.cup, catalog, words.title(session))
+        CupBookplate(session.cup, catalog, words.title(session), session.finished)
     }, retry = ::saveRecipe)
 }
 
@@ -141,7 +141,7 @@ import kotlin.math.*
     // Keep the proposed title outside the editor. The very first keystroke must replace the whole suggestion.
     var name by rememberSaveable(session.log.saveID) { mutableStateOf("") }
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        CupPreview(session.cup, session.catalog)
+        CupPreview(session.cup, session.catalog, session.finished)
         InkTextField(name, { name = it.take(80).trimStart() }, suggestion,
             Modifier.testTag("bar.name").semantics { contentDescription = prompt },
             style = LocalInkType.current.headline(23f), enabled = !busy, singleLine = true,
@@ -152,7 +152,8 @@ import kotlin.math.*
 }
 
 /** Paint directly from the draft. The picture needs no library record, file or network fetch. */
-@Composable private fun rememberCup(cup: BarCup, catalog: Catalog, small: Boolean): androidx.compose.ui.graphics.ImageBitmap? {
+@Composable private fun rememberCup(cup: BarCup, catalog: Catalog, small: Boolean, original: Recipe? = null): androidx.compose.ui.graphics.ImageBitmap? {
+    if (original != null && CoastArt.original(original) != null) return rememberPrint(original, small)
     val context = LocalContext.current.applicationContext
     val portrait by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, cup, catalog, small) {
         value = withContext(CoastArt.worker) {
@@ -162,10 +163,10 @@ import kotlin.math.*
     return portrait
 }
 
-@Composable internal fun CupBookplate(cup: BarCup, catalog: Catalog, title: String) {
+@Composable internal fun CupBookplate(cup: BarCup, catalog: Catalog, title: String, original: Recipe? = null) {
     val ink = LocalInk.current
     val type = LocalInkType.current
-    val portrait = rememberCup(cup, catalog, small = false)
+    val portrait = rememberCup(cup, catalog, small = false, original)
     val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() < 655.dp || fontScale > 1.25f }
     val long = title.length > 27
     val handwriting = if (title.any { it.isLetter() && it.code > 0x24f }) type.title(if (long) 19f else 24f)
@@ -183,11 +184,11 @@ import kotlin.math.*
     }
 }
 
-@Composable internal fun CupPreview(cup: BarCup, catalog: Catalog) {
+@Composable internal fun CupPreview(cup: BarCup, catalog: Catalog, original: Recipe? = null) {
     val words = LocalWords.current
     val ink = LocalInk.current
     val type = LocalInkType.current
-    val portrait = rememberCup(cup, catalog, small = true)
+    val portrait = rememberCup(cup, catalog, small = true, original)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(99.dp), contentAlignment = Alignment.Center) {
             portrait?.let { Image(it, null, Modifier.fillMaxSize().testTag("bar.save.preview")) }

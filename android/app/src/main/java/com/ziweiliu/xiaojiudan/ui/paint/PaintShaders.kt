@@ -347,4 +347,33 @@ internal object PaintShaders {
             return half4(half3(clamp(col, 0., 1.)), 1);
         }
     """
+
+    /** A single stain of `COLOURS`, without its sheet: what the paint takes from the light, to be multiplied onto a page. */
+    const val DROP = "uniform float2 size; uniform float grit; uniform float seed; uniform float3 low; uniform float3 high;" + HELPERS + """
+        half4 main(float2 position) {
+            float cell = min(size.x, size.y);
+            float2 c = float2(mod(seed, 9), floor(seed / 9));
+            float2 v = (position - size * .5) / cell, q = v + c + .5;
+            float pixel = 1 / cell;
+            float2 fibres = position / grit / 393;
+            float fibre = grain(fibres * float2(420, 300)) * .6 + grain(fibres * float2(190, 240) + 9) * .4, tooth = fibre - .5;
+            float ragged = (grain(q * 3.1) - .5) * .10 + (grain(q * 9) - .5) * .035;
+            float cloud = grain(q * 2.1 + 40) * .65 + grain(q * 6.3 + 7) * .35;
+            float s = hash(c + 3.1), s2 = hash(c * 1.7 + 11.), s3 = hash(c.yx * 2.3 + 5.);
+            float angle = atan(v.y, v.x);
+            float shape = 1 + .05 * sin(angle * 2 + s * 6.28) + .035 * sin(angle * 3 + s2 * 6.28) + .02 * sin(angle * 5 + s3 * 6.28);
+            float r = (.395 + .03 * s3) * shape, d = length(v);
+            float press = .40 + .30 * sin(angle + s2 * 6.28), wide = max(.028, pixel * .62);
+            float3 col = mix(float3(1), float3(.36, .41, .39), exp(-sq((d - r * 1.02) / wide)) * press * (.75 + .5 * fibre) * .46);
+            float edge = d - r + ragged * .55;
+            float m = 1 - smoothstep(-.02 - .10 * smoothstep(.45, .7, cloud), .012 + pixel, edge);
+            float pooled = exp(-sq(min(edge + .03, 0.) / .035)) * step(edge, .02) * (.30 + .85 * smoothstep(-.6, .9, sin(angle + s * 2.6 - .5)));
+            float3 tone = mix(high, low, smoothstep(-.20, .20, v.y + (cloud - .5) * .22));
+            float pale = smoothstep(.80, .95, min(tone.r, min(tone.g, tone.b)));
+            float bare = smoothstep(.60, .82, grain(q * 4.3 + s * 9 + 60));
+            float den = m * (.86 + .48 * (cloud - .5) + .32 * smoothstep(-.35, .35, v.y) - .12 * bare) + pooled * m * (.46 + .4 * pale);
+            col *= soak(tone, max(den * (1 + tooth * .36), 0.));
+            return half4(half3(clamp(col, 0., 1.)), 1);
+        }
+    """
 }

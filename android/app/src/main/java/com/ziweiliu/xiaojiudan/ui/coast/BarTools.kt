@@ -48,29 +48,52 @@ internal fun DrawScope.pour(p: GlassProfile, f: BarFrame, level: Float, hue: Col
     }
 }
 
+/**
+ * A loaded brush drawn from the lip down to the drink. It swells and thins as it goes, its two edges catch the tooth of
+ * the paper differently, and three thin coats lie over one another a little out of register.
+ */
 internal fun DrawScope.stream(
     start: Offset, end: Offset, hue: Color, t: Float, tail: Float, head: Float, thickness: Float,
 ) {
-    val line = Path().apply {
-        for (i in 0..21) {
-            val a = tail.mixTo(head, i / 21f)
-            val x = start.x.mixTo(end.x, a.pow(.68f)) + sin(t * 12f + 13f * a) * a * .96f
+    if (head - tail < .015f) return
+    val steps = 34
+    fun coat(seed: Float, wide: Float, slip: Float) = Path().apply {
+        val left = ArrayList<Offset>(steps + 1); val right = ArrayList<Offset>(steps + 1)
+        for (i in 0..steps) {
+            val u = i / steps.toFloat(); val a = tail.mixTo(head, u)
+            val x = start.x.mixTo(end.x, a.pow(.68f)) + sin(t * 9f + 9f * a) * a * 1.3f + slip
             val y = start.y.mixTo(end.y, a)
-            if (i == 0) moveTo(x, y) else lineTo(x, y)
+            // Full where it leaves the lip, drawn thin by the fall, gathering again where it lands.
+            val load = 1.12f - .62f * smooth(a * 1.7f) + .42f * smooth((a - .62f) / .38f)
+            val swell = 1f + .20f * sin(a * 11f - t * 7f + seed) + .11f * sin(a * 23f + t * 4f + seed * 2.3f)
+            val ends = min(smooth(u * 9f + .35f), smooth((1f - u) * 7f + .18f))
+            val half = thickness * .62f * wide * load * swell * ends
+            fun tooth(side: Float) = thickness * .10f * (sin(y * .53f + seed * 5f + side) + .7f * sin(y * 1.31f + seed + side * 3f))
+            left += Offset(x - max(.35f, half + tooth(1f)), y)
+            right += Offset(x + max(.35f, half + tooth(4f)), y)
         }
+        moveTo(left[0].x, left[0].y)
+        for (i in 1..steps) lineTo(left[i].x, left[i].y)
+        for (i in steps downTo 0) lineTo(right[i].x, right[i].y)
+        close()
     }
-    drawPath(line, sepia.copy(alpha = .52f), style = Stroke(thickness + 1.8f, cap = StrokeCap.Round))
-    drawPath(line, Brush.linearGradient(listOf(hue, hue.mix(whiteInk, .26f)), start, end),
-        style = Stroke(thickness, cap = StrokeCap.Round))
-    translate(-1.25f, 0f) { drawPath(line, whiteInk.copy(alpha = .84f), style = Stroke(1.3f, cap = StrokeCap.Round)) }
+    val clear = min(hue.red, min(hue.green, hue.blue)) > .72f
+    val body = coat(1.7f, 1f, 0f)
+    drawPath(coat(4.1f, 1.7f, thickness * .10f), hue.copy(alpha = if (clear) .34f else .20f))
+    drawPath(body, hue.copy(alpha = .62f))
+    // The pigment settles down one side of the stroke.
+    drawPath(coat(7.3f, .52f, thickness * .24f), hue.mix(if (clear) crystal else Color.Black, if (clear) .26f else .16f)
+        .copy(alpha = if (clear) .34f else .46f))
+    // Clear water leaves only the mark of its edge.
+    if (clear) drawPath(body, crystal.copy(alpha = .30f), style = Stroke(.8f))
     if (head > .94f) {
         for (i in 0..2) {
             val age = (t * 2.7f + i * .37f) % 1.0f
             val pos = end + Offset(cos(i * 3f + 1f) * age * 26, -sin(age * PI.toFloat()) * 13)
-            val alpha = (1 - age) * (1 - tail) * .92f
-            drawCircle(hue.copy(alpha = alpha), (1 - age) * 3f, pos)
-            drawOval(whiteInk.copy(alpha = alpha), end - Offset(19f, 6f) * age,
-                Size(38f, 12f) * age, style = Stroke(1.35f))
+            val alpha = (1 - age) * (1 - tail)
+            drawCircle(hue.copy(alpha = alpha * .8f), (1 - age) * 3f, pos)
+            drawOval((if (clear) crystal else hue).copy(alpha = alpha * .34f), end - Offset(19f, 6f) * age,
+                Size(38f, 12f) * age, style = Stroke(1.6f))
         }
     }
 }

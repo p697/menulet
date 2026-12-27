@@ -82,7 +82,7 @@ final class MenuSharingFlowTests: XCTestCase {
             XCTAssertTrue(app.buttons["tonight.create-menu"].waitForExistence(timeout: 5))
         }
         app.openChapter(.drinkMenus)
-        XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["menus.list-create"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open.")).count, 0)
         app.openChapter(.tonight)
         app.buttons["tonight.create-menu"].tap()

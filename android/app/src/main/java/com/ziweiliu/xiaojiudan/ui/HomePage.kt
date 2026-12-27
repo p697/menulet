@@ -208,7 +208,7 @@ import kotlin.math.max
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             if (stage.pouring != null) PourLabel(stage, catalog)
             else if (PaintStage.paints && rememberMotionAllowed()) Text(tr(if (partial) "按住，接着倒" else "按住，倒酒"),
-                style = type.body(16f), color = ink.inkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                style = type.body(16f), color = ink.lamplit, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text(tr("配方") + " ↑", Modifier.widthIn(min = 48.dp).testTag("home.recipe")
             .clickable(role = Role.Button, onClick = read).padding(vertical = 12.dp),

@@ -54,7 +54,7 @@ import java.util.UUID
 
 /** Exactly one source is supplied. A journal always shares its frozen snapshot and its own words. */
 @Composable fun ShareScreen(snapshot: RecipeSnapshot?, journal: JournalEntry?, catalog: Catalog, state: AppState,
-    model: MenuletViewModel, onBack: () -> Unit) {
+    model: MenuletViewModel, onBack: () -> Unit, original: Recipe? = null) {
     require((snapshot != null) != (journal != null))
     val words = LocalWords.current; val tags = LocalJournalTags.current
     val context = LocalContext.current; val app = context.applicationContext as Application
@@ -92,9 +92,9 @@ import java.util.UUID
     var pages by remember { mutableStateOf<List<PreparedSharePage>?>(null) }
     var preparationFailed by remember { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
-    LaunchedEffect(content, style, paper, catalog, app, words, resolver, retry) {
+    LaunchedEffect(content, style, paper, catalog, app, words, resolver, retry, original) {
         pages = null; preparationFailed = false
-        try { pages = withContext(Dispatchers.Default) { ShareTypography(app, words, resolver).prepare(content, style, paper, catalog) } }
+        try { pages = withContext(Dispatchers.Default) { ShareTypography(app, words, resolver).prepare(content, style, paper, catalog, original) } }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { preparationFailed = true }
     }

@@ -1,4 +1,5 @@
-// One set of wet-on-wet masks for both printers. Run with Node 22 and cwebp.
+// The small blot beside a drink's name, for both printers. The large washes are painted on the device.
+// Run with Node 22 and cwebp.
 // Keep only opacity: the drink supplies all colour, including its separate layers.
 import { execFileSync } from 'node:child_process'
 import { crc32, deflateSync } from 'node:zlib'
@@ -66,60 +67,14 @@ function mask(name, w, h, draw) {
   ], { input: png })
 }
 
-for (let k = 0; k < 2; k++) {
-  const s = 31 + k * 58
-  mask('wash-' + k, 1024, 430, (x, y, g) => {
-    const warp = clouds(x * 2.3 + s, y * 2.2)
-    const flow = clouds(x * 9.8, y * 5 + s, .73)
-    const streak = clouds(x * 3 + s, y * 55 + warp * .78)
-    const wet = .5 + .47 * noise(x * 5 + s, 1 + y)
-    const edge = .382 - Math.abs(y - .5 + warp * .071 + flow * .024 + g * .006)
-    const fog = .015 + wet * .075
-    const rim = Math.exp(-Math.abs(edge - .034) / .026)
-    const water = .86 + .125 * flow + .095 * warp + .061 * streak + g * .105 + rim * .17
-    return ease(-fog, fog, edge) * water * ease(.5, .484, Math.abs(.5 - y))
-  })
-  mask('bloom-' + k, 600, 600, (x, y, g) => {
-    const u = x - .50, v = y - .50
-    const a = Math.atan2(v, u)
-    const wave = clouds(x * 3 + s, y * 3.4)
-    const wash = clouds(x * 14 + s, y * 14, .72)
-    const rim = .419 - Math.hypot(u, v) + .029 * Math.cos(3 * a + s) + .024 * wave + .01 * wash + .003 * g
-    const drop = .79 + .13 * wash + .09 * wave + .15 * v + .126 * g
-    const ring = .27 * Math.exp(-Math.abs(rim - .012) / .011)
-    return (drop + ring) * ease(-.005, .008, rim) * ease(.50, .487, Math.max(Math.abs(u), Math.abs(v)))
-  })
-}
-
-mask('ray', 160, 800, (x, y, g) => {
-  const flow = clouds(x * 7.3, y * 4.8)
-  const u = x - .50 + flow * .033
-  const edge = .40 - Math.abs(u) - .068 * y
-  const fall = 1 - y - .065 * Math.abs(u) - .12 * clouds(x * 4, y * 4)
-  const ink = .24 + .085 * g + .13 * flow + .25 * y + .3 * Math.exp(-Math.abs(edge - .04) / .045)
-  return ink * ease(-.008, .022, edge) * ease(0, .018, fall) * ease(1, .972, y) * ease(0, .05, y)
-})
-
-// A skyline is cut by an oblique ridge. The wet edge gathers pigment below
-// the peaks; the same plate can face either way on successive sheets.
-for (let k = 0; k < 2; k++) {
-  const phase = 14 + k * 96
-  mask('ridge-' + k, 1024, 430, (x, y, g) => {
-    const hill = clouds(x * 3 + phase, 8 + .12 * y)
-    const wind = clouds(x * 12 + phase, y * 8, .78)
-    const wash = clouds(x * 5 + phase, y * 30, .66)
-    const tilt = .21 * Math.sin(x * 4 + phase) - .24 * x
-    const dx = .34 - tilt - .1 * hill - wind * .044 - g * .009
-    const edge = y - dx
-    const water = .74 + .11 * wind + .12 * hill + .11 * wash + g * .11
-    const dark = Math.exp(-Math.abs(edge - .064) / .035) * .3
-    return (water + dark) * ease(-.042, .089, edge) * ease(1, .68, y)
-  })
-}
-mask('ripples', 1024, 224, (x, y, g) => {
-  const n = clouds(x * 4, 33 + y * 79, .7)
-  const strip = Math.exp(-Math.pow((x - .72 + n * .04) / (.13 + y * .22), 2))
-  const white = ease(.2, 1.2, n + g * .24) * strip
-  const sun = 1 - ease(.022, .16, Math.hypot(x - .72, y * 1.55 - .2) + n * .017)
-  return (white * .70 + sun * .75) * ease(1, .39, y) * ease(0, .12, y)
+mask('bloom-0', 600, 600, (x, y, g) => {
+  const s = 31
+  const u = x - .50, v = y - .50
+  const a = Math.atan2(v, u)
+  const wave = clouds(x * 3 + s, y * 3.4)
+  const wash = clouds(x * 14 + s, y * 14, .72)
+  const rim = .419 - Math.hypot(u, v) + .029 * Math.cos(3 * a + s) + .024 * wave + .01 * wash + .003 * g
+  const drop = .79 + .13 * wash + .09 * wave + .15 * v + .126 * g
+  const ring = .27 * Math.exp(-Math.abs(rim - .012) / .011)
+  return (drop + ring) * ease(-.005, .008, rim) * ease(.50, .487, Math.max(Math.abs(u), Math.abs(v)))
 })

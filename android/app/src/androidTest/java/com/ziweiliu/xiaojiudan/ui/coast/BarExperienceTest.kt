@@ -1157,7 +1157,8 @@ class BarExperienceTest {
 
     @Test fun aClassicStaysAccessibleAndCopyingUsesTheVisitorsOwnSlot() {
         session.swap()
-        val cup = BarCup(ice = Ice.cubes, doses = listOf(Dose("gin", 45.0), Dose("tonic_water", 120.0)))
+        // The mint is the maker's own, so serving leaves this glass as it stands.
+        val cup = BarCup(ice = Ice.cubes, garnish = listOf(Garnish.mint), doses = listOf(Dose("gin", 45.0), Dose("tonic_water", 120.0)))
         session.replace(cup)
         session.serve()
         session.complete(requireNotNull(session.action))
@@ -1276,9 +1277,8 @@ class BarExperienceTest {
                 }
             }
         }
-        compose.onNodeWithTag("bar.reference").performClick()
         compose.runOnIdle {
-            assertEquals("gin_tonic", opened)
+            assertEquals("", opened)
             session.treat(session.letters.first())
             assertNull(session.sheet)
         }
@@ -1311,8 +1311,91 @@ class BarExperienceTest {
             assertNull(session.invitation)
             assertEquals(own, session.log.replies[guest.id])
         }
-        compose.onNodeWithTag("bar.inbox").performClick()
-        compose.runOnIdle { assertEquals(BarSheet.Letters, session.sheet) }
+        // Without a guest or a reply a free glass ends in its own three words.
+        compose.onNodeWithTag("bar.inbox").assertDoesNotExist()
+        compose.onNodeWithTag("bar.treat").assertDoesNotExist()
+        compose.onNodeWithTag("bar.next").assertIsDisplayed()
+    }
+
+    @Test fun servingAClassicFinishesTheGlassAndOneTapLeavesItAsPoured() {
+        session.swap()
+        val poured = BarCup(glass = BarGlass.rocks, doses = listOf(Dose("gin", 30.0), Dose("campari", 30.0), Dose("sweet_vermouth", 30.0)))
+        session.replace(poured)
+        compose.setContent {
+            CompositionLocalProvider(LocalWords provides words) {
+                MenuletTheme("light") { PaperCounter(session, AppState(), null, {}, {}, {}) }
+            }
+        }
+        compose.onNodeWithTag("bar.wanting", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("bar.serve").performClick()
+        compose.runOnIdle { session.action?.let(session::complete) }
+        compose.runOnIdle {
+            assertTrue(session.log.served)
+            assertEquals(Ice.bigCube, session.cup.ice)
+            assertEquals(listOf(Garnish.orangeSlice), session.cup.garnish)
+            assertEquals(poured.doses, session.cup.doses)
+            assertEquals("negroni", session.finished?.id)
+            assertEquals(session.cup, restore().round.cup)
+        }
+        compose.onNodeWithTag("bar.leaveAsPoured").performClick()
+        compose.runOnIdle { session.action?.let(session::complete) }
+        compose.runOnIdle {
+            assertTrue(session.log.served)
+            assertEquals(poured, session.cup)
+            assertNull(session.finished)
+            assertEquals(poured, restore().round.cup)
+        }
+        compose.onNodeWithTag("bar.leaveAsPoured").assertDoesNotExist()
+    }
+
+    /** Taking the ice and garnish back asks the guests again, keeps the name, and is over once a guest has had the drink. */
+    @Test fun aGuestIsOnlyTreatedToTheGlassThatStandsThere() {
+        fun willing(cup: BarCup) = BarLetter.willingGuest(session.letters, cup, session.catalog, emptyMap())?.id
+        val (poured, whole) = session.catalog.drinks.firstNotNullOf { recipe ->
+            val made = bundle.barCollection.trial(recipe)?.prepared ?: return@firstNotNullOf null
+            val bare = made.copy(ice = Ice.none, garnish = emptyList())
+            val done = bundle.barCollection.original(BarRound(cup = bare))?.complete?.takeIf { it != bare } ?: return@firstNotNullOf null
+            if (willing(done) != null && willing(done) != willing(bare)) bare to done else null
+        }
+        session.swap()
+        session.replace(poured)
+        session.serve()
+        session.complete(requireNotNull(session.action))
+        assertEquals(whole, session.cup)
+        assertEquals(willing(whole), session.invitation?.id)
+        assertTrue(session.canLeaveAsPoured)
+        session.rename("晚风")
+        assertTrue(session.canLeaveAsPoured)
+        session.leaveAsPoured()
+        session.complete(requireNotNull(session.action))
+        assertEquals(poured, session.cup)
+        assertEquals("晚风", session.log.name)
+        assertEquals(willing(poured), session.invitation?.id)
+        assertEquals(willing(poured), restore().current.invitation)
+        assertFalse(session.canLeaveAsPoured)
+
+        session.resume()
+        session.serve()
+        session.complete(requireNotNull(session.action))
+        assertTrue(session.canLeaveAsPoured)
+        session.treat(requireNotNull(session.invitation))
+        session.close()
+        assertFalse(session.canLeaveAsPoured)
+        session.leaveAsPoured()
+        assertEquals(whole, session.cup)
+        assertEquals(whole, restore().replies[willing(whole)])
+    }
+
+    @Test fun aGlassTheMakerChangedIsServedExactlyAsItStands() {
+        session.swap()
+        val own = BarCup(glass = BarGlass.rocks, ice = Ice.bigCube, garnish = listOf(Garnish.lemonWheel),
+            doses = listOf(Dose("gin", 30.0), Dose("campari", 30.0), Dose("sweet_vermouth", 30.0)))
+        session.replace(own)
+        session.serve()
+        session.complete(requireNotNull(session.action))
+        assertEquals(own, session.cup)
+        assertNull(session.finished)
+        assertNull(session.completed)
     }
 
     @Test fun aLegacyStampIsEligibleButATrialCannotGenerateFreeOffers() {

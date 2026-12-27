@@ -40,9 +40,10 @@ internal class ShareTypography(private val context: Context, val words: L10n, re
     override fun measure(request: ShareTextRequest): ShareTextMetrics = layout(request).let { text ->
         ShareTextMetrics(text.size.height.toDouble(), (0 until text.lineCount).map { text.getLineEnd(it) }, (0 until text.lineCount).map { ceil(text.getLineBottom(it).toDouble()) })
     }
-    fun prepare(content: ShareCardContent, style: ShareCardStyle, paper: SharePaper, catalog: Catalog): List<PreparedSharePage> {
+    /** `original`: the classic whose painting stands for a glass that was finished exactly as written. */
+    fun prepare(content: ShareCardContent, style: ShareCardStyle, paper: SharePaper, catalog: Catalog, original: Recipe? = null): List<PreparedSharePage> {
         val planned = ShareCardPlanner(this).plan(content, style, paper, catalog, words)
-        val portrait = content.snapshot?.recipe?.let { CoastPrint.load(context, it) }
+        val portrait = (original ?: content.snapshot?.recipe)?.let { CoastPrint.load(context, it) }
         val illustrations = planned.asSequence().flatMap { it.illustrations }.mapNotNull { it.ingredient }
             .distinctBy { it.id }.take(12).mapNotNull { ingredient ->
                 CoastArt.load(context, "Coast/" + ingredient.shelfArt(), 2)?.let { ingredient.id to it }

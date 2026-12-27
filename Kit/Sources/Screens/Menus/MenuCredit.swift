@@ -26,12 +26,21 @@ import SwiftUI
 
     var vertical: Bool { title.count <= 9 && title.unicodeScalars.allSatisfy { $0.properties.isIdeographic } }
 
+    /// A line that nearly fits is set a little smaller instead of leaving one word below. A longer one wraps, whole.
     @ViewBuilder private var echo: some View {
         if !subtitle.isEmpty {
-            Text(verbatim: subtitle)
-                .font(subtitle.utf8.allSatisfy { $0 < 128 } ? InkFont.english(18) : InkFont.menuBody(15))
-                .opacity(0.8)
+            ViewThatFits(in: .horizontal) {
+                line(1).lineLimit(1)
+                line(0.8).lineLimit(1)
+                line(1)
+            }
+            .opacity(0.8)
         }
+    }
+
+    private func line(_ size: CGFloat) -> some View {
+        Text(verbatim: subtitle)
+            .font(subtitle.utf8.allSatisfy { $0 < 128 } ? InkFont.english(18 * size) : InkFont.menuBody(15 * size))
     }
 
     func block(size: CGFloat) -> some View {
@@ -57,7 +66,7 @@ import SwiftUI
         VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: title).font(InkFont.menuTitle(min(34, box.width * 0.17) * scale))
                 .lineLimit(3).minimumScaleFactor(0.49)
-            echo.lineLimit(2).minimumScaleFactor(0.61)
+            echo.minimumScaleFactor(0.61)
         }
         .padding(.horizontal, 13).padding(.vertical, 8)
         .frame(width: box.width - 2, height: box.height - 2, alignment: .leading)

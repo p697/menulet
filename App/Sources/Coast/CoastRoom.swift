@@ -85,7 +85,8 @@ struct CoastCounter: View {
                                 .frame(height: compact ? 52 : 65)
                             if game.served {
                                 CoastResult(game: game)
-                                    .frame(height: compact ? 142 : 170)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(minHeight: compact ? 142 : 170)
                                     .transition(.move(edge: .bottom).combined(with: .opacity))
                             } else {
                                 CoastRack(game: game, compact: compact,
@@ -137,7 +138,7 @@ struct CoastCounter: View {
             }
             VStack(spacing: 0) {
                 CoastLedger(game: game, compact: size.height < 570)
-                if game.served { CoastResult(game: game).frame(height: size.height < 500 ? 142 : 185) }
+                if game.served { CoastResult(game: game).fixedSize(horizontal: false, vertical: true).frame(minHeight: size.height < 500 ? 142 : 185) }
                 else {
                     CoastRack(game: game, compact: size.height < 560, slots: right < 311 ? 4 : 5)
                         .frame(height: size.height < 560 ? 142 : 170)
@@ -197,7 +198,7 @@ struct CoastStage: View {
             let scene = paper ? paperScene(width: w, height: h, short: short)
                 : (reserved > 0 ? min(regularScene, max(1, h - header) / reserved) : regularScene)
             let y = paper ? max(1, h - scene * 0.61 - 6) : h - scene * 0.566 - (small ? 10 : 15)
-            let plate = paper ? game.referencePlate : nil
+            let plate = paper ? game.referencePlate ?? game.finishedPlate : nil
             ZStack(alignment: .top) {
                 if paper, let wash = PaperWash(rawValue: game.wash), wash != .plain {
                     wash.disc.frame(width: scene * 0.86, height: scene * 0.86)

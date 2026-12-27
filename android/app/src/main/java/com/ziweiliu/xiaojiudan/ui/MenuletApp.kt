@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.*
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.*
+import androidx.core.view.WindowCompat
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
@@ -18,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.ziweiliu.xiaojiudan.ui.ink.HandRule
+import com.ziweiliu.xiaojiudan.ui.ink.InkColors
 import com.ziweiliu.xiaojiudan.ui.ink.LocalInk
 import com.ziweiliu.xiaojiudan.ui.ink.LocalInkType
 import com.ziweiliu.xiaojiudan.ui.ink.paper
@@ -129,6 +132,7 @@ import com.ziweiliu.xiaojiudan.ui.coast.HouseOrders
             var demoOrigin by rememberSaveable { mutableStateOf("recipe") }
             var workflowOrigin by rememberSaveable { mutableStateOf("recipe") }
             var shareOrigin by rememberSaveable { mutableStateOf("recipe") }
+            var shareOriginal by rememberSaveable { mutableStateOf<String?>(null) }
             var shareJournalID by rememberSaveable { mutableStateOf<String?>(null) }
             var partyOrigin by rememberSaveable { mutableStateOf("menuEditor") }
             var batchSession by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
@@ -219,7 +223,8 @@ import com.ziweiliu.xiaojiudan.ui.coast.HouseOrders
                 snapshots["history"] = null
                 prepare(captureFollowSnapshot(value, planningCatalog, state, count), route)
             }
-            fun share(value: RecipeSnapshot? = null, entry: JournalEntry? = null) {
+            fun share(value: RecipeSnapshot? = null, entry: JournalEntry? = null, original: String? = null) {
+                shareOriginal = original
                 snapshots["share"] = value; shareJournalID = entry?.id; shareOrigin = route; route = "share"
             }
             fun log(value: RecipeSnapshot?, origin: String, allowsChoice: Boolean, before: RecipeSnapshot? = null) {
@@ -298,10 +303,19 @@ import com.ziweiliu.xiaojiudan.ui.coast.HouseOrders
             } else {
                 val ink = LocalInk.current
                 val menu = rememberHomeMenu(catalog, state)
+                // The counter keeps its cream paper by night, so its sheet and the marks on it run under the system bars too.
+                val counter = route == "coast"
+                // A menu lies on more of its own paper, tabs and all, unless it was printed for the other half of the day.
+                var menuPaper by remember { mutableStateOf<DrinkMenu.Paper?>(null) }
+                val leaf = menuPaper?.colors?.takeIf { route.isEmpty() && tab == "drinkMenus" && it.night == ink.night } ?: ink
+                val window = LocalActivity.current?.window
+                SideEffect { if (window != null) WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = counter || !ink.night; isAppearanceLightNavigationBars = counter || !ink.night
+                } }
                 Scaffold(
-                    modifier = Modifier.fillMaxSize().paper(ink), snackbarHost = { SnackbarHost(snackbar) }, containerColor = Color.Transparent,
+                    modifier = Modifier.fillMaxSize().paper(if (counter) InkColors.day else leaf), snackbarHost = { SnackbarHost(snackbar) }, containerColor = Color.Transparent,
                     bottomBar = {
-                        if (route.isEmpty() && tab in studioTabs) StudioTabs(tab, ::switchTab)
+                        if (route.isEmpty() && tab in studioTabs) CompositionLocalProvider(LocalInk provides leaf) { StudioTabs(tab, ::switchTab) }
                         else if (route.isEmpty() && tab in chapters) ChapterReturn(::leaveChapter)
                     }
                 ) { padding ->
@@ -325,7 +339,7 @@ import com.ziweiliu.xiaojiudan.ui.coast.HouseOrders
                                     // Saving from a recipe trial replaces that recipe, without a detail → bar → detail loop.
                                     if (coastOrigin == "recipe") coastOrigin = recipeOrigin.takeIf { it == "album" || it == "volume" }.orEmpty()
                                     openRecipe(id)
-                                }, onShare = { share(it) })
+                                }, onShareCard = { made, original -> share(made, original = original) })
                             "search" -> tabState.SaveableStateProvider("search") {
                                 SearchScreen(catalog, state, personal, ::openRecipe, onBack = { route = "" })
                             }
@@ -352,7 +366,7 @@ import com.ziweiliu.xiaojiudan.ui.coast.HouseOrders
                             "share" -> {
                                 val sharedJournal = state.journal.firstOrNull { it.id == shareJournalID }
                                 val sharedSnapshot = snapshots["share"]
-                                if (sharedJournal != null || sharedSnapshot != null) ShareScreen(sharedSnapshot, sharedJournal, catalog, state, model, onBack = { route = shareOrigin })
+                                if (sharedJournal != null || sharedSnapshot != null) ShareScreen(sharedSnapshot, sharedJournal, catalog, state, model, onBack = { route = shareOrigin }, original = shareOriginal?.let(bundle.catalog::recipe))
                                 else Column { PageBar(tr("分享"), { route = shareOrigin }); EmptyMessage(tr("找不到这份配方"), tr("配方可能已被删除。")) }
                             }
                             "log" -> JournalEditor(snapshots["log"]?.recipe, model, snapshots["log"]?.servings ?: 1, catalog, state,
@@ -395,7 +409,7 @@ import com.ziweiliu.xiaojiudan.ui.coast.HouseOrders
                                     val menu = DrinkMenu.create("").copy(usesIngredients = true, ingredients = (ids + Catalog.stapleIDs).sorted().mapNotNull(catalog::ingredient))
                                     pendingMenuID = menu.id; model.save("cabinet-menu-${menu.id}") { update { it.copy(drinkMenus = it.drinkMenus + MenuDocument.create(menu).encode()) } }
                                 })
-                                "drinkMenus" -> MenusScreen(catalog, state, model, selectedMenu, onCabinet = { switchTab("cabinet") }, onOpen = ::openPoster, onOrder = { orderMenu(it, "") }, onDrink = ::showMenuRecipe)
+                                "drinkMenus" -> MenusScreen(catalog, state, model, selectedMenu, onCabinet = { switchTab("cabinet") }, onOpen = ::openPoster, onOrder = { orderMenu(it, "") }, onDrink = ::showMenuRecipe, onPaper = { menuPaper = it })
                                 "journal" -> JournalScreen(catalog, state, model, onEntry = ::showJournal, onNew = { log(null, "", true) })
                                 "shelf" -> key(shelf) { ShelfPage(shelf, menu, catalog, state, model.plus, ::openRecipe, onBack = ::leaveChapter,
                                     onCabinet = { tab = "cabinet"; route = "ingredients" }, onNextBottle = { route = "nextBottle" }, onSearch = { route = "search" },

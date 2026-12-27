@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
@@ -18,7 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,48 +31,64 @@ import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.ui.art.mixing.rememberMotionAllowed
 import com.ziweiliu.xiaojiudan.ui.ink.*
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.*
 
 /**
- * A swipe is a proof, never a document edit. Saving only changes the current document's print;
- * sending uses exactly the same prepared pages, including unsaved choices of paper composition.
+ * Between the six paintings a swipe is the choice itself: it settles, then it is kept. For an older style it is only a
+ * proof until it is saved. Sending uses exactly the prepared pages on screen, a proof included.
  */
 @Composable internal fun MenuGallery(
     menus: List<DrinkMenu>, catalog: Catalog, programs: Map<String, PreparationProgram>,
     selected: String?, onSelect: (String) -> Unit, onShelf: () -> Unit, onCreate: () -> Unit, onOpen: (String) -> Unit, onOrder: (String) -> Unit,
-    onDrink: (RecipeSnapshot) -> Unit, onSave: (String, MenuPosterStyle) -> Unit,
+    onDrink: (RecipeSnapshot) -> Unit, onPaper: (DrinkMenu.Paper?) -> Unit, onSave: (String, MenuPosterStyle) -> Unit,
 ) {
     val words = LocalWords.current
     val type = LocalInkType.current
-    val ink = LocalInk.current
+    val theme = LocalInk.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val motion = rememberMotionAllowed()
     val index = menus.indexOfFirst { it.id == selected }.coerceAtLeast(0)
     val menu = menus[index]
+    val paper = menu.selectedPaper
+    val own = paper.colors.night == theme.night
+    val ink = if (own) paper.colors else theme
+    val report by rememberUpdatedState(onPaper)
+    LaunchedEffect(paper) { report(paper) }
+    DisposableEffect(Unit) { onDispose { report(null) } }
     LaunchedEffect(menu.id) { if (selected != menu.id) onSelect(menu.id) }
     var preview by key(menu.id, menu.modifiedAt) { rememberSaveable { mutableStateOf<MenuPosterStyle?>(null) } }
     val style = preview ?: menu.selectedPosterStyle
-    val changed = style != menu.selectedPosterStyle
-    val rendered = if (changed) menu.withPosterStyle(style) else menu
+    val painted = menu.selectedPosterStyle.isPrint
+    val changed = !painted && style != menu.selectedPosterStyle
+    val rendered = if (style != menu.selectedPosterStyle) menu.withPosterStyle(style) else menu
     val pages = rememberMenuPages(rendered, catalog, programs)
     var page by key(menu.id, style) { rememberSaveable { mutableIntStateOf(0) } }
+    /** How far down a sheet too long for the screen it has been read. */
+    var portion by key(menu.id, style, page) { rememberSaveable { mutableIntStateOf(0) } }
+    var overflow by remember { mutableIntStateOf(0) }
     val current = pages.getOrNull(page) ?: pages.firstOrNull() ?: return
     var choosing by remember { mutableStateOf(false) }
     var showing by remember { mutableStateOf(false) }
     var sending by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    val range = if (menu.selectedPosterStyle.isPrint) MenuPosterStyle.prints else MenuPosterStyle.prints + menu.selectedPosterStyle
+    val range = if (painted) MenuPosterStyle.prints else MenuPosterStyle.prints + menu.selectedPosterStyle
+    val keep by rememberUpdatedState { preview?.takeIf { painted && it != menu.selectedPosterStyle }?.let { onSave(menu.id, it) } }
+    LaunchedEffect(menu.id, preview) { if (preview != null && painted) { delay(700); keep() } }
+    DisposableEffect(Unit) { onDispose { keep() } }
+    fun paint(next: MenuPosterStyle) { if (next != style) preview = next }
     fun turn(horizontal: Boolean, delta: Int) {
         if (busy || sending) return
-        if (horizontal) preview = range[(range.indexOf(style) + delta).mod(range.size)]
+        if (horizontal) paint(range[(range.indexOf(style) + delta).mod(range.size)])
         else {
             val next = page + delta
-            if (next in pages.indices) page = next
+            if (portion + delta in 0..overflow) portion += delta
+            else if (next in pages.indices) page = next
             else if (index + delta == menus.size) onCreate()
-            else onSelect(menus[(index + delta).mod(menus.size)].id)
+            else { keep(); onSelect(menus[(index + delta).mod(menus.size)].id) }
         }
     }
     fun send(gallery: Boolean) {
@@ -87,30 +106,52 @@ import kotlin.math.*
         }
     }
     BackHandler(sending || changed) { if (!busy) { if (sending) sending = false else preview = null } }
-    val scale by androidx.compose.animation.core.animateFloatAsState(if (sending) .81f else 1f,
-        tween(if (motion) 430 else 0), label = "paper proof")
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().testTag("menus.print")
-            .pointerInput(current, sending, busy, menus) {
+    val scale by animateFloatAsState(if (sending) .81f else 1f, tween(if (motion) 430 else 0), label = "paper proof")
+    CompositionLocalProvider(LocalInk provides ink) { Column(Modifier.fillMaxSize()) {
+        val bar = WindowInsets.statusBars.getTop(LocalDensity.current)
+        // The sheet reaches the top of the screen, behind the status bar.
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().layout { measurable, given ->
+            val sheet = measurable.measure(given.copy(minHeight = given.minHeight + bar, maxHeight = given.maxHeight + bar))
+            layout(sheet.width, sheet.height - bar) { sheet.place(0, -bar) }
+        }.testTag("menus.print")) {
+            val density = LocalDensity.current.density
+            val across = maxWidth.value
+            // A sky or a drop starts where the screen does; anything else keeps clear of the clock.
+            fun runsUp(layout: MenuPageLayout) = own && (layout.template == MenuPosterStyle.dusk || layout.template == MenuPosterStyle.swatch)
+            fun top(layout: MenuPageLayout) = if (runsUp(layout)) 0f else bar / density
+            fun room(layout: MenuPageLayout) = maxHeight.value - top(layout)
+            // A long sheet keeps its readable top instead of shrinking a hundred names into one miniature.
+            fun fit(layout: MenuPageLayout) = min(across / layout.width, room(layout) / min(layout.height, LONGEST)).toFloat()
+            // A sky or a drop is drawn out a little to meet the edge of the screen.
+            fun wide(layout: MenuPageLayout) = if (layout.template == MenuPosterStyle.dusk || layout.template == MenuPosterStyle.swatch)
+                min(across / layout.width.toFloat(), fit(layout) * 1.09f) else fit(layout)
+            val step = room(current.layout) * .84f
+            fun hidden(layout: MenuPageLayout) = max(0f, layout.height.toFloat() * fit(layout) - room(layout))
+            val more = ceil(hidden(current.layout) / step - .001f).toInt().coerceAtLeast(0)
+            SideEffect { overflow = more; if (portion > more) portion = more }
+            val edge = if (sending || !own) PrintEdge.page else PrintEdge.onPaper(max(0.0, (across / (wide(current.layout) * current.layout.width) - 1) / 2))
+            LaunchedEffect(menu.id, menu.modifiedAt, style, page, edge) {
+                delay(350)
+                val at = MenuPosterStyle.prints.indexOf(style)
+                if (at >= 0) dryAhead(context.applicationContext, menu, catalog, words, programs, page,
+                    listOf(1, -1).map { MenuPosterStyle.prints[(at + it).mod(MenuPosterStyle.prints.size)] }, edge)
+            }
+            val drop by animateFloatAsState(-min(portion * step, hidden(current.layout)), tween(if (motion) 300 else 0), label = "further down")
+            Box(Modifier.fillMaxSize().pointerInput(current, sending, busy, menus, portion, overflow) {
                 awaitEachGesture {
                     val start = awaitFirstDown()
                     val end = waitForUpOrCancellation() ?: return@awaitEachGesture
                     val drag = end.position - start.position
                     if (drag.getDistance() > 35.dp.toPx()) {
-                        val across = abs(drag.x) > abs(drag.y)
-                        val forward = if (across) (drag.x < 0) != words.isRTL else drag.y < 0
-                        turn(across, if (forward) 1 else -1)
+                        val sideways = abs(drag.x) > abs(drag.y)
+                        val forward = if (sideways) (drag.x < 0) != words.isRTL else drag.y < 0
+                        turn(sideways, if (forward) 1 else -1)
                     } else if (!busy) {
                         if (sending) sending = false
                         else {
-                            val layout = current.layout
-                            val fit = min(size.width / layout.width, size.height / layout.height)
-                            val x = (end.position.x - (size.width - layout.width * fit) / 2) / fit
-                            val y = (end.position.y - (size.height - layout.height * fit) / 2) / fit
-                            fun hitRect(rect: MenuRect) = x in rect.x..rect.right && y in rect.y..rect.bottom
-                            val hit = layout.entries.firstOrNull { it.texts.any { text -> hitRect(text.bounds) } }
-                                ?: layout.entries.lastOrNull { hitRect(it.illustration) }
-                                ?: layout.entries.firstOrNull { hitRect(it.bounds) }
+                            val layout = current.layout; val points = fit(layout); val drawn = wide(layout)
+                            val hit = layout.drinkAt(((end.position.x / density - (across - layout.width * drawn) / 2) / drawn).toDouble(),
+                                ((end.position.y / density - top(layout) - drop) / points).toDouble())
                             val snapshot = menu.drinks.firstOrNull { it.id == hit?.entry?.id }?.snapshot
                             if (snapshot != null) onDrink(snapshot) else showing = true
                         }
@@ -127,11 +168,15 @@ import kotlin.math.*
                         CustomAccessibilityAction(cell.entry.name) { onDrink(drink.snapshot); true }
                     }
                 }
-            }, contentAlignment = Alignment.Center) {
-            Crossfade(current, animationSpec = tween(if (motion) 320 else 0), label = "wet paper") { proof ->
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    MenuArtwork(proof, Modifier.aspectRatio((proof.layout.width / proof.layout.height).toFloat())
-                        .graphicsLayer { scaleX = scale; scaleY = scale; rotationZ = (scale - 1f) * 8 })
+            }) {
+                Crossfade(current, Modifier.fillMaxSize(), animationSpec = tween(if (motion) 320 else 0), label = "wet paper") { proof ->
+                    val points = fit(proof.layout)
+                    Box(Modifier.fillMaxSize().padding(top = top(proof.layout).dp).clipToBounds(), contentAlignment = Alignment.TopCenter) {
+                        MenuArtwork(proof, Modifier.wrapContentHeight(Alignment.Top, unbounded = true)
+                            .requiredSize((proof.layout.width * wide(proof.layout)).dp, (proof.layout.height * points).dp)
+                            .graphicsLayer { translationY = drop * density; scaleX = scale; scaleY = scale; rotationZ = (scale - 1f) * 8 },
+                            onto = ink.takeIf { own && !sending }, edge = edge)
+                    }
                 }
             }
         }
@@ -141,19 +186,19 @@ import kotlin.math.*
                 Text(words.tr("正在导出…"), style = type.item(), color = ink.ink)
                 CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp, color = ink.ink)
             } else if (sending) {
-                IconButton({ sending = false }) { Icon(Icons.Outlined.Close, words.tr("取消")) }
-                if (Build.VERSION.SDK_INT >= 29) TextButton({ send(true) }) { Text(words.tr("保存到相册"), style = type.item(16f), color = ink.ink) }
-                TextButton({ send(false) }) { Text(words.tr("分享高清图片"), style = type.item(16f), color = ink.ink) }
+                IconButton({ sending = false }) { Icon(Icons.Outlined.Close, words.tr("取消"), tint = ink.ink) }
+                if (Build.VERSION.SDK_INT >= 29) TextButton({ send(true) }) { Text(words.tr("保存到相册"), style = type.item(16f).upTo(LARGEST_WORDS), color = ink.ink) }
+                TextButton({ send(false) }) { Text(words.tr("分享高清图片"), style = type.item(16f).upTo(LARGEST_WORDS), color = ink.ink) }
             } else {
                 Box(Modifier.weight(1f)) {
                     TextButton({ choosing = true }, Modifier.testTag("menus.prints")) {
-                        Text(words.tr(style.sourceName), style = type.item(17f), color = ink.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(words.tr(style.sourceName), style = type.item(17f).upTo(LARGEST_WORDS), color = ink.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Icon(Icons.Outlined.ExpandMore, words.tr("画法"), Modifier.size(17.dp), tint = ink.inkSoft)
                     }
                     DropdownMenu(choosing, { choosing = false }, containerColor = ink.paper) {
                         range.forEach { option ->
                             DropdownMenuItem({ Text(words.tr(option.sourceName), style = type.item(17f)) },
-                                { choosing = false; preview = option }, modifier = Modifier.semantics { this.selected = option == style })
+                                { choosing = false; paint(option) }, modifier = Modifier.semantics { this.selected = option == style })
                         }
                     }
                 }
@@ -161,7 +206,7 @@ import kotlin.math.*
                     IconButton({ preview = null }) { Icon(Icons.AutoMirrored.Outlined.Undo, words.tr("撤销"), tint = ink.inkSoft) }
                     IconButton({ onSave(menu.id, style) }) { Icon(Icons.Outlined.Check, words.tr("保存"), tint = ink.accent) }
                 } else if (pages.size > 1) TextButton({ turn(false, 1) }) {
-                    Text("${current.layout.index + 1} / ${pages.size}", style = type.hand(), color = ink.inkSoft)
+                    Text("${current.layout.index + 1} / ${pages.size}", style = type.hand().upTo(LARGEST_WORDS), color = ink.inkSoft)
                 }
                 IconButton({ sending = true }, Modifier.testTag("menus.share")) { Icon(Icons.Outlined.IosShare, words.tr("分享酒单"), tint = ink.ink) }
                 Box {
@@ -180,10 +225,14 @@ import kotlin.math.*
             }
         }
     }
+    }
     message?.let { text ->
         AlertDialog({ message = null }, text = { Text(text) }, confirmButton = { TextButton({ message = null }) { Text(tr("好")) } })
     }
 }
+
+/** The tallest part of a sheet that is still shown whole, in the sheet's own units. */
+private const val LONGEST = 1060.0
 
 internal fun menuShareIntent(context: android.content.Context, files: List<java.io.File>): Intent {
     val uris = ArrayList(files.map { FileProvider.getUriForFile(context, context.packageName + ".files", it) })

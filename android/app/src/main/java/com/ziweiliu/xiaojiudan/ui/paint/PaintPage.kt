@@ -104,7 +104,7 @@ internal object RecipeStand {
         Text(catalog[item.ingredient]?.let(words::ingredientName) ?: item.ingredient, Modifier.alignByBaseline().weight(1f, false),
             style = type.item(18f), color = LocalInk.current.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(Serving.text(Amount(value, item.amount.unit), 1, words.ounces, words), Modifier.alignByBaseline(),
-            style = type.body(17f).copy(fontFeatureSettings = "tnum"), color = LocalInk.current.inkSoft, maxLines = 1, softWrap = false)
+            style = type.body(17f).copy(fontFeatureSettings = "tnum"), color = LocalInk.current.lamplit, maxLines = 1, softWrap = false)
     }
 }
 

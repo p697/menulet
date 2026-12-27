@@ -1,0 +1,526 @@
+package com.ziweiliu.xiaojiudan.ui.paint
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
+import android.opengl.EGL14
+import android.opengl.EGLConfig
+import android.opengl.EGLContext
+import android.opengl.EGLDisplay
+import android.opengl.EGLSurface
+import android.opengl.GLES30.*
+import android.opengl.GLUtils
+import android.util.Log
+import android.util.LruCache
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.createBitmap
+import com.ziweiliu.xiaojiudan.core.*
+import com.ziweiliu.xiaojiudan.ui.coast.CoastArt
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.withContext
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.FloatBuffer
+import java.util.concurrent.Executors
+import kotlin.math.*
+
+/**
+ * Lays, runs and dries the paint of a printed menu and hands it back as ink on clear film, or on its own ground (iOS `PigmentPress`). Preview and
+ * export use the same sheet. One thread owns the graphics context and draws one sheet at a time.
+ */
+internal object PigmentPress {
+    /** A dry sheet, and the ink each name is set in where the paint decides it. */
+    class Sheet(val image: ImageBitmap, val inks: List<Pigment> = emptyList(), val spare: Float = 0f)
+
+    private data class Key(val order: PrintOrder, val width: Int, val edge: PrintEdge)
+    private val rack = object : LruCache<Key, Sheet>(48 * 1024 * 1024) {
+        override fun sizeOf(key: Key, value: Sheet) = value.image.width * value.image.height * 4
+    }
+    private val worker = Executors.newSingleThreadExecutor { Thread(it, "pigment press").apply { priority = Thread.MIN_PRIORITY + 2 } }.asCoroutineDispatcher()
+    private var bench: PigmentBench? = null
+
+    /** Tests ask for the eight-bit path of older graphics. */
+    @Volatile internal var coarse = false
+    /** Tests take the graphics away. */
+    @Volatile internal var broken = false
+
+    /** A long image joins many paintings; together they stay within one page's memory. */
+    fun width(paintings: Int) = min(MenuPigments.WIDTH, (MenuPigments.WIDTH * sqrt(3.0 / max(1, paintings))).toInt())
+
+    fun ready(order: PrintOrder, width: Int, edge: PrintEdge): Sheet? = rack.get(Key(order, width, edge.of(order.style)))
+    internal fun clear() = rack.evictAll()
+
+    /** Null when this device cannot paint: the page then prints its names on plain washes, and the press is tried again next time.
+     * Whoever no longer needs a sheet when its turn comes leaves the line. */
+    suspend fun print(context: Context, order: PrintOrder, width: Int, edge: PrintEdge): Sheet? = ready(order, width, edge) ?: withContext(worker) {
+        ready(order, width, edge) ?: run {
+            // The system may have taken a used bench's context away while the app was out of sight. A new one gets another try.
+            val used = bench != null
+            lay(context, order, width, edge) ?: if (used) lay(context, order, width, edge) else null
+        }?.also { rack.put(Key(order, width, edge.of(order.style)), it) }
+    }
+
+    private fun lay(context: Context, order: PrintOrder, width: Int, edge: PrintEdge): Sheet? = runCatching {
+        check(!broken) { "no graphics" }
+        if (bench?.coarse != coarse) { bench?.release(); bench = null }
+        val table = bench ?: PigmentBench(coarse).also { bench = it }
+        val began = System.nanoTime()
+        table.lay(context.applicationContext, order, width, edge).also { Log.d("PigmentPress", "${order.style} ${(System.nanoTime() - began) / 1_000_000} ms") }
+    }.onFailure {
+        Log.w("PigmentPress", "sheet not finished", it)
+        runCatching { bench?.release() }
+        bench = null
+    }.getOrNull()
+}
+
+/** The graphics context and everything on it. Only the press's own thread touches it. */
+private class PigmentBench(val coarse: Boolean) {
+    private class Tex(val id: Int, val width: Int, val height: Int)
+    private class Program(val id: Int) {
+        private val places = HashMap<String, Int>()
+        fun at(name: String) = places.getOrPut(name) { glGetUniformLocation(id, name) }
+    }
+    private class Proof(val bytes: ByteBuffer, val width: Int, val height: Int) : PrintProof {
+        override fun light(area: MenuRect, paper: Pigment): Triple<Double, Double, Double> {
+            val step = max(1, width / 90); val found = ArrayList<Double>()
+            for (y in max(0, (area.y * width).toInt()) until min(height, (area.bottom * width).toInt()) step step)
+                for (x in max(0, (area.x * width).toInt()) until min(width, (area.right * width).toInt()) step step) {
+                    val at = (y * width + x) * 4; val clear = 1 - (bytes[at + 3].toInt() and 255) / 255.0
+                    fun part(k: Int, sheet: Double) = (bytes[at + k].toInt() and 255) / 255.0 + sheet * clear
+                    found += Pigment(part(0, paper.r), part(1, paper.g), part(2, paper.b)).relativeLuminance
+                }
+            if (found.isEmpty()) return Triple(1.0, 1.0, 1.0)
+            found.sort()
+            return Triple(found[found.size * 8 / 100], found[found.size / 2], found[found.size * 92 / 100])
+        }
+        /** A lost context reads back nothing at all, without an error. */
+        private val blank get() = (3 until bytes.capacity() step 4 * 97).all { bytes[it].toInt() == 0 }
+        fun image(): ImageBitmap = check(!blank) { "nothing was painted" }.let { createBitmap(width, height).also { bytes.rewind(); it.copyPixelsFromBuffer(bytes); it.prepareToDraw() }.asImageBitmap() }
+    }
+
+    private val display: EGLDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+    private var glass: EGLContext = EGL14.EGL_NO_CONTEXT
+    private var surface: EGLSurface = EGL14.EGL_NO_SURFACE
+    private val programs = HashMap<String, Program>()
+    private val frame: Int
+    /** Textures of the sheet on the bench, given back when it is done. */
+    private val laid = ArrayList<Int>()
+    private val noise: Tex
+    private val low: Boolean
+
+    init {
+        try {
+            check(EGL14.eglInitialize(display, IntArray(1), 0, IntArray(1), 0)) { "no display" }
+            val configs = arrayOfNulls<EGLConfig>(1); val count = IntArray(1)
+            // EGL_OPENGL_ES3_BIT_KHR
+            check(EGL14.eglChooseConfig(display, intArrayOf(EGL14.EGL_RENDERABLE_TYPE, 0x40, EGL14.EGL_SURFACE_TYPE, EGL14.EGL_PBUFFER_BIT,
+                EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8, EGL14.EGL_NONE), 0, configs, 0, 1, count, 0) && count[0] > 0) { "no config" }
+            // The page on screen goes first: EGL_IMG_context_priority, low.
+            val polite = EGL14.eglQueryString(display, EGL14.EGL_EXTENSIONS).orEmpty().contains("EGL_IMG_context_priority")
+            val wanted = intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3) + (if (polite) intArrayOf(0x3100, 0x3103) else intArrayOf()) + EGL14.EGL_NONE
+            glass = EGL14.eglCreateContext(display, configs[0], EGL14.EGL_NO_CONTEXT, wanted, 0)
+            check(glass != EGL14.EGL_NO_CONTEXT) { "no context" }
+            surface = EGL14.eglCreatePbufferSurface(display, configs[0], intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE), 0)
+            check(EGL14.eglMakeCurrent(display, surface, surface, glass)) { "not current" }
+            val extensions = glGetString(GL_EXTENSIONS).orEmpty()
+            low = coarse || "EXT_color_buffer_half_float" !in extensions && "EXT_color_buffer_float" !in extensions
+            frame = IntArray(1).also { glGenFramebuffers(1, it, 0) }[0]
+            glBindVertexArray(IntArray(1).also { glGenVertexArrays(1, it, 0) }[0])
+            glDisable(GL_DITHER)
+            glPixelStorei(GL_PACK_ALIGNMENT, 1)
+            glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
+            noise = mixNoise()
+        } catch (failure: Throwable) { release(); throw failure }
+    }
+
+    fun release() {
+        if (glass == EGL14.EGL_NO_CONTEXT) return
+        EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
+        if (surface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, surface)
+        EGL14.eglDestroyContext(display, glass)
+        glass = EGL14.EGL_NO_CONTEXT
+    }
+
+    // The bench itself
+
+    private fun program(name: String, fragment: String, strip: Boolean = false) = programs.getOrPut(name) {
+        fun shader(kind: Int, source: String): Int {
+            val id = glCreateShader(kind)
+            glShaderSource(id, source); glCompileShader(id)
+            val done = IntArray(1); glGetShaderiv(id, GL_COMPILE_STATUS, done, 0)
+            check(done[0] != 0) { "$name: ${glGetShaderInfoLog(id)}" }
+            return id
+        }
+        val id = glCreateProgram()
+        val parts = listOf(shader(GL_VERTEX_SHADER, if (strip) PigmentShaders.STRIP else PigmentShaders.PAGE), shader(GL_FRAGMENT_SHADER, PigmentShaders.fragment(fragment, low)))
+        parts.forEach { glAttachShader(id, it) }
+        glLinkProgram(id)
+        val done = IntArray(1); glGetProgramiv(id, GL_LINK_STATUS, done, 0)
+        check(done[0] != 0) { "$name: ${glGetProgramInfoLog(id)}" }
+        parts.forEach(::glDeleteShader)
+        Program(id)
+    }
+
+    private fun texture(width: Int, height: Int, paint: Boolean = true, repeat: Boolean = false, keep: Boolean = false): Tex {
+        val id = IntArray(1).also { glGenTextures(1, it, 0) }[0]
+        if (!keep) laid += id
+        glActiveTexture(GL_TEXTURE0)
+        glBindTexture(GL_TEXTURE_2D, id)
+        glTexStorage2D(GL_TEXTURE_2D, 1, if (paint && !low) GL_RGBA16F else GL_RGBA8, max(1, width), max(1, height))
+        filter(GL_LINEAR, if (repeat) GL_REPEAT else GL_CLAMP_TO_EDGE)
+        return Tex(id, max(1, width), max(1, height))
+    }
+    private fun filter(kind: Int, wrap: Int) {
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, kind); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, kind)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap)
+    }
+    private fun upload(image: Bitmap): Tex {
+        val target = texture(image.width, image.height, paint = false)
+        GLUtils.texSubImage2D(GL_TEXTURE_2D, 0, 0, 0, image)
+        return target
+    }
+
+    private fun onto(target: Tex, white: Boolean = false) {
+        glBindFramebuffer(GL_FRAMEBUFFER, frame)
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target.id, 0)
+        val status = glCheckFramebufferStatus(GL_FRAMEBUFFER)
+        check(status == GL_FRAMEBUFFER_COMPLETE) { "target ${target.width}×${target.height}: $status, ${glGetError()}" }
+        glViewport(0, 0, target.width, target.height)
+        if (white) { glClearColor(1f, 1f, 1f, 1f); glClear(GL_COLOR_BUFFER_BIT) }
+    }
+
+    private inner class Pass(val program: Program) {
+        private var unit = 0
+        fun tex(name: String, value: Tex) {
+            glActiveTexture(GL_TEXTURE0 + unit); glBindTexture(GL_TEXTURE_2D, value.id); glUniform1i(program.at(name), unit++)
+        }
+        fun set(name: String, vararg values: Float) = floats(name, values, values.size)
+        /** `size` numbers to each element of an array. */
+        fun floats(name: String, values: FloatArray, size: Int) {
+            val at = program.at(name); val count = values.size / size
+            when (size) { 1 -> glUniform1fv(at, count, values, 0); 2 -> glUniform2fv(at, count, values, 0); 3 -> glUniform3fv(at, count, values, 0); else -> glUniform4fv(at, count, values, 0) }
+        }
+        fun whole(name: String, value: Int) = glUniform1i(program.at(name), value)
+    }
+    private fun pass(program: Program, set: Pass.() -> Unit) { glUseProgram(program.id); Pass(program).set() }
+    private fun draw(target: Tex, name: String, fragment: String, set: Pass.() -> Unit) {
+        onto(target)
+        pass(program(name, fragment), set)
+        glDrawArrays(GL_TRIANGLES, 0, 3)
+    }
+    private fun blur(source: Tex, through: Tex, target: Tex, sigma: Float, step: Float = 1f) {
+        draw(through, "blur", PigmentShaders.BLUR) { tex("S", source); set("tap", step / source.width, 0f, sigma) }
+        draw(target, "blur", PigmentShaders.BLUR) { tex("S", through); set("tap", 0f, step / source.height, sigma) }
+    }
+    /** What multiplies the light already there. */
+    private fun multiplied(body: () -> Unit) {
+        glEnable(GL_BLEND); glBlendFunc(GL_DST_COLOR, GL_ZERO)
+        try { body() } finally { glDisable(GL_BLEND) }
+    }
+    private fun strip(name: String, fragment: String, box: FloatArray, tall: Float, set: Pass.() -> Unit) {
+        pass(program(name, fragment, strip = true)) { floats("box", box, 4); set("tall", tall); set() }
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
+    }
+
+    private fun read(target: Tex): Proof {
+        onto(target)
+        val bytes = ByteBuffer.allocateDirect(target.width * target.height * 4).order(ByteOrder.nativeOrder())
+        glReadPixels(0, 0, target.width, target.height, GL_RGBA, GL_UNSIGNED_BYTE, bytes)
+        val error = glGetError()
+        check(error == GL_NO_ERROR) { "graphics error $error" }
+        return Proof(bytes, target.width, target.height)
+    }
+
+    private fun <T> sheet(body: () -> T): T = try { body() } finally {
+        if (laid.isNotEmpty()) glDeleteTextures(laid.size, laid.toIntArray(), 0)
+        laid.clear()
+    }
+
+    /** The gradients and the shuffle behind the noise: 256 directions, then 1,024 indices. */
+    private fun mixNoise(): Tex = sheet {
+        val dice = PigmentDice(20_261_226)
+        val shuffle = FloatArray(1024) { floor(dice.next() * 256).toFloat() }
+        val turns = FloatArray(512); for (i in 0 until 256) { val a = dice.next() * 6.2832; turns[i * 2] = cos(a).toFloat(); turns[i * 2 + 1] = sin(a).toFloat() }
+        val id = IntArray(1).also { glGenTextures(1, it, 0) }[0]; laid += id
+        glActiveTexture(GL_TEXTURE0)
+        glBindTexture(GL_TEXTURE_2D, id)
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, 1536, 1, 0, GL_RED, GL_FLOAT, FloatBuffer.wrap(turns + shuffle).direct())
+        filter(GL_NEAREST, GL_CLAMP_TO_EDGE)
+        texture(512, 512, repeat = true, keep = true).also { target ->
+            draw(target, "noise", PigmentShaders.NOISE) { tex("lattice", Tex(id, 1536, 1)) }
+        }
+    }
+    private fun FloatBuffer.direct() = ByteBuffer.allocateDirect(capacity() * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().also { it.put(this); it.rewind() }
+
+    // Printing
+
+    fun lay(context: Context, order: PrintOrder, width: Int, edge: PrintEdge): PigmentPress.Sheet {
+        check(EGL14.eglMakeCurrent(display, surface, surface, glass)) { "context lost: ${EGL14.eglGetError()}" }
+        val job = MenuPigments.plan(order, edge).job; val ground = order.ground
+        return when (job) {
+            is PrintJob.Dusk -> {
+                val (values, inks) = job.settle { evening(it, job.flow, 260, ground) }
+                PigmentPress.Sheet(evening(values, job.flow, width, ground).image(), inks)
+            }
+            is PrintJob.Swatch -> PigmentPress.Sheet(drops(job.values, width, job.spare, ground).image(), spare = job.spare)
+            is PrintJob.Light -> PigmentPress.Sheet(shadows(context, job, width).image())
+            is PrintJob.Room -> PigmentPress.Sheet(room(context, job, width).image())
+        }
+    }
+
+    private fun FloatArray.part(from: Int, count: Int) = copyOfRange(from, from + count)
+
+    /** Lay the paint, let it run, then dry it onto a sheet. */
+    private fun washed(page: FloatArray, width: Int, runs: Int, flow: FloatArray, spread: Float, wide: Float = 1f,
+                       lay: (Tex) -> Unit, dry: (Tex, Tex, Tex) -> Unit): Proof = sheet {
+        val base = min(720, (width * .62).toInt()); val w = (base * wide).toInt(); val h = (base * page[0]).toInt()
+        var now = texture(w, h); var next = texture(w, h); val spare = texture(w, h)
+        lay(now)
+        repeat(runs) {
+            draw(next, "run", PigmentShaders.RUN) {
+                tex("N", noise); tex("S", now); set("page", page[0], page[1], page[2], page[3]); set("px", 1f / w, 1f / h); floats("flow", flow, 3); set("wide", wide)
+            }
+            now = next.also { next = now }
+            // Give a slow device's screen its turn.
+            if (it % 6 == 5) glFlush()
+        }
+        blur(now, spare, next, 2.65f, spread)
+        val target = texture((width * wide).toInt(), (width * page[5]).toInt(), paint = false)
+        dry(target, now, next)
+        read(target)
+    }
+
+    private fun Pass.page(a: FloatArray) { set("page", a[0], a[1], a[2], a[3]); set("trim", a[4], a[5], a[6], a[7]) }
+
+    private fun Pass.ground(color: Pigment?) = if (color == null) set("ground", 1f, 1f, 1f, 0f) else set("ground", color.r.toFloat(), color.g.toFloat(), color.b.toFloat(), 1f)
+
+    /** `a` is `Dusk` in the shader of iOS, number for number. */
+    private fun evening(a: FloatArray, flow: Float, width: Int, ground: Pigment?): Proof {
+        val calm = a.part(8, 64); val dose = FloatArray(32) { if (it % 2 == 0) a[155 + it / 2] else a[72 + it / 2] }
+        val band = FloatArray(68) { val i = it / 4; when (it % 4) { 0 -> a[88 + i]; 1 -> a[105 + i]; 2 -> a[122 + i]; else -> if (i < 16) a[139 + i] else 0f } }
+        return washed(a, width, 26, floatArrayOf(flow, .62f, .26f), 1.5f, lay = { target ->
+            draw(target, "dusk", PigmentShaders.DUSK) {
+                tex("N", noise); page(a); floats("calm", calm, 4); floats("dose", dose, 2); floats("band", band, 4)
+                floats("hi", a.part(171, 48), 3); floats("lo", a.part(219, 48), 3); floats("sun", a.part(291, 3), 3)
+            }
+        }) { target, wet, soft ->
+            draw(target, "dusk print", PigmentShaders.DUSK_PRINT) {
+                tex("N", noise); tex("S", wet); tex("B", soft); page(a); ground(ground); floats("calm", calm, 4); floats("bloom", a.part(267, 24), 4)
+            }
+        }
+    }
+
+    private fun drops(a: FloatArray, width: Int, spare: Float, ground: Pigment?): Proof {
+        fun tone(from: Int, shape: Int) = FloatArray(160) { val i = it / 4; if (it % 4 < 3) a[from + i * 3 + it % 4] else a[249 + i * 2 + shape] }
+        return washed(a, width, 24, floatArrayOf(.0013f, .5f, .42f), 1.7f, 1 + 2 * spare, { target ->
+            draw(target, "swatch", PigmentShaders.SWATCH) {
+                tex("N", noise); page(a); set("spare", spare); whole("count", min(40, a[88].toInt())); floats("blob", a.part(89, 160), 4)
+                floats("hi", tone(329, 0), 4); floats("lo", tone(449, 1), 4)
+            }
+        }) { target, wet, soft ->
+            draw(target, "swatch print", PigmentShaders.SWATCH_PRINT) {
+                tex("N", noise); tex("S", wet); tex("B", soft); page(a); ground(ground); set("spare", spare)
+                floats("bloom", a.part(569, 24), 4); floats("stain", a.part(593, 16), 4); floats("tint", a.part(609, 12), 3)
+            }
+        }
+    }
+
+    // Long shadows
+
+    private class Film(val dye: Tex, val reach: Tex, val lens: Tex)
+
+    private fun shadows(context: Context, job: PrintJob.Light, width: Int): Proof = sheet {
+        val height = (width * job.height).toInt(); val light = texture(width, height)
+        val films = job.drinks.map { film(context, it) }
+        onto(light, white = true)
+        multiplied {
+            job.shades.zip(films).forEach { (a, film) ->
+                strip("shade", PigmentShaders.SHADE, a.part(0, 4), job.height.toFloat()) {
+                    tex("S", film.dye); tex("B", film.reach); tex("N", film.lens)
+                    set("a", a[4], a[5], a[6], a[7]); set("b", a[8], a[9], a[10], a[11]); set("c", a[12], a[13], a[14], a[15]); set("d", a[16], a[17], a[18])
+                }
+                glFlush()
+            }
+        }
+        val target = texture(width, height, paint = false)
+        draw(target, "cloth", PigmentShaders.CLOTH) { tex("S", light); set("tall", job.height.toFloat()) }
+        read(target)
+    }
+
+    /** What one glass does to the light: its colour, how far its edge reaches, and how wide the drink is at every height. */
+    private fun film(context: Context, drink: PrintDrink): Film {
+        val n = PigmentPlates.SIDE
+        val plate = upload(PigmentPlates.picture(context, drink)); val (matte, profile) = PigmentPlates.cutout(context, drink)
+        val mask = upload(matte); val lens = upload(profile)
+        val pages = List(8) { texture(n, n) }; val dye = texture(n, n); val reach = texture(n, n); val base = drink.colors.first()
+        draw(pages[0], "dye", PigmentShaders.DYE) { tex("S", plate); tex("B", mask) }
+        listOf(5f, 14f, 36f).forEachIndexed { i, sigma -> blur(pages[0], pages[1], pages[2 + i], sigma) }
+        draw(pages[0], "body", PigmentShaders.BODY) { tex("B", mask) }
+        blur(pages[0], pages[1], pages[5], 2.6f)
+        draw(dye, "film", PigmentShaders.FILM) {
+            tex("S", pages[2]); tex("B", pages[3]); tex("T", pages[4]); tex("D", pages[5]); set("base", base.r.toFloat(), base.g.toFloat(), base.b.toFloat())
+        }
+        listOf(1.5f, 6f, 13f).forEachIndexed { i, sigma -> blur(pages[0], pages[1], pages[5 + i], sigma) }
+        draw(reach, "reach", PigmentShaders.REACH) { tex("S", pages[5]); tex("B", pages[6]); tex("T", pages[7]) }
+        return Film(dye, reach, lens)
+    }
+
+    // The room of a group portrait
+
+    private fun room(context: Context, job: PrintJob.Room, width: Int): Proof = sheet {
+        val a = job.values; val height = (width * a[0]).toInt(); val w = width / 2; val h = height / 2
+        val cast = texture(w, h, paint = false); val through = texture(w, h); val soft = texture(w, h)
+        val glasses = job.drinks.map { drink -> drink.plate?.let { PigmentPlates.lifted(context, it) }?.let { upload(it.asAndroidBitmap()) } }
+        onto(cast, white = true)
+        val page = floatArrayOf(0f, 0f, 1f, a[0])
+        multiplied {
+            job.seats.forEachIndexed { i, seat ->
+                val box = job.drinks[i].box; val x = seat.x.toFloat(); val foot = seat.foot.toFloat(); val side = seat.side.toFloat(); val dim = if (seat.back) .7f else 1f
+                glasses[i]?.let { glass ->
+                    for ((tinted, strength) in listOf(0f to .36f, 1f to .82f)) strip("cast", PigmentShaders.CAST, page, a[0]) {
+                        tex("S", glass); set("at", x, foot, side, box.cx.toFloat()); set("how", tinted, strength * dim)
+                        set("sun", job.lean.toFloat(), job.length.toFloat(), box.foot.toFloat(), (box.foot - box.top).toFloat())
+                    }
+                }
+                val breadth = ((box.right - box.left) * seat.side).toFloat() * if (seat.stem) .40f else .56f
+                strip("foot", PigmentShaders.FOOT, page, a[0]) { set("at", x, foot - breadth * (if (seat.stem) .10f else .13f), breadth * 1.13f, breadth * .30f) }
+            }
+        }
+        blur(cast, through, soft, max(1f, w * .0034f))
+        val target = texture(width, height, paint = false)
+        draw(target, "room", PigmentShaders.ROOM) {
+            tex("N", noise); tex("S", soft); floats("a", a.part(0, 12), 1)
+            floats("pig", a.part(12, 3), 3); floats("paper", a.part(15, 3), 3); floats("lamp", a.part(18, 3), 3); set("inset", a[21])
+        }
+        read(target)
+    }
+}
+
+/** The original prints, cut for the press and for the page. */
+internal object PigmentPlates {
+    const val SIDE = 256
+    private val lifted = object : LruCache<String, ImageBitmap>(14 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
+    }
+
+    /** What the press needs to know about a drink's print; null once a recipe is no longer the one that was painted. */
+    fun cut(recipe: Recipe): PaintCut? = if (PaintShelf.has(recipe)) PaintShelf.silhouette(recipe.id) else null
+
+    private fun decode(context: Context, path: String, side: Int): Bitmap? = runCatching {
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.assets.open(path).use { BitmapFactory.decodeStream(it, null, size) }
+        val options = BitmapFactory.Options().apply { inSampleSize = max(1, size.outWidth / side).takeHighestOneBit(); inPremultiplied = true }
+        val source = context.assets.open(path).use { BitmapFactory.decodeStream(it, null, options) } ?: return null
+        createBitmap(side, side).also { page ->
+            page.eraseColor(Color.WHITE)
+            Canvas(page).drawBitmap(source, null, Rect(0, 0, side, side), Paint(Paint.FILTER_BITMAP_FLAG))
+            source.recycle()
+        }
+    }.getOrNull()
+
+    /** The print itself, or the drink's own colours for one nobody painted. */
+    fun picture(context: Context, drink: PrintDrink): Bitmap {
+        drink.plate?.let { CoastArt.path(it) }?.let { decode(context, it, SIDE) }?.let { return it }
+        val low = drink.colors.first(); val high = drink.colors.last()
+        return createBitmap(SIDE, SIDE).also { page ->
+            val row = IntArray(SIDE)
+            for (y in 0 until SIDE) {
+                row.fill(0xFF000000.toInt() or high.mix(low, (y / SIDE.toDouble() * 2 - .6).coerceIn(0.0, 1.0)).rgb)
+                page.setPixels(row, 0, SIDE, 0, y, SIDE, 1)
+            }
+        }
+    }
+
+    /** Object, drink and garnish as three masks, and the half width of the drink row by row. A glass nobody painted gets a plain tumbler's. */
+    fun cutout(context: Context, drink: PrintDrink): Pair<Bitmap, Bitmap> {
+        val n = SIDE; val cut = drink.cut; val box = drink.box
+        val matte = drink.plate?.let { decode(context, "Coast/pour/$it.webp", n) } ?: createBitmap(n, n)
+        val painted = drink.plate != null && cut != null
+        val liquid = DoubleArray(n); val glass = DoubleArray(n); val row = IntArray(n)
+        for (y in 0 until n) {
+            matte.getPixels(row, 0, n, 0, y, n, 1)
+            val at = (y + .5) / n; val inside = at > box.surface && at < box.floor
+            val half = if (inside) cut?.let { it.halfWidth(at * 100) / 100 } ?: .17 else 0.0; val middle = cut?.let { it.middle(at * 100) / 100 } ?: box.cx
+            liquid[y] = half
+            var first = n; var last = -1
+            for (x in 0 until n) {
+                val column = (x + .5) / n
+                val body = if (painted) row[x] shr 16 and 255 else if (at > box.top && at < box.foot && abs(column - box.cx) < .19) 255 else 0
+                val garnish = if (painted) row[x] and 255 else 0
+                row[x] = Color.rgb(body, if (abs(column - middle) < half) 255 else 0, garnish)
+                if (body > 110) { first = min(first, x); last = x }
+            }
+            glass[y] = if (last > first) (last - first) / 2.0 / n else 0.0
+            matte.setPixels(row, 0, n, 0, y, n, 1)
+        }
+        fun even(values: DoubleArray, reach: Int, times: Int): DoubleArray = (0 until times).fold(values) { now, _ ->
+            DoubleArray(n) { y -> (-reach..reach).sumOf { now[(y + it).coerceIn(0, n - 1)] } / (2 * reach + 1) }
+        }
+        val widest = liquid.max()
+        val on = even(DoubleArray(n) { if (liquid[it] > .02) 1.0 else 0.0 }, 4, 3)
+        val half = even(DoubleArray(n) { max(liquid[it], min(glass[it], widest * 1.06)) }, 3, 2)
+        val lens = createBitmap(1, n)
+        for (y in 0 until n) lens.setPixel(0, y, Color.rgb((min(1.0, half[y] / .45) * 255).toInt(), (on[y] * 255).toInt(), 0))
+        return matte to lens
+    }
+
+    /** The painted glass alone, lifted off its own sheet (iOS `MenuPlate.lift`). */
+    fun kept(id: String): ImageBitmap? = lifted.get(id)
+    fun lifted(context: Context, id: String): ImageBitmap? = lifted.get(id) ?: lift(context, id)?.also { lifted.put(id, it) }
+
+    private fun lift(context: Context, id: String): ImageBitmap? {
+        val n = 632; val size = n * n
+        val picture = CoastArt.path(id)?.let { decode(context, it, n) } ?: return null
+        val matte = decode(context, "Coast/pour/$id.webp", n) ?: return null
+        val ink = IntArray(size); val outline = IntArray(size)
+        picture.getPixels(ink, 0, n, 0, 0, n, n); matte.getPixels(outline, 0, n, 0, 0, n, n)
+        fun low(c: Int) = min(c shr 16 and 255, min(c shr 8 and 255, c and 255))
+        fun high(c: Int) = max(c shr 16 and 255, max(c shr 8 and 255, c and 255))
+        fun body(at: Int) = outline[at] shr 16 and 255
+        fun garnish(at: Int) = outline[at] and 255
+        // The matte is cut a little wide. Walk in from outside across the print's own white paper until the first stroke of
+        // paint, so no pale line follows the glass onto a dark wall.
+        val margin = BooleanArray(size); var front = IntArray(size); var count = 0
+        for (at in 0 until size) if (max(body(at), garnish(at)) < 250) { margin[at] = true; front[count++] = at }
+        var next = IntArray(size)
+        for (step in 0 until max(3, n / 62)) {
+            var found = 0
+            for (i in 0 until count) {
+                val at = front[i]; val x = at % n
+                for (k in 0 until 4) {
+                    val near = when (k) { 0 -> if (x > 0) at - 1 else -1; 1 -> if (x < n - 1) at + 1 else -1; 2 -> at - n; else -> at + n }
+                    if (near < 0 || near >= size || margin[near] || step >= 2 && body(near) >= 128) continue
+                    margin[near] = true
+                    if (low(ink[near]) > 176) next[found++] = near
+                }
+            }
+            front = next.also { next = front }; count = found
+        }
+        val surface = (PaintShelf.surface(id)?.firstOrNull() ?: 0.0) / 100 * n
+        // Premultiplied, red first, as a bitmap keeps its bytes.
+        val out = IntArray(size)
+        for (at in 0 until size) {
+            val c = ink[at]; val red = c shr 16 and 255; val green = c shr 8 and 255; val blue = c and 255
+            if (margin[at]) {
+                val paint = ((250 - low(c)).coerceAtLeast(0) * 255 / 250).coerceAtMost(255); val alpha = min(max(body(at), garnish(at)), paint)
+                fun part(value: Int) = min(alpha, max(0, value - (255 - paint)) * alpha / max(1, paint))
+                out[at] = (alpha shl 24) or (part(blue) shl 16) or (part(green) shl 8) or part(red)
+            } else {
+                // Glass with nothing in it lets half the wall through. Peel and pith are painted, however pale.
+                val y = at / n
+                val open = if (y < surface.toInt() && body(at) > 128 && garnish(at) < 128)
+                    (low(c) * .5 * min(1.0, (surface - y) / (.03 * n)) * ((38 - high(c) + low(c)) / 16.0).coerceIn(0.0, 1.0)).toInt() else 0
+                out[at] = ((255 - open) shl 24) or ((blue - open) shl 16) or ((green - open) shl 8) or (red - open)
+            }
+        }
+        picture.copyPixelsFromBuffer(java.nio.IntBuffer.wrap(out))
+        picture.setHasAlpha(true)
+        return picture.asImageBitmap()
+    }
+}

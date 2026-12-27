@@ -39,6 +39,21 @@ class BarCollection(
         return null
     }
 
+    /**
+     * The printed classic a free cup may stand for: its measures and glass, and nothing of the maker's own in it. What it
+     * still lacks can only be the recipe's ice and garnish, and has to fit; otherwise the cup keeps its own drawing.
+     */
+    fun original(round: BarRound, found: BarDiscovery? = discover(round)): BarOriginal? {
+        val cup = round.cup
+        if (found?.exact != true || !cup.garnishSides.isNullOrEmpty()) return null
+        val prepared = trial(found.recipe)?.takeUnless { it.partial }?.prepared ?: return null
+        if (cup.glass != prepared.glass || cup.iced && cup.ice != prepared.ice || cup.garnish.any { it !in prepared.garnish }) return null
+        val garnish = prepared.garnish.filterNot { it in cup.garnish }
+        val iced = if (cup.iced) cup else cup.ice(prepared.ice) ?: return null
+        val complete = garnish.fold(iced) { next, item -> next.decorate(item) ?: return null }.takeIf(BarCup::fits) ?: return null
+        return BarOriginal(found.recipe, complete, prepared.ice.takeIf { it != cup.ice }, garnish)
+    }
+
     /** Film signatures deliberately ignore volume. Compare the complete recipe too so a personal
      * ratio can never inherit a different garnish or lose an ingredient to a film’s side glass. */
     fun trial(recipe: Recipe, ingredients: Catalog = catalog): BarTrial? {

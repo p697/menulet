@@ -117,3 +117,8 @@ public struct RGB: Sendable, Hashable {
 
     public var color: Color { Color(.sRGB, red: r, green: g, blue: b, opacity: 1) }
 }
+
+extension InkTheme {
+    /// The quieter words beside the glass. At night the lamp lights the paper behind them, where the soft ink would fade.
+    public var lamplit: Color { isNight ? ink.opacity(0.86) : inkSoft }
+}

@@ -55,7 +55,7 @@ public struct DrinkMenuLibrary: View {
 
     public var body: some View {
         if !archived, !shelf, actions.apply != nil, !printed.isEmpty {
-            MenuDeck(menus: printed, catalog: catalog, pending: pending, showingExport: showingExport, actions: actions) { shelf = true }
+            MenuDeck(latest: printed, catalog: catalog, pending: pending, showingExport: showingExport, actions: actions) { shelf = true }
                 .readsPaperFold(leaving: 320)
         } else {
             library
@@ -63,6 +63,15 @@ public struct DrinkMenuLibrary: View {
     }
 
     private var library: some View {
+        // The covers stop above the three words instead of scrolling through them.
+        VStack(spacing: 0) {
+            spread
+            // Runs on under the words. A sheet behind the whole page would take the taps meant for its covers.
+            PaperBackground().frame(height: 1)
+        }
+    }
+
+    private var spread: some View {
         PaperSpread {
             page
         } facing: {
@@ -89,11 +98,13 @@ public struct DrinkMenuLibrary: View {
                         .buttonStyle(.plain).accessibilityIdentifier("menus.back-to-print")
                     }
                     StudioHeader("Menus", title: L10n.tr("酒单")) {
-                        Button(action: actions.create) {
-                            Label(L10n.tr("新建酒单"), systemImage: "plus").labelStyle(InkLabelStyle()).font(InkFont.body(17))
-                                .frame(minHeight: 44).padding(.leading, 4).contentShape(.rect)
+                        if !menus.isEmpty {
+                            Button(action: actions.create) {
+                                Label(L10n.tr("新建酒单"), systemImage: "plus").labelStyle(InkLabelStyle()).font(InkFont.body(17))
+                                    .frame(minHeight: 44).padding(.leading, 4).contentShape(.rect)
+                            }
+                            .buttonStyle(.plain).accessibilityIdentifier("menus.create")
                         }
-                        .buttonStyle(.plain).accessibilityIdentifier("menus.create")
                     }
                     .padding(.bottom, 10)
                     FolioRule()
@@ -156,8 +167,6 @@ public struct DrinkMenuLibrary: View {
             Text(archived ? L10n.tr("还没有归档的酒单") : L10n.tr("为下一次相聚，写一份酒单"))
                 .font(InkFont.title(23)).multilineTextAlignment(.center)
             if !archived {
-                Text(L10n.tr("从手边的原料开始，或直接加入喜欢的酒和自己的特调。"))
-                    .font(InkFont.body(15)).foregroundStyle(theme.inkSoft).multilineTextAlignment(.center)
                 Button(action: actions.create) {
                     Label(L10n.tr("新建酒单"), systemImage: "plus").labelStyle(InkLabelStyle())
                 }

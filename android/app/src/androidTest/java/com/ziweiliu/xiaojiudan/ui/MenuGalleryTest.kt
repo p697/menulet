@@ -1,0 +1,62 @@
+package com.ziweiliu.xiaojiudan.ui
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ziweiliu.xiaojiudan.CatalogBundle
+import com.ziweiliu.xiaojiudan.MenuletApplication
+import com.ziweiliu.xiaojiudan.core.*
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Between the paintings a swipe is kept by itself; a menu in an older style only changes when it is saved. */
+@RunWith(AndroidJUnit4::class)
+class MenuGalleryTest {
+    @get:Rule val compose = createComposeRule()
+    private val bundle: CatalogBundle by lazy { runBlocking { ApplicationProvider.getApplicationContext<MenuletApplication>().catalog.await() } }
+    private val saved = mutableListOf<MenuPosterStyle>()
+
+    private fun open(style: MenuPosterStyle) {
+        var menu by mutableStateOf(DrinkMenu.create("海边").adding(requireNotNull(bundle.catalog.recipe("negroni")), bundle.catalog).withPosterStyle(style))
+        compose.setContent {
+            CompositionLocalProvider(LocalWords provides L10n("zh-Hans", bundle.translations)) {
+                MenuletTheme("light") {
+                    MenuGallery(listOf(menu), bundle.catalog, emptyMap(), menu.id, {}, {}, {}, {}, {}, {}, {}) { _, next -> saved += next; menu = menu.withPosterStyle(next) }
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    @Test fun aSwipeBetweenPaintingsIsKeptOnceItSettles() {
+        open(MenuPosterStyle.prints.first())
+        compose.onNodeWithTag("menus.print").performTouchInput { swipeLeft() }
+        compose.mainClock.advanceTimeBy(500)
+        compose.runOnIdle { assertTrue("still on its way past", saved.isEmpty()) }
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithContentDescription("保存").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf(MenuPosterStyle.prints[1]), saved) }
+    }
+
+    @Test fun anOlderStyleIsOnlyAProofUntilItIsSaved() {
+        open(MenuPosterStyle.handwritten)
+        compose.onNodeWithTag("menus.print").performTouchInput { swipeLeft() }
+        compose.waitUntil(8_000) { compose.onAllNodesWithContentDescription("保存").fetchSemanticsNodes().isNotEmpty() }
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.runOnIdle { assertTrue(saved.isEmpty()) }
+        compose.onNodeWithContentDescription("撤销").performClick()
+        compose.onNodeWithContentDescription("保存").assertDoesNotExist()
+        compose.runOnIdle { assertTrue(saved.isEmpty()) }
+        compose.onNodeWithTag("menus.print").performTouchInput { swipeLeft() }
+        compose.onNodeWithContentDescription("保存").performClick()
+        compose.runOnIdle { assertEquals(1, saved.size) }
+    }
+}

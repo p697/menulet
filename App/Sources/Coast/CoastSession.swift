@@ -60,6 +60,8 @@ import Observation
     private(set) var finishedSet = false
     private(set) var award: CoastCollection.Stamp = []
     private(set) var notice: String?
+    /// The glass as it stood before serving finished it like the original, and what went in.
+    private(set) var completed: (before: Draft, added: [String])?
     var sheet: Sheet?
     /// The sheet may be rebuilt during a purchase or a fold. Its live text
     /// stays with this session. Commit to the journal only on an explicit save.
@@ -830,6 +832,13 @@ import Observation
             notify(letterShortfall)
             return
         }
+        completed = nil
+        if let whole = finishedAsWritten() {
+            completed = (draft, wanting)
+            remember()
+            draft.cup = whole
+            refreshDiscovery()
+        }
         award = []
         if let order {
             award = state.collection.serve(order, cup: cup, measured: draft.byHand, fromMemory: draft.blind)
@@ -872,6 +881,24 @@ import Observation
             InkFeedback.saved()
         }
         present(.reply)
+    }
+
+    /// Not once it is a saved recipe, or a guest has already had it.
+    var canLeaveAsPoured: Bool { served && completed != nil && draft.savedID == nil && postcard == nil }
+
+    /// Take back the ice and garnish that serving added. The drink stays served, as the maker left it.
+    func leaveAsPoured() {
+        guard canLeaveAsPoured, let before = completed?.before else { return }
+        settle()
+        history.removeLast()
+        completed = nil
+        // Only the glass goes back; a name typed since then stays.
+        draft.cup = before.cup
+        refreshDiscovery()
+        if isFree { visit = CoastLetterMatch.visit(for: cup, catalog: catalog, answered: fulfilled, busy: state.inProgress) }
+        persist()
+        InkFeedback.removed()
+        animate(CoastMotion(before: cup, after: cup, move: .empty, start: Self.now, phase: .bloom, reduced: reduced))
     }
 
     func resume() {
@@ -969,6 +996,7 @@ import Observation
 
     private func resetStage() {
         served = false
+        completed = nil
         visit = nil
         newMark = false
         nextPractice = nil

@@ -10,7 +10,7 @@ final class MenuInteractionFlowTests: XCTestCase {
             + (seed ? ["-seed-menus"] : [])
             + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : [])
         app.launch()
-        XCTAssertTrue(app.buttons[seed ? "menus.more" : "menus.create"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons[seed ? "menus.more" : "menus.list-create"].waitForExistence(timeout: 15))
         return app
     }
 
@@ -26,13 +26,15 @@ final class MenuInteractionFlowTests: XCTestCase {
         XCTAssertTrue(outside.waitForNonExistence(timeout: 5))
     }
 
-    @MainActor func testCreationReopensFromBothEntriesAndReturnsFromPicking() {
+    @MainActor func testCreationReopensAndReturnsFromPicking() {
         let app = launch()
-        for id in ["menus.create", "menus.list-create", "menus.create"] {
-            app.buttons[id].tap()
+        // An empty page asks once.
+        XCTAssertFalse(app.buttons["menus.create"].exists)
+        for turn in 1...2 {
+            app.buttons["menus.list-create"].tap()
             XCTAssertTrue(app.buttons["menus.create-ingredients"].waitForExistence(timeout: 5))
             XCTAssertTrue(app.buttons["menus.create-drinks"].isHittable)
-            capture(app, "新建酒单_原生半屏_\(id)")
+            capture(app, "新建酒单_原生半屏_\(turn)")
             app.buttons["sheet.close"].tap()
             XCTAssertTrue(app.buttons["menus.create-ingredients"].waitForNonExistence(timeout: 5))
         }
@@ -102,7 +104,7 @@ final class MenuInteractionFlowTests: XCTestCase {
 
     @MainActor func testCreationUsesFullSheetAtLargestType() {
         let app = launch(large: true)
-        app.buttons["menus.create"].tap()
+        app.buttons["menus.list-create"].tap()
         XCTAssertTrue(app.buttons["menus.create-ingredients"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["menus.create-drinks"].isHittable)
         capture(app, "新建酒单_最大辅助字号")

@@ -10,7 +10,11 @@ final class MenuMetadataFlowTests: XCTestCase {
             + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : [])
         app.launch()
         let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open.")).firstMatch
-        XCTAssertTrue(menu.waitForExistence(timeout: 15)); menu.tap()
+        XCTAssertTrue(menu.waitForExistence(timeout: 15))
+        // The page is drawn before the route brings it forward.
+        XCTAssertTrue(app.buttons["menus.more"].wait(for: \.isHittable, toEqual: true, timeout: 15))
+        // Below the names: a name pours its drink.
+        menu.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.93)).tap()
         app.buttons["menu.drinks"].tap()
         XCTAssertTrue(app.buttons["menu.rename"].waitForExistence(timeout: 5))
         return app

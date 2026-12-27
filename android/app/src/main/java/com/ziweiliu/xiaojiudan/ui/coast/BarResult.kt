@@ -6,8 +6,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -27,7 +29,7 @@ import com.ziweiliu.xiaojiudan.ui.ink.LocalInkType
 
 /** A served glass remains editable. Publishing is never automatic: the OS share sheet has its own preview. */
 @Composable internal fun Served(
-    session: BarSession, state: AppState, onRecipe: (String) -> Unit, onShare: (RecipeSnapshot) -> Unit, modifier: Modifier,
+    session: BarSession, state: AppState, onRecipe: (String) -> Unit, onShare: (RecipeSnapshot) -> Unit, modifier: Modifier, paper: Boolean = false,
 ) {
     val words = LocalWords.current
     val type = LocalInkType.current
@@ -56,8 +58,9 @@ import com.ziweiliu.xiaojiudan.ui.ink.LocalInkType
     val id = session.log.saveID
     val saved = remember(id, state.personalRecipes) { state.personalRecipes.any { it.id == id } }
     val complete = seals > 0
-    Column(modifier.background(Brush.verticalGradient(listOf(cream.copy(alpha = .08f), cream.copy(alpha = .85f))))
-        .verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp),
+    // On the counter's own paper the words stand on the page; over the coast they need a little of it behind them.
+    Column((if (paper) modifier else modifier.background(Brush.verticalGradient(listOf(cream.copy(alpha = .08f), cream.copy(alpha = .85f))))
+        .verticalScroll(rememberScrollState())).padding(horizontal = 12.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         if (letter != null) {
             if (session.log.answered.size == session.letters.size && letter.ready(cup, session.catalog)) {
@@ -66,30 +69,10 @@ import com.ziweiliu.xiaojiudan.ui.ink.LocalInkType
             else LetterSeals(session, letter, compact = true, readOnly = true)
         }
         if (sketch?.recipe?.isPersonal == false) TrialEntrance(session, result = true)
-        if (sketch?.recipe?.isPersonal == true || (session.free && saved && session.discovery == null)) {
-            CreationEntrance(session, result = true)
-        }
-        // A classic and a guest can both recognise a free creation. Keep both destinations.
-        val visitor = session.visitor
-        val classic = session.discovery?.takeIf { session.free && it.missing == null }
-        if (visitor != null) VisitInvitation(session, visitor, withPortrait = classic != null)
-        else classic?.let { match ->
-            val reference = session.invitation != null
-            val action = words.tr(if (reference) "看配方" else "酒馆来信")
-            Row(Modifier.fillMaxWidth().heightIn(min = 43.dp)
-                .testTag(if (reference) "bar.reference" else "bar.inbox")
-                .clickable(role = Role.Button, onClickLabel = action) {
-                    if (reference) onRecipe(match.recipe.id) else session.sheet = BarSheet.Letters
-                }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                if (reference) FolioDrink(match.recipe, Modifier.size(40.dp), small = true, daylight = true)
-                else Icon(Icons.Outlined.MailOutline, null, Modifier.size(19.dp), tint = rust)
-                val title = if (reference) words.tr(match.label) + "  ·  " + words.recipeName(match.recipe)
-                    else action + "   " + words.ratio(session.log.answered.size, session.letters.size)
-                Text(title, Modifier.weight(1f, fill = false).padding(horizontal = 7.dp),
-                    maxLines = 2, overflow = TextOverflow.Ellipsis, style = type.item(15f), color = rust)
-                Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(16.dp), tint = rust)
-            }
-        }
+        if (sketch?.recipe?.isPersonal == true) CreationEntrance(session, result = true)
+        session.visitor?.let { VisitInvitation(session, it, withPortrait = session.finished != null) }
+        // A guest who has already been treated keeps the glass they were given.
+        session.completed?.takeIf { !saved && session.canLeaveAsPoured }?.let { Added(session, it) }
         if (guest != null) {
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { session.sheet = if (complete) BarSheet.Album else BarSheet.Guests }
                 .padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
@@ -97,21 +80,6 @@ import com.ziweiliu.xiaojiudan.ui.ink.LocalInkType
                 Text(if (complete) words.tr("杯垫册") + "  " + words.ratio(marks.size, session.orders.size) else words.tr("换一位客人"),
                     Modifier.padding(start = 6.dp), style = type.body(14f), color = rust)
                 Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.padding(start = 6.dp).size(15.dp), tint = rust)
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ResultLink(words.tr("继续调"), "resume", Modifier.weight(1f), onClick = session::resume)
-            ResultLink(words.tr(if (original != null || saved) "看配方" else "收进酒谱"), "save", Modifier.weight(1.24f), strong = true) {
-                when {
-                    original != null -> onRecipe(original.id)
-                    saved -> onRecipe(id)
-                    else -> session.sheet = BarSheet.Save
-                }
-            }
-            ResultLink(words.tr("分享酒卡"), "share", Modifier.weight(1f)) {
-                val recipe = session.cup.recipe(id, words.title(session), session.catalog, words)
-                if (recipe != null) onShare(FollowSnapshots.capture(recipe, session.catalog))
             }
         }
         val again = letter == null && (guest == null || !complete || after == null)
@@ -123,7 +91,7 @@ import com.ziweiliu.xiaojiudan.ui.ink.LocalInkType
             after != null -> words.tr("下一位") + "  ·  " + words.tr(guests[after.guest])
             else -> words.tr("随心调")
         }
-        Row(Modifier.testTag("bar.next").clickable(role = Role.Button) {
+        val onward: () -> Unit = {
             when {
                 next != null -> session.tryRecipe(next)
                 nextLetter != null -> session.read(nextLetter)
@@ -132,11 +100,44 @@ import com.ziweiliu.xiaojiudan.ui.ink.LocalInkType
                 !session.free -> session.swap()
                 else -> session.changeOrder(BarRound())
             }
-        }.heightIn(min = 42.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+        }
+        Box(Modifier.padding(top = 6.dp).widthIn(max = 260.dp).fillMaxWidth().heightIn(min = 48.dp).testTag("bar.save")
+            .background(pine, RoundedCornerShape(7.dp)).clickable(role = Role.Button) {
+                when {
+                    original != null -> onRecipe(original.id)
+                    saved -> onRecipe(id)
+                    else -> session.sheet = BarSheet.Save
+                }
+            }.padding(horizontal = 14.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+            Text(words.tr(if (original != null || saved) "看配方" else "收进色谱"), color = cream, style = type.item(17f), textAlign = TextAlign.Center)
+        }
+        // A guest, a letter or a lesson names what comes next on a line of its own. Freestyle has three plain words.
+        if (!session.free) Row(Modifier.testTag("bar.next").clickable(role = Role.Button, onClick = onward)
+            .heightIn(min = 48.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = type.item(16f), color = pine, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false))
             Icon(if (again && next == null) Icons.Outlined.Refresh else Icons.AutoMirrored.Outlined.ArrowForward,
                 null, Modifier.padding(start = 8.dp).size(19.dp), tint = pine)
+        }
+        Row(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
+            ResultLink(words.tr("继续调"), "resume", Modifier.weight(1f), session::resume)
+            ResultLink(words.tr("分享"), "share", Modifier.weight(1f)) {
+                val recipe = session.cup.recipe(id, words.title(session), session.catalog, words)
+                if (recipe != null) onShare(FollowSnapshots.capture(recipe, session.catalog))
+            }
+            if (session.free) ResultLink(label, "next", Modifier.weight(1f), onward)
+        }
+    }
+}
+
+/** The ice and garnish that serving put in, and the way back to the glass as it was poured. */
+@Composable private fun Added(session: BarSession, whole: BarOriginal) {
+    val words = LocalWords.current
+    Row(Modifier.padding(start = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("+ " + words.wanting(whole).joinToString(" · "), Modifier.weight(1f, fill = false), style = LocalInkType.current.item(15f), color = sepia,
+            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        IconButton(session::leaveAsPoured, Modifier.testTag("bar.leaveAsPoured")) {
+            Icon(Icons.AutoMirrored.Outlined.Undo, words.tr("撤销"), Modifier.size(19.dp), tint = sepia)
         }
     }
 }
@@ -155,11 +156,9 @@ import com.ziweiliu.xiaojiudan.ui.ink.LocalInkType
     }
 }
 
-@Composable private fun ResultLink(title: String, tag: String, modifier: Modifier, strong: Boolean = false, onClick: () -> Unit) {
-    Box(modifier.heightIn(min = 50.dp).testTag("bar.$tag").background(if (strong) pine else cream.copy(alpha = .7f),
-        RoundedCornerShape(7.dp)).clickable(role = Role.Button, onClick = onClick).padding(4.dp),
+@Composable private fun ResultLink(title: String, tag: String, modifier: Modifier, onClick: () -> Unit) {
+    Box(modifier.heightIn(min = 48.dp).testTag("bar.$tag").clickable(role = Role.Button, onClick = onClick).padding(4.dp),
         contentAlignment = Alignment.Center) {
-        Text(title, color = if (strong) cream else pine, style = LocalInkType.current.item(16f),
-            maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        Text(title, color = pine, style = LocalInkType.current.item(16f), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }

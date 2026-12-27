@@ -489,7 +489,7 @@ public struct RecipeDetailScreen: View {
                 Text(verbatim: L10n.tr("装饰：{0}", recipe.garnish.map(\.name).joined(separator: L10n.listSeparator)))
                     .font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, showAvailability ? 28 : 0).padding(.top, 8).padding(.bottom, 4)
+                    .padding(.leading, showAvailability ? IngredientLine.indent : 0).padding(.top, 8).padding(.bottom, 4)
                     .accessibilityIdentifier("recipe.garnishes")
             }
             if let note = Self.measureNote(for: recipe.items) {
@@ -876,6 +876,9 @@ struct IngredientLine: View {
         }
     }
 
+    /// Where the names start, after the mark a finger can reach.
+    static let indent: CGFloat = 54
+
     @ViewBuilder private var availability: some View {
         let icon = LineStatusMark(status: line.status)
             .frame(width: 18, height: 18)
@@ -959,7 +962,7 @@ struct IngredientLine: View {
                 Text(amounts: note, size: 13)
                     .font(InkFont.caption(13))
                     .foregroundStyle(theme.inkSoft)
-                    .padding(.leading, showAvailability ? 28 : 0)
+                    .padding(.leading, showAvailability ? Self.indent : 0)
                     .fixedSize(horizontal: false, vertical: true)
                     // Tucked under its line, past the room the line keeps for a finger.
                     .padding(.top, paint == nil ? -9 : -4)

@@ -6,97 +6,143 @@ import java.time.format.FormatStyle
 import kotlin.math.*
 
 /**
- * One 440-unit sheet, shared by the browser, studio, cover and PNG. The letterpress and the
- * image have separate geometry so long names or personal copy cannot disappear behind a glass.
+ * One 440-unit sheet, shared by the browser, studio, cover and PNG. The paint has its own heights; everything a reader
+ * asked for beyond the names is set below it, so personal copy cannot disappear behind a glass.
  */
-internal class PrintLayout(private val measure: MenuTextMeasure, private val menu: DrinkMenu, private val words: L10n) {
+internal class PrintLayout(private val measure: MenuTextMeasure, private val menu: DrinkMenu, private val words: L10n, private val cut: (Recipe) -> PaintCut?) {
     private val design = menu.designOptions
     private val style = menu.selectedPosterStyle
     private val width = 440.0
-    private val leading = if (words.isRTL) MenuAlignment.trailing else MenuAlignment.leading
-    private val gap = design.spacing * 10
-    private val titleFont = if (words.isChinese) MenuFont.title else MenuFont.serif
+    private val margin = 26.0
+    /** The reading side: the type itself runs right to left where the language does, boxes are placed by hand. */
+    private val leading = MenuAlignment.leading
+    private val latin = words.language in setOf("en", "de", "es", "es-419", "fr-FR", "it-IT", "pt-BR", "pt-PT", "tr")
+    /** The natural line of the face names are set in; the measurer's own lines are a quarter taller than the letters. */
+    private val natural = if (latin) 1.30 else 1.184
+
+    private fun request(value: String, w: Double, size: Double, align: MenuAlignment, font: MenuFont): MenuTextRequest {
+        val points = size * design.textScale
+        val line = when (font) { MenuFont.face -> natural; MenuFont.english, MenuFont.serif -> 1.30; else -> 1.25 }
+        return MenuTextRequest(value, w, points, font, align, (line - 1.25) * points)
+    }
 
     private fun block(role: String, value: String, x: Double, y: Double, w: Double, size: Double,
-                      align: MenuAlignment = leading, ink: MenuInk = MenuInk.primary, font: MenuFont = titleFont): MenuTextLayout {
-        val request = MenuTextRequest(value, w, size * design.textScale, font, align)
+                      align: MenuAlignment = leading, ink: MenuInk = MenuInk.primary, font: MenuFont = MenuFont.face): MenuTextLayout {
+        val request = request(value, w, size, align, font)
         val height = measure.height(request)
         require(height.isFinite() && height >= 0)
         return MenuTextLayout(role, request, MenuRect(x, y, w, height), ink)
     }
 
     fun compose(entries: List<MenuEntry>, page: Int, count: Int, stickers: List<MenuDesign.Sticker>): MenuPageLayout {
-        val extra = menu.showsMeasures || menu.showsDescriptions || design.showsStrength
-        val dense = entries.size > style.pageCapacity || entries.any { it.name.length > if (words.isChinese) 10 else 27 }
-        val top = when {
-            dense -> 182.0
-            extra && style == MenuPosterStyle.swatch -> 297.0
-            extra -> 182.0
-            else -> 0.0
+        val header = mutableListOf<MenuTextLayout>(); val footer = mutableListOf<MenuTextLayout>()
+        val rows = mutableListOf<MenuRowLayout>(); val paintings = mutableListOf<MenuPainting>()
+        var y = 0.0
+        if (design.showsTitle && style == MenuPosterStyle.light) y = credit(header, 23.0, 32.0)
+        val top = y
+        // Each movement fills its own sheet; a long image joins several.
+        for ((index, group) in entries.chunked(style.pageCapacity).withIndex()) {
+            val scene = when (style) {
+                MenuPosterStyle.cut -> cuts(group, y)
+                MenuPosterStyle.poem -> poem(group, y)
+                else -> {
+                    val painting = MenuPainting(y, PAINTED.getValue(style), index * style.pageCapacity, order(group))
+                    paintings += painting
+                    when (style) {
+                        MenuPosterStyle.group -> portrait(group, painting) { below -> if (design.showsTitle && index == 0) credit(footer, below, 29.0) + 13 else below }
+                        MenuPosterStyle.light -> shadows(group, painting)
+                        else -> strokes(group, painting)
+                    }
+                }
+            }
+            rows += scene
+            y = scene.bounds.bottom
         }
-        val scenes = when {
-            dense -> detailed(entries, top)
-            style == MenuPosterStyle.dusk -> horizon(entries, top)
-            style == MenuPosterStyle.swatch -> spots(entries, top)
-            style == MenuPosterStyle.cut -> cuts(entries, top)
-            style == MenuPosterStyle.group -> portrait(entries, top)
-            style == MenuPosterStyle.light -> shadows(entries, top)
-            else -> poem(entries, top)
-        }
-        val rows = scenes.ifEmpty { detailed(entries, top) }
-        val footer = mutableListOf<MenuTextLayout>()
-        val bottom = rows.last().bounds.bottom
-        var y = bottom + 2 * gap
-        fun line(role: String, content: String, size: Double, ink: MenuInk = MenuInk.primary) {
+        val bottom = y
+        if (style == MenuPosterStyle.group && !design.showsTitle) y += 10
+        if (design.showsTitle && style != MenuPosterStyle.group && style != MenuPosterStyle.light) y = credit(footer, y + 15, 22.0)
+        fun line(role: String, content: String, gap: Double, size: Double, ink: MenuInk = MenuInk.primary, font: MenuFont = MenuFont.body) {
             if (content.isBlank()) return
-            val text = block(role, content, 27.0, y, width - 54, size, ink = ink)
-            footer += text
-            y = text.bounds.bottom + gap * .42
-        }
-        if (design.showsTitle) {
-            line("title", menu.displayTitle(words), 23.0)
-            if (menu.subtitle != menu.title) line("subtitle", menu.subtitle, 15.0, MenuInk.soft)
+            footer += block(role, content, margin, y + gap, width - margin * 2, size, ink = ink, font = font).also { y = it.bounds.bottom }
         }
         if (menu.date != null) line("date", DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-            .withLocale(words.locale).withZone(ZoneId.systemDefault()).format(DrinkMenu.instant(menu.date)), 15.0, MenuInk.soft)
-        if (extra && !dense) entries.forEach { entry ->
-            y += gap
-            line("drink", entry.name, 18.0)
-            if (design.showsStrength) line("strength", entry.strength, 14.0, MenuInk.soft)
-            if (menu.showsMeasures) line("composition", entry.composition(" · ", words), 14.0, MenuInk.soft)
-            entry.note?.let { line("note", it, 14.0) }
+            .withLocale(words.locale).withZone(ZoneId.systemDefault()).format(DrinkMenu.instant(menu.date)), 8.0, 13.0, MenuInk.soft)
+        // An extremely long name also gets its full size here, so the painting never has to drop one.
+        for (entry in entries) if (design.showsStrength || menu.showsMeasures || entry.note != null || entry.needsKey) {
+            val start = y + 20 * design.spacing
+            val strength = entry.strength.takeIf { design.showsStrength }
+            val taken = strength?.let { min(180.0, (measure.preferredWidth(request(it, width, 14.0, leading, MenuFont.body)) ?: 120.0) + 1) } ?: 0.0
+            val room = width - margin * 2 - if (strength == null) 0.0 else taken + 8
+            val name = block("drink", entry.name, if (words.isRTL && strength != null) margin + taken + 8 else margin, start, room, 18.0)
+            footer += name
+            y = name.bounds.bottom
+            if (strength != null) {
+                val text = block("strength", strength, if (words.isRTL) margin else width - margin - taken, start + 4 * design.textScale, taken, 14.0,
+                    MenuAlignment.trailing, MenuInk.soft, MenuFont.body)
+                footer += text
+                y = max(y, text.bounds.bottom)
+            }
+            entry.note?.let { line("note", it, 5.0, 14.0) }
+            if (menu.showsMeasures) line("composition", entry.composition(" · ", words), 5.0, 14.0, MenuInk.soft)
         }
-        if (design.showsStrength) line("strengthDisclaimer", words.tr("酒精度为估算值，实际随用料和融水变化。"), 12.0, MenuInk.soft)
-        line("caption", design.caption, 16.0)
-        if (count > 1) line("pageNumber", "${page + 1} / $count", 16.0, MenuInk.soft)
-        val height = max(764.0, y + if (dense || extra) 221.0 else 45.0)
+        if (design.showsStrength) line("strengthDisclaimer", words.tr("酒精度为估算值，实际随用料和融水变化。"), 14.0, 12.0, MenuInk.soft)
+        line("caption", design.caption, 20.0, 15.0)
+        val height = y + 54
+        imprint(footer, height, page, count)
         val decorations = stickers.map {
             val side = width * it.size
             MenuDecoration(MenuDecorationKind.sticker, MenuRect(width * it.x - side / 2, height * it.y - side / 2, side, side),
                 it.asset, rotation = it.rotation, id = it.id)
         }
-        return MenuPageLayout(page, count, width, height, 764.0, style, menu.selectedPaper, MenuPalette.forPaper(menu.selectedPaper),
-            emptyList(), footer, MenuRect(0.0, top, width, bottom - top), rows, decorations, emptyList(), detailedPrint = dense || scenes.isEmpty())
+        return MenuPageLayout(page, count, width, height, height, style, menu.selectedPaper, MenuPalette.forPaper(menu.selectedPaper),
+            header, footer, MenuRect(0.0, top, width, bottom - top), rows, decorations, emptyList(), paintings)
     }
 
-    private fun horizon(entries: List<MenuEntry>, top: Double): List<MenuRowLayout> {
-        var y = top
-        val weights = listOf(1.43, 1.06, .93, .87, 1.03, .92, 1.01).take(entries.size)
-        val unit = 732.0 / weights.sum()
-        return entries.mapIndexed { i, entry ->
-            val target = weights[i] * unit
-            val line = fitted(entry.name, 29.0, 0.0, width - 58, min(55.0, target * .36), target * .72, leading)
-            val height = max(target, line.bounds.height + 26.0)
-            val zone = MenuRect(0.0, y, width, height)
-            val text = line.translated(0.0, y + (height - line.bounds.height) / 2)
-            val cell = MenuEntryLayout(entry, zone, zone.copy(width = 0.0, height = 0.0), listOf(text))
-            y += height
-            MenuRowLayout(zone, listOf(cell))
+    /** The title and its echo. Returns where they end. */
+    private fun credit(onto: MutableList<MenuTextLayout>, y: Double, size: Double): Double {
+        val room = width - margin * 2
+        val title = block("title", menu.displayTitle(words), margin, y, room, size)
+        onto += title
+        if (menu.subtitle.isEmpty() || menu.subtitle == menu.displayTitle(words)) return title.bounds.bottom
+        val ascii = menu.subtitle.all { it.code < 128 }
+        val font = if (ascii) MenuFont.english else MenuFont.body
+        // The echo is drawn at one size; only a title grows with the menu's own type scale.
+        val points = (if (ascii) 18.0 else 15.0) / design.textScale
+        val free = '\n' in menu.subtitle || menu.subtitle.length > 58
+        val echo = block("subtitle", menu.subtitle, margin, title.bounds.bottom + 2, room, if (free) points else oneLine(menu.subtitle, points, font), ink = MenuInk.soft, font = font)
+        onto += echo
+        return echo.bounds.bottom
+    }
+
+    /** A line one word too long is set a little smaller before that word is left on a line of its own. */
+    private fun oneLine(content: String, size: Double, font: MenuFont): Double {
+        val room = width - margin * 2
+        val natural = measure.preferredWidth(request(content, room, size, leading, font)) ?: return size
+        val fit = room / natural * .985
+        return if (natural > room && fit >= .62) size * fit else size
+    }
+
+    /** The mark every sheet is signed with, always read from the left. */
+    private fun imprint(onto: MutableList<MenuTextLayout>, height: Double, page: Int, count: Int) {
+        var right = width - margin
+        fun sign(role: String, value: String, size: Double, font: MenuFont, ascent: Double, gap: Double, ink: MenuInk = MenuInk.primary) {
+            val points = size / design.textScale
+            val w = ceil(measure.preferredWidth(request(value, width, points, MenuAlignment.leading, font)) ?: (value.length * size * 1.05)) + 1
+            // One baseline for all, as high above the edge as the wordmark's own line.
+            onto += block(role, value, right - w, height - 20 - .31 * 17 - ascent * size, w, points, MenuAlignment.leading, ink, font)
+            right -= w + gap
         }
+        if (count > 1) sign("pageNumber", "${page + 1} / $count", 17.0, MenuFont.hand, .96, 12.0, MenuInk.soft)
+        if (words.isChinese) sign("brand", "小酒单", 7.8, MenuFont.body, .928, 10.0)
+        sign("brand", "Menulet", 17.0, MenuFont.serif, .99, 0.0)
     }
 
-    /** Reduce in measured steps only when necessary. If the full label still needs more
-     * room, use a measured key in the margin, preserving every character. */
+    private fun order(entries: List<MenuEntry>) = PrintOrder(style, entries.map { PrintDrink.of(it, cut(it.recipe)) }, PAINTED.getValue(style) / width,
+        if (style == MenuPosterStyle.group) seats(entries.size).map { MenuRect(it.x / width, it.y / width, it.width / width, it.height / width) } else emptyList(),
+        style == MenuPosterStyle.dusk && words.isRTL,
+        if (style == MenuPosterStyle.dusk || style == MenuPosterStyle.swatch) menu.selectedPaper else MenuPaper.ivory)
+
+    /** Reduce in measured steps only when necessary, and preserve every character. */
     private fun fitted(name: String, x: Double, y: Double, w: Double, size: Double, limit: Double,
                        alignment: MenuAlignment = MenuAlignment.center): MenuTextLayout {
         for (scale in listOf(1.0, .88, .75, .66, .55)) {
@@ -106,40 +152,62 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
         return block("name", name, x, y, w, 12.0, alignment)
     }
 
-    /** Asymmetric swatches share positions with the book edition. */
-    private fun spots(entries: List<MenuEntry>, top: Double): List<MenuRowLayout> {
-        val n = entries.size
-        val dots = when (n) {
-            1 -> listOf(202,288,520)
-            2 -> listOf(293,152,375, 95,502,281)
-            3 -> listOf(324,124,362, 74,216,183, 185,534,286)
-            4 -> listOf(313,116,362, 70,203,171, 155,504,235, 335,551,192)
-            5 -> listOf(314,94,389, 78,183,169, 143,457,188, 49,546,120, 339,594,189)
-            6 -> listOf(308,91,325, 65,152,174, 120,393,177, 319,380,155, 317,601,204, 90,580,126)
-            else -> listOf(318,102,294, 72,160,154, 46,365,116, 179,342,160, 341,391,134, 110,576,187, 308,611,145)
-        }.chunked(3)
-        val cells = entries.mapIndexed { i, entry ->
-            val (cx, cy, d) = dots[i]
-            val w = min(d + 25.0, when { n < 5 -> 211.0; i == 0 -> 230.0; n == 7 -> 126.0; else -> 143.0 })
-            val (tx, ty) = when (n to i) {
-                5 to 2 -> 305.0 to 435.0
-                5 to 3 -> 91.0 to 640.0
-                7 to 2 -> 76.0 to 469.0
-                7 to 3 -> 208.0 to 449.0
-                7 to 4 -> 356.0 to 476.0
-                else -> cx.toDouble() to min(709.0, cy + d * .46 + 28)
-            }
-            val line = fitted(entry.name, (tx - w / 2).coerceIn(12.0, width - w - 12), 0.0, w,
-                if (i == 0) 31.0 else 21.0, 49.0)
-            if (line.bounds.height > 55) return emptyList()
-            val text = line.translated(0.0, top + ty - line.bounds.height / 2)
-            val art = MenuRect(cx - d * .5, top + cy - d * .5, d.toDouble(), d.toDouble())
-            MenuEntryLayout(entry, text.bounds, art, listOf(text))
+    /** A name on the paint, centred on its mark: on one line where it can be, on two where there is room, and never broken inside a word. */
+    private fun lettered(name: String, w: Double, h: Double, size: Double, align: MenuAlignment): MenuTextLayout {
+        val points = if (latin) size * 1.11 else size
+        val longest = name.split(' ', '\n').maxBy { it.length }
+        var scale = 1.0
+        while (scale > .3) {
+            val request = request(name, w, points * scale, align, MenuFont.face)
+            val wide = measure.preferredWidth(request)
+            val word = measure.preferredWidth(request.copy(text = longest))
+            if (wide != null && wide <= w && '\n' !in name) return block("name", name, 0.0, 0.0, w, points * scale, align)
+            if ((word == null || word <= w) && measure.height(request) <= h) return block("name", name, 0.0, 0.0, w, points * scale, align)
+            scale -= .04
         }
-        return listOf(MenuRowLayout(MenuRect(0.0, top, width, 744.0), cells))
+        return block("name", name, 0.0, 0.0, w, points * scale, align)
     }
 
-    private fun cuts(entries: List<MenuEntry>, top: Double): List<MenuRowLayout> {
+    /** The box around the turned type, so a tap on any letter finds its drink. */
+    private fun MenuTextLayout.centred(x: Double, y: Double, angle: Double = 0.0): MenuTextLayout {
+        val a = Math.toRadians(angle)
+        val w = abs(cos(a)) * bounds.width + abs(sin(a)) * bounds.height; val h = abs(sin(a)) * bounds.width + abs(cos(a)) * bounds.height
+        return copy(bounds = MenuRect(x - w / 2, y - h / 2, w, h), rotation = angle)
+    }
+
+    /** 晚霞 and 试色: the names lie on the paint, or on the clean paper beside it. */
+    private fun strokes(entries: List<MenuEntry>, painting: MenuPainting): MenuRowLayout {
+        val marks = MenuPigments.plan(painting.order).marks.associateBy { it.drink }
+        val cells = entries.mapIndexed { i, entry ->
+            val mark = marks.getValue(i); val y = painting.top + mark.y * width; val h = mark.height * width
+            if (style == MenuPosterStyle.dusk) {
+                val text = lettered(entry.name, 384.0, h, mark.type * width, leading).centred(width / 2, y)
+                MenuEntryLayout(entry, MenuRect(0.0, y - h * .6, width, h * 1.2), MenuRect(0.0, y, 0.0, 0.0), listOf(text))
+            } else {
+                val w = mark.width * width + 10
+                val text = lettered(entry.name, w, h + 6, mark.type * width, MenuAlignment.center).centred(mark.x * width, y, mark.angle)
+                MenuEntryLayout(entry, text.bounds, MenuRect(0.0, y, 0.0, 0.0), listOf(text))
+            }
+        }
+        return MenuRowLayout(MenuRect(0.0, painting.top, width, painting.height), cells)
+    }
+
+    /** 长影: the name lies in the light its own glass lets through. */
+    private fun shadows(entries: List<MenuEntry>, painting: MenuPainting): MenuRowLayout {
+        val plan = MenuPigments.plan(painting.order)
+        val cells = entries.mapIndexed { i, entry ->
+            val mark = plan.marks[i]; val length = mark.width * width; val breadth = mark.height * width; val x = mark.x * width; val y = painting.top + mark.y * width
+            val upright = entry.upright && !entry.needsKey
+            val text = if (upright) lettered(entry.name.map(Char::toString).joinToString("\n"), breadth, length + 12, mark.type * width, MenuAlignment.center).centred(x, y, mark.angle)
+                else lettered(entry.name, length + 12, breadth, mark.type * width, MenuAlignment.center).centred(x, y, mark.angle + 90)
+            val plate = plan.plates[i].let { MenuRect(it.x * width, painting.top + it.y * width, it.width * width, it.height * width) }
+            val from = plate.x + plate.width * painting.order.drinks[i].box.left; val to = plate.x + plate.width * painting.order.drinks[i].box.right
+            MenuEntryLayout(entry, MenuRect(from, plate.y, to - from, painting.top + painting.height - plate.y), plate, listOf(text))
+        }
+        return MenuRowLayout(MenuRect(0.0, painting.top, width, painting.height), cells)
+    }
+
+    private fun cuts(entries: List<MenuEntry>, top: Double): MenuRowLayout {
         val boxes = when (entries.size) {
             1 -> listOf(0,0,440,744)
             2 -> listOf(0,0,440,401, 0,401,440,343)
@@ -155,18 +223,21 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
             val art = MenuRect(x + 2, label.bounds.bottom + 9, w - 4, area.bottom - label.bounds.bottom - 9)
             MenuEntryLayout(entry, area, art, listOf(label))
         }
-        return listOf(MenuRowLayout(MenuRect(0.0, top, width, 744.0), cells))
+        return MenuRowLayout(MenuRect(0.0, top, width, 744.0), cells)
     }
 
-    private fun portrait(entries: List<MenuEntry>, top: Double): List<MenuRowLayout> {
-        val seats = when (entries.size) {
-            1 -> listOf(220,572,360,540)
-            2 -> listOf(145,457,240,416, 310,568,220,378)
-            3 -> listOf(174,366,287,342, 117,568,213,282, 320,503,202,326)
-            4 -> listOf(111,253,181,222, 319,246,190,218, 97,572,166,288, 286,535,216,259)
-            5 -> listOf(92,303,150,249, 324,273,152,238, 211,403,154,256, 110,569,180,284, 329,534,157,270)
-            else -> listOf(131,244,160,211, 312,241,149,213, 76,393,138,214, 364,397,135,218, 155,572,167,278, 295,550,139,241)
-        }.map(Int::toDouble).chunked(4)
+    private fun seats(count: Int): List<MenuRect> = when (count) {
+        1 -> listOf(220,572,360,540)
+        2 -> listOf(145,457,240,416, 310,568,220,378)
+        3 -> listOf(174,366,287,342, 117,568,213,282, 320,503,202,326)
+        4 -> listOf(132,328,205,278, 319,308,196,279, 97,565,177,311, 269,516,194,277)
+        5 -> listOf(92,303,150,249, 324,273,152,238, 211,403,154,256, 110,569,180,284, 329,534,157,270)
+        else -> listOf(131,244,160,211, 312,241,149,213, 76,393,138,214, 364,397,135,218, 155,572,167,278, 295,550,139,241)
+    }.map(Int::toDouble).chunked(4).map { (x, foot, w, h) -> MenuRect(x - w / 2, foot - h, w, h) }
+
+    /** 合影: the glasses on their table, then their names row by row. */
+    private fun portrait(entries: List<MenuEntry>, painting: MenuPainting, sign: (Double) -> Double): MenuRowLayout {
+        val plates = MenuPigments.plan(painting.order).plates
         val layout = when (entries.size) {
             2 -> listOf(1, 1)
             3 -> listOf(1, 2)
@@ -174,66 +245,38 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
             else -> entries.chunked(2).map { it.size }
         }
         var i = 0
-        var y = top + 626
+        var y = sign(painting.top + painting.height)
         val cells = mutableListOf<MenuEntryLayout>()
         for ((row, columns) in layout.withIndex()) {
             val label = if (layout.size == 1) null else {
                 val word = when (row) { 0 -> "后排"; layout.lastIndex -> "前排"; else -> "中排" }
-                fitted(words.tr(word), 26.0, y + 3, 69.0, 15.0, 39.0, leading)
-                    .copy(role = "rowName", ink = MenuInk.soft)
+                block("rowName", words.tr(word), if (words.isRTL) width - margin - 69 else margin, 0.0, 69.0, 15.0, ink = MenuInk.soft, font = MenuFont.body)
             }
-            val left = if (label == null) 26.0 else 106.0
-            val w = (414.0 - left) / columns
-            var bottom = label?.bounds?.bottom ?: y
-            repeat(columns) { column ->
-                val (cx, foot, breadth, h) = seats[i]
-                val art = MenuRect(cx - breadth / 2, top + foot - h, breadth, h)
-                val line = fitted(entries[i].name, left + w * column, y, w - 6, 19.0, 47.0, leading)
-                bottom = max(bottom, line.bounds.bottom)
-                cells += MenuEntryLayout(entries[i], line.bounds, art, listOfNotNull(line, label?.takeIf { column == 0 }))
+            val left = if (label == null) margin else margin + 80
+            val w = (width - margin - left - 11 * (columns - 1)) / columns
+            val names = List(columns) { lettered(entries[i + it].name, w, 62.0, 19.0, leading) }
+            val height = max(41.0, names.maxOf { it.bounds.height })
+            names.forEachIndexed { column, name ->
+                val across = left + (w + 11) * column
+                val x = if (words.isRTL) width - across - w else across
+                val text = name.copy(bounds = name.bounds.copy(x = x, y = y + (height - name.bounds.height) / 2))
+                val tag = label?.takeIf { column == 0 }?.let { it.copy(bounds = it.bounds.copy(y = text.bounds.y + 3.7 * design.textScale)) }
+                val plate = plates[i].let { MenuRect(it.x * width, painting.top + it.y * width, it.width * width, it.height * width) }
+                cells += MenuEntryLayout(entries[i], text.bounds, plate, listOfNotNull(text, tag))
                 i++
             }
-            y = max(y + 41.0, bottom + gap)
+            y += height
         }
-        return listOf(MenuRowLayout(MenuRect(0.0, top, width, max(738.0, y - top)), cells))
+        return MenuRowLayout(MenuRect(0.0, painting.top, width, y - painting.top), cells)
     }
 
-    /** The measured name, tap target and the watercolour shadow share one line of light. */
-    private fun shadows(entries: List<MenuEntry>, top: Double): List<MenuRowLayout> {
-        val breadth = 358.0 / entries.size
-        val base = top + if (entries.size > 4) 188.0 else 228.0
-        val cells = entries.mapIndexed { i, entry ->
-            val x = 17 + (i + .5) * breadth
-            val angle = -6.8 - 2.4 * (x - 170) / 170
-            val length = top + 702 - base - entry.recipe.id.hashCode().mod(61)
-            val upright = entry.name.all { Character.isIdeographic(it.code) }
-            val name = if (upright) entry.name.map(Char::toString).joinToString("\n") else entry.name
-            val label = if (upright) fitted(name, 0.0, 0.0, min(118.0, breadth - 6), min(28.0, breadth * .38), length * .74)
-                else fitted(name, 0.0, 0.0, length - 76, 25.0, min(101.0, breadth - 10))
-            val rad = Math.toRadians(angle)
-            val along = length * .50
-            val cx = x - sin(rad) * along
-            val cy = base + cos(rad) * along
-            val turn = angle + if (upright) 0.0 else 90.0
-            val a = Math.toRadians(turn)
-            val w = abs(cos(a)) * label.bounds.width + abs(sin(a)) * label.bounds.height
-            val h = abs(sin(a)) * label.bounds.width + abs(cos(a)) * label.bounds.height
-            val frame = MenuRect(cx - w / 2, cy - h / 2, w, h)
-            val art = MenuRect(x - breadth * .435, base - min(199.0, base - top - 15), breadth * .87, min(199.0, base - top - 15))
-            MenuEntryLayout(entry, MenuRect(17 + i * breadth, top, breadth, 734.0), art,
-                listOf(label.copy(bounds = frame, rotation = turn)), ray = MenuRay(angle, length))
-        }
-        return listOf(MenuRowLayout(MenuRect(0.0, top, width, 734.0), cells))
-    }
-
-    private fun poem(entries: List<MenuEntry>, top: Double): List<MenuRowLayout> {
-        val vertical = words.isChinese && entries.all { it.name.all { c -> Character.isIdeographic(c.code) } }
+    private fun poem(entries: List<MenuEntry>, top: Double): MenuRowLayout {
+        if (!entries.all { it.upright && !it.needsKey }) return verses(entries, top)
         val cell = (width - 40) / entries.size
         val labels = entries.mapIndexed { i, entry ->
             val x = 20.0 + (entries.lastIndex - i) * cell
             val size = if (i == 0) 49.0 else 28.0
-            val name = if (vertical) entry.name.map(Char::toString).joinToString("\n") else entry.name
-            block("name", name, x, top + 56 + (i % 3) * 20.0, cell, min(size, cell * .73), MenuAlignment.center)
+            block("name", entry.name.map(Char::toString).joinToString("\n"), x, top + 56 + (i % 3) * 20.0, cell, min(size, cell * .73), MenuAlignment.center)
         }
         val h = max(734.0, labels.maxOf { it.bounds.bottom } - top + 346.0)
         val cells = labels.mapIndexed { i, label ->
@@ -241,30 +284,24 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
                 else MenuRect(label.bounds.x, top + 55, 0.0, 0.0)
             MenuEntryLayout(entries[i], MenuRect(label.bounds.x, top, cell, h), art, listOf(label))
         }
-        return listOf(MenuRowLayout(MenuRect(0.0, top, width, h), cells))
+        return MenuRowLayout(MenuRect(0.0, top, width, h), cells)
     }
 
-    /** Explicit notes, ounces, strength and oversized text are editorial, never cropped. */
-    private fun detailed(entries: List<MenuEntry>, top: Double): List<MenuRowLayout> {
-        var y = top
-        return entries.map { entry ->
-            val texts = mutableListOf<MenuTextLayout>()
-            var baseline = y + gap
-            fun add(role: String, value: String, size: Double) {
-                val text = block(role, value, 135.0, baseline, width - 161.0, size,
-                    ink = if (role == "name") MenuInk.primary else MenuInk.soft, font = if (role == "name") titleFont else MenuFont.body)
-                texts += text
-                baseline = text.bounds.bottom + gap * .45
-            }
-            add("name", entry.name, 22.0)
-            if (design.showsStrength) add("strength", entry.strength, 13.0)
-            if (menu.showsMeasures) add("composition", entry.composition(" · ", words), 14.0)
-            entry.note?.let { add("note", it, 15.0) }
-            val h = max(142.0, baseline + gap - y)
-            val zone = MenuRect(0.0, y, width, h)
-            val cell = MenuEntryLayout(entry, zone, MenuRect(14.0, y + (h - 120) / 2, 114.0, 120.0), texts)
-            y += h
-            MenuRowLayout(zone, listOf(cell))
+    /** Names that run across the page step from one side to the other. */
+    private fun verses(entries: List<MenuEntry>, top: Double): MenuRowLayout {
+        val line = (312.0 - 5 * (entries.size - 1)) / entries.size
+        val cells = entries.mapIndexed { i, entry ->
+            val y = top + 58 + i * (line + 5)
+            val text = lettered(entry.name, 366.0, line, if (i == 0) 42.0 else 27.0, if (i % 2 == 0) leading else MenuAlignment.trailing)
+                .let { it.copy(bounds = it.bounds.copy(x = 37.0, y = y + (line - it.bounds.height) / 2)) }
+            val art = if (i == 0) MenuRect(28.0, top + 744 - 335, 366.0, 320.0) else MenuRect(37.0, y, 0.0, 0.0)
+            MenuEntryLayout(entry, MenuRect(0.0, y, width, line), art, listOf(text))
         }
+        return MenuRowLayout(MenuRect(0.0, top, width, 744.0), cells)
+    }
+
+    private companion object {
+        /** The part of a page that holds paint. */
+        val PAINTED = mapOf(MenuPosterStyle.dusk to 744.0, MenuPosterStyle.swatch to 744.0, MenuPosterStyle.light to 708.0, MenuPosterStyle.group to 625.0)
     }
 }

@@ -36,10 +36,10 @@ import java.time.format.FormatStyle
     val design = menu.designOptions
     LazyColumn(Modifier.heightIn(max = 620.dp), contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text(tr("样式与纸张"), style = MaterialTheme.typography.headlineMedium) }
-        item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { MenuPosterStyle.entries.forEach { template ->
+        item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { MenuPosterStyle.entries.forEach { template ->
             StudioChoice(words.tr(template.sourceName), menu.selectedPosterStyle == template) { change { it.withPosterStyle(template) } }
         } } }
-        item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { MenuPaper.entries.forEach { paper ->
+        item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { MenuPaper.entries.forEach { paper ->
             StudioChoice(words.tr(paper.sourceName), menu.selectedPaper == paper) { change { it.withPaper(paper) } }
         } } }
         item { MenuSwitch("显示标题", design.showsTitle) { checked -> change { it.copy(design = it.designOptions.copy(showsTitle = checked)) } } }

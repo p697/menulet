@@ -11,12 +11,24 @@ struct MenuPainting: View {
     @Environment(\.menuTypography) private var typography
     @Environment(\.inkTheme) private var theme
 
-    private var groups: [[MenuEntry]] {
-        let capacity = menu.selectedPosterStyle.capacity
-        return stride(from: 0, to: entries.count, by: capacity).map { start in
-            Array(entries[start..<min(entries.count, start + capacity)])
+    private var groups: [[MenuEntry]] { Self.groups(entries, menu.selectedPosterStyle) }
+
+    private static func groups(_ entries: [MenuEntry], _ style: DrinkMenu.PosterStyle) -> [[MenuEntry]] {
+        stride(from: 0, to: entries.count, by: style.capacity).map { Array(entries[$0..<min(entries.count, $0 + style.capacity)]) }
+    }
+
+    /// The paint of one page, laid out to dry before the page is needed.
+    static func dry(_ menu: DrinkMenu, _ drinks: [DrinkMenu.Drink], catalog: Catalog, mirrored: Bool, press: MenuPress) async {
+        let style = menu.selectedPosterStyle
+        guard [.dusk, .swatch, .light, .group].contains(style) else { return }
+        let groups = groups(drinks.map { MenuEntry($0, in: menu, catalog: catalog) }, style)
+        for group in groups where !Task.isCancelled {
+            let scene = MenuCompositionScene(entries: group, style: style, paper: menu.selectedPaper, credit: nil)
+            _ = await MenuPigments.printed(scene.order(mirrored: mirrored, press: press.joining(groups.count)))
         }
     }
+
+    @Environment(\.menuPress) private var press
 
     var body: some View {
         let groups = groups
@@ -29,9 +41,10 @@ struct MenuPainting: View {
             }
             ForEach(groups.indices, id: \.self) { index in
                 let signed = style == .poem ? index == groups.count - 1 : index == 0
-                MenuCompositionScene(entries: groups[index], style: style, credit: signed && inline ? credit : nil)
-                    .frame(width: 440, height: style == .group ? nil : style == .light ? 708 : 744)
-                    .clipped()
+                MenuCompositionScene(entries: groups[index], style: style, paper: menu.selectedPaper, credit: signed && inline ? credit : nil)
+                    .environment(\.menuPress, press.joining(groups.count))
+                    .frame(width: 440, height: style == .group ? nil : style.paintedHeight)
+                    .clipShape(PaintedArea(beside: press.spare * 440))
             }
             if !inline, style != .light, let credit {
                 credit.block(size: 22).padding(.horizontal, 26).padding(.top, 15)
@@ -85,6 +98,13 @@ struct MenuPainting: View {
     }
 }
 
+extension DrinkMenu.PosterStyle {
+    /// The part of a painted page that holds paint, for a page 440 wide.
+    var paintedHeight: Double {
+        switch self { case .light: 708; case .group: 625; default: 744 }
+    }
+}
+
 extension MenuEntry {
     var upright: Bool { name.unicodeScalars.allSatisfy { $0.properties.isIdeographic } }
     var needsKey: Bool { name.count > (upright ? 8 : 19) }
@@ -113,10 +133,12 @@ extension MenuEntry {
 struct MenuCompositionScene: View {
     let entries: [MenuEntry]
     let style: DrinkMenu.PosterStyle
+    let paper: DrinkMenu.Paper
     let credit: MenuCredit?
     @Environment(\.menuTypography) var type
     @Environment(\.inkTheme) var theme
     @Environment(\.layoutDirection) var direction
+    @Environment(\.menuPress) var press
 
     var body: some View {
         ZStack {
@@ -154,161 +176,66 @@ struct MenuCompositionScene: View {
         }
     }
 
-    /// The day ends in a narrow horizon. The list reads in the order the host gave it.
-    private func band(_ index: Int) -> CGRect {
-        let n = entries.count
-        let weights: [CGFloat] = [1.43,1.06,0.93,0.87,1.03,0.92,1.01]
-        let total = weights.prefix(n).reduce(0,+)
-        let unit = 732 / total
-        return CGRect(x: 0, y: weights.prefix(index).reduce(0,+) * unit, width: 440,
-                      height: unit * weights[index])
+    private var mirrored: Bool { direction == .rightToLeft }
+
+    /// A sheet of paint with something printed on it. Coordinates come in page widths and always run from the left.
+    func painting(@ViewBuilder over: @escaping (MenuPrint) -> some View) -> some View {
+        PigmentPage(order: order(mirrored: mirrored, press: press), over: over).frame(width: 440, height: style.paintedHeight)
     }
 
-    private func pigmentBand(_ entry: MenuEntry, _ index: Int) -> some View {
-        let row = band(index)
-        let height = row.height * 1.56
-        let mask = "menu-wash-\(index % 2)"
-        return ZStack {
-            entry.watercolour
-                .mask { CoastArt(mask).scaleEffect(x: index % 3 == 1 ? -1 : 1, y: 1) }
-            entry.pigment.color.opacity(0.67)
-                .mask { CoastArt("menu-wash-\(1-index%2)").scaleEffect(x: -1, y: 0.97) }
-                .blendMode(.multiply)
+    func order(mirrored: Bool, press: MenuPress) -> MenuPigments.Order {
+        let chairs = style == .group ? seats.map { $0.applying(.init(scaleX: 1 / 440, y: 1 / 440)) } : []
+        return MenuPigments.Order(style, entries, height: style.paintedHeight / 440, chairs: chairs, mirrored: mirrored, press: press, paper: paper)
+    }
+
+    /// Lay the neighbouring sheets out to dry, so leafing through them never waits.
+    static func dry(_ menu: DrinkMenu, catalog: Catalog, page: Int, styles: [DrinkMenu.PosterStyle], mirrored: Bool, press: (DrinkMenu.PosterStyle) -> MenuPress) async {
+        for style in styles {
+            var menu = menu
+            menu.selectedPosterStyle = style
+            let pages = menu.artworkPages(in: catalog)
+            guard pages.indices.contains(page), !Task.isCancelled else { continue }
+            await MenuPainting.dry(menu, pages[page], catalog: catalog, mirrored: mirrored, press: press(style))
         }
-        .frame(width: 440, height: height)
-        .position(x: row.midX, y: row.midY)
-        .allowsHitTesting(false)
+    }
+
+    /// Without a graphics device the names still stand on their own colours.
+    @ViewBuilder func plainWash(_ print: MenuPrint, _ mark: MenuPrint.Mark) -> some View {
+        if print.sheet == nil {
+            entries[mark.drink].watercolour.opacity(0.75)
+                .frame(width: mark.size.width * 440 + 26, height: mark.size.height * 440)
+                .position(x: mark.center.x * 440, y: mark.center.y * 440)
+        }
     }
 
     var evening: some View {
-        ZStack {
-            ForEach(entries.indices, id: \.self) { i in
-                pigmentBand(entries[i], i)
+        painting { print in
+            ForEach(print.marks, id: \.drink) { mark in
+                plainWash(print, mark)
+                title(entries[mark.drink], size: mark.type * 440)
+                    .foregroundStyle(mark.color.color)
+                    .frame(width: 384, height: mark.size.height * 440, alignment: mirrored ? .trailing : .leading)
+                    .position(x: 220, y: mark.center.y * 440)
             }
-            let horizon = entries.count > 1 ? band(entries.count-1).minY : 546
-            let seam = min(282, 1100 / CGFloat(entries.count))
-            ForEach(entries.indices, id: \.self) { i in
-                let row = band(i)
-                if i > 0 {
-                    entries[i].pigment.color
-                        .mask { CoastArt("menu-ridge-\(i%2)") }
-                        .scaleEffect(x: i%3 == 0 ? -1 : 1, y: 1)
-                        .frame(width: 440,height: seam)
-                        .opacity(0.52)
-                        .blendMode(.multiply)
-                        .position(x: 220,y: row.minY + 0.08*seam)
-                }
-            }
-            let sky = entries[0].pigment.mix(RGB(hex: "#9DB9CE"), 0.76)
-            sky.color.mask { CoastArt("menu-ridge-1").scaleEffect(x: -1,y: -1) }
-                .frame(width: 440,height: 201)
-                .position(x: 220,y: -18)
-            // The wash has feathered top/bottom edges but keeps pigment at both sides.
-            // Let those edges fall outside the sheet, even when the gradient mirrors.
-            LinearGradient(stops: [.init(color: .clear, location: 0.46),
-                                   .init(color: .white.opacity(0.68), location: 0.86),
-                                   .init(color: .white.opacity(0.46), location: 1)],
-                           startPoint: .leading, endPoint: .trailing)
-                .mask { CoastArt("menu-wash-1") }
-                .frame(width: 450, height: 36)
-                .position(x: 220, y: horizon - 6)
-            CoastArt("menu-ripples")
-                .frame(width: 440,height: 121)
-                .position(x: 220,y: horizon+36)
-            CoastArt("menu-ripples").scaleEffect(x: 1, y: -1)
-                .frame(width: 440, height: 36)
-                .position(x: 220, y: horizon - 36)
-            ForEach(entries.indices, id: \.self) { i in
-                let row = band(i), entry = entries[i]
-                let bright = entry.pigment.luminance > 0.465
-                title(entry, size: min(55, row.height * 0.36))
-                    .foregroundStyle(Color(hex: bright ? "#13211D" : "#FFFBF1"))
-                    .frame(width: 382, height: row.height * 0.72, alignment: .leading)
-                    .position(x: row.midX, y: row.midY)
-            }
-        }
-        .frame(width: 440, height: 744)
-        .mask(alignment: .top) {
-            VStack(spacing: 0) {
-                Color.white.frame(height: 676)
-                CoastArt("menu-wash-1").frame(width: 440, height: 146).offset(y: -77)
-            }.frame(height: 744, alignment: .top)
-        }
-    }
-
-    private struct Dot {
-        let x, y, diameter: CGFloat
-        init(_ x: CGFloat, _ y: CGFloat, _ diameter: CGFloat) {
-            self.x = x; self.y = y; self.diameter = diameter
-        }
-    }
-
-    private var layout: [Dot] {
-        switch entries.count {
-        case 1: [.init(202,288,520)]
-        case 2: [.init(293,152,375), .init(95,502,281)]
-        case 3: [.init(324,124,362), .init(74,216,183), .init(185,534,286)]
-        case 4: [.init(313,116,362), .init(70,203,171), .init(155,504,235), .init(335,551,192)]
-        case 5: [.init(314,94,389), .init(78,183,169), .init(143,457,188), .init(49,546,120), .init(339,594,189)]
-        case 6: [.init(308,91,325), .init(65,152,174), .init(120,393,177), .init(319,380,155), .init(317,601,204), .init(90,580,126)]
-        default: [.init(318,102,294), .init(72,160,154), .init(46,365,116), .init(179,342,160), .init(341,391,134), .init(110,576,187), .init(308,611,145)]
-        }
-    }
-
-    private func spot(_ entry: MenuEntry, _ dot: Dot) -> some View {
-        let size = dot.diameter
-        return ZStack {
-            entry.watercolour.mask {
-                CoastArt("menu-bloom-\(entry.seed % 2)")
-                    .rotationEffect(.degrees(Double(entry.seed % 180)))
-            }
-            .frame(width: size, height: size)
-            .scaleEffect(x: 1.05, y: 0.97)
-            .position(x: dot.x, y: dot.y)
-            entry.watercolour.mask { CoastArt("menu-bloom-1") }
-                .frame(width: size*0.83, height: size*0.64)
-                .blur(radius: size*0.026)
-                .opacity(0.47).blendMode(.multiply)
-                .position(x: dot.x+size*0.055, y: dot.y+size*0.13)
-            ForEach(0..<4, id: \.self) { n in
-                let a = Double((entry.seed % 314) + UInt64(n*13)) * 0.1
-                let r = size * (0.46 + CGFloat(n)*0.024)
-                let side = CGFloat(n == 1 ? 7 : n + 2)
-                entry.pigment.color.mask { CoastArt("menu-bloom-1") }
-                    .frame(width: side, height: side)
-                    .position(x: dot.x + r*cos(a), y: dot.y + r*sin(a))
-            }
-        }
-        .allowsHitTesting(false)
-    }
-
-    private func caption(_ index: Int, dot: Dot, x: CGFloat) -> CGPoint {
-        switch (entries.count, index) {
-        case (5,2): return CGPoint(x: 305,y: 435)
-        case (5,3): return CGPoint(x: 91,y: 640)
-        case (7,2): return CGPoint(x: 78,y: 477)
-        case (7,3): return CGPoint(x: 208,y: 449)
-        case (7,4): return CGPoint(x: 356,y: 486)
-        default: return CGPoint(x: x,y: min(710, dot.y + dot.diameter*0.46 + 28))
         }
     }
 
     var swatches: some View {
-        let dots = layout
-        return ZStack {
-            ForEach(entries.indices, id: \.self) { i in
-                spot(entries[i], dots[i]).blendMode(theme.isNight ? .normal : .multiply)
-            }
-            ForEach(entries.indices, id: \.self) { i in
-                let dot = dots[i]
-                let width = min(394, entries.count == 1 ? 383 : dot.diameter + 25, entries.count < 5 ? 211 : (i == 0 ? 230 : 143))
-                let x = min(max(16 + width/2, dot.x), 424 - width/2)
-                let position = caption(i, dot: dot, x: x)
-                title(entries[i], size: i == 0 ? 31 : 21)
-                    .frame(width: width, height: 47)
-                    .position(position)
+        painting { print in
+            ForEach(print.marks, id: \.drink) { mark in
+                plainWash(print, mark)
+                title(entries[mark.drink], size: mark.type * 440)
+                    .foregroundStyle(theme.isNight ? theme.ink : mark.color.color)
+                    .frame(width: mark.size.width * 440 + 10, height: mark.size.height * 440 + 6)
+                    .rotationEffect(.degrees(mark.angle))
+                    .position(x: mark.center.x * 440, y: mark.center.y * 440)
             }
         }
-        .frame(width: 440, height: 744)
     }
+}
+
+/// The page's own height, and as much paper beside it as the paint may use.
+private struct PaintedArea: Shape {
+    let beside: CGFloat
+    func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: -beside, dy: 0)) }
 }

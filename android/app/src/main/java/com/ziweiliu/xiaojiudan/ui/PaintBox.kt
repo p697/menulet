@@ -126,7 +126,7 @@ internal fun AppState.togglePaint(id: String): AppState {
                                 delay(2200)
                                 suggested = null
                             }
-                        }.padding(vertical = 10.dp),
+                        }.wrapContentHeight(),
                         color = ink.inkSoft, style = type.body(15f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 } }
             }

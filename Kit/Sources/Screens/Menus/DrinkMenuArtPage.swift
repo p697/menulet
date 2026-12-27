@@ -18,6 +18,13 @@ public struct DrinkMenuArtPage: View {
         self.menu = menu; self.catalog = catalog; self.page = page; self.hidesStickers = hidesStickers; self.selectDrink = selectDrink
     }
 
+    /// Paints a page away from the screen, so an export doesn't hold the app while its colours run.
+    public static func prepare(_ menu: DrinkMenu, catalog: Catalog, page: Int) async {
+        let pages = menu.artworkPages(in: catalog)
+        guard pages.indices.contains(page) else { return }
+        await MenuPainting.dry(menu, pages[page], catalog: catalog, mirrored: L10n.isRTL, press: MenuPress())
+    }
+
     public var body: some View {
         let pages = menu.artworkPages(in: catalog)
         let drinks = pages.indices.contains(page) ? pages[page] : []

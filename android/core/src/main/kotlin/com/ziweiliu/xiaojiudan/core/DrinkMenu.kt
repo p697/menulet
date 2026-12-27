@@ -26,6 +26,8 @@ data class DrinkMenu(
         val defaultPaper: Paper get() = if (this == handwritten) Paper.kraft else Paper.ivory
         companion object {
             val prints = listOf(dusk, group, swatch, poem, cut, light)
+            /** The four that are laid in wet paint. */
+            val pigments = setOf(dusk, swatch, light, group)
             fun fromID(id: String?): PosterStyle = entries.firstOrNull { it.name == id } ?: when (id) {
                 "notebook", "bistro" -> signature
                 "gallery" -> gilded

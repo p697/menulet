@@ -114,12 +114,18 @@ struct DrinkFront: View {
 
     private func words(_ recipe: Recipe) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            if stage.pouring != nil {
-                PourLabel(stage: stage)
-            } else if typeSize.isAccessibilitySize {
-                pourHint
-            }
+            if typeSize.isAccessibilitySize { middle }
             if let drink = PaintDrink.of(recipe, catalog: catalog) { PaintBar(stage: stage, drink: drink) }
+        }
+        .allowsHitTesting(false)
+    }
+
+    /// What to do with the glass, or what is going into it. Both take the same place, so nothing on the page moves and no
+    /// word lies on the glass.
+    private var middle: some View {
+        ZStack {
+            pourHint
+            PourLabel(stage: stage)
         }
         .allowsHitTesting(false)
     }
@@ -127,10 +133,9 @@ struct DrinkFront: View {
     private var pourHint: some View {
         let more = stage.poured > 0.001 && stage.poured < 0.999
         return Text(more ? L10n.tr("按住，接着倒") : L10n.tr("按住，倒酒"))
-            .font(InkFont.body(16)).foregroundStyle(theme.inkSoft)
+            .font(InkFont.body(16)).foregroundStyle(theme.lamplit)
             .opacity(stage.pouring == nil ? 1 : 0)
             .accessibilityIdentifier(hasPoured ? "home.line" : "home.hint")
-            .allowsHitTesting(false)
     }
 
     private func actions(_ recipe: Recipe) -> some View {
@@ -143,7 +148,7 @@ struct DrinkFront: View {
             }
             Spacer(minLength: 0)
             if !typeSize.isAccessibilitySize {
-                pourHint
+                middle
                 Spacer(minLength: 0)
             }
             Button { open(recipe) } label: {
@@ -214,7 +219,7 @@ struct PourLabel: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(verbatim: Catalog.shared[item.ingredient]?.name ?? item.ingredient.rawValue).font(InkFont.item(18))
                 Text(amounts: Serving.text(for: whole ? item.amount : Amount(value, item.amount.unit)), size: 17)
-                    .font(InkFont.body(17)).foregroundStyle(theme.inkSoft).monospacedDigit()
+                    .font(InkFont.body(17)).foregroundStyle(theme.lamplit).monospacedDigit()
             }
             .lineLimit(1)
         }

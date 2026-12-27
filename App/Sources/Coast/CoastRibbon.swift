@@ -102,24 +102,54 @@ struct CoastStream {
         let edge: CGFloat = sign < 0 ? 10 : min(size.width - 10, rim.maxX + max(79, rim.width * 0.38))
         let turn = CGPoint(x: edge, y: max(apex.y + 40, (start.y + apex.y) * 0.5))
         let reach = min(130, max(30, (start.y - turn.y) * 0.55))
-        var stroke = Path()
-        stroke.move(to: start)
-        stroke.addCurve(to: turn, control1: CGPoint(x: start.x + swing, y: start.y - 65),
-                        control2: CGPoint(x: edge, y: turn.y + reach))
-        stroke.addCurve(to: apex, control1: CGPoint(x: edge, y: apex.y + 38),
-                        control2: CGPoint(x: apex.x + sign * 65, y: apex.y))
-        stroke.addCurve(to: head, control1: CGPoint(x: head.x, y: apex.y),
-                        control2: CGPoint(x: head.x, y: rim.minY))
-        stroke.addQuadCurve(to: target, control: CGPoint(x: head.x, y: (head.y + target.y) * 0.5))
-        let paint = GraphicsContext.Shading.linearGradient(dye, startPoint: start, endPoint: apex)
-        for layer in 0..<8 {
-            let weight = CGFloat(layer) / 8
-            let end = min(progress, 1 - 0.91 * weight)
-            let wash = stroke.trimmedPath(from: 0, to: end)
-            let ripple = CGFloat(sin(5 * elapsed + Double(layer) * 2.3))
-            let width = (3.8 + 13 * weight + ripple * 0.7) * CGFloat(0.42 + 0.58 * strength)
-            context.opacity = (layer == 0 ? 0.88 : 0.23) * strength
-            context.stroke(wash, with: paint, style: StrokeStyle(lineWidth: width, lineCap: .round))
+        let curve = [(start, CGPoint(x: start.x + swing, y: start.y - 65), CGPoint(x: edge, y: turn.y + reach), turn),
+                     (turn, CGPoint(x: edge, y: apex.y + 38), CGPoint(x: apex.x + sign * 65, y: apex.y), apex),
+                     (apex, CGPoint(x: head.x, y: apex.y), CGPoint(x: head.x, y: rim.minY), head),
+                     (head, CGPoint(x: head.x, y: (head.y * 2 + target.y) / 3), CGPoint(x: head.x, y: (head.y + target.y * 2) / 3), target)]
+        let steps = 26, reached = max(1, Int(progress * CGFloat(steps * curve.count)))
+        var line: [CGPoint] = []
+        for (a, b, c, d) in curve {
+            for i in 0..<steps where line.count <= reached {
+                let t = CGFloat(i) / CGFloat(steps), u = 1 - t
+                line.append(CGPoint(x: u*u*u*a.x + 3*u*u*t*b.x + 3*u*t*t*c.x + t*t*t*d.x, y: u*u*u*a.y + 3*u*u*t*b.y + 3*u*t*t*c.y + t*t*t*d.y))
+            }
         }
+        guard line.count > 3 else { return }
+        // A loaded brush: broad where it leaves the pan, drawn thin over the top, heavier again where it gathers to fall.
+        let total = CGFloat(steps * curve.count), clock = CGFloat(elapsed), seed = CGFloat(abs(movie.id.hashValue % 97))
+        func body(_ i: Int) -> CGFloat {
+            let t = CGFloat(i) / total
+            let pan = exp(-t * 13) * 9, gather = exp(-pow((t - 0.47) / 0.10, 2)) * 2.4, fall = max(0, t - 0.55) * 1.6
+            let bead = max(0, sin(t * 34 - clock * 9 + seed)) * 1.5
+            return (2.6 + pan + gather - fall + bead) * CGFloat(0.35 + 0.65 * strength)
+        }
+        func rough(_ i: Int, _ side: CGFloat) -> CGFloat {
+            let t = CGFloat(i)
+            return sin(t * 0.83 + side * 2 + seed) * 0.5 + sin(t * 2.17 - side * 5 + seed * 1.7) * 0.34
+        }
+        func wash(_ spread: CGFloat, _ slip: CGFloat) -> Path {
+            var left: [CGPoint] = [], right: [CGPoint] = []
+            for i in line.indices {
+                let a = line[max(0, i - 1)], b = line[min(line.count - 1, i + 1)], length = max(0.01, hypot(b.x - a.x, b.y - a.y))
+                let normal = CGPoint(x: -(b.y - a.y) / length, y: (b.x - a.x) / length)
+                let tip = min(1, CGFloat(line.count - 1 - i) / 5 + (progress < 1 ? 0.15 : 0.7)), half = body(i) * spread * tip
+                let l = half + rough(i, 1) * spread + slip, r = half + rough(i, -1) * spread - slip
+                left.append(CGPoint(x: line[i].x + normal.x * l, y: line[i].y + normal.y * l))
+                right.append(CGPoint(x: line[i].x - normal.x * r, y: line[i].y - normal.y * r))
+            }
+            var path = Path()
+            path.addLines(left + right.reversed())
+            path.closeSubpath()
+            return path
+        }
+        let paint = GraphicsContext.Shading.linearGradient(dye, startPoint: start, endPoint: apex)
+        context.blendMode = .multiply
+        for (spread, slip, opacity) in [(CGFloat(1.9), CGFloat(0.9), 0.16), (1.25, -0.4, 0.34), (0.82, 0.3, 0.52), (0.34, -0.5, 0.30)] {
+            context.opacity = opacity * strength
+            context.fill(wash(spread, slip), with: paint)
+        }
+        // The pigment that settles along the drying edge.
+        context.opacity = 0.34 * strength
+        context.stroke(wash(1.25, -0.4), with: paint, style: StrokeStyle(lineWidth: 0.7, lineJoin: .round))
     }
 }

@@ -8,6 +8,7 @@ struct PaperNavigation: View {
     let page: Page
     @Environment(Router.self) private var router
     @Environment(\.inkTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var fold: ClosedRange<CGFloat>?
 
     var body: some View {
@@ -26,12 +27,14 @@ struct PaperNavigation: View {
             word(.colours, L10n.tr("色谱"), id: page == .menus ? "chapter.back" : page == .mix ? "home.colours" : "paper.colours", edge: .center)
             word(.menus, L10n.tr("酒单"), id: page == .menus ? "paper.menus" : "colours.drinkMenus", edge: .trailing)
         }
+        // Three words share one line, so they stop growing where the longest would be cut.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .padding(.horizontal, 21)
         .padding(.vertical, 5)
         .frame(maxWidth: 900)
         .frame(width: fold?.lowerBound)
         .frame(maxWidth: .infinity, alignment: fold == nil ? .center : .leading)
-        .background(PaperBackground())
+        .background { if typeSize.isAccessibilitySize { PaperBackground() } }
         .readsFold($fold, leaving: 320)
     }
 
@@ -53,8 +56,8 @@ struct PaperNavigation: View {
         } label: {
             Text(verbatim: title)
                 .font(selected ? InkFont.item(19) : InkFont.body(18))
-                .foregroundStyle(selected ? theme.ink : theme.inkSoft)
-                .lineLimit(1).minimumScaleFactor(0.7)
+                .foregroundStyle(selected ? theme.ink : page == .mix ? theme.lamplit : theme.inkSoft)
+                .lineLimit(1).minimumScaleFactor(0.5)
                 .overlay(alignment: .bottom) {
                     if selected {
                         PaintStroke(RGB(hex: theme.isNight ? "#E7986C" : "#AE4028"), seed: target.rawValue + 81)
@@ -71,9 +74,8 @@ struct PaperNavigation: View {
 
 extension View {
     func paperNavigation(_ page: PaperNavigation.Page) -> some View {
-        VStack(spacing: 0) {
-            self.frame(maxWidth: .infinity, maxHeight: .infinity)
-            PaperNavigation(page: page)
-        }
+        // The painted sheet runs to the foot of the screen, and the three words are printed on it.
+        frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaInset(edge: .bottom, spacing: 0) { PaperNavigation(page: page) }
     }
 }

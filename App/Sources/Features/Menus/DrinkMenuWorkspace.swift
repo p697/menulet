@@ -182,6 +182,7 @@ struct MenuPrintExport: ViewModifier {
                         try Task.checkCancellation()
                         let url = directory.appendingPathComponent(String(format: "Menulet-%03d.png", index + 1))
                         let proofs = await AtelierGlass.proofs(for: pages[index].map { $0.snapshot.recipe })
+                        await DrinkMenuArtPage.prepare(document, catalog: model.catalog, page: index)
                         try Task.checkCancellation()
                         try autoreleasepool {
                             guard let image = renderPage(index, menu: document, proofs: proofs, scale: 3) else { throw MenuExportError.tooLong }
