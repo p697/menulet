@@ -33,6 +33,7 @@ class Requeue(unittest.TestCase):
         self.assertEqual(self.step("in_progress", job("in_progress", runner="Mac 1"), waited=99), "started")
         self.assertEqual(self.step("completed", job(conclusion="cancelled"), ours=True), "rerun")
         self.assertEqual(self.step("completed", job(conclusion="failure", minutes=15)), "rerun")
+        self.assertEqual(self.step("completed", job(conclusion="cancelled", runner="Mac 1"), ours=True), "rerun")
 
     def test_a_run_cancelled_for_a_newer_commit_stays_cancelled(self):
         self.assertEqual(self.step("completed", job(conclusion="cancelled")), "done")

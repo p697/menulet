@@ -38,8 +38,9 @@ def next_step(run, jobs, waited, ours=False):
     """What a run needs: 'done', 'wait', 'cancel' to leave the line, or 'rerun' to join it again. `ours` says that this
     script took it out of the line; a run cancelled for a newer commit must stay cancelled."""
     if run["status"] == "completed":
-        starved = [job for job in jobs if job["conclusion"] in ("cancelled", "failure") and not job.get("runner_name")
-                   and (ours or seconds(job) >= GIVEN_UP)]
+        # A machine can turn up in the very moment the job is taken out of the line, so `ours` counts with one too.
+        starved = [job for job in jobs if (ours and job["conclusion"] == "cancelled")
+                   or (job["conclusion"] in ("cancelled", "failure") and not job.get("runner_name") and seconds(job) >= GIVEN_UP)]
         real = [job for job in jobs if job["conclusion"] not in ("success", "skipped") and job not in starved]
         return "rerun" if starved and not real else "done"
     if any(job["status"] == "in_progress" for job in jobs):

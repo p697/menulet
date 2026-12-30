@@ -12,12 +12,17 @@ permissions:
 concurrency:
   group: ios-kit-${{ github.ref }}
   cancel-in-progress: true
+defaults:
+  run:
+    shell: bash -eo pipefail {0}
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 jobs:
   kit:
     runs-on: xcode-27
     timeout-minutes: 20
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      FLAGS: -Xswiftc -O --disable-index-store -debug-info-format none
     steps:
       - uses: actions/checkout@v4
       - name: Check design conventions
@@ -28,5 +33,25 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts/tests -p test_release_audit.py
           python3 -m unittest discover -s scripts/tests -p test_ci.py
+      # Kept from main only: a pull request reads the last build and leaves the store to the others.
+      - uses: actions/cache/restore@v4
+        with:
+          path: Kit/.build
+          key: ios-kit-${{ github.sha }}
+          restore-keys: ios-kit-
+      # A kept build is told apart from a changed one by dates alone; every machine numbers its files afresh.
+      - run: |
+          python3 scripts/ci/dates.py restore Kit/.build/dates.json Kit
+          defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
+      # Optimised, because the tests that measure pictures pixel by pixel are three times as fast for it.
+      - name: Build the shared code and its tests
+        run: swift build --package-path Kit --build-tests $FLAGS
       - name: Test the shared code
-        run: swift test --package-path Kit
+        run: swift test --package-path Kit --skip-build $FLAGS
+      - if: github.ref == 'refs/heads/main'
+        run: python3 scripts/ci/dates.py save Kit/.build/dates.json Kit
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: Kit/.build
+          key: ios-kit-${{ github.sha }}
