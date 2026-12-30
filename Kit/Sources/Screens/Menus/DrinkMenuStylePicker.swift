@@ -4,24 +4,52 @@ import Ink
 import SwiftUI
 
 /// Visual choices for artwork, not a text tab bar. Samples are cheap vector thumbnails on the paper each template
-/// would print on, not full exports.
+/// would print on, not full exports. Two trays: the paintings, and the plain ones.
 public struct DrinkMenuStylePicker: View {
     let compact: Bool
-    let styles: [DrinkMenu.PosterStyle]
+    /// The plain list, and the older template a menu may still be printed in.
+    let older: [DrinkMenu.PosterStyle]
     @Binding var menu: DrinkMenu
+    @State private var plain: Bool
     @Environment(\.inkTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduced
     @ScaledMetric(relativeTo: .caption) private var optionWidth: CGFloat = 90
 
-    public init(menu: Binding<DrinkMenu>, compact: Bool = false, styles: [DrinkMenu.PosterStyle] = DrinkMenu.PosterStyle.allCases) {
-        _menu = menu; self.compact = compact; self.styles = styles
+    public init(menu: Binding<DrinkMenu>, compact: Bool = false, older: [DrinkMenu.PosterStyle] = []) {
+        _menu = menu; self.compact = compact; self.older = older
+        _plain = State(initialValue: !DrinkMenu.PosterStyle.scenes.contains(menu.wrappedValue.selectedPosterStyle))
     }
 
     public var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 22) { tray(L10n.tr("画"), of: false); tray(L10n.tr("简约"), of: true) }.padding(.horizontal, 9)
+            samples
+        }
+        .onChange(of: menu.selectedPosterStyle) { _, style in plain = !DrinkMenu.PosterStyle.scenes.contains(style) }
+    }
+
+    private func tray(_ name: String, of plain: Bool) -> some View {
+        let open = self.plain == plain
+        return Button { self.plain = plain } label: {
+            Text(verbatim: name).font(InkFont.caption(15)).foregroundStyle(open ? theme.ink : theme.inkSoft)
+                .overlay(alignment: .bottom) {
+                    if open {
+                        PaintStroke(RGB(hex: theme.isNight ? "#E7986C" : "#AE4028"), seed: 84).frame(height: 5).offset(y: 6).accessibilityHidden(true)
+                    }
+                }
+                .frame(minWidth: 44, minHeight: 44, alignment: .leading).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .accessibilityAddTraits(open ? .isSelected : [])
+        .accessibilityIdentifier(plain ? "menu.styles.plain" : "menu.styles.scenes")
+    }
+
+    private var samples: some View {
         ScrollViewReader { proxy in
             InkScroll(.horizontal) {
                 HStack(alignment: .top, spacing: compact ? 11 : 14) {
-                    ForEach(styles, id: \.self) { style in
+                    ForEach(plain ? DrinkMenu.PosterStyle.plain + older : DrinkMenu.PosterStyle.scenes, id: \.self) { style in
                         let selected = menu.selectedPosterStyle == style
                         Button { menu.selectedPosterStyle = style } label: {
                             VStack(spacing: compact ? 5 : 9) {
@@ -46,13 +74,14 @@ public struct DrinkMenuStylePicker: View {
             .onAppear { proxy.scrollTo(menu.selectedPosterStyle, anchor: .center) }
             .onChange(of: menu.selectedPosterStyle) { _, style in withAnimation(reduced ? nil : .smooth) { proxy.scrollTo(style, anchor: .center) } }
         }
+        .id(plain)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.tr("样式"))
         .accessibilityIdentifier("menu.appearance")
     }
 }
 
-private struct MenuStyleSample: View {
+struct MenuStyleSample: View {
     let style: DrinkMenu.PosterStyle
     let paper: DrinkMenu.Paper
     private var palette: InkTheme { paper.theme }
@@ -135,7 +164,8 @@ private struct MenuStyleSample: View {
                 context.fill(Path(CGRect(x: 0, y: 0, width: 78, height: 18)), with: .color(lead)); centred(39, 10, 40, Color(hex: "#FFE9B0"), 3)
                 context.fill(Path(CGRect(x: 22, y: 75, width: 34, height: 10)), with: .color(lead)); centred(39, 80, 22, Color(hex: "#FFE9B0"), 2)
                 context.stroke(Path(CGRect(x: 0, y: 0, width: 78, height: 100)), with: .color(lead), lineWidth: 6)
-            case .lily, .dots, .woodcut, .engraving, .crayon, .memphis:
+            case .lily, .dots, .woodcut, .engraving, .crayon, .memphis,
+                 .tower, .mobile, .impasto, .field, .shape, .ledger, .night, .curtain:
                 style.painter?.thumbnail(PictureThumbnail(context: context))
             case .signature:
                 centred(39, 29, 36, ink, 1.6)

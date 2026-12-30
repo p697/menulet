@@ -1,4 +1,5 @@
 import Catalog
+import Engine
 import Foundation
 import ImageIO
 import Ink
@@ -30,18 +31,27 @@ import UniformTypeIdentifiers
     }
 
     private func keep(_ menu: DrinkMenu, _ name: String) throws {
-        let image = try #require(renderShareImage(DrinkMenuArtPage(menu: menu, catalog: .shared, page: 0), theme: .day, scale: 2))
-        #expect(image.width == 880)
-        guard let folder = ProcessInfo.processInfo.environment["MENU_PROOFS"] else { return }
-        let url = URL(filePath: folder).appending(path: "\(menu.selectedPosterStyle.rawValue)-\(name).png")
+        try #expect(keep(DrinkMenuArtPage(menu: menu, catalog: .shared, page: 0), menu.selectedPosterStyle, name) == 880)
+    }
+
+    @discardableResult private func keep(_ page: some View, _ style: DrinkMenu.PosterStyle, _ name: String) throws -> Int {
+        let image = try #require(renderShareImage(page, theme: .day, scale: 2))
+        guard let folder = ProcessInfo.processInfo.environment["MENU_PROOFS"] else { return image.width }
+        let url = URL(filePath: folder).appending(path: "\(style.rawValue)-\(name).png")
         let file = try #require(CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil))
         CGImageDestinationAddImage(file, image, nil)
         #expect(CGImageDestinationFinalize(file))
+        return image.width
     }
 
     @Test(arguments: styles) func everyEveningPrints(_ style: DrinkMenu.PosterStyle) throws {
         InkFonts.register()
-        try L10n.$override.withValue("zh-Hans") { for (name, ids) in Self.evenings { try keep(menu(ids, style), name) } }
+        let nine = Self.evenings[4].1 + ["mojito", "spritz", "blue_hawaii", "gin_tonic"]
+        try L10n.$override.withValue("zh-Hans") {
+            for (name, ids) in Self.evenings { try keep(menu(ids, style), name) }
+            if style.capacity > 6 { try keep(menu(Array(nine.prefix(7)), style), "seven"); try keep(menu(nine, style), "nine") }
+        }
+        try keep(MenuStyleSample(style: style, paper: .ivory).frame(width: 78, height: 100), style, "thumbnail")
     }
 
     /// Other scripts, long names and titles, every extra line, no title, many drinks, one long image.
@@ -88,8 +98,12 @@ import UniformTypeIdentifiers
                         #expect(box.minX > 0 && box.maxX < 1 && box.minY > top && box.maxY < foot, "\(name) \(i)")
                         for other in names[(i + 1)...] { #expect(!box.insetBy(dx: 0.002, dy: 0.002).intersects(other), "\(name) \(i)") }
                     }
-                    #expect(print.plates.count == ids.count)
-                    for (plate, id) in zip(print.plates, ids) { #expect(plate.minY + PlateBox.of(id).top * plate.height > top - 0.005, "\(name) \(id)") }
+                    // A long list shows only the first few of its drinks.
+                    #expect(style == .ledger ? !print.plates.isEmpty : print.plates.count == ids.count)
+                    for (plate, id) in zip(print.plates, ids) {
+                        let clear = mirrored ? plate.midX > 1 - heading.beside : plate.midX < heading.beside
+                        #expect(clear || plate.minY + PlateBox.of(id).top * plate.height > top - 0.005, "\(name) \(id)")
+                    }
                 }
             }
         }

@@ -53,8 +53,10 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         print.swipeUp()
         let dinner = app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D102"]
         XCTAssertTrue(dinner.waitForExistence(timeout: 5))
-        for (id, name) in [("poem", "诗笺"), ("cut", "剪影"), ("light", "长影"), ("window", "彩窗"), ("lily", "睡莲"), ("dots", "点彩"),
-                           ("woodcut", "木刻"), ("engraving", "铜版"), ("crayon", "蜡笔"), ("memphis", "孟菲斯"), ("dusk", "晚霞"), ("group", "合影"),
+        for (id, name) in [("light", "长影"), ("window", "彩窗"), ("lily", "睡莲"), ("dots", "点彩"),
+                           ("woodcut", "木刻"), ("engraving", "铜版"), ("crayon", "蜡笔"), ("memphis", "孟菲斯"), ("impasto", "一笔"),
+                           ("field", "色域"), ("poem", "诗笺"), ("tower", "叠罗汉"), ("mobile", "悬"), ("shape", "几何"), ("ledger", "长单"),
+                           ("night", "夜场"), ("curtain", "色幕"), ("dusk", "晚霞"), ("group", "合影"),
                            ("swatch", "试色")] {
             app.choosePainting(id)
             assertValue(style, name)

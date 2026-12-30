@@ -26,8 +26,7 @@ public struct MonthScreen: View {
                         MonthPicture(page: page, catalog: catalog).frame(maxWidth: 460).frame(maxWidth: .infinity).padding(.bottom, 20)
                     }
                     if !page.painted.isEmpty {
-                        DrinkMenuStylePicker(menu: Binding { page.painting(in: catalog) } set: { repaint($0.selectedPosterStyle) },
-                                             compact: true, styles: DrinkMenu.PosterStyle.pictures)
+                        DrinkMenuStylePicker(menu: Binding { page.painting(in: catalog) } set: { repaint($0.selectedPosterStyle) }, compact: true)
                             .padding(.horizontal, -6).padding(.bottom, 18)
                     }
                     Text(verbatim: words).font(InkFont.body(16)).foregroundStyle(theme.inkSoft)

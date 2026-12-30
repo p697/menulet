@@ -191,7 +191,7 @@ struct MenuDeck: View {
 
     /// Every painting at once. Touching one is the choice, like a swipe across the page; the page stays in sight above.
     private func paintings(_ printed: DrinkMenu) -> some View {
-        DrinkMenuStylePicker(menu: Binding { printed } set: { repaint($0.selectedPosterStyle) }, compact: true, styles: DrinkMenu.PosterStyle.paintings)
+        DrinkMenuStylePicker(menu: Binding { printed } set: { repaint($0.selectedPosterStyle) }, compact: true)
             .environment(\.inkTheme, sheet)
             .padding(.horizontal, 12)
             .frame(maxWidth: 600)

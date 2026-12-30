@@ -36,17 +36,23 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
     /// The printed menu's template. Menus saved in a retired template open in the nearest one.
     public enum PosterStyle: String, Codable, CaseIterable, Sendable {
         case dusk, group, swatch, poem, cut, light, window, lily, dots, woodcut, engraving, crayon, memphis
+        case tower, mobile, impasto, field, shape, ledger, night, curtain
         case signature, signatureList, handwritten, gilded, cellar, list
 
-        public static let paintings: [Self] = [.dusk, .group, .swatch, .poem, .cut, .light] + pictures
+        /// The styles a menu can be printed in now: first the paintings, then the plain ones. 剪影 gave its place to 几何 and is
+        /// only kept for the menus already printed in it.
+        public static let paintings = scenes + plain
+        public static let scenes: [Self] = [.dusk, .group, .swatch, .light, .window, .lily, .dots, .woodcut, .engraving, .crayon, .memphis, .impasto, .field]
+        public static let plain: [Self] = [.poem, .tower, .mobile, .shape, .ledger, .night, .curtain]
         /// Made from the pictures of the drinks. Each is a sheet of its own, whatever paper the menu has.
-        public static let pictures: [Self] = [.window, .lily, .dots, .woodcut, .engraving, .crayon, .memphis]
+        public static let pictures: [Self] = [.window, .lily, .dots, .woodcut, .engraving, .crayon, .memphis,
+                                              .tower, .mobile, .impasto, .field, .shape, .ledger, .night, .curtain]
         public var isPicture: Bool { Self.pictures.contains(self) }
-        public var isPainting: Bool { Self.paintings.contains(self) }
+        public var isPainting: Bool { self == .cut || Self.paintings.contains(self) }
 
         public func adjacentPainting(forward: Bool) -> Self {
             let deck = Self.paintings
-            guard let index = deck.firstIndex(of: self) else { return forward ? .dusk : deck[deck.count - 1] }
+            guard let index = deck.firstIndex(of: self == .cut ? .shape : self) else { return forward ? .dusk : deck[deck.count - 1] }
             return deck[(index + (forward ? 1 : deck.count - 1)) % deck.count]
         }
 
@@ -68,6 +74,14 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
             case .engraving: L10n.tr("铜版")
             case .crayon: L10n.tr("蜡笔")
             case .memphis: L10n.tr("孟菲斯")
+            case .tower: L10n.tr("叠罗汉")
+            case .mobile: L10n.tr("悬")
+            case .impasto: L10n.tr("一笔")
+            case .field: L10n.tr("色域")
+            case .shape: L10n.tr("几何")
+            case .ledger: L10n.tr("长单")
+            case .night: L10n.tr("夜场")
+            case .curtain: L10n.tr("色幕")
             case .signature: L10n.tr("招牌")
             case .signatureList: L10n.tr("招牌·列表")
             case .handwritten: L10n.tr("手写双栏")

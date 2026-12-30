@@ -5,9 +5,10 @@ import Foundation
 public enum PlusAccess {
     public static let productID = "com.ziweiliu.xiaojiudan.plus.lifetime"
 
-    /// What the app has always painted with, and the stained glass every month is made in. Anything added since is Plus.
+    /// What the app has always painted with, and the stained glass every month is made in. 几何 took the place of 剪影 and
+    /// stays free with it. Anything added since is Plus.
     static let free: Set<DrinkMenu.PosterStyle> = [
-        .dusk, .group, .swatch, .poem, .cut, .light, .window,
+        .dusk, .group, .swatch, .poem, .light, .window, .shape, .cut,
         .signature, .signatureList, .handwritten, .gilded, .cellar, .list
     ]
 

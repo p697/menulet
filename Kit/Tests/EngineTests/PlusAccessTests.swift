@@ -4,7 +4,7 @@ import Testing
 
 struct PlusAccessTests {
     @Test func everyEarlierStyleAndTheMonthsWindowStayFree() {
-        for style in ["dusk", "group", "swatch", "poem", "cut", "light", "window", "signature", "signatureList", "handwritten", "gilded", "cellar", "list"] {
+        for style in ["dusk", "group", "swatch", "poem", "cut", "shape", "light", "window", "signature", "signatureList", "handwritten", "gilded", "cellar", "list"] {
             #expect(DrinkMenu.PosterStyle(rawValue: style).map(PlusAccess.needsPlus) == false, "\(style)")
         }
         #expect(!PlusAccess.needsPlus(MonthPage(year: 2026, month: 12).painting(in: .shared).selectedPosterStyle))

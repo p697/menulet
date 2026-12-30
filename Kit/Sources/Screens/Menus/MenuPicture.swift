@@ -3,7 +3,7 @@ import CoreGraphics
 import Ink
 import SwiftUI
 
-// The pages that are made from the pictures of the drinks: 彩窗 and the six that follow it. Each is its own sheet, whatever paper
+// The pages that are made from the pictures of the drinks: 彩窗 and all that follow it. Each is its own sheet, whatever paper
 // the menu has, and carries its title inside the painting. What they share is here; each keeps its own hand in its own file.
 
 /// The title of a painted page, set before anything is painted: a longer one makes a taller page and never smaller drinks.
@@ -13,6 +13,8 @@ import SwiftUI
     /// What a page of the usual height already leaves for it.
     var usual: CGFloat
     var atFoot = false
+    /// How much of the page's width the title leaves free beside it, all the way up, on the side a mirrored page swaps; of 1.
+    var beside: CGFloat = 0
     /// Laid over the whole painting; it places itself.
     var view: AnyView
 }
@@ -77,6 +79,14 @@ extension DrinkMenu.PosterStyle {
         case .engraving: EngravingSheet.self
         case .crayon: CrayonSheet.self
         case .memphis: MemphisSheet.self
+        case .tower: TowerSheet.self
+        case .mobile: MobileSheet.self
+        case .impasto: ImpastoSheet.self
+        case .field: FieldSheet.self
+        case .shape: ShapeSheet.self
+        case .ledger: LedgerSheet.self
+        case .night: NightSheet.self
+        case .curtain: CurtainSheet.self
         default: nil
         }
     }
