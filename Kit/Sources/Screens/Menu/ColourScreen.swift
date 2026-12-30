@@ -114,7 +114,7 @@ public struct ColourScreen: View {
                 }
                 Spacer(minLength: 0)
                 if shelving {
-                    shelf.frame(height: page.bend.map { page.size.height - $0.upperBound } ?? bottom)
+                    shelf.frame(height: max(1, page.bend.map { page.size.height - $0.upperBound } ?? bottom))
                         .transition(reduceMotion ? .opacity : .move(edge: .bottom))
                 } else {
                     ledge.frame(height: ledgeHeight)
