@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import Engine
 
-struct BatchPartyTests {
+struct BatchTests {
     let catalog = Catalog.shared
     private func recipe(_ id: String) -> Recipe { catalog.recipe(id)! }
 
@@ -62,50 +62,7 @@ struct BatchPartyTests {
         }
     }
 
-    @Test func servingsAreDistributedWithoutOvercountingAndZeroGuestsStaySeparate() {
-        let picked = [recipe("negroni"), recipe("manhattan"), recipe("tom_collins"), recipe("shirley_temple")]
-        let plan = PartyPrep.plan(recipes: picked, guests: 8, perGuest: 1, pantry: Pantry(), catalog: catalog, alcoholFreeGuests: 2)
-        #expect(plan.drinks.map(\.servings) == [2, 2, 2, 2])
-        let odd = PartyPrep.plan(recipes: Array(picked.prefix(3)), guests: 8, perGuest: 1, pantry: Pantry(), catalog: catalog)
-        #expect(odd.drinks.map(\.servings) == [3, 3, 2])
-        #expect(odd.drinks.reduce(0) { $0 + $1.servings } == 8)
-        let limited = PartyPrep.plan(recipes: picked, guests: -4, perGuest: 99, pantry: Pantry(), catalog: catalog, alcoholFreeGuests: Int.max)
-        #expect(limited.guests == 1 && limited.perGuest == 3)
-        #expect(limited.drinks.count == 1 && limited.drinks[0].recipe.isNonAlcoholic)
-        #expect(PartyPrep.plan(recipes: [], guests: 8, perGuest: 1, pantry: Pantry(), catalog: catalog).drinks.isEmpty)
-    }
-
-    @Test func fruitJuiceAndWholeFruitMergeAndOwnedConsumablesStillHaveQuantities() {
-        var collins = recipe("tom_collins")
-        collins.items.append(RecipeItem("lemon", Amount(1, .slice), optional: true))
-        let pantry = Pantry(owned: ["gin", "lemon", "soda_water"])
-        let plan = PartyPrep.plan(recipes: [collins], guests: 8, perGuest: 1, pantry: pantry, catalog: catalog, runningLow: ["gin"])
-        let lemon = plan.ingredients.filter { $0.ingredient.id == "lemon" }
-        #expect(lemon.count == 1)
-        #expect(lemon[0].amount.unit == .piece && lemon[0].amount.value == 10)
-        #expect(lemon[0].shouldBuy)
-        #expect(!plan.ingredients.contains { $0.ingredient.id == "lemon_juice" })
-        #expect(plan.shopping.contains { $0.ingredient.id == "gin" && $0.runningLow })
-        #expect(plan.shopping.contains { $0.ingredient.id == "soda_water" })
-        #expect(plan.syrupWaterML > 0)
-        #expect(plan.ingredients.contains { $0.ingredient.id == "sugar" && $0.grams != nil })
-        #expect(plan.icePounds >= Int(ceil(plan.iceKG * 2.20462)))
-    }
-
-    @Test func bottledJuiceAndCatalogSubstitutionsAreNotDoubleCounted() {
-        let plan = PartyPrep.plan(recipes: [recipe("moscow_mule")], guests: 2, perGuest: 1,
-                                 pantry: Pantry(owned: ["vodka", "lime_juice", "ginger_ale"]), catalog: catalog)
-        #expect(plan.ingredients.contains { $0.ingredient.id == "lime_juice" && $0.amount.value == 20 })
-        #expect(plan.ingredients.first { $0.ingredient.id == "lime" }?.amount.value == 1, "only the garnish fruit, not fruit for the owned juice")
-        #expect(plan.ingredients.contains { $0.ingredient.id == "ginger_ale" && $0.substituted && $0.amount.value == 240 })
-        let invalid = PartyPrep.plan(recipes: [recipe("negroni"), recipe("negroni")], guests: 4, perGuest: 1, pantry: Pantry(), catalog: catalog)
-        #expect(invalid.drinks.count == 1)
-    }
-
-    @Test func localDraftRoundTripsAndRecoversFromInvalidData() throws {
-        let draft = PartyDraft(guests: 8, recipeIDs: ["negroni"], alcoholFreeID: "shirley_temple", alcoholFreeGuests: 2, checked: ["ice"])
-        #expect(PartyDraft.read(draft.data) == draft)
-        #expect(PartyDraft.read(Data("invalid".utf8)).recipeIDs.isEmpty)
+    @Test func fruitYieldsSurviveCatalogsWrittenBeforeThem() throws {
         #expect(catalog.ingredients.values.filter { $0.yieldML != nil }.count == 4)
         #expect(catalog.ingredients.values.filter { $0.yieldML != nil }.allSatisfy { $0.kind == .fruit })
         let fruit = catalog["lemon"]!

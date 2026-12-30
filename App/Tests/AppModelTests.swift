@@ -176,8 +176,8 @@ import Testing
         var second = try #require(m.catalog.recipe("mojito"))
         first.id = "personal_first"
         second.id = "personal_second"
-        try m.savePersonalRecipe(first, hasPlus: true)
-        try m.savePersonalRecipe(second, hasPlus: true)
+        try m.savePersonalRecipe(first)
+        try m.savePersonalRecipe(second)
         #expect(m.creationPage("negroni") == nil)
         #expect(m.creationPage("personal_unknown") == nil)
         for (number, recipe) in m.creations.enumerated() {

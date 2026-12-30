@@ -15,7 +15,7 @@ final class PlusFlowTests: XCTestCase {
         XCTAssertTrue(entry.isHittable)
         entry.tap()
         XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Make room for more."].exists)
+        XCTAssertTrue(app.staticTexts["More ways to paint"].exists)
         for title in ["Privacy Policy", "Terms of Use"] {
             XCTAssertTrue(app.links[title].exists || app.buttons[title].exists, "Missing actionable link: \(title)")
         }
@@ -26,68 +26,29 @@ final class PlusFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["settings.close"].exists)
     }
 
-    @MainActor func testThirdRecipePaywallKeepsDraftWhenDismissed() {
+    /// A Plus painting can be tried freely; it asks only when the menu goes to a friend, and nothing is lost by saying no.
+    @MainActor func testAPlusPaintingAsksOnlyWhenTheMenuIsHandedOver() {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-seed-two-recipes"]
+        app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-cabinet", "-app-language", "zh-Hans", "-route", "xiaojiudan://tab/drinkMenus"]
         app.launch()
-        app.writeRecipe()
-        let name = app.textFields["recipe-name"]
-        XCTAssertTrue(name.waitForExistence(timeout: 5))
-        name.tap(); name.typeText("Third draft\n")
-        app.buttons["添加材料"].tap()
-        let search = app.textFields["ink.search"]
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
-        search.tap(); search.typeText("gin")
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH '金酒'")).firstMatch.tap()
-        XCTAssertTrue(app.buttons["金酒用量"].waitForExistence(timeout: 5))
-        app.buttons["recipe-save"].tap()
-        XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '前两款个人配方免费，买断后继续收藏自己的创作。'")).firstMatch.exists)
-        inspect(app, name: "第三款配方付费墙")
-        // The composer is still presented underneath; close only the topmost paywall.
-        app.buttons.matching(identifier: "sheet.close").allElementsBoundByIndex.last!.tap()
-        XCTAssertTrue(name.waitForExistence(timeout: 5))
-        assertValue(name, "Third draft")
-        XCTAssertTrue(app.buttons["金酒用量"].exists)
-        app.buttons["recipe-save"].tap()
-        XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 5), "Dismissing the paywall must not accidentally save a third recipe")
-    }
-
-    @MainActor func testCounterKeepsTheNamedGlassWhenDismissingPlus() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-reset-coast", "-skip-onboarding", "-seed-two-recipes", "-app-language", "zh-Hans"]
-        app.launch()
-        app.openCounter()
-        func tap(_ name: String) {
-            let item = app.buttons["bar." + name].firstMatch
-            XCTAssertTrue(item.waitForExistence(timeout: 8))
-            item.tap()
-        }
-        for item in ["item.lemon_juice", "item.soda_water", "item.mint", "serve", "save", "rename"] { tap(item) }
-        let title = app.textFields["bar.name"]
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
-        title.typeText("Blue Hour")
-        assertValue(title, "Blue Hour")
-        tap("confirmSave")
-        XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts["Blue Hour"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '前两款个人配方免费，买断后继续收藏自己的创作。'")).firstMatch.exists)
-        inspect(app, name: "海岸酒馆_第三杯_作品与权益")
-        let close = try XCTUnwrap(app.buttons.matching(identifier: "sheet.close").allElementsBoundByIndex.last)
-        close.tap()
-        XCTAssertTrue(app.buttons["plus.restore"].waitForNonExistence(timeout: 6))
-        XCTAssertTrue(title.wait(for: \.isHittable, toEqual: true, timeout: 6))
-        assertValue(title, "Blue Hour")
-        tap("sheet.close")
-        tap("resume")
-        tap("item.mint")
-        tap("item.mint")
-        tap("serve")
-        tap("save")
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
-        assertValue(title, "Blue Hour")
-        tap("confirmSave")
-        XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 6))
+        let party = app.buttons["menus.party"]
+        XCTAssertTrue(party.waitForExistence(timeout: 10))
+        party.tap()
+        let lily = app.buttons["party.style.lily"]
+        XCTAssertTrue(lily.waitForExistence(timeout: 10))
+        for _ in 0..<4 where !lily.isHittable { app.buttons["party.style.window"].swipeLeft() }
+        lily.tap()
+        XCTAssertFalse(app.buttons["plus.restore"].exists)
+        app.buttons["party.order"].tap()
+        XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 10))
+        inspect(app, name: "Plus painting asked for on the way to a friend")
+        app.buttons["sheet.close"].tap()
+        XCTAssertTrue(lily.waitForExistence(timeout: 5))
+        XCTAssertTrue(lily.isSelected)
+        for _ in 0..<4 where !app.buttons["party.style.window"].isHittable { lily.swipeRight() }
+        app.buttons["party.style.window"].tap()
+        app.buttons["party.order"].tap()
+        XCTAssertTrue(app.textFields["party.name"].waitForExistence(timeout: 5), "A free painting goes straight to the first friend")
     }
 
     @MainActor private func inspect(_ app: XCUIApplication, name: String) {

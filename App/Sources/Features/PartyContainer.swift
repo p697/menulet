@@ -71,7 +71,9 @@ extension View {
 private struct PartyInvitation: ViewModifier {
     @Binding var menu: DrinkMenu?
     @State private var asking: DrinkMenu?
+    @State private var locked: DrinkMenu?
     @Environment(AppModel.self) private var model
+    @Environment(PlusStore.self) private var plus
     @Environment(Router.self) private var router
 
     func body(content: Content) -> some View {
@@ -79,11 +81,9 @@ private struct PartyInvitation: ViewModifier {
             .onChange(of: menu) { _, chosen in
                 guard let chosen else { return }
                 menu = nil
-                if let night = model.party.night, night.menu.id != chosen.id { asking = chosen } else {
-                    if model.party.night == nil { model.party.night = model.night(from: chosen) }
-                    go()
-                }
+                invite(chosen)
             }
+            .plusSheet($locked, menu: locked) { invite($0) }
             .confirmationDialog(L10n.tr("今晚的酒单还没收好"), isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
                                 titleVisibility: .visible, presenting: asking) { chosen in
                 Button(L10n.tr("接着今晚的酒单")) { go() }
@@ -92,6 +92,14 @@ private struct PartyInvitation: ViewModifier {
                     go()
                 }
             }
+    }
+
+    private func invite(_ chosen: DrinkMenu) {
+        guard PlusAccess.canHandOut(chosen, purchased: plus.hasPlus) else { locked = chosen; return }
+        if let night = model.party.night, night.menu.id != chosen.id { asking = chosen } else {
+            if model.party.night == nil { model.party.night = model.night(from: chosen) }
+            go()
+        }
     }
 
     private func go() { router.paths[.drinkMenus] = [.party] }
@@ -103,6 +111,8 @@ struct PartyContainer: View {
     @Environment(Router.self) private var router
     @State private var browsing = false
     @State private var leaving = false
+    @State private var locked: DrinkMenu?
+    @Environment(PlusStore.self) private var plus
     @State private var error: String?
     @State private var candidates: [PartyScreen.Candidate] = []
 
@@ -152,6 +162,7 @@ struct PartyContainer: View {
                 })
             }
         }
+        .plusSheet($locked, menu: locked) { _ in book.night?.invite() }
         .menuSaveError($error)
     }
 
@@ -172,6 +183,10 @@ struct PartyContainer: View {
 
     private var actions: PartyScreen.Actions {
         var actions = PartyScreen.Actions()
+        actions.invite = {
+            guard let menu = book.night?.menu else { return }
+            if PlusAccess.canHandOut(menu, purchased: plus.hasPlus) { book.night?.invite() } else { locked = menu }
+        }
         actions.shuffle = {
             guard let menu = book.night?.menu else { return }
             let drinks = model.evening(count: max(PartyPick.fewest, menu.drinks.count))

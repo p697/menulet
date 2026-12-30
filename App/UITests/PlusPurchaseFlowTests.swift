@@ -26,11 +26,10 @@ final class PlusPurchaseFlowTests: XCTestCase {
         session.allTransactions().filter { $0.state == .purchased || $0.state == .restored }
     }
 
-    @MainActor private func launch(twoRecipes: Bool = false) -> XCUIApplication {
+    @MainActor private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-app-language", "zh-Hans",
-                               "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
-        if twoRecipes { app.launchArguments += ["-seed-two-recipes"] }
+                               "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"] + extra
         app.launch()
         return app
     }
@@ -102,33 +101,23 @@ final class PlusPurchaseFlowTests: XCTestCase {
         inspect(app, "Local StoreKit - refund removes entitlement")
     }
 
-    @MainActor func testThirdRecipePurchaseContinuesSavingTheDraft() async throws {
+    @MainActor func testBuyingFromAPaintingGoesOnToTheFirstFriend() async throws {
         let session = try session()
         defer { session.clearTransactions() }
-        let app = launch(twoRecipes: true)
-        app.writeRecipe()
-        let name = app.textFields["recipe-name"]
-        XCTAssertTrue(name.waitForExistence(timeout: 5))
-        name.tap()
-        name.typeText("Plus UI third recipe\n")
-        app.buttons["添加材料"].tap()
-        let search = app.textFields["ink.search"]
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
-        search.tap()
-        search.typeText("gin")
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH '金酒'")).firstMatch.tap()
-        XCTAssertTrue(app.buttons["金酒用量"].waitForExistence(timeout: 5))
-        app.buttons["recipe-save"].tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '前两款个人配方免费，买断后继续收藏自己的创作。'")).firstMatch.waitForExistence(timeout: 5))
+        let app = launch(["-skip-onboarding", "-route", "xiaojiudan://tab/drinkMenus"])
+        let party = app.buttons["menus.party"]
+        XCTAssertTrue(party.waitForExistence(timeout: 10))
+        party.tap()
+        let lily = app.buttons["party.style.lily"]
+        XCTAssertTrue(lily.waitForExistence(timeout: 10))
+        for _ in 0..<4 where !lily.isHittable { app.buttons["party.style.window"].swipeLeft() }
+        lily.tap()
+        app.buttons["party.order"].tap()
         let ready = try await waitUntil { app.buttons["plus.purchase"].isEnabled }
         XCTAssertTrue(ready)
         app.buttons["plus.purchase"].tap()
-        XCTAssertTrue(app.staticTexts["Plus UI third recipe"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["recipe-more"].waitForExistence(timeout: 10),
-                      "Saving the third recipe opens its detail screen")
-        XCTAssertFalse(name.exists, "The editor must close after saving")
+        XCTAssertTrue(app.textFields["party.name"].waitForExistence(timeout: 10), "The purchase goes on with what was asked for")
         XCTAssertFalse(app.buttons["plus.purchase"].exists)
         XCTAssertEqual(purchases(in: session).count, 1)
-        inspect(app, "Local StoreKit - third recipe saved after purchase")
     }
 }

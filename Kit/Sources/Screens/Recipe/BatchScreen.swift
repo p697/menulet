@@ -8,14 +8,10 @@ public struct BatchScreen: View {
     let catalog: Catalog
     @Binding var container: Batch.Container
     let follow: (Int) -> Void
-    let addToParty: ((Int) -> Void)?
-    let replacesParty: () -> Bool
-    @State private var pendingServings: Int?
     @Environment(\.inkTheme) private var theme
 
-    public init(recipe: Recipe, catalog: Catalog, container: Binding<Batch.Container>, follow: @escaping (Int) -> Void,
-                addToParty: ((Int) -> Void)? = nil, replacesParty: @escaping () -> Bool = { false }) {
-        self.recipe = recipe; self.catalog = catalog; _container = container; self.follow = follow; self.addToParty = addToParty; self.replacesParty = replacesParty
+    public init(recipe: Recipe, catalog: Catalog, container: Binding<Batch.Container>, follow: @escaping (Int) -> Void) {
+        self.recipe = recipe; self.catalog = catalog; _container = container; self.follow = follow;
     }
 
     private var servings: Binding<Int> {
@@ -65,17 +61,6 @@ public struct BatchScreen: View {
                     note(L10n.tr("冷藏，不冷冻。预计酒精度不能保证不结冰。"))
                     if plan.hasFreshJuice { note(L10n.tr("含果汁的当天调好、当天用完。")) }
                     note(L10n.tr("全程冷藏在 4°C 以下；易腐材料室温超过 2 小时（高于 32°C 时 1 小时）要丢弃。"))
-                    if let addToParty {
-                        Button(L10n.tr("把这瓶放进备料单")) {
-                            if replacesParty() { pendingServings = plan.servings } else { addToParty(plan.servings) }
-                        }.buttonStyle(.ink)
-                        .confirmationDialog(L10n.tr("这会替换本机的上一份备料单。"),
-                            isPresented: Binding(get: { pendingServings != nil }, set: { if !$0 { pendingServings = nil } }),
-                            titleVisibility: .visible, presenting: pendingServings) { count in
-                            Button(L10n.tr("好"), role: .destructive) { addToParty(count) }
-                            Button(L10n.tr("取消"), role: .cancel) {}
-                        }
-                    }
                 }
                 Color.clear.frame(height: 28)
             }

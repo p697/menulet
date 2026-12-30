@@ -27,8 +27,7 @@ public struct DrinkMenuStylePicker: View {
                                         HandFrame(seed: 191, color: selected ? theme.accent : theme.inkFaint.opacity(0.5))
                                             .padding(-4)
                                     }
-                                Text(style.name).font(InkFont.caption(13))
-                                    .foregroundStyle(selected ? theme.ink : theme.inkSoft)
+                                PlusName(style, chosen: selected, size: 13)
                                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                             }.frame(width: min(compact ? optionWidth * 0.8 : optionWidth, 170)).padding(.vertical, 6).contentShape(.rect)

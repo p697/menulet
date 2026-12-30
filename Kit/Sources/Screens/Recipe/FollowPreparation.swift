@@ -76,7 +76,7 @@ struct FollowPreparation {
             let skipped = Set(original.items.indices.compactMap { slots[$0] == nil ? original.items[$0].ingredient : nil })
                 .subtracting(recipe.items.map(\.ingredient))
             presented.garnish.removeAll { garnish in
-                guard let item = PartyPrep.garnishItem(for: garnish) else { return false }
+                guard let item = garnish.item else { return false }
                 return skipped.contains(item.ingredient)
             }
         }

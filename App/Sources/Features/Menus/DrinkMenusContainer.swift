@@ -132,7 +132,6 @@ struct DrinkMenuContainer: View {
     let id: UUID
     var startsWithIngredients: Bool?
     @Environment(AppModel.self) private var model
-    @Environment(PlusStore.self) private var plus
     @Environment(Router.self) private var router
     @State private var sheet: MenuSheet?
     @State private var designing = false
@@ -140,7 +139,6 @@ struct DrinkMenuContainer: View {
     @State private var unsavedMenu: DrinkMenu?
     @State private var pending: MenuSheet?
     @State private var started = false
-    @State private var awaitingPlus = false
     @State private var error: String?
     @State private var deleting = false
     @State private var managing = false
@@ -194,10 +192,7 @@ struct DrinkMenuContainer: View {
         }
         .sheet(item: $sheet, onDismiss: {
             let next = pending; pending = nil
-            if awaitingPlus {
-                awaitingPlus = false
-                if plus.hasPlus { sheet = .compose(nil) }
-            } else { sheet = next }
+            sheet = next
         }) { route in
             if let menu { presentation(route, menu: menu) }
         }
@@ -227,7 +222,7 @@ struct DrinkMenuContainer: View {
             }
         case .drinks:
             MenuRecipePicker(menu: menu, create: {
-                pending = model.canSavePersonalRecipe(UUID().uuidString, hasPlus: plus.hasPlus) ? .compose(nil) : .plus
+                pending = .compose(nil)
                 sheet = nil
             }, choose: { recipes in
                 update(reportError: false) { document in for recipe in recipes { document.add(recipe, catalog: model.catalog) } }
@@ -242,8 +237,6 @@ struct DrinkMenuContainer: View {
                 try model.saveDrinkMenu(document)
                 unsavedMenu = nil
             })
-        case .plus:
-            PlusPaywallSheet(reason: .recipes).onAppear { awaitingPlus = true }
         case .metadata(let focusName):
             MenuMetadataSheet(menu: menu, focusName: focusName) { draft in
                 update(reportError: false) { $0.title = draft.title; $0.subtitle = draft.subtitle; $0.date = draft.date }
@@ -278,7 +271,7 @@ struct DrinkMenuContainer: View {
     private func saveError() { error = L10n.tr("这次没能保存，请重试。刚才填写的内容还在。") }
 
     private enum MenuSheet: Identifiable {
-        case ingredients, drinks, compose(Recipe?), metadata(focusName: Bool), drink(DrinkMenu.Drink), plus
+        case ingredients, drinks, compose(Recipe?), metadata(focusName: Bool), drink(DrinkMenu.Drink)
         var id: String {
             switch self {
             case .ingredients: "ingredients"
@@ -286,7 +279,6 @@ struct DrinkMenuContainer: View {
             case .compose: "compose"
             case .metadata: "metadata"
             case .drink(let drink): "drink-\(drink.id)"
-            case .plus: "plus"
             }
         }
     }

@@ -29,6 +29,7 @@ struct MenuDeck: View {
     @State private var overflow = 0
     @State private var beside = 0.0
     @State private var spread = false
+    @Environment(\.ownsPlus) private var ownsPlus
     @Environment(\.inkTheme) private var theme
     @Environment(\.layoutDirection) private var direction
     @Environment(\.accessibilityReduceMotion) private var reduced
@@ -193,6 +194,9 @@ struct MenuDeck: View {
                 HStack(spacing: 7) {
                     Image(systemName: "arrow.left.and.right").font(.system(size: 14, weight: .light))
                     Text(verbatim: style.name).lineLimit(1).minimumScaleFactor(0.70)
+                    if !ownsPlus, PlusAccess.needsPlus(style) {
+                        Text(verbatim: "Plus").font(InkFont.caption(12)).foregroundStyle(theme.accent)
+                    }
                 }
                 .frame(minWidth: 44, minHeight: 44).contentShape(.rect)
             }

@@ -3,20 +3,18 @@ import Engine
 import Ink
 import SwiftUI
 
-/// A small extra page of the menu: one purchase, two concrete benefits, no countdown or invented discount.
+/// A small extra page of the menu: one purchase, every way of painting, no countdown or invented discount.
 public struct PlusPaywallScreen: View {
-    public enum Reason: Sendable { case general, alcoholFree, recipes }
     public struct Model: Sendable {
-        public var reason: Reason
         public var price: String?
         public var loading: Bool
         public var busy: Bool
         public var purchased: Bool
         public var unavailable: Bool
         public var message: String?
-        public init(reason: Reason = .general, price: String? = nil, loading: Bool = false, busy: Bool = false,
+        public init(price: String? = nil, loading: Bool = false, busy: Bool = false,
                     purchased: Bool = false, unavailable: Bool = false, message: String? = nil) {
-            self.reason = reason; self.price = price; self.loading = loading; self.busy = busy
+            self.price = price; self.loading = loading; self.busy = busy
             self.purchased = purchased; self.unavailable = unavailable; self.message = message
         }
     }
@@ -30,28 +28,20 @@ public struct PlusPaywallScreen: View {
             self.purchase = purchase; self.restore = restore; self.retry = retry; self.done = done
         }
     }
-    /// Passed only by the bar that still owns the unsaved recipe.
-    public struct Creation {
-        let name: String
-        let portrait: AnyView
-
-        @MainActor public init<Portrait: View>(_ name: String, @ViewBuilder portrait: () -> Portrait) {
-            self.name = name
-            self.portrait = AnyView(portrait())
-        }
-    }
-
-    let creation: Creation?
+    /// The menu it was asked for from, in the style it is painted in. Without one, the page shows a menu of its own.
+    let menu: DrinkMenu?
+    let catalog: Catalog
     let model: Model
     let actions: Actions
     @Environment(\.inkTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.isStaticRender) private var isStatic
 
-    public init(model: Model, actions: Actions, creation: Creation? = nil) {
+    public init(model: Model, actions: Actions, menu: DrinkMenu? = nil, catalog: Catalog = .shared) {
         self.model = model
         self.actions = actions
-        self.creation = model.reason == .recipes ? creation : nil
+        self.menu = menu
+        self.catalog = catalog
     }
 
     public var body: some View {
@@ -64,38 +54,23 @@ public struct PlusPaywallScreen: View {
                 .font(InkFont.caption(12))
                 .padding(.top, 14)
                 .accessibilityLabel("Menulet Plus")
-                if !typeSize.isAccessibilitySize { illustration.padding(.top, 6) }
-                Text(verbatim: model.purchased ? L10n.tr("谢谢你，添上这一页。")
-                    : creation?.name ?? L10n.tr("好时光，再添几页。"))
+                if !typeSize.isAccessibilitySize { pictures.padding(.top, 18) }
+                Text(verbatim: model.purchased ? L10n.tr("谢谢你，添上这一页。") : L10n.tr("再添几种画法"))
                     .font(InkFont.title(32))
                     .foregroundStyle(theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.center)
-                    .padding(.top, typeSize.isAccessibilitySize ? 24 : 0)
+                    .padding(.top, 24)
                     .accessibilityAddTraits(.isHeader)
-                if model.purchased {
-                    Text(L10n.tr("已解锁无酒精专题和不限量个人配方。"))
-                        .font(InkFont.body(15))
-                        .foregroundStyle(theme.inkSoft)
-                        .lineSpacing(4)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .multilineTextAlignment(.center)
-                        .padding(.top, 12)
-                }
-                VStack(alignment: .leading, spacing: 20) {
-                    let alcoholFree = benefit(.tonight, title: Self.alcoholFreeTitle, note: L10n.tr("没有酒精，也值得认真调一杯。"))
-                    let recipes = benefit(.journal, title: L10n.tr("不限量的个人配方"),
-                                          note: model.purchased ? nil : L10n.tr("前两款个人配方免费，买断后继续收藏自己的创作。"))
-                    if model.reason == .recipes {
-                        recipes
-                        alcoholFree
-                    } else {
-                        alcoholFree
-                        recipes
-                    }
-                }
-                .padding(.top, 28)
-                .padding(.bottom, 22)
+                Text(verbatim: PlusAccess.paintings.map(\.name).joined(separator: L10n.listSeparator))
+                    .font(InkFont.body(17)).foregroundStyle(theme.accent)
+                    .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
+                    .padding(.top, 10)
+                Text(model.purchased ? L10n.tr("全部画法都能用了。") : L10n.tr("你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。"))
+                    .font(InkFont.body(16)).foregroundStyle(theme.inkSoft).lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
+                    .frame(maxWidth: 360)
+                    .padding(.top, 10).padding(.bottom, 22)
                 if isStatic { checkout }
             }
             .padding(.horizontal, 28)
@@ -107,70 +82,35 @@ public struct PlusPaywallScreen: View {
         .background(PaperBackground())
     }
 
-    /// Counted the way the page itself lists them: one for each drink, however many recipes it has.
-    static let alcoholFreeCount: Int = {
-        let catalog = Catalog.shared, estimator = StrengthEstimator(catalog: catalog)
-        return Set(catalog.drinks.filter { estimator.estimate($0).confirmsAlcoholFree($0) }.map(\.cocktailID)).count
-    }()
-
-    private static var alcoholFreeTitle: String {
-        L10n.tr("无酒精专题") + " · " + (L10n.isChinese ? "\(alcoholFreeCount) 款" : String(alcoholFreeCount))
-    }
-
-    /// Three from the page being sold, unlike one another in colour and in glass.
-    private static let samples = ["na_italian_spritz", "virgin_mojito", "shirley_temple"]
-
-    @ViewBuilder private var illustration: some View {
-        if let creation {
-            creation.portrait
-        } else if model.reason != .recipes {
-            DrinkPortraits(Self.samples.compactMap(Catalog.shared.recipe))
-                .frame(height: 176)
-                .padding(.top, 12)
-        } else if CoastArt.available {
-            FolioPlate("post3")
-                .frame(height: 166)
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(true)
-        } else {
-            recipeCard
-        }
-    }
-
-    private var recipeCard: some View {
-        ZStack {
-            PortraitLight(hex: "#D1BC86").frame(width: 242, height: 120).offset(y: 24)
-            // The same living recipe illustrations as the menu, framed like a loose recipe card.
-            ZStack {
-                Rectangle().fill(theme.paper)
-                HandFrame(seed: 73, color: theme.inkFaint)
-                VStack(alignment: .leading, spacing: 12) {
-                    HandRule(seed: 51, color: theme.inkFaint)
-                    HandRule(seed: 52, color: theme.inkFaint).padding(.trailing, 16)
-                    HandRule(seed: 53, color: theme.inkFaint).padding(.trailing, 7)
-                }.padding(15)
+    /// The menu in front, two other styles behind it.
+    private var pictures: some View {
+        let front = shown, others = PlusAccess.paintings.filter { $0 != front.selectedPosterStyle }.prefix(2)
+        return ZStack {
+            ForEach(Array(others.enumerated()), id: \.element) { place, style in
+                MenuPicture(menu: painted(front, style), catalog: catalog, small: true)
+                    .frame(width: 132)
+                    .rotationEffect(.degrees(place == 0 ? -7 : 7))
+                    .offset(x: place == 0 ? -92 : 92, y: 16)
             }
-            .frame(width: 86, height: 114)
-            .rotationEffect(.degrees(9)).offset(x: 69, y: 11)
-            DrinkPortraits(["virgin_mojito", "shirley_temple"].compactMap(Catalog.shared.recipe))
-                .frame(width: 214, height: 164).offset(x: -23, y: 2)
-            Text("+").font(InkFont.hand(36)).foregroundStyle(theme.accent).rotationEffect(.degrees(-8)).offset(x: 114, y: -50)
+            MenuPicture(menu: front, catalog: catalog, small: true).frame(width: 176)
         }
-        .frame(height: 186)
         .frame(maxWidth: .infinity)
         .accessibilityHidden(true)
     }
 
-    private func benefit(_ glyph: InkGlyph, title: String, note: String? = nil) -> some View {
-        HStack(alignment: .top, spacing: 16) {
-            InkGlyphView(glyph, lineWidth: 1.2).frame(width: 30, height: 34).padding(.top, 2).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(InkFont.headline(19)).foregroundStyle(theme.ink)
-                if let note { Text(note).font(InkFont.body(14)).foregroundStyle(theme.inkSoft).lineSpacing(3) }
-            }.fixedSize(horizontal: false, vertical: true)
+    private var shown: DrinkMenu {
+        if let menu, !menu.drinks.isEmpty { return menu }
+        var sample = DrinkMenu(title: L10n.tr("今晚"))
+        for id in ["negroni", "mojito", "espresso_martini", "tequila_sunrise", "blue_lagoon"] {
+            if let recipe = catalog.recipe(id) { sample.add(recipe, catalog: catalog) }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+        return painted(sample, PlusAccess.paintings.first ?? .window)
+    }
+
+    private func painted(_ menu: DrinkMenu, _ style: DrinkMenu.PosterStyle) -> DrinkMenu {
+        var menu = menu
+        menu.selectedPosterStyle = style
+        return menu
     }
 
     private var checkout: some View {
@@ -231,6 +171,35 @@ public struct PlusPaywallScreen: View {
         else {
             Link(title, destination: URL(string: "https://menulet.app/" + path + (L10n.isChinese ? "?lang=zh-Hans" : ""))!)
                 .frame(minHeight: 44)
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// Whether every way of painting is already this reader's. Previews and pictures say nothing about it.
+    @Entry public var ownsPlus = true
+}
+
+/// A painting's name, with a small word beside the ones that are part of Plus until they are bought.
+struct PlusName: View {
+    let style: DrinkMenu.PosterStyle
+    let chosen: Bool
+    let size: CGFloat
+    @Environment(\.ownsPlus) private var owns
+    @Environment(\.inkTheme) private var theme
+
+    init(_ style: DrinkMenu.PosterStyle, chosen: Bool, size: CGFloat = 17) {
+        self.style = style
+        self.chosen = chosen
+        self.size = size
+    }
+
+    var body: some View {
+        let font = size < 15 ? InkFont.caption(size) : InkFont.body(size)
+        if !owns, PlusAccess.needsPlus(style) {
+            Text("\(Text(verbatim: style.name).font(font).foregroundStyle(chosen ? theme.ink : theme.inkSoft)) \(Text(verbatim: "Plus").font(InkFont.caption(max(10, size * 0.64))).foregroundStyle(theme.accent))")
+        } else {
+            Text(verbatim: style.name).font(font).foregroundStyle(chosen ? theme.ink : theme.inkSoft)
         }
     }
 }

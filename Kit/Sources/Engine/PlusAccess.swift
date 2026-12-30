@@ -1,19 +1,21 @@
+import Catalog
 import Foundation
 
-/// One non-consumable purchase unlocks named capabilities. New capabilities can join this policy without new products.
-public enum PlusFeature: String, CaseIterable, Sendable {
-    case alcoholFreeCollection
-    case personalRecipes
-}
-
+/// One purchase, kept for good: every way of painting a menu. Recipes, colours, the shelf and evenings are free.
 public enum PlusAccess {
     public static let productID = "com.ziweiliu.xiaojiudan.plus.lifetime"
-    public static let freeRecipeLimit = 2
 
-    public static func allows(_ feature: PlusFeature, purchased: Bool) -> Bool { purchased }
+    /// What the app has always painted with, and the stained glass every month is made in. Anything added since is Plus.
+    static let free: Set<DrinkMenu.PosterStyle> = [
+        .dusk, .group, .swatch, .poem, .cut, .light, .window,
+        .signature, .signatureList, .handwritten, .gilded, .cellar, .list
+    ]
 
-    /// Existing work never becomes read-only, including after a refund or restoring a larger backup.
-    public static func canSaveRecipe(id: String, existingIDs: Set<String>, purchased: Bool) -> Bool {
-        purchased || existingIDs.contains(id) || existingIDs.count < freeRecipeLimit
-    }
+    public static func needsPlus(_ style: DrinkMenu.PosterStyle) -> Bool { !free.contains(style) }
+
+    /// A menu can be painted, saved and looked at in any style. Plus is asked for when it leaves the app: as a picture, or in a friend's hands.
+    public static func canHandOut(_ menu: DrinkMenu, purchased: Bool) -> Bool { purchased || !needsPlus(menu.selectedPosterStyle) }
+
+    /// The styles being sold, in the order they are turned.
+    public static var paintings: [DrinkMenu.PosterStyle] { DrinkMenu.PosterStyle.paintings.filter(needsPlus) }
 }

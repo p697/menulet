@@ -2159,7 +2159,14 @@
     "今晚调了 {0} 杯|one": "{0} drink made tonight",
     "今晚调了 {0} 杯|other": "{0} drinks made tonight",
     "今天这杯": "Today’s glass",
-    "每天一只空杯，点开把它倒满。": "An empty glass every day. Tap to fill it."
+    "每天一只空杯，点开把它倒满。": "An empty glass every day. Tap to fill it.",
+    "每天那杯提醒我": "Remind me of the day’s drink",
+    "不提醒": "Off",
+    "通知没有打开": "Notifications are off",
+    "去打开": "Turn on",
+    "再添几种画法": "More ways to paint",
+    "全部画法都能用了。": "Every painting style is yours.",
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Your menu becomes another picture in each style. Recipes, the shelf and having friends over stay free."
   },
   "zh-Hant": {
     "搜索": "搜尋",
@@ -4181,7 +4188,14 @@
     "倒过 {0} 种|other": "倒過 {0} 種",
     "今晚调了 {0} 杯|other": "今晚調了 {0} 杯",
     "今天这杯": "今天這杯",
-    "每天一只空杯，点开把它倒满。": "每天一只空杯，點開把它倒滿。"
+    "每天一只空杯，点开把它倒满。": "每天一只空杯，點開把它倒滿。",
+    "每天那杯提醒我": "每天那杯提醒我",
+    "不提醒": "不提醒",
+    "通知没有打开": "通知沒有打開",
+    "去打开": "去打開",
+    "再添几种画法": "再添幾種畫法",
+    "全部画法都能用了。": "全部畫法都能用了。",
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "你的酒單，換一種畫法就是另一張畫。配方、酒架、請客一直免費。"
   },
   "ja": {
     "搜索": "検索",
@@ -6203,7 +6217,14 @@
     "倒过 {0} 种|other": "{0}種類を注ぎました",
     "今晚调了 {0} 杯|other": "今夜は{0}杯作りました",
     "今天这杯": "今日の一杯",
-    "每天一只空杯，点开把它倒满。": "毎日、空のグラスがひとつ。タップして注ぎましょう。"
+    "每天一只空杯，点开把它倒满。": "毎日、空のグラスがひとつ。タップして注ぎましょう。",
+    "每天那杯提醒我": "今日の一杯を知らせる",
+    "不提醒": "オフ",
+    "通知没有打开": "通知がオフになっています",
+    "去打开": "オンにする",
+    "再添几种画法": "描き方を、もっと",
+    "全部画法都能用了。": "すべての描き方が使えます。",
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "描き方を変えると、同じメニューが別の絵に。レシピ、お酒の棚、友だちを招くのはずっと無料です。"
   },
   "ko": {
     "搜索": "검색",
@@ -8225,7 +8246,14 @@
     "倒过 {0} 种|other": "{0}가지를 따랐어요",
     "今晚调了 {0} 杯|other": "오늘 밤 {0}잔을 만들었어요",
     "今天这杯": "오늘의 한 잔",
-    "每天一只空杯，点开把它倒满。": "매일 빈 잔 하나. 눌러서 채워 보세요."
+    "每天一只空杯，点开把它倒满。": "매일 빈 잔 하나. 눌러서 채워 보세요.",
+    "每天那杯提醒我": "오늘의 한 잔 알림",
+    "不提醒": "끔",
+    "通知没有打开": "알림이 꺼져 있어요",
+    "去打开": "켜기",
+    "再添几种画法": "그리는 방법을 더",
+    "全部画法都能用了。": "모든 그림 방식을 쓸 수 있어요.",
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "그리는 방식만 바꿔도 메뉴가 다른 그림이 돼요. 레시피, 술 선반, 친구 초대는 계속 무료예요."
   },
   "de": {
     "搜索": "Suchen",
@@ -10282,7 +10310,14 @@
     "今晚调了 {0} 杯|one": "Heute Abend {0} Drink gemixt",
     "今晚调了 {0} 杯|other": "Heute Abend {0} Drinks gemixt",
     "今天这杯": "Das Glas des Tages",
-    "每天一只空杯，点开把它倒满。": "Jeden Tag ein leeres Glas. Tippe, um es zu füllen."
+    "每天一只空杯，点开把它倒满。": "Jeden Tag ein leeres Glas. Tippe, um es zu füllen.",
+    "每天那杯提醒我": "An den Drink des Tages erinnern",
+    "不提醒": "Aus",
+    "通知没有打开": "Mitteilungen sind ausgeschaltet",
+    "去打开": "Einschalten",
+    "再添几种画法": "Mehr Malweisen",
+    "全部画法都能用了。": "Alle Malweisen stehen dir offen.",
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "In jeder Malweise wird deine Karte ein anderes Bild. Rezepte, Regal und Einladungen bleiben kostenlos."
   },
   "es": {
     "搜索": "Buscar",
@@ -12339,7 +12374,14 @@
     "今晚调了 {0} 杯|one": "{0} cóctel preparado esta noche",
     "今晚调了 {0} 杯|other": "{0} cócteles preparados esta noche",
     "今天这杯": "La copa de hoy",
-    "每天一只空杯，点开把它倒满。": "Una copa vacía cada día. Toca para llenarla."
+    "每天一只空杯，点开把它倒满。": "Una copa vacía cada día. Toca para llenarla.",
+    "每天那杯提醒我": "Recordarme la copa del día",
+    "不提醒": "No",
+    "通知没有打开": "Las notificaciones están desactivadas",
+    "去打开": "Activar",
+    "再添几种画法": "Más formas de pintar",
+    "全部画法都能用了。": "Ya puedes usar todos los estilos.",
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Tu carta se vuelve otro cuadro con cada estilo. Las recetas, el estante e invitar a amigos siguen siendo gratis."
   },
   "tr": {
     "搜索": "Ara",
@@ -14397,7 +14439,14 @@
     "今晚调了 {0} 杯|one": "Bu akşam {0} içki hazırlandı",
     "今晚调了 {0} 杯|other": "Bu akşam {0} içki hazırlandı",
     "今天这杯": "Bugünün kadehi",
-    "每天一只空杯，点开把它倒满。": "Her gün boş bir kadeh. Doldurmak için dokun."
+    "每天一只空杯，点开把它倒满。": "Her gün boş bir kadeh. Doldurmak için dokun.",
+    "每天那杯提醒我": "Günün kadehini hatırlat",
+    "不提醒": "Kapalı",
+    "通知没有打开": "Bildirimler kapalı",
+    "去打开": "Aç",
+    "再添几种画法": "Daha çok resim üslubu",
+    "全部画法都能用了。": "Artık bütün üsluplar senin.",
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Menün her üslupta başka bir resme dönüşür. Tarifler, raf ve arkadaş ağırlamak hep ücretsiz."
   },
   "fr-FR": {
     "搜索": "Rechercher",
@@ -16454,7 +16503,14 @@
     "今晚调了 {0} 杯|one": "{0} cocktail préparé ce soir",
     "今晚调了 {0} 杯|other": "{0} cocktails préparés ce soir",
     "今天这杯": "Le verre du jour",
-    "每天一只空杯，点开把它倒满。": "Un verre vide chaque jour. Touchez pour le remplir."
+    "每天一只空杯，点开把它倒满。": "Un verre vide chaque jour. Touchez pour le remplir.",
+    "每天那杯提醒我": "Me rappeler le verre du jour",
+    "不提醒": "Non",
+    "通知没有打开": "Les notifications sont désactivées",
+    "去打开": "Activer",
+    "再添几种画法": "D’autres façons de peindre",
+    "全部画法都能用了。": "Tous les styles sont à vous.",
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Votre carte devient un autre tableau à chaque style. Les recettes, l’étagère et les invitations restent gratuites."
   },
   "pt-BR": {
     "搜索": "Buscar",
@@ -18511,7 +18567,14 @@
     "今晚调了 {0} 杯|one": "{0} drinque preparado hoje",
     "今晚调了 {0} 杯|other": "{0} drinques preparados hoje",
     "今天这杯": "A taça de hoje",
-    "每天一只空杯，点开把它倒满。": "Uma taça vazia por dia. Toque para encher."
+    "每天一只空杯，点开把它倒满。": "Uma taça vazia por dia. Toque para encher.",
+    "每天那杯提醒我": "Lembrar da taça do dia",
+    "不提醒": "Não",
+    "通知没有打开": "As notificações estão desativadas",
+    "去打开": "Ativar",
+    "再添几种画法": "Mais jeitos de pintar",
+    "全部画法都能用了。": "Todos os estilos são seus.",
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Seu cardápio vira outro quadro em cada estilo. Receitas, prateleira e receber amigos continuam grátis."
   },
   "ru-RU": {
     "搜索": "Поиск",
@@ -20608,7 +20671,14 @@
     "今晚调了 {0} 杯|many": "За вечер приготовлено {0} коктейлей",
     "今晚调了 {0} 杯|other": "За вечер приготовлено {0} коктейля",
     "今天这杯": "Бокал дня",
-    "每天一只空杯，点开把它倒满。": "Каждый день пустой бокал. Нажмите, чтобы наполнить."
+    "每天一只空杯，点开把它倒满。": "Каждый день пустой бокал. Нажмите, чтобы наполнить.",
+    "每天那杯提醒我": "Напоминать о бокале дня",
+    "不提醒": "Нет",
+    "通知没有打开": "Уведомления выключены",
+    "去打开": "Включить",
+    "再添几种画法": "Больше манер письма",
+    "全部画法都能用了。": "Теперь доступны все манеры.",
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "В каждой манере ваше меню — новая картина. Рецепты, полка и встречи с друзьями остаются бесплатными."
   },
   "uk-UA": {
     "搜索": "Пошук",
@@ -22703,7 +22773,14 @@
     "今晚调了 {0} 杯|many": "За вечір приготовано {0} коктейлів",
     "今晚调了 {0} 杯|other": "За вечір приготовано {0} коктейлю",
     "今天这杯": "Келих дня",
-    "每天一只空杯，点开把它倒满。": "Щодня порожній келих. Торкніться, щоб наповнити."
+    "每天一只空杯，点开把它倒满。": "Щодня порожній келих. Торкніться, щоб наповнити.",
+    "每天那杯提醒我": "Нагадувати про келих дня",
+    "不提醒": "Ні",
+    "通知没有打开": "Сповіщення вимкнено",
+    "去打开": "Увімкнути",
+    "再添几种画法": "Більше манер малювання",
+    "全部画法都能用了。": "Тепер доступні всі манери.",
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "У кожній манері ваше меню — нова картина. Рецепти, полиця й зустрічі з друзями лишаються безкоштовними."
   },
   "vi-VN": {
     "搜索": "Tìm kiếm",
@@ -24726,7 +24803,14 @@
     "倒过 {0} 种|other": "Đã rót {0} loại",
     "今晚调了 {0} 杯|other": "Tối nay đã pha {0} ly",
     "今天这杯": "Ly hôm nay",
-    "每天一只空杯，点开把它倒满。": "Mỗi ngày một ly trống. Chạm để rót đầy."
+    "每天一只空杯，点开把它倒满。": "Mỗi ngày một ly trống. Chạm để rót đầy.",
+    "每天那杯提醒我": "Nhắc tôi ly của ngày",
+    "不提醒": "Tắt",
+    "通知没有打开": "Thông báo đang tắt",
+    "去打开": "Bật",
+    "再添几种画法": "Thêm vài lối vẽ",
+    "全部画法都能用了。": "Bạn dùng được mọi lối vẽ rồi.",
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Mỗi lối vẽ biến thực đơn của bạn thành một bức tranh khác. Công thức, kệ rượu và mời bạn bè luôn miễn phí."
   },
   "th-TH": {
     "搜索": "ค้นหา",
@@ -26748,7 +26832,14 @@
     "倒过 {0} 种|other": "รินไป {0} ชนิด",
     "今晚调了 {0} 杯|other": "คืนนี้ผสมไป {0} แก้ว",
     "今天这杯": "แก้ววันนี้",
-    "每天一只空杯，点开把它倒满。": "แก้วเปล่าวันละใบ แตะเพื่อรินให้เต็ม"
+    "每天一只空杯，点开把它倒满。": "แก้วเปล่าวันละใบ แตะเพื่อรินให้เต็ม",
+    "每天那杯提醒我": "เตือนแก้วของวัน",
+    "不提醒": "ปิด",
+    "通知没有打开": "การแจ้งเตือนปิดอยู่",
+    "去打开": "เปิด",
+    "再添几种画法": "เพิ่มวิธีวาดอีกหลายแบบ",
+    "全部画法都能用了。": "ใช้ได้ครบทุกแบบแล้ว",
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "เปลี่ยนวิธีวาด เมนูของคุณก็กลายเป็นอีกภาพ ส่วนสูตร ชั้นเหล้า และการชวนเพื่อนมายังฟรีเสมอ"
   },
   "hi-IN": {
     "搜索": "खोजें",
@@ -28805,7 +28896,14 @@
     "今晚调了 {0} 杯|one": "आज शाम {0} ड्रिंक बनाया",
     "今晚调了 {0} 杯|other": "आज शाम {0} ड्रिंक बनाए",
     "今天这杯": "आज का गिलास",
-    "每天一只空杯，点开把它倒满。": "हर दिन एक खाली गिलास। भरने के लिए टैप करें।"
+    "每天一只空杯，点开把它倒满。": "हर दिन एक खाली गिलास। भरने के लिए टैप करें।",
+    "每天那杯提醒我": "दिन का ड्रिंक याद दिलाएँ",
+    "不提醒": "बंद",
+    "通知没有打开": "सूचनाएँ बंद हैं",
+    "去打开": "चालू करें",
+    "再添几种画法": "चित्रकारी के और अंदाज़",
+    "全部画法都能用了。": "अब सभी अंदाज़ आपके हैं।",
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "हर अंदाज़ में आपका मेन्यू एक नई तस्वीर बन जाता है। रेसिपी, शेल्फ़ और दोस्तों को बुलाना हमेशा मुफ़्त है।"
   },
   "es-419": {
     "搜索": "Buscar",
@@ -30862,7 +30960,14 @@
     "今晚调了 {0} 杯|one": "{0} coctel preparado esta noche",
     "今晚调了 {0} 杯|other": "{0} cocteles preparados esta noche",
     "今天这杯": "La copa de hoy",
-    "每天一只空杯，点开把它倒满。": "Una copa vacía cada día. Toca para llenarla."
+    "每天一只空杯，点开把它倒满。": "Una copa vacía cada día. Toca para llenarla.",
+    "每天那杯提醒我": "Recordarme la copa del día",
+    "不提醒": "No",
+    "通知没有打开": "Las notificaciones están desactivadas",
+    "去打开": "Activar",
+    "再添几种画法": "Más formas de pintar",
+    "全部画法都能用了。": "Ya puedes usar todos los estilos.",
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Tu carta se vuelve otro cuadro con cada estilo. Las recetas, el estante e invitar a amigos siguen siendo gratis."
   },
   "it-IT": {
     "搜索": "Cerca",
@@ -32919,7 +33024,14 @@
     "今晚调了 {0} 杯|one": "{0} drink preparato stasera",
     "今晚调了 {0} 杯|other": "{0} drink preparati stasera",
     "今天这杯": "Il bicchiere di oggi",
-    "每天一只空杯，点开把它倒满。": "Un bicchiere vuoto ogni giorno. Tocca per riempirlo."
+    "每天一只空杯，点开把它倒满。": "Un bicchiere vuoto ogni giorno. Tocca per riempirlo.",
+    "每天那杯提醒我": "Ricordami il drink del giorno",
+    "不提醒": "No",
+    "通知没有打开": "Le notifiche sono disattivate",
+    "去打开": "Attiva",
+    "再添几种画法": "Altri modi di dipingere",
+    "全部画法都能用了。": "Tutti gli stili sono tuoi.",
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Il tuo menu diventa un altro quadro con ogni stile. Ricette, scaffale e inviti agli amici restano gratuiti."
   },
   "pt-PT": {
     "搜索": "Pesquisar",
@@ -34979,7 +35091,14 @@
     "今晚调了 {0} 杯|one": "{0} cocktail preparado esta noite",
     "今晚调了 {0} 杯|other": "{0} cocktails preparados esta noite",
     "今天这杯": "O copo de hoje",
-    "每天一只空杯，点开把它倒满。": "Um copo vazio por dia. Toque para encher."
+    "每天一只空杯，点开把它倒满。": "Um copo vazio por dia. Toque para encher.",
+    "每天那杯提醒我": "Lembrar-me do copo do dia",
+    "不提醒": "Não",
+    "通知没有打开": "As notificações estão desativadas",
+    "去打开": "Ativar",
+    "再添几种画法": "Mais formas de pintar",
+    "全部画法都能用了。": "Todos os estilos são seus.",
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "A sua carta torna-se outro quadro em cada estilo. As receitas, a prateleira e receber amigos continuam grátis."
   },
   "ar": {
     "搜索": "بحث",
@@ -37168,6 +37287,13 @@
     "今晚调了 {0} 杯|many": "حُضّر {0} مشروبًا الليلة",
     "今晚调了 {0} 杯|other": "حُضّر {0} مشروب الليلة",
     "今天这杯": "كأس اليوم",
-    "每天一只空杯，点开把它倒满。": "كأس فارغة كل يوم. المس لملئها."
+    "每天一只空杯，点开把它倒满。": "كأس فارغة كل يوم. المس لملئها.",
+    "每天那杯提醒我": "ذكّرني بكأس اليوم",
+    "不提醒": "إيقاف",
+    "通知没有打开": "الإشعارات متوقفة",
+    "去打开": "تشغيل",
+    "再添几种画法": "طرق أخرى للرسم",
+    "全部画法都能用了。": "صارت كل الأساليب متاحة لك.",
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "مع كل أسلوب تصير قائمتك لوحة أخرى. الوصفات والرف ودعوة الأصدقاء تبقى مجانية."
   }
 }

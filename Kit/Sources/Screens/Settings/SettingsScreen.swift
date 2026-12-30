@@ -21,9 +21,12 @@ public struct SettingsScreen: View {
         public var exportProgress: Double?
         public var importing: Bool
         public var hasPlus: Bool
+        /// The hour the day's drink is announced at; nil when it never is.
+        public var reminder: Int?
 
         public init(sync: Sync, version: String, recipeCount: Int, volume: VolumeUnit = .automatic, includesNonAlcoholic: Bool = false,
-                    exportProgress: Double? = nil, importing: Bool = false, hasPlus: Bool = false) {
+                    exportProgress: Double? = nil, importing: Bool = false, hasPlus: Bool = false,
+                    reminder: Int? = nil) {
             self.sync = sync
             self.version = version
             self.recipeCount = recipeCount
@@ -32,6 +35,7 @@ public struct SettingsScreen: View {
             self.exportProgress = exportProgress
             self.importing = importing
             self.hasPlus = hasPlus
+            self.reminder = reminder
         }
     }
 
@@ -98,13 +102,15 @@ public struct SettingsScreen: View {
         public var exportData: () -> Void
         public var importData: () -> Void
         public var openPlus: () -> Void
+        public var setReminder: (Int?) -> Void
         /// A direct App Store review link; nil until the app has a real store ID.
         public var rate: (() -> Void)?
 
         public init(openPrivacy: @escaping () -> Void, resetData: @escaping () -> Void, contact: @escaping () -> Void,
                     openLanguage: @escaping () -> Void = {}, setVolume: @escaping (VolumeUnit) -> Void = { _ in },
                     setIncludesNonAlcoholic: @escaping (Bool) -> Void = { _ in }, exportData: @escaping () -> Void = {},
-                    rate: (() -> Void)? = nil, importData: @escaping () -> Void = {}, openPlus: @escaping () -> Void = {}) {
+                    rate: (() -> Void)? = nil, importData: @escaping () -> Void = {}, openPlus: @escaping () -> Void = {},
+                    setReminder: @escaping (Int?) -> Void = { _ in }) {
             self.openPrivacy = openPrivacy
             self.resetData = resetData
             self.contact = contact
@@ -115,6 +121,7 @@ public struct SettingsScreen: View {
             self.importData = importData
             self.rate = rate
             self.openPlus = openPlus
+            self.setReminder = setReminder
         }
     }
 
@@ -168,6 +175,11 @@ public struct SettingsScreen: View {
         return L10n.tr("自动（{0}）", model.volume.showsOunces(in: .current) ? "oz" : "ml")
     }
 
+    private static func hour(_ hour: Int?) -> String {
+        guard let hour, let time = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now) else { return L10n.tr("不提醒") }
+        return L10n.date(time, template: "jmm")
+    }
+
     private var isTransferring: Bool { model.exportProgress != nil || model.importing }
 
     private var displaySettings: some View {
@@ -190,6 +202,17 @@ public struct SettingsScreen: View {
                     SettingsChoiceRow(title: L10n.tr("语言"), value: languageName, symbol: "globe")
                 }
                 .accessibilityIdentifier("settings.language")
+                settingDivider
+                PaperMenu(L10n.tr("每天那杯提醒我")) {
+                    ForEach([nil, 17, 19, 21], id: \.self) { hour in
+                        Button { actions.setReminder(hour) } label: {
+                            if hour == model.reminder { Label(Self.hour(hour), systemImage: "checkmark") } else { Text(verbatim: Self.hour(hour)) }
+                        }
+                    }
+                } label: {
+                    SettingsChoiceRow(title: L10n.tr("每天那杯提醒我"), value: Self.hour(model.reminder), symbol: "bell")
+                }
+                .accessibilityIdentifier("settings.reminder")
             }
             // Language and appearance recreate the app root; don't interrupt a transfer.
             .disabled(isTransferring)

@@ -75,13 +75,11 @@ struct MeasureContainer: View {
     let pantry: Pantry
     let done: (RecipeSnapshot) -> Void
     @Environment(AppModel.self) private var model
-    @Environment(PlusStore.self) private var plus
     @Environment(\.dismiss) private var dismiss
     @State private var draft: MeasureDraft
     @State private var brands: [IngredientID: [String]] = [:]
     @State private var replacing: EditableMeasure.ID?
     @State private var error: String?
-    @State private var showingPlus = false
 
     init(snapshot: RecipeSnapshot, purpose: MeasureSheet.Purpose, pantry: Pantry, done: @escaping (RecipeSnapshot) -> Void) {
         _draft = State(initialValue: MeasureDraft(snapshot))
@@ -105,9 +103,6 @@ struct MeasureContainer: View {
         // The sheet's own scroll view still handles a keyboard or larger type.
         .presentationSizing(.page)
         .presentationBackground { PaperBackground() }
-        .sheet(isPresented: $showingPlus, onDismiss: {
-            if plus.hasPlus { confirm(draft.original.catalog(merging: model.catalog)) }
-        }) { PlusPaywallSheet(reason: .recipes) }
         .sheet(isPresented: Binding(get: { replacing != nil }, set: { if !$0 { replacing = nil } })) {
             RecipeIngredientPicker { ingredient in
                 if let replacing { draft.replace(replacing, with: ingredient.id) }
@@ -124,8 +119,7 @@ struct MeasureContainer: View {
     private func confirm(_ catalog: Catalog) {
         guard let made = draft.snapshot(catalog: catalog) else { return }
         if let version = draft.version(catalog: catalog) {
-            do { try model.savePersonalRecipe(version, hasPlus: plus.hasPlus) }
-            catch is AppModel.PersonalRecipeLimit { showingPlus = true; return }
+            do { try model.savePersonalRecipe(version) }
             catch {
                 self.error = L10n.tr("常用版本没能保存，请重试。")
                 return

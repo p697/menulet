@@ -91,6 +91,7 @@ struct XiaojiudanApp: App {
             .environment(model)
             .environment(router)
             .environment(plus)
+            .environment(\.ownsPlus, plus.hasPlus)
             .environment(\.locale, L10n.locale)
             .environment(\.layoutDirection, L10n.isRTL ? .rightToLeft : .leftToRight)
             // Every page re-reads its words and amounts.

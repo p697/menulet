@@ -177,18 +177,9 @@ struct SearchContainer: View {
 struct MenuCollectionContainer: View {
     let collectionID: MenuCollection.ID
     @Environment(AppModel.self) private var model
-    @Environment(PlusStore.self) private var plus
     @Environment(\.openRecipe) private var openRecipe
 
     var body: some View {
-        if collectionID == MenuCollection.alcoholFree.id, !PlusAccess.allows(.alcoholFreeCollection, purchased: plus.hasPlus) {
-            if plus.checkedEntitlements { PlusPaywall(reason: .alcoholFree) }
-            else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(PaperBackground()) }
-        } else if collectionID == MenuCollection.party.id { collection.partyPlanner() }
-        else { collection }
-    }
-
-    @ViewBuilder private var collection: some View {
         if let page = MenuCollectionScreen.Model(id: collectionID, menu: model.menuPage, favorites: model.favorites) {
             MenuCollectionScreen(model: page, actions: .init(open: { recipe in openRecipe(model.preferredRecipe(for: recipe.id)?.id ?? recipe.id) }))
                 .toolbarBackground(.hidden, for: .navigationBar)

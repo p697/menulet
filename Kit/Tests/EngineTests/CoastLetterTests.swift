@@ -136,13 +136,6 @@ extension CoastLetterTests {
         let strength = StrengthEstimator(catalog: local).estimate(saved)
         #expect(!strength.isKnown && !Mood.gentle.matches(saved, strength: strength))
         #expect(CoastPigment(cup, catalog: local).strength.reading == L10n.tr("酒精度待确认"))
-        var stale = saved
-        stale.isNonAlcoholic = true
-        let regular = try #require(catalog.recipe("negroni"))
-        let party = PartyPrep.plan(recipes: [regular, stale], guests: 4, perGuest: 1, pantry: Pantry(),
-                                   catalog: local, alcoholFreeGuests: 3)
-        #expect(party.drinks.map(\.servings) == [1])
-        #expect(party.drinks.first?.recipe.id == regular.id)
 
         var tiny = CoastCup()
         try tiny.apply(.pour("soda_water", 200), in: local)

@@ -20,6 +20,9 @@ public struct PartyNight: Codable, Equatable, Sendable {
 
     public init(menu: DrinkMenu) { self.menu = menu }
 
+    /// Hands the menu to the first friend, or goes back to the drinks already asked for.
+    public mutating func invite() { stage = orders.isEmpty ? .ordering : .bar }
+
     public mutating func order(_ drink: DrinkMenu.Drink, for guest: String) {
         let name = String(guest.trimmingCharacters(in: .whitespacesAndNewlines).prefix(20))
         orders.append(Order(guest: name.isEmpty ? L10n.tr("{0} 号朋友", orders.count + 1) : name, drink: drink.id))

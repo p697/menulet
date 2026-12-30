@@ -164,15 +164,13 @@ struct CoastResult: View {
 struct CoastSave: View {
     let game: CoastSession
     @Environment(AppModel.self) private var model
-    @Environment(PlusStore.self) private var plus
     @Environment(\.dismiss) private var dismiss
     @FocusState private var editing: Bool
-    @State private var paywall = false
     @State private var failed = false
     @State private var id = "personal_" + UUID().uuidString.lowercased()
 
     private var name: Binding<String> {
-        Binding(get: { game.enteredTitle }, set: { if !paywall { game.editTitle($0) } })
+        Binding(get: { game.enteredTitle }, set: { game.editTitle($0) })
     }
 
     private var isClassic: Bool {
@@ -247,23 +245,16 @@ struct CoastSave: View {
         .onDisappear {
             if game.isTrial, game.linkedRecipe == nil { game.keepTitle(game.enteredTitle) }
         }
-        .sheet(isPresented: $paywall, onDismiss: { if plus.hasPlus { save() } }) {
-            PlusPaywallSheet(reason: .recipes, creation: .init(resolvedTitle) { portrait(height: 178) })
-        }
     }
 
     private func save() {
-        guard !paywall, game.linkedRecipe == nil else { return }
+        guard game.linkedRecipe == nil else { return }
         let typed = game.enteredTitle
         guard let recipe = game.personalRecipe(id: id, name: resolvedTitle, in: model.catalog) else { failed = true; return }
         do {
-            try model.savePersonalRecipe(recipe, prefer: !game.isTrial, hasPlus: plus.hasPlus)
+            try model.savePersonalRecipe(recipe, prefer: !game.isTrial)
             game.didSave(recipe)
             dismiss()
-        } catch is AppModel.PersonalRecipeLimit {
-            game.keepTitle(typed)
-            paywall = true
-            editing = false
         } catch {
             game.keepTitle(typed)
             failed = true

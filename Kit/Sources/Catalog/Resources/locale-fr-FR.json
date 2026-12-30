@@ -5447,5 +5447,12 @@
   "今晚调了 {0} 杯|one": "{0} cocktail préparé ce soir",
   "今晚调了 {0} 杯|other": "{0} cocktails préparés ce soir",
   "今天这杯": "Le verre du jour",
-  "每天一只空杯，点开把它倒满。": "Un verre vide chaque jour. Touchez pour le remplir."
+  "每天一只空杯，点开把它倒满。": "Un verre vide chaque jour. Touchez pour le remplir.",
+  "每天那杯提醒我": "Me rappeler le verre du jour",
+  "不提醒": "Non",
+  "通知没有打开": "Les notifications sont désactivées",
+  "去打开": "Activer",
+  "再添几种画法": "D’autres façons de peindre",
+  "全部画法都能用了。": "Tous les styles sont à vous.",
+  "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Votre carte devient un autre tableau à chaque style. Les recettes, l’étagère et les invitations restent gratuites."
 }

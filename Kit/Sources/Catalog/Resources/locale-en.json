@@ -5446,5 +5446,12 @@
   "今晚调了 {0} 杯|one": "{0} drink made tonight",
   "今晚调了 {0} 杯|other": "{0} drinks made tonight",
   "今天这杯": "Today’s glass",
-  "每天一只空杯，点开把它倒满。": "An empty glass every day. Tap to fill it."
+  "每天一只空杯，点开把它倒满。": "An empty glass every day. Tap to fill it.",
+  "每天那杯提醒我": "Remind me of the day’s drink",
+  "不提醒": "Off",
+  "通知没有打开": "Notifications are off",
+  "去打开": "Turn on",
+  "再添几种画法": "More ways to paint",
+  "全部画法都能用了。": "Every painting style is yours.",
+  "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Your menu becomes another picture in each style. Recipes, the shelf and having friends over stay free."
 }
