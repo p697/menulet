@@ -16,7 +16,7 @@ enum DailyReminder {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
     }
 
-    struct Note: Equatable { let id: String, title: String, body: String, at: DateComponents }
+    struct Note: Equatable, Sendable { let id: String, title: String, body: String, at: DateComponents }
 
     /// The lines still to come: none for a glass already poured or an hour already past.
     static func notes(for picks: [DailyPick], poured: Bool, hour: Int, now: Date = .now, catalog: Catalog, calendar: Calendar = .current) -> [Note] {
@@ -28,20 +28,27 @@ enum DailyReminder {
         }
     }
 
-    static func schedule(_ picks: [DailyPick], poured: Bool, catalog: Catalog) {
-        let center = UNUserNotificationCenter.current()
-        guard let hour else {
-            center.removePendingNotificationRequests(withIdentifiers: picks.map { prefix + $0.day.key })
-            return
-        }
+    /// What this launch has already asked for.
+    @MainActor private static var asked: [Note] = []
+    /// The system's service can keep a caller waiting for as long as it likes, so nobody on the main thread calls it.
+    private static let line = DispatchQueue(label: "daily.reminder", qos: .utility)
+
+    /// Does nothing at all for a reader who never turned it on, or when nothing has changed since the last time.
+    @MainActor static func schedule(_ picks: [DailyPick], poured: Bool, catalog: Catalog) {
+        let notes = hour.map { Self.notes(for: picks, poured: poured, hour: $0, catalog: catalog) } ?? []
+        guard notes != asked else { return }
         // Asked for again under the same names, so a changed drink replaces its old line.
-        let notes = notes(for: picks, poured: poured, hour: hour, catalog: catalog)
-        center.removePendingNotificationRequests(withIdentifiers: picks.map { prefix + $0.day.key })
-        for note in notes {
-            let content = UNMutableNotificationContent()
-            (content.title, content.body) = (note.title, note.body)
-            center.add(UNNotificationRequest(identifier: note.id, content: content,
-                                             trigger: UNCalendarNotificationTrigger(dateMatching: note.at, repeats: false)))
+        let old = Set(picks.map { prefix + $0.day.key } + asked.map(\.id))
+        asked = notes
+        line.async {
+            let center = UNUserNotificationCenter.current()
+            center.removePendingNotificationRequests(withIdentifiers: Array(old))
+            for note in notes {
+                let content = UNMutableNotificationContent()
+                (content.title, content.body) = (note.title, note.body)
+                center.add(UNNotificationRequest(identifier: note.id, content: content,
+                                                 trigger: UNCalendarNotificationTrigger(dateMatching: note.at, repeats: false)))
+            }
         }
     }
 }
