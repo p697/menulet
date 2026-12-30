@@ -72,7 +72,7 @@ public struct YearScreen: View {
     let catalog: Catalog
     let turn: (Int) -> Void
     let open: (MonthPage) -> Void
-    @State private var width: CGFloat = 0
+    @State private var size = CGSize.zero
     @Environment(\.inkTheme) private var theme
     @Environment(\.isOpenSpread) private var isOpenSpread
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -90,7 +90,8 @@ public struct YearScreen: View {
                     heading
                     windows(isOpenSpread ? 1...6 : 1...12)
                 }
-                .frame(maxWidth: 1080).frame(maxWidth: .infinity)
+                // Beside the system's column of controls the far page is narrower; both halves are drawn to its measure.
+                .frame(maxWidth: isOpenSpread ? 330 : 1080).frame(maxWidth: .infinity)
                 .padding(.horizontal, 21).padding(.top, 8).padding(.bottom, 40)
             }
         } facing: {
@@ -99,10 +100,11 @@ public struct YearScreen: View {
                     heading.hidden()
                     windows(7...12)
                 }
+                .frame(maxWidth: 330).frame(maxWidth: .infinity)
                 .padding(.horizontal, 21).padding(.top, 8).padding(.bottom, 40)
             }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .foregroundStyle(theme.ink)
     }
 
@@ -114,7 +116,7 @@ public struct YearScreen: View {
                         .font(other == year ? InkFont.display(29) : InkFont.body(19)).foregroundStyle(other == year ? theme.ink : theme.inkSoft)
                         .frame(minHeight: 44).contentShape(.rect)
                 }
-                .buttonStyle(.plain).disabled(other == year).accessibilityIdentifier("year.\(other)")
+                .buttonStyle(.plain).allowsHitTesting(other != year).accessibilityAddTraits(other == year ? .isSelected : []).accessibilityIdentifier("year.\(other)")
             }
         }
     }
@@ -122,7 +124,7 @@ public struct YearScreen: View {
     /// Wide enough and the whole year is seen at once.
     private var columns: Int {
         if typeSize.isAccessibilitySize { return 2 }
-        return isOpenSpread || width < 640 ? 3 : width < 1000 ? 4 : 6
+        return isOpenSpread || size.width < 640 ? 3 : size.width < size.height ? 4 : 6
     }
 
     private func windows(_ months: ClosedRange<Int>) -> some View {
