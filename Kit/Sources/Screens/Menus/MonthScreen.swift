@@ -8,12 +8,14 @@ public struct MonthScreen: View {
     let page: MonthPage
     let catalog: Catalog
     let isCurrent: Bool
+    let repaint: (DrinkMenu.PosterStyle) -> Void
     let open: (Recipe) -> Void
     @Environment(\.inkTheme) private var theme
     @Environment(\.isOpenSpread) private var isOpenSpread
 
-    public init(page: MonthPage, catalog: Catalog, isCurrent: Bool, open: @escaping (Recipe) -> Void) {
-        (self.page, self.catalog, self.isCurrent, self.open) = (page, catalog, isCurrent, open)
+    public init(page: MonthPage, catalog: Catalog, isCurrent: Bool, repaint: @escaping (DrinkMenu.PosterStyle) -> Void,
+                open: @escaping (Recipe) -> Void) {
+        (self.page, self.catalog, self.isCurrent, self.repaint, self.open) = (page, catalog, isCurrent, repaint, open)
     }
 
     public var body: some View {
@@ -22,6 +24,10 @@ public struct MonthScreen: View {
                 VStack(alignment: .leading, spacing: 0) {
                     if !isOpenSpread {
                         MonthPicture(page: page, catalog: catalog).frame(maxWidth: 460).frame(maxWidth: .infinity).padding(.bottom, 20)
+                    }
+                    if !page.painted.isEmpty {
+                        DrinkMenuStylePicker(menu: Binding { page.painting(in: catalog) } set: { repaint($0.selectedPosterStyle) }, compact: true)
+                            .padding(.horizontal, -6).padding(.bottom, 18)
                     }
                     Text(verbatim: words).font(InkFont.body(16)).foregroundStyle(theme.inkSoft)
                         .fixedSize(horizontal: false, vertical: true).padding(.bottom, 8)

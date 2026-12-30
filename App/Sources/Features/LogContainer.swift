@@ -10,7 +10,6 @@ import SwiftUI
 struct LogContainer: View {
     let target: Router.LogTarget
     @Environment(AppModel.self) private var model
-    @Environment(PlusStore.self) private var plus
     @Environment(\.dismiss) private var dismiss
     @Environment(\.requestReview) private var requestReview
     @State private var recipeID: String?
@@ -23,7 +22,6 @@ struct LogContainer: View {
     @State private var capturing = false
     @State private var choosingPhoto = false
     @State private var saveFailed = false
-    @State private var showingPlus = false
     @State private var photoItem: PhotosPickerItem?
     /// The photo being prepared. A newer one cancels it, so the last photo chosen is the one that stays.
     @State private var photoTask: Task<Void, Never>?
@@ -76,9 +74,6 @@ struct LogContainer: View {
         }
         .localizedInterface()
         .presentationBackground { PaperBackground() }
-        .sheet(isPresented: $showingPlus, onDismiss: { if plus.hasPlus { save() } }) {
-            PlusPaywallSheet(reason: .recipes)
-        }
         .fullScreenCover(isPresented: $capturing) {
             CameraPicker(onImage: { image in
                 capturing = false
@@ -147,8 +142,7 @@ struct LogContainer: View {
         if draft.keepsTweaks, !tweaks.isEmpty, let base = target.beforeTasting, let made = draft.snapshot {
             version = made.recipe.personalVersion(basedOn: base.recipe.versionName)
         } else { version = nil }
-        let result = model.saveLog(recipe, title: title, draft: draft, editing: target.editing, keeping: version, hasPlus: plus.hasPlus)
-        if result.requiresPlus { showingPlus = true; return }
+        let result = model.saveLog(recipe, title: title, draft: draft, editing: target.editing, keeping: version)
         guard result.saved else { saveFailed = true; return }
         InkFeedback.saved()
         dismiss()

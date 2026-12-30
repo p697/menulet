@@ -33,16 +33,3 @@ struct HostingNumberStepper: View {
         }
     }
 }
-
-public enum HostingText {
-    /// The same quantity feeds the prep note and the persisted shopping reason.
-    public static func quantity(_ line: PartyPrep.Line) -> ShoppingReason.PartyAmount {
-        line.grams.map(ShoppingReason.PartyAmount.grams) ?? .ingredient(line.amount)
-    }
-
-    public static func amount(_ line: PartyPrep.Line) -> String { quantity(line).text }
-
-    public static func ice(_ plan: PartyPrep.Plan) -> String {
-        ShoppingReason.PartyAmount.ice(kilograms: plan.iceKG, pounds: plan.icePounds).text
-    }
-}

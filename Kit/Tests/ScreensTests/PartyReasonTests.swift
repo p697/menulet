@@ -1,5 +1,4 @@
 import Catalog
-import Engine
 import Foundation
 import Testing
 @testable import Screens
@@ -23,23 +22,7 @@ import Testing
         #expect(L10n.$override.withValue("en") { custom.text } == "朋友要来 · 60 ml")
     }
 
-    @Test func shoppingNotesMatchPrepAmountsIncludingIceBagRounding() throws {
-        let catalog = Catalog.shared
-        let plan = PartyPrep.plan(recipes: [try #require(catalog.recipe("mojito"))], guests: 5, perGuest: 2,
-                                  pantry: Pantry(), catalog: catalog)
-        for language in ["zh-Hans", "en", "ar"] {
-            for unit in [VolumeUnit.millilitres, .ounces] {
-                L10n.$override.withValue(language) {
-                    VolumeUnit.$override.withValue(unit) {
-                        let values = plan.shopping.map(HostingText.quantity)
-                        let expected = L10n.tr("朋友要来") + " · " + plan.shopping.map(HostingText.amount).joined(separator: L10n.listSeparator)
-                        #expect(ShoppingReason(stored: ShoppingReason.party(values).stored).text == expected)
-                        let ice = ShoppingReason.party([.ice(kilograms: plan.iceKG, pounds: plan.icePounds)])
-                        #expect(ShoppingReason(stored: ice.stored).text == L10n.tr("朋友要来") + " · " + HostingText.ice(plan))
-                    }
-                }
-            }
-        }
+    @Test func iceKeepsBothOfItsBagSizes() {
         // A 3.5 kg estimate can still correspond to a 7 lb bag; deriving pounds from the rounded kg would pick 10 lb.
         let ice = ShoppingReason.PartyAmount.ice(kilograms: 3.5, pounds: 7)
         L10n.$override.withValue("en") {

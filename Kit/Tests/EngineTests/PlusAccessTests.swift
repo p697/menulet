@@ -1,20 +1,21 @@
-import Engine
+import Catalog
 import Testing
+@testable import Engine
 
 struct PlusAccessTests {
-    @Test func thirdPersonalRecipeNeedsPurchaseButEditingAlwaysWorks() {
-        #expect(PlusAccess.canSaveRecipe(id: "first", existingIDs: [], purchased: false))
-        #expect(PlusAccess.canSaveRecipe(id: "second", existingIDs: ["first"], purchased: false))
-        #expect(!PlusAccess.canSaveRecipe(id: "third", existingIDs: ["first", "second"], purchased: false))
-        #expect(PlusAccess.canSaveRecipe(id: "third", existingIDs: ["first", "second"], purchased: true))
-        #expect(PlusAccess.canSaveRecipe(id: "first", existingIDs: ["first", "second", "third"], purchased: false))
+    @Test func everyEarlierStyleAndTheMonthsWindowStayFree() {
+        for style in ["dusk", "group", "swatch", "poem", "cut", "shape", "light", "window", "signature", "signatureList", "handwritten", "gilded", "cellar", "list"] {
+            #expect(DrinkMenu.PosterStyle(rawValue: style).map(PlusAccess.needsPlus) == false, "\(style)")
+        }
+        #expect(!PlusAccess.needsPlus(MonthPage(year: 2026, month: 12).painting(in: .shared).selectedPosterStyle))
     }
 
-    @Test func aSingleEntitlementUnlocksTheTwoNamedCapabilities() {
-        #expect(PlusFeature.allCases.count == 2)
-        for feature in PlusFeature.allCases {
-            #expect(!PlusAccess.allows(feature, purchased: false))
-            #expect(PlusAccess.allows(feature, purchased: true))
+    @Test func onlyAPlusPaintingWaitsForThePurchaseBeforeItLeaves() {
+        var menu = DrinkMenu(title: "Tonight")
+        for style in DrinkMenu.PosterStyle.allCases {
+            menu.selectedPosterStyle = style
+            #expect(PlusAccess.canHandOut(menu, purchased: true))
+            #expect(PlusAccess.canHandOut(menu, purchased: false) == !PlusAccess.paintings.contains(style))
         }
     }
 }

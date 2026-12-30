@@ -30,6 +30,7 @@ struct MenuDeck: View {
     @State private var overflow = 0
     @State private var beside = 0.0
     @State private var spread = false
+    @Environment(\.ownsPlus) private var ownsPlus
     @Environment(\.inkTheme) private var theme
     @Environment(\.layoutDirection) private var direction
     @Environment(\.accessibilityReduceMotion) private var reduced
@@ -202,6 +203,9 @@ struct MenuDeck: View {
             Button { withAnimation(reduced ? nil : .smooth(duration: 0.28)) { choosing.toggle() } } label: {
                 HStack(spacing: 7) {
                     Text(verbatim: style.name).lineLimit(1).minimumScaleFactor(0.70)
+                    if !ownsPlus, PlusAccess.needsPlus(style) {
+                        Text(verbatim: "Plus").font(InkFont.caption(12)).foregroundStyle(theme.accent)
+                    }
                     Image(systemName: "chevron.up").font(.system(size: 12, weight: .light)).rotationEffect(.degrees(choosing ? 180 : 0))
                 }
                 .frame(minWidth: 44, minHeight: 44).contentShape(.rect)

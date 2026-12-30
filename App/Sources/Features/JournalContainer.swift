@@ -92,6 +92,8 @@ struct SettingsContainer: View {
     @State private var sync: SettingsScreen.Sync = .checking
     @State private var letter: Feedback.Letter?
     @State private var showingPrivacy = false
+    @AppStorage(DailyReminder.hourKey, store: L10n.defaults) private var reminder: Int?
+    @State private var reminderRefused = false
     @State private var showingLanguage = false
     @State private var showingPlus = false
     @State private var exporting: Task<Void, Never>?
@@ -113,7 +115,8 @@ struct SettingsContainer: View {
     var body: some View {
         SettingsScreen(
             model: .init(sync: sync, version: AppInfo.version, recipeCount: model.catalog.drinks.count, volume: volume,
-                         includesNonAlcoholic: model.includesNonAlcoholic, exportProgress: exportProgress, importing: importing != nil, hasPlus: plus.hasPlus),
+                         includesNonAlcoholic: model.includesNonAlcoholic, exportProgress: exportProgress, importing: importing != nil, hasPlus: plus.hasPlus,
+                         reminder: reminder),
             actions: .init(
                 openPrivacy: { showingPrivacy = true },
                 resetData: { model.deleteEverything() },
@@ -124,12 +127,17 @@ struct SettingsContainer: View {
                 exportData: export,
                 rate: AppInfo.reviewURL.map { url in { openURL(url) } },
                 importData: { choosingBackup = true },
-                openPlus: { showingPlus = true }
+                openPlus: { showingPlus = true },
+                setReminder: remind
             )
         )
         .toolbarBackground(.hidden, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         .task { sync = await Self.checkICloud() }
+        .alert(L10n.tr("通知没有打开"), isPresented: $reminderRefused) {
+            Button(L10n.tr("去打开")) { if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) } }
+            Button(L10n.tr("好的"), role: .cancel) {}
+        }
         .sheet(isPresented: $showingLanguage) { LanguageSettings() }
         .sheet(isPresented: $showingPrivacy) { PrivacyNote() }
         .sheet(isPresented: $showingPlus) { PlusPaywallSheet() }
@@ -174,6 +182,15 @@ struct SettingsContainer: View {
         // Leaving the page stops an export halfway rather than leaving it running unseen.
         .onDisappear { exporting?.cancel(); importing?.cancel() }
         .feedback($letter)
+    }
+
+    private func remind(at hour: Int?) {
+        guard let hour else { reminder = nil; model.remind(); return }
+        Task {
+            guard await DailyReminder.allow() else { reminder = nil; reminderRefused = true; return }
+            reminder = hour
+            model.remind()
+        }
     }
 
     private func discardBackup() {

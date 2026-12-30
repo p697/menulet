@@ -15,6 +15,8 @@ public struct PartyScreen: View {
     }
 
     public struct Actions {
+        /// The menu is ready for the first friend.
+        public var invite: () -> Void = {}
         /// Five other drinks from the shelf.
         public var shuffle: () -> Void = {}
         /// Every drink there is, to pick from.
@@ -119,7 +121,7 @@ private struct PartyMenuPage: View {
                     if isOpenSpread { Spacer(minLength: 0) }
                     controls
                     if isOpenSpread || bend != nil { Spacer(minLength: 0) }
-                    PartyButton(title: L10n.tr("让朋友点"), id: "party.order", enabled: !night.menu.drinks.isEmpty) { night.stage = night.orders.isEmpty ? .ordering : .bar }
+                    PartyButton(title: L10n.tr("让朋友点"), id: "party.order", enabled: !night.menu.drinks.isEmpty) { actions.invite() }
                 }
             }
         } facing: {
@@ -141,7 +143,7 @@ private struct PartyMenuPage: View {
 
     private var picture: some View {
         MenuPicture(menu: night.menu, catalog: catalog)
-            .frame(maxWidth: 440).frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: 600).frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.vertical, 8)
             .id(night.menu.selectedPosterStyle)
             .transition(.opacity)
@@ -201,7 +203,7 @@ private struct PartyMenuPage: View {
             ForEach(DrinkMenu.PosterStyle.paintings, id: \.self) { style in
                 let chosen = night.menu.selectedPosterStyle == style
                 Button { withAnimation(reduced ? nil : .easeInOut(duration: 0.28)) { night.menu.selectedPosterStyle = style } } label: {
-                    Text(verbatim: style.name).font(InkFont.body(17)).foregroundStyle(chosen ? theme.ink : theme.inkSoft)
+                    PlusName(style, chosen: chosen)
                         .overlay(alignment: .bottom) { if chosen { PaintStroke(RGB(hex: "#AE4028"), seed: 57).frame(height: 5).offset(y: 6) } }
                         .frame(minHeight: 44).contentShape(.rect)
                 }

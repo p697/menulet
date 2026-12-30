@@ -7,8 +7,8 @@
       "familyShareable" : false,
       "internalID" : "6822349105",
       "localizations" : [
-        { "description" : "Alcohol-free collection and unlimited personal recipes.", "displayName" : "Menulet Plus Lifetime", "locale" : "en_US" },
-        { "description" : "一次买断，解锁无酒精专题和不限量个人配方。", "displayName" : "Menulet Plus 永久解锁", "locale" : "zh_Hans" }
+        { "description" : "More ways to paint your menus. Yours for good.", "displayName" : "Menulet Plus Lifetime", "locale" : "en_US" },
+        { "description" : "一次买断，酒单多几种画法。", "displayName" : "Menulet Plus 永久解锁", "locale" : "zh_Hans" }
       ],
       "productID" : "com.ziweiliu.xiaojiudan.plus.lifetime",
       "referenceName" : "Menulet Plus Lifetime",

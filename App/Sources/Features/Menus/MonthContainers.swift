@@ -22,7 +22,8 @@ struct MonthContainer: View {
 
     var body: some View {
         let page = model.month(year, month), today = Day()
-        MonthScreen(page: page, catalog: model.catalog, isCurrent: today.year == year && today.month == month) { openRecipe($0.id) }
+        MonthScreen(page: page, catalog: model.catalog, isCurrent: today.year == year && today.month == month,
+                    repaint: { model.repaint(page, $0) }) { openRecipe($0.id) }
             .modifier(MenuPrintExport(menu: page.painted.isEmpty ? nil : page.painting(in: model.catalog), exporting: $rendering, showingExports: $sharing))
             // Open, the month is lettered on the picture beside the list, and the bar's own name would stand on the fold.
             .barName(isOpenSpread && !page.painted.isEmpty ? "" : L10n.date(page.first.date, template: "LLLL"))

@@ -364,6 +364,16 @@ final class AppModel {
         L10n.defaults.set(data, forKey: Self.pickKey)
     }
 
+    private static var monthStyles: [String: String] { L10n.defaults.dictionary(forKey: LocalUserData.monthStylesKey) as? [String: String] ?? [:] }
+
+    func repaint(_ month: MonthPage, _ style: DrinkMenu.PosterStyle) {
+        guard let index = months.firstIndex(where: { $0.id == month.id }) else { return }
+        var styles = Self.monthStyles
+        styles[String(month.id)] = style == .window ? nil : style.rawValue
+        L10n.defaults.set(styles, forKey: LocalUserData.monthStylesKey)
+        months[index].style = style
+    }
+
     static let pickKey = "today.pick.v1"
     private static func keptPick() -> DailyPick? {
         L10n.defaults.data(forKey: pickKey).flatMap { try? JSONDecoder().decode(DailyPick.self, from: $0) }
@@ -372,6 +382,7 @@ final class AppModel {
     /// Keeps the home-screen widget in step with the cabinet.
     private func publishWidgetSnapshot() {
         guard publishesWidgetSnapshot else { return }
+        remind()
         let snapshot = TonightSnapshot(readyIDs: MenuBuilder.naturalOrder(menu.ready).map(\.recipe.id),
                                        swapCount: menu.ready.count(where: \.usesSubstitute), cabinetCount: cabinet.count, updatedAt: .now,
                                        picks: picks, poured: pours.first.flatMap { $0.day == Day() ? $0.recipeID : nil })
@@ -381,6 +392,12 @@ final class AppModel {
                 || previous.poured != snapshot.poured else { return }
         snapshot.save()
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Asks for the coming days' reminders again, or takes them back.
+    func remind() {
+        guard publishesWidgetSnapshot else { return }
+        DailyReminder.schedule(picks, poured: pours.first?.day == Day(), catalog: catalog)
     }
 
     /// Flavours of what the user logged highly or saved, counted.
@@ -555,12 +572,12 @@ final class AppModel {
         saveLog(recipe, title: title, draft: draft, editing: id).id
     }
 
-    struct LogSaveResult { let id: UUID; let saved: Bool; var requiresPlus = false }
+    struct LogSaveResult { let id: UUID; let saved: Bool }
 
     /// Reports the actual local save result. A failed write restores only this entry, never the whole shared context.
     /// The optional writer lets the failure path be exercised without filling the device's disk.
     func saveLog(_ recipe: Recipe?, title: String, draft: LogDraft, editing id: UUID? = nil, keeping version: Recipe? = nil,
-                 hasPlus: Bool = false, persist: (() throws -> Void)? = nil) -> LogSaveResult {
+                 persist: (() throws -> Void)? = nil) -> LogSaveResult {
         let stored: StoredLog
         let previous: LogWrite?
         if let id, let existing = storedLogs(id).first {
@@ -591,7 +608,7 @@ final class AppModel {
         do {
             // Logging and “make it this way next time” are one save: a failure must leave neither a ghost entry
             // nor a silently missing favourite ratio. This also makes a retry create exactly one of each.
-            if let version { versionWrite = try stagePersonalRecipe(version, prefer: true, hasPlus: hasPlus) }
+            if let version { versionWrite = try stagePersonalRecipe(version, prefer: true) }
             if let persist { try persist() } else { try context.save() }
             refresh {
                 if versionWrite != nil { read([.catalog, .preferences]) }
@@ -602,7 +619,7 @@ final class AppModel {
         } catch {
             versionWrite?.restore(in: context)
             if let previous { previous.restore(stored) } else { context.delete(stored) }
-            return LogSaveResult(id: identifier, saved: false, requiresPlus: error is PersonalRecipeLimit)
+            return LogSaveResult(id: identifier, saved: false)
         }
     }
 
@@ -669,7 +686,13 @@ final class AppModel {
             marks[day] = DayMark(day: day, title: log.title, recipe: recipe, colors: recipe?.look.colors ?? marks[day]?.colors ?? ["#C98B45"], isDrunk: true)
         }
         update(\.days, to: marks)
-        update(\.months, to: MonthPage.pages(of: all))
+        let styles = Self.monthStyles
+        update(\.months, to: MonthPage.pages(of: all).map { page in
+            guard let style = styles[String(page.id)].flatMap(DrinkMenu.PosterStyle.init) else { return page }
+            var page = page
+            page.style = style
+            return page
+        })
     }
 
     /// A glass was filled by hand: it is the day's, until another one is.
@@ -726,14 +749,8 @@ final class AppModel {
         else { context.insert(StoredRecipePreference(cocktailID: recipe.cocktailID, recipeID: recipe.id)) }
     }
 
-    struct PersonalRecipeLimit: Error {}
-
-    func canSavePersonalRecipe(_ id: String, hasPlus: Bool) -> Bool {
-        PlusAccess.canSaveRecipe(id: id, existingIDs: Set(fetch(StoredRecipe.self).map(\.identifier)), purchased: hasPlus)
-    }
-
-    func savePersonalRecipe(_ recipe: Recipe, prefer: Bool = true, hasPlus: Bool = false, persist: (() throws -> Void)? = nil) throws {
-        let write = try stagePersonalRecipe(recipe, prefer: prefer, hasPlus: hasPlus)
+    func savePersonalRecipe(_ recipe: Recipe, prefer: Bool = true, persist: (() throws -> Void)? = nil) throws {
+        let write = try stagePersonalRecipe(recipe, prefer: prefer)
         do {
             try signposter.withIntervalSignpost("Commit") {
                 if let persist { try persist() } else { try context.save() }
@@ -747,13 +764,12 @@ final class AppModel {
 
     /// Stages only these two rows, retaining their pre-write values. Never roll back the shared context, which
     /// can contain another screen's pending work.
-    private func stagePersonalRecipe(_ recipe: Recipe, prefer: Bool, hasPlus: Bool) throws -> PersonalRecipeWrite {
+    private func stagePersonalRecipe(_ recipe: Recipe, prefer: Bool) throws -> PersonalRecipeWrite {
         guard recipe.isPersonal, !recipe.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               !recipe.items.isEmpty, !recipe.steps.isEmpty,
               recipe.items.allSatisfy({ catalog[$0.ingredient] != nil && $0.amount.value.isFinite && $0.amount.value > 0 }) else {
             throw CocoaError(.validationMissingMandatoryProperty)
         }
-        guard canSavePersonalRecipe(recipe.id, hasPlus: hasPlus) else { throw PersonalRecipeLimit() }
         let data = try JSONEncoder().encode(recipe)
         let existing = fetch(StoredRecipe.self).first { $0.identifier == recipe.id }
         let stored = existing ?? StoredRecipe(identifier: recipe.id, payload: data)

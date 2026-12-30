@@ -86,6 +86,9 @@ struct MenuPrintExport: ViewModifier {
     @State private var exportedCount = 0
     @State private var saved = false
     @State private var sharing = false
+    /// Waiting on Plus: true to save, false to share.
+    @State private var wanted: Bool?
+    @Environment(PlusStore.self) private var plus
     @Binding var showingExports: Bool
     @State private var error: String?
     @State private var files: [URL] = []
@@ -115,6 +118,7 @@ struct MenuPrintExport: ViewModifier {
             }
             .onChange(of: menu) { saved = false }
             .sheet(isPresented: $sharing, onDismiss: removeFiles) { ActivitySheet(items: shareItems) { sharing = false } }
+            .plusSheet($wanted, menu: menu) { startExport(save: $0) }
             .onDisappear { exportTask?.cancel(); if !sharing { removeFiles() } }
             .alert(L10n.tr("暂时没能完成"), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button(L10n.tr("好"), role: .cancel) {}
@@ -135,6 +139,7 @@ struct MenuPrintExport: ViewModifier {
 
     private func startExport(save: Bool) {
         guard !exporting, let menu, menu.isValid, !menu.drinks.isEmpty else { return }
+        guard PlusAccess.canHandOut(menu, purchased: plus.hasPlus) else { wanted = save; return }
         let document = menu
         let pages = document.artworkPages(in: model.catalog)
         let pageCount = pages.count

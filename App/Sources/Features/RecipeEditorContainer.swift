@@ -13,7 +13,6 @@ struct RecipeEditorContainer: View {
     var saved: (Recipe) throws -> Void = { _ in }
     var deleted: () -> Void = {}
     @Environment(AppModel.self) private var model
-    @Environment(PlusStore.self) private var plus
     @Environment(\.dismiss) private var dismiss
     /// Filled in once, before the composer is drawn, so it remembers what it opened with.
     @State private var draft: RecipeDraft?
@@ -26,7 +25,6 @@ struct RecipeEditorContainer: View {
     @State private var choosingPasted: RecipeText.Line?
     @State private var pasted: RecipeText.Reading?
     @State private var replacingDraft = false
-    @State private var showingPlus = false
 
     var body: some View {
         Group {
@@ -48,9 +46,6 @@ struct RecipeEditorContainer: View {
         }
         .localizedInterface()
         .presentationBackground { PaperBackground() }
-        .sheet(isPresented: $showingPlus, onDismiss: { if plus.hasPlus { save() } }) {
-            PlusPaywallSheet(reason: .recipes)
-        }
         .presentationSizing(.page)
         .sheet(isPresented: $choosingIngredient) {
             RecipeIngredientPicker { draft?.items.append(EditableMeasure(ingredient: $0.id)); choosingIngredient = false }
@@ -118,12 +113,10 @@ struct RecipeEditorContainer: View {
     private func save() {
         guard let recipe = draft?.recipe(catalog: model.catalog) else { return }
         do {
-            try model.savePersonalRecipe(recipe, prefer: preferSavedRecipe, hasPlus: plus.hasPlus)
+            try model.savePersonalRecipe(recipe, prefer: preferSavedRecipe)
             InkFeedback.saved()
             try saved(recipe)
             dismiss()
-        } catch is AppModel.PersonalRecipeLimit {
-            showingPlus = true
         } catch {
             self.error = L10n.tr("这次没能保存，请重试。刚才填写的内容还在。")
         }
