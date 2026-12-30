@@ -62,17 +62,6 @@ extension XCUIApplication {
         XCTAssertTrue(buttons["pan.done"].waitForExistence(timeout: 8), file: file, line: line)
     }
 
-    /// 朋友要来, on the collection for a crowd.
-    @MainActor func openParty(file: StaticString = #filePath, line: UInt = #line) {
-        openSearch(file: file, line: line)
-        let crowd = buttons.matching(NSPredicate(format: "label BEGINSWITH '朋友来了'")).firstMatch
-        for _ in 0..<8 where !crowd.isHittable { swipeUp() }
-        XCTAssertTrue(crowd.isHittable, file: file, line: line)
-        crowd.tap()
-        XCTAssertTrue(buttons["朋友要来"].waitForExistence(timeout: 5), file: file, line: line)
-        buttons["朋友要来"].tap()
-    }
-
     /// An empty glass, from the first page.
     @MainActor func openCounter(file: StaticString = #filePath, line: UInt = #line) {
         backToGlass(file: file, line: line)

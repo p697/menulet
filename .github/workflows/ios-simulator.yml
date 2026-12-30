@@ -5,14 +5,62 @@ on:
   push:
     branches: [main]
     paths: ['App/**', 'Kit/**', 'Config/**', 'project.yml', 'scripts/validate-design.py', 'scripts/animation/compile_scores.py', 'scripts/ios/**', 'scripts/ci/**', 'scripts/tests/**', '.github/workflows/ios-*.yml']
+  # By hand, on any branch: name the UI tests to tap through and the device. Each group builds and runs on a Mac of its own.
   workflow_dispatch:
+    inputs:
+      tests:
+        description: 'JSON list of groups, e.g. ["PaintFlowTests ShelfFlowTests", "GuestMenuFlowTests"]. Empty runs the usual checks.'
+        default: ''
+      device:
+        description: Simulator
+        default: iPhone 18 Pro
 permissions:
   contents: read
 concurrency:
-  group: ios-simulator-${{ github.ref }}
+  group: ios-simulator-${{ github.ref }}-${{ inputs.device }}
   cancel-in-progress: false
 jobs:
+  chosen:
+    if: ${{ inputs.tests }}
+    runs-on: xcode-27
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(inputs.tests || '[""]') }}
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      GROUP: ${{ matrix.group }}
+      DEVICE: ${{ inputs.device }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project
+        run: |
+          command -v xcodegen || brew install xcodegen
+          xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
+          xcodegen generate
+      - name: Build the app and its tests
+        run: >-
+          xcodebuild build-for-testing -project Xiaojiudan.xcodeproj -scheme XiaojiudanStoreKit
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/taps ARCHS=arm64
+      - name: Tap through
+        run: |
+          only=(); for name in $GROUP; do only+=("-only-testing:XiaojiudanUITests/$name"); done
+          xcodebuild test-without-building -project Xiaojiudan.xcodeproj -scheme XiaojiudanStoreKit \
+            -destination "platform=iOS Simulator,name=$DEVICE,OS=latest" -derivedDataPath .build/taps \
+            -resultBundlePath .build/taps.xcresult -parallel-testing-enabled NO "${only[@]}"
+      - name: Keep the pictures
+        if: always()
+        run: xcrun xcresulttool export attachments --path .build/taps.xcresult --output-path .build/pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: taps-${{ strategy.job-index }}
+          path: .build/pictures
+          retention-days: 3
+          if-no-files-found: ignore
   simulator:
+    if: ${{ !inputs.tests }}
     runs-on: xcode-27
     timeout-minutes: 60
     env:
@@ -76,7 +124,7 @@ jobs:
           -only-testing:XiaojiudanTests/PlusCatalogTests -only-testing:XiaojiudanTests/PlusStoreTests
           -parallel-testing-enabled NO
   online:
-    if: github.event_name == 'workflow_dispatch'
+    if: ${{ github.event_name == 'workflow_dispatch' && !inputs.tests }}
     runs-on: xcode-27
     timeout-minutes: 45
     env:
