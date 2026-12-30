@@ -463,43 +463,28 @@ float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
     float3 col = float3(.982, .967, .929) * (1 + tooth * .028f + (fine - .5f) * .012f);
     const float3 clean = col;
 
-    // Under the finger the sheet swells, so a drop the size of a lentil can be read.
-    const float reach = cell * 4.6f;
-    // Invert the radial displacement only to locate candidate cells. Move their centres
-    // forward and shade round drops in screen space, so no colour stretches into a ring.
-    const float2 focus = float2(a[18], a[19]);
-    const float hollow = max(0.f, a[20]) * (1.f - bloom);
-    const float2 ray = position - focus;
-    const float distance = length(ray);
-    const float span = hollow * 2.15f;
-    const bool displaced = hollow > .5f && distance < span + cell * 1.5f;
-    const bool inside = displaced && distance < hollow - cell * .65f;
-    const float2 away = position - touch;
+    // Under the finger the sheet swells, so a drop the size of a lentil can be read. The swollen part stands at `lens`, off
+    // the fingertip and in from the edges; around it the sheet eases back to where it lies.
+    const float reach = cell * 5.f;
+    const float2 lens = mix(touch, float2(a[18], a[19]), lift);
+    const float2 away = position - lens;
     const float near = clamp(1 - dot(away, away) / (reach * reach), 0.f, 1.f);
-    const float swell = 1.f + lift * (hollow > 0.f ? .28f : .78f) * near * near;
-    const float unpushed = max(0.f, (distance - hollow) * (2.15f / 1.15f));
-    const float2 sheetPoint = displaced ? focus + ray * (min(distance, unpushed) / max(.01f, distance)) : touch + away / swell;
+    const float swell = 1.f + lift * a[20] * near * near;
+    const float2 sheetPoint = touch + away / swell + (lens - touch) * (1.f - near * near * (3.f - 2.f * near));
     const float2 q = (sheetPoint - origin) / cell;
     const float pixel = 1 / (cell * swell);
     const float ragged = (grain(q * 3.1f) - .5f) * .10f + (grain(q * 9) - .5f) * .035f;
     const float cloud = grain(q * 2.1f + 40) * .65f + grain(q * 6.3f + 7) * .35f;
 
-    const float2 base = displaced ? floor(q) - 1.f : floor(q - .5f);
-    const int samples = inside ? 0 : (displaced ? 9 : 4);
-    for (int k = 0; k < samples; k++) {
-        const float2 c = base + (displaced ? float2(k % 3, k / 3) : float2(k & 1, k >> 1));
+    const float2 base = floor(q - .5f);
+    for (int k = 0; k < 4; k++) {
+        const float2 c = base + float2(k & 1, k >> 1);
         if (c.x < 0 || c.y < 0 || c.x >= columns) { continue; }
         const int n = int(c.y) * columns + int(c.x);
         if (n >= total) { continue; }
         const float s = hash(c + 3.1f), s2 = hash(c * 1.7f + 11.f), s3 = hash(c.yx * 2.3f + 5.f);
         const float2 center = c + .5f + (float2(s, s2) - .5f) * .16f;
-        float2 v = q - center;
-        if (displaced) {
-            const float2 initial = origin + center * cell - focus;
-            const float radius = max(length(initial), .001f);
-            const float push = clamp(1.f - radius / span, 0.f, 1.f);
-            v = (ray - initial * (1.f + push * hollow / radius)) / (cell * (1.f - push * .29f));
-        }
+        const float2 v = q - center;
         if (dot(v, v) > .50f) { continue; }
         const float angle = atan2(v.y, v.x);
         const float shape = 1 + .05f * sin(angle * 2 + s * 6.28f) + .035f * sin(angle * 3 + s2 * 6.28f) + .02f * sin(angle * 5 + s3 * 6.28f);
@@ -513,6 +498,10 @@ float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
         const float shrink = mine * (1.f - state.x);
         const float ring = exp(-pow((d - r * (1.02f - .31f * shrink)) / wide, 2)) * press * (.75f + .5f * fibre);
         col *= mix(float3(1), float3(.36, .41, .39), ring * .46f);
+        // The held one is circled in ink.
+        if (n == chosen) {
+            col *= mix(float3(1), float3(.10, .24, .20), exp(-pow((d - r * 1.13f) / .022f, 2)) * lift * (1.f - bloom) * (.72f + .4f * fibre));
+        }
 
         const float3 low = float3(image.sample(exact, slot / sheet).rgb), high = float3(image.sample(exact, (slot + float2(0, band)) / sheet).rgb);
         // Paint dries off the drinks not yet had, one after another across the sheet.
@@ -533,18 +522,11 @@ float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
     }
 
 
-    // Keep the header and the palette clear even when the finger is in an outer row.
-    if (hollow > 0.f) {
-        const float last = origin.y + ceil(float(total) / float(columns)) * cell;
-        const float border = min(position.y - origin.y, last - position.y);
-        col = mix(clean, col, smoothstep(-.48f * cell, .1f * cell, border));
-    }
-
     // The chosen drop runs until its colour is the page.
     if (bloom > 0 && chosen >= 0) {
         const float2 slot = float2(chosen % 64, chosen / 64) + .5f;
         const float3 tone = mix(float3(image.sample(exact, slot / sheet).rgb), float3(image.sample(exact, (slot + float2(0, sheet.y / 3)) / sheet).rgb), .4f);
-        const float2 from = (position - touch) / unit;
+        const float2 from = (position - lens) / unit;
         const float d = length(from) + (grain(p * 5) - .5f) * .16f + (grain(p * 17) - .5f) * .05f, r = bloom * 2.7f;
         const float m = 1 - smoothstep(r - .03f, r, d), rim = exp(-pow(min(d - r + .008f, 0.f) / .012f, 2)) + .5f * exp(-pow((d - r + .07f) / .03f, 2));
         // Half its strength is kept: the first page takes over from there.

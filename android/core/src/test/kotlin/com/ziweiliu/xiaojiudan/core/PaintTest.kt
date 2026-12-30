@@ -120,38 +120,40 @@ class PaintTest {
         val card = ColourDrop.arranged(drops, grid.columns)
         assertEquals(drops.toSet(), card.toSet()); assertEquals(drops.size, card.size)
         assertTrue(grid.rows * grid.cell <= 560.01f && grid.columns * grid.cell <= 360.01f)
-        for (i in 0..drops.size) assertEquals(i, grid.index(grid.centerX(i), grid.centerY(i), drops.size + 1))
-        assertNull(grid.index(-200f, 200f, drops.size))
-        // Under the finger nothing moves; beside it the sheet has swollen.
-        assertEquals(50f to 50f, ColourGrid.flat(50f, 50f, 50f, 50f, 1f, 20f))
-        assertTrue(ColourGrid.flat(90f, 50f, 50f, 50f, 1f, 20f).first < 90f)
+        for (i in 0..drops.size) assertEquals(i, grid.drop(grid.centerX(i), grid.centerY(i), drops.size + 1, 44f))
+        assertNull(grid.drop(-200f, 200f, drops.size, 44f))
     }
 
     @Test fun aFilteredCardOpensOnlyLitDropsWithinReach() {
         val grid = ColourGrid(6, 5, 20f, 14f, 88f)
-        val grey = List(26) { ColourDrop(it.toString(), listOf("#123456"), false) }
-        fun pick(i: Int, drops: List<ColourDrop>) = grid.nearest(grid.centerX(i), grid.centerY(i), drops, true, 6f)
-        assertTrue(grey.indices.all { pick(it, grey) == null })
-        val lit = grey.mapIndexed { i, drop -> drop.copy(had = i == 9 || i == 11) }
-        assertEquals(9, pick(9, lit))
-        assertEquals(9, pick(8, lit))
-        assertNull(pick(7, lit))
-        assertNull(pick(12, lit))
-        assertEquals(11, grid.nearest(grid.centerX(10) + 6, grid.centerY(10), lit, true, 6f))
-        assertNull(grid.nearest(grid.centerX(10), grid.centerY(10) - 90, lit, true, 6f))
+        fun pick(i: Int, vararg lit: Int) = grid.drop(grid.centerX(i), grid.centerY(i), 26, 6f) { it in lit }
+        assertTrue((0 until 26).all { pick(it) == null })
+        assertEquals(0, pick(1, 0, 25))
+        assertNull(pick(16, 0, 25))
     }
 
-    @Test fun theFullPrintFitsBesideEachFingerAndAwayFromTheControls() {
+    @Test fun cornersAreHeldPastTheEdgeAndOpenInsideTheCard() {
         for ((width, height) in listOf(350f to 670f, 291f to 290f, 600f to 146f)) {
             val grid = ColourGrid.fit(394, 14f, 75f, width, height)
+            val right = grid.x + grid.columns * grid.cell; val bottom = grid.y + grid.rows * grid.cell
+            assertEquals(grid.columns - 1, grid.drop(right + 30, grid.y - 20, 394, 44f, 24f))
+            assertNull(grid.drop(right - 60, grid.y - 30, 394, 44f, 24f)); assertNull(grid.drop(right - 60, bottom + 30, 394, 44f, 24f))
+            assertNotNull(grid.drop(right, bottom, 394, 44f))
+            val radius = grid.cell * (1 + grid.swell(1f)) / 2
             for (i in 0 until 394) {
-                val fingerY = grid.centerY(i)
-                val at = grid.focus(grid.centerX(i), fingerY, 1f)
-                assertTrue(at.x - at.side / 2 >= 13.99f && at.x + at.side / 2 <= 14.01f + width)
-                assertTrue(at.y - at.side / 2 >= 74.99f && at.y + at.side / 2 <= 75.01f + height)
-                assertTrue(abs(fingerY - at.y) > at.side / 2)
+                val gaze = grid.gaze(grid.centerX(i), grid.centerY(i), i); val lens = grid.lens(gaze.first, gaze.second, 1f)
+                assertTrue(lens.first >= grid.x + radius - .01f && lens.first <= right - radius + .01f)
+                assertTrue(lens.second >= grid.y + radius - .01f && lens.second <= bottom - radius + .01f)
             }
         }
+    }
+
+    @Test fun aRollingFingertipKeepsWhatItHeld() {
+        val aim = ColourAim()
+        aim.move(7, 1000); assertEquals(7, aim.released(1020))
+        aim.move(8, 2000); assertEquals(7, aim.released(2030)); assertEquals(8, aim.released(2200))
+        aim.move(9, 2050); assertEquals(9, aim.released(2060))
+        aim.move(null, 3000); assertNull(aim.released(3010))
     }
 
     @Test fun aNightPrintLosesItsPaperAndKeepsItsPaint() {

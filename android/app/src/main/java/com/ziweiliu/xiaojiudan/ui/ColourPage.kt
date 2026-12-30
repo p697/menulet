@@ -10,6 +10,7 @@ import android.view.HapticFeedbackConstants
 import android.view.accessibility.AccessibilityManager
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -31,8 +32,6 @@ import androidx.activity.compose.BackHandler
 import com.ziweiliu.xiaojiudan.MenuletViewModel
 import com.ziweiliu.xiaojiudan.data.AppState
 import com.ziweiliu.xiaojiudan.ui.coast.FolioDrink
-import androidx.compose.ui.unit.IntOffset
-import kotlin.math.roundToInt
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -99,7 +98,7 @@ internal fun colourFilters(menu: HomeMenu, catalog: Catalog, had: Set<String>, f
 
 /**
  * "色谱" (iOS `ColourScreen`): every drink as a drop of its own colour, on one sheet. Slide a finger over it to read the
- * names, tap one and its colour runs until it is the first page.
+ * names, lift it and that colour runs until it is the first page; slide off the card to leave it.
  */
 @Composable internal fun ColourPage(menu: HomeMenu, catalog: Catalog, state: AppState, model: MenuletViewModel, had: Set<String>, doors: List<ColourDoor>, insets: PaddingValues,
     onPicked: () -> Unit, onOpen: (String) -> Unit, onCounter: () -> Unit, onSearch: () -> Unit, onMenu: (DrinkMenu) -> Unit) {
@@ -193,43 +192,33 @@ internal fun colourFilters(menu: HomeMenu, catalog: Catalog, had: Set<String>, f
             }
         }
 
-        // Wait until the finger settles before decoding a full-size print. Avoid queuing a plate
-        // for every pigment crossed during a fast sweep.
-        var preview by remember(grid, drops) { mutableStateOf<Recipe?>(null) }
-        LaunchedEffect(recipe, hand.leaving) {
-            if (recipe == null || hand.leaving) { preview = null; return@LaunchedEffect }
-            delay(if (preview == null) 125L else 65L)
-            preview = recipe
-        }
-        val focus = if (preview != null) grid.focus(hand.touch.x, hand.touch.y, d) else null
         val choosing by rememberUpdatedState(::choose)
-        ColourCard(drops, grid, hand, focus, { dried.value }, Modifier.fillMaxSize().testTag("colours.card").pointerInput(grid, drops, restricted) {
+        ColourCard(drops, grid, hand, { dried.value }, Modifier.fillMaxSize().testTag("colours.card").pointerInput(grid, drops, restricted) {
+            fun drop(at: Offset, slack: Float, over: Float = slack) = grid.drop(at.x, at.y, drops.size, slack * d, over * d, hand.chosen) { !restricted || drops[it].had }
             awaitEachGesture {
                 val down = awaitFirstDown()
                 if (hand.leaving) return@awaitEachGesture
-                // A tap on the swollen part of the sheet means the drop drawn there.
-                val (x, y) = ColourGrid.flat(down.position.x, down.position.y, hand.touch.x, hand.touch.y, hand.lift.value, grid.cell)
-                val first = grid.nearest(x, y, drops, restricted, 6 * d) ?: return@awaitEachGesture
-                hand.chosen = first
-                hand.moveTo(if (hand.lift.value > .1f) Offset(grid.centerX(first), grid.centerY(first)) else down.position)
-                hand.swell(1f)
+                val first = drop(down.position, 14f) ?: return@awaitEachGesture
+                val aim = ColourAim().apply { move(first, down.uptimeMillis) }
+                hand.hold(first, down.position, grid, restricted)
                 var travelled = false
-                var ended = false
+                var picked: Int? = null
                 try {
                     while (true) {
                         val event = awaitPointerEvent()
                         val change = event.changes.singleOrNull { it.id == down.id } ?: break
                         if (change.isConsumed || event.changes.size > 1) break
+                        if (!change.pressed) { change.consume(); picked = aim.released(change.uptimeMillis); break }
                         if ((change.position - down.position).getDistance() > 6 * d) travelled = true
                         if (travelled) {
-                            hand.moveTo(change.position)
-                            hand.chosen = grid.nearest(change.position.x, change.position.y, drops, restricted, 6 * d)
+                            val found = drop(change.position, 44f, 24f)
+                            aim.move(found, change.uptimeMillis)
+                            if (found == null) hand.calm() else hand.hold(found, change.position, grid, restricted)
                         }
                         change.consume()
-                        if (!change.pressed) { ended = hand.chosen != null; break }
                     }
                 } finally {
-                    if (ended) choosing() else hand.calm()
+                    if (picked == null) hand.calm() else { hand.chosen = picked; choosing() }
                 }
             }
         }.clearAndSetSemantics { })
@@ -241,14 +230,6 @@ internal fun colourFilters(menu: HomeMenu, catalog: Catalog, had: Set<String>, f
             drawLine(ink.inkSoft, at - Offset(arm, 0f), at + Offset(arm, 0f), .9f * d, StrokeCap.Round, alpha = shown)
             drawLine(ink.inkSoft, at - Offset(0f, arm), at + Offset(0f, arm), .9f * d, StrokeCap.Round, alpha = shown)
         })
-        if (focus != null) preview?.let { card ->
-            FolioDrink(card, Modifier.absoluteOffset {
-                IntOffset((focus.x - focus.side / 2).roundToInt(), (focus.y - focus.side / 2).roundToInt())
-            }.size(with(density) { focus.side.toDp() }).graphicsLayer {
-                alpha = hand.lift.value.coerceIn(0f, 1f) * words.value
-                scaleX = hand.lift.value; scaleY = hand.lift.value
-            })
-        }
         Box(Modifier.fillMaxSize().padding(insets).graphicsLayer { alpha = words.value }) {
             Box(if (beside) Modifier.fillMaxWidth(.38f) else Modifier.fillMaxWidth()) {
                 heading(recipe, chosen?.id == "") { hand.calm() }
@@ -267,34 +248,41 @@ private const val FOOT = 10f
 private class CardHand(private val scope: CoroutineScope) {
     var motion = true
     var chosen by mutableStateOf<Int?>(null)
-    var touch by mutableStateOf(Offset.Zero); private set
     var leaving by mutableStateOf(false)
+    /** Where on the flat sheet the glass looks; see `ColourGrid.gaze`. */
+    val gaze = Animatable(Offset.Zero, Offset.VectorConverter)
     val lift = Animatable(0f)
     val bloom = Animatable(0f)
     private val pace = spring<Float>(.86f, 580f)
+    private val step = spring<Offset>(.86f, 1500f)
 
-    fun moveTo(point: Offset) { touch = point }
-    fun swell(to: Float) { scope.launch { if (motion) lift.animateTo(to, pace) else lift.snapTo(to) } }
-    fun calm() { chosen = null; swell(0f) }
-
+    /** Among unlit rings the glass leaps from one lit drop to the next; everywhere else it is where the finger is. */
+    fun hold(index: Int, at: Offset, grid: ColourGrid, leaps: Boolean) {
+        val glides = motion && leaps && chosen != null && chosen != index
+        val target = grid.gaze(at.x, at.y, index).let { Offset(it.first, it.second) }
+        chosen = index
+        scope.launch { if (glides) gaze.animateTo(target, step) else gaze.snapTo(target) }
+        if (lift.targetValue < 1f) swell(1f)
+    }
+    fun calm() { chosen = null; if (lift.targetValue > 0f) swell(0f) }
+    private fun swell(to: Float) { scope.launch { if (motion) lift.animateTo(to, pace) else lift.snapTo(to) } }
 }
 
-@Composable private fun ColourCard(drops: List<ColourDrop>, grid: ColourGrid, hand: CardHand, focus: ColourGrid.Focus?, mine: () -> Float, modifier: Modifier) {
+@Composable private fun ColourCard(drops: List<ColourDrop>, grid: ColourGrid, hand: CardHand, mine: () -> Float, modifier: Modifier) {
     val ink = LocalInk.current
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         val brush = remember(drops) { CardBrush(drops) }
         Spacer(modifier.drawBehind {
-            brush.set(size, grid, hand.touch, hand.lift.value, mine(), ink.night, hand.chosen, hand.bloom.value, focus)
+            brush.set(size, grid, hand.gaze.value, hand.lift.value, mine(), ink.night, hand.chosen, hand.bloom.value, density)
             drawRect(brush.paint)
         })
-    } else Spacer(modifier.drawBehind { drawDrops(drops, grid, hand.chosen, mine(), ink.inkFaint, ink.ink, focus) })
+    } else Spacer(modifier.drawBehind { drawDrops(drops, grid, hand.chosen, mine(), ink.inkFaint, ink.ink) })
 }
 
 /** The card where the system cannot paint it: the same drops, laid out the same way. */
-private fun DrawScope.drawDrops(drops: List<ColourDrop>, grid: ColourGrid, chosen: Int?, mine: Float, line: Color, mark: Color, focus: ColourGrid.Focus?) {
+private fun DrawScope.drawDrops(drops: List<ColourDrop>, grid: ColourGrid, chosen: Int?, mine: Float, line: Color, mark: Color) {
     drops.forEachIndexed { index, drop ->
         val at = Offset(grid.centerX(index), grid.centerY(index)); val radius = grid.cell * .38f * if (drop.had) 1f else 1f - .31f * mine
-        if (focus != null && (at - Offset(focus.x, focus.y)).getDistance() < focus.radius + radius) return@forEachIndexed
         val kept = if (drop.id.isEmpty()) 0f else if (drop.had) 1f else 1 - mine
         if (kept > 0) drawCircle(Brush.verticalGradient(listOf(drop.high.color, drop.low.color), at.y - radius, at.y + radius), radius, at, alpha = kept)
         drawCircle(if (index == chosen) mark else line, radius * if (index == chosen) 1.2f else 1f, at, style = Stroke((if (index == chosen) 1.6f else .6f) * density))
@@ -320,11 +308,12 @@ private class CardBrush(private val drops: List<ColourDrop>) {
         shader.setInputBuffer("image", BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_NEAREST })
     }
 
-    fun set(size: Size, grid: ColourGrid, touch: Offset, lift: Float, mine: Float, night: Boolean, chosen: Int?, bloom: Float, focus: ColourGrid.Focus?) {
+    fun set(size: Size, grid: ColourGrid, gaze: Offset, lift: Float, mine: Float, night: Boolean, chosen: Int?, bloom: Float, density: Float) {
+        val lens = grid.lens(gaze.x, gaze.y, density)
         val sky = PaintLight.daylight(LocalTime.now().hour).sky
-        floatArrayOf(size.width, size.height, grid.x, grid.y, grid.cell, grid.columns.toFloat(), drops.size.toFloat(), touch.x, touch.y, lift, mine,
+        floatArrayOf(size.width, size.height, grid.x, grid.y, grid.cell, grid.columns.toFloat(), drops.size.toFloat(), gaze.x, gaze.y, lift, mine,
             if (night) 1f else 0f, 1f, (chosen ?: -1).toFloat(), bloom, sky.r.toFloat(), sky.g.toFloat(), sky.b.toFloat(), rows.toFloat(),
-            focus?.x ?: 0f, focus?.y ?: 0f, focus?.radius ?: 0f).copyInto(a)
+            lens.first, lens.second, grid.swell(density)).copyInto(a)
         shader.setFloatUniform("a", a)
     }
 }
@@ -340,11 +329,14 @@ private class CardBrush(private val drops: List<ColourDrop>) {
         verticalAlignment = Alignment.CenterVertically) {
         if (recipe != null || blank) {
             val title = recipe?.let(words::recipeName) ?: words.tr("空杯")
-            Text(title, style = type.title(25f), color = ink.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, false).semantics { heading() })
-            if (recipe != null && words.showsEnglishEcho(recipe.nameEn, title))
-                Text(recipe.nameEn, Modifier.padding(start = 10.dp), style = type.english(18f), color = ink.inkSoft,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = type.title(25f), color = ink.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, false).semantics { heading() })
+                if (recipe != null && words.showsEnglishEcho(recipe.nameEn, title))
+                    Text(recipe.nameEn, Modifier.padding(start = 10.dp), style = type.english(18f), color = ink.inkSoft,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            recipe?.let { ColourGlimpse(it) }
         } else {
             Box(Modifier.weight(1f)) {
                 Row(Modifier.heightIn(min = 48.dp).testTag("colours.filter")
@@ -378,6 +370,16 @@ private class CardBrush(private val drops: List<ColourDrop>) {
                 }
             }
         }
+    }
+}
+
+/** The drink a finger points at, at the end of the title: in the same place whatever the finger does, and never on the card. */
+@Composable private fun ColourGlimpse(recipe: Recipe) {
+    var shown by remember { mutableStateOf<Recipe?>(null) }
+    // A finger sweeping past asks for no print.
+    LaunchedEffect(recipe.id) { delay(50); shown = recipe }
+    Box(Modifier.padding(start = 6.dp).size(58.dp)) {
+        shown?.takeIf { it.id == recipe.id }?.let { FolioDrink(it, Modifier.fillMaxSize(), small = true) }
     }
 }
 

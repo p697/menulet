@@ -3,8 +3,8 @@ import Engine
 import Ink
 import SwiftUI
 
-/// Every drink as a drop of its own colour, on one sheet. Slide a finger over it to read the names, tap one and its colour
-/// runs until it is the page. The same sheet can be read in several lights without losing a drop’s place.
+/// Every drink as a drop of its own colour, on one sheet. Slide a finger over it to read the names, lift it and that
+/// colour runs until it is the page; slide off the card to leave it. The same sheet can be read in several lights without losing a drop’s place.
 public struct ColourScreen: View {
     public struct Actions {
         public var find: () -> Void = {}
@@ -35,14 +35,17 @@ public struct ColourScreen: View {
     private let matches: [ColourLight: Set<String>]
     @SceneStorage("studio.colourLight") private var light = ColourLight.all
     @State private var mixing = false
-    @State private var preview: String?
     @State private var filtering = false
     @State private var more = false
     @State private var picking = false
     @State private var pickedIDs: [String] = []
     private var included: Set<String>? { matches[light] }
     @State private var bloom = 0.0
-    @State private var began: Date?
+    @State private var aim = ColourAim()
+    @State private var hand: Hand?
+    /// The glass leaps from one lit drop to the next across the unlit ones; everywhere else it is where the finger is.
+    @State private var glides = false
+    @GestureState private var pressing = false
     @State private var leaving = false
     @State private var standing: String?
     private let stage = PaintStage.shared
@@ -75,7 +78,7 @@ public struct ColourScreen: View {
             bloom = 0
             if light == .creations && model.personal.isEmpty { light = .all }
         }
-        .onDisappear { began = nil; calm() }
+        .onDisappear { hand = nil; calm() }
         .onChange(of: included) { _, visible in
             calm()
             pickedIDs.removeAll { visible?.contains($0) == false || model.catalog.recipe($0) == nil }
@@ -95,9 +98,8 @@ public struct ColourScreen: View {
             let grid = ColourGrid(count: count, in: area)
             let drops = order.drops(model, had: included ?? [], columns: grid.columns)
             let chosen = touch.chosen.flatMap { drops.indices.contains($0) ? selectedRecipe(drops[$0]) : nil }
-            let focus = previewPoint(in: area)
             VStack(alignment: .leading, spacing: 0) {
-                heading(chosen).padding(.horizontal, 19).frame(height: Self.head, alignment: .topLeading)
+                heading(chosen, glimpse: page.bend == nil).padding(.horizontal, 19).frame(height: Self.head, alignment: .topLeading)
                 if included?.isEmpty == true && (light == .mine || light == .liked) {
                     Text(light == .mine ? L10n.tr("喝过一杯，就上一格色") : L10n.tr("收藏过的酒都在这儿，想喝了随时来翻。"))
                         .font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
@@ -128,32 +130,20 @@ public struct ColourScreen: View {
                 GeometryReader { sheet in
                     let corner = sheet.frame(in: .global).origin
                     let shift = CGPoint(x: page.origin.x - corner.x, y: page.origin.y - corner.y)
-                    ColourCard(drops, grid: grid.moved(by: shift), touch: touch.moved(by: shift), lift: lift, mine: included == nil ? 0 : 1, bloom: bloom,
-                               clearing: page.bend == nil && preview != nil ? focus.offsetBy(dx: shift.x, dy: shift.y) : nil)
+                    ColourCard(drops, grid: grid.moved(by: shift), touch: touch.moved(by: shift), lift: lift, mine: included == nil ? 0 : 1, bloom: bloom)
+                        .animation(glides && !reduceMotion ? .interactiveSpring(response: 0.16, dampingFraction: 0.86) : nil, value: touch.point)
                         .mask { LinearGradient(colors: [isOpenSpread ? .clear : .black, .black], startPoint: direction == .rightToLeft ? .leading : .trailing,
                                                endPoint: UnitPoint(x: direction == .rightToLeft ? 0.06 : 0.94, y: 0.5)) }
                 }
                 .environment(\.layoutDirection, .leftToRight)
                 .ignoresSafeArea()
             }
-            .overlay {
-                if let preview, let chosen, preview == chosen.id, page.bend == nil, !leaving {
-                    DrinkIllustration(chosen)
-                        .frame(width: focus.width, height: focus.height)
-                        .position(x: focus.midX, y: focus.midY)
-                        .id(preview).transition(.opacity)
-                        .environment(\.layoutDirection, .leftToRight)
-                        .allowsHitTesting(false).accessibilityHidden(true)
-                }
-            }
-            .task(id: chosen?.id) {
-                guard page.bend == nil, let id = chosen?.id else { preview = nil; return }
-                // Avoid decoding every print as the finger sweeps past.
-                try? await Task.sleep(for: .milliseconds(preview == nil ? 125 : 65))
-                guard !Task.isCancelled, !leaving else { return }
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) { preview = id }
-            }
             .onChange(of: grid) { _, _ in calm() }
+            // The system may take the finger for itself, along the edges above all.
+            .onChange(of: pressing) { _, down in
+                guard !down else { return }
+                Task { if hand != nil, !pressing { hand = nil; calm() } }
+            }
             .overlay {
                 if picking && touch.chosen == nil {
                     ForEach(pickedIDs, id: \.self) { id in
@@ -168,23 +158,13 @@ public struct ColourScreen: View {
             }
             .overlay { bands(in: area) }
             .sensoryFeedback(.selection, trigger: touch.chosen) { _, new in new != nil }
-            // Swiped to another on the facing page, the card goes along to its colour.
-            .onChange(of: (stage.heading ?? stage.drink)?.id) { _, id in
-                guard isOpenSpread, began == nil, touch.chosen != nil, let index = drops.firstIndex(where: { $0.id == id }), index != touch.chosen else { return }
-                withAnimation(spring) { touch.chosen = index; touch.point = grid.center(of: index) }
-            }
         }
     }
 
     private static let head: CGFloat = 64
 
-    private func previewPoint(in area: CGRect) -> CGRect {
-        let side = min(220, area.width * 0.54, area.height * 0.52)
-        let x = min(area.maxX - side / 2, max(area.minX + side / 2, touch.point.x))
-        let above = touch.point.y - area.minY > side + 32
-        let y = touch.point.y + (above ? -1 : 1) * (side / 2 + 32)
-        return CGRect(x: x - side / 2, y: min(area.maxY - side, max(area.minY, y - side / 2)), width: side, height: side)
-    }
+    /// Whether the finger has set off from where it came down.
+    private enum Hand { case still, moving }
 
     private func selectedRecipe(_ drop: ColourDrop) -> Recipe? {
         guard let r = model.catalog.recipe(drop.id) ?? model.recipe(drop.id) else { return nil }
@@ -197,43 +177,39 @@ public struct ColourScreen: View {
         return recipe
     }
 
-    private func nearest(_ point: CGPoint, grid: ColourGrid, drops: [ColourDrop]) -> Int? {
-        guard let index = grid.index(at: point, count: drops.count) else { return nil }
-        if included == nil || drops[index].had { return index }
-        var best: Int?, distance = grid.cell * 1.35
-        for offset in -1...1 {
-            for dx in -1...1 {
-                let i = index + offset * grid.columns + dx
-                guard drops.indices.contains(i), drops[i].had else { continue }
-                let center = grid.center(of: i), d = hypot(center.x - point.x, center.y - point.y)
-                if d < distance { best = i; distance = d }
-            }
-        }
-        return best
-    }
-
     private func slide(_ grid: ColourGrid, drops: [ColourDrop]) -> some Gesture {
-        DragGesture(minimumDistance: 0)
+        func drop(at point: CGPoint, slack: CGFloat, over: CGFloat) -> Int? {
+            grid.drop(at: point, holding: touch.chosen, slack: slack, over: over, count: drops.count) { included == nil || drops[$0].had }
+        }
+        return DragGesture(minimumDistance: 0)
+            .updating($pressing) { _, down, _ in down = true }
             .onChanged { value in
                 guard !leaving else { return }
-                if began == nil {
-                    guard value.startLocation.y >= grid.origin.y - 5 else { return }
-                    guard let first = nearest(value.startLocation, grid: grid, drops: drops) else { return }
-                    began = .now
-                    touch.chosen = first
-                    touch.point = lift > 0.1 ? grid.center(of: first) : value.location
-                    withAnimation(spring) { lift = 1 }
+                let point: CGPoint, found: Int?
+                if hand == nil {
+                    point = value.startLocation
+                    found = drop(at: point, slack: 14, over: 14)
+                    guard found != nil else { return }
+                    hand = .still
+                    aim = ColourAim()
+                } else {
+                    guard hand == .moving || hypot(value.translation.width, value.translation.height) > 6 else { return }
+                    hand = .moving
+                    point = value.location
+                    found = drop(at: point, slack: 44, over: 24)
                 }
-                guard hypot(value.translation.width, value.translation.height) > 6 else { return }
-                touch.point = value.location
-                touch.chosen = nearest(value.location, grid: grid, drops: drops)
+                aim.move(to: found, at: value.time.timeIntervalSinceReferenceDate)
+                guard let found else { calm(); return }
+                glides = included != nil && touch.chosen != nil && touch.chosen != found
+                touch.point = grid.gaze(point, on: found)
+                touch.chosen = found
+                if lift < 1 { withAnimation(spring) { lift = 1 } }
             }
             .onEnded { value in
-                defer { began = nil }
-                guard began != nil, !leaving else { return }
-                let area = CGRect(origin: grid.origin, size: CGSize(width: CGFloat(grid.columns) * grid.cell,
-                                                                     height: CGFloat(grid.rows) * grid.cell))
-                guard area.insetBy(dx: -6, dy: -6).contains(value.location), touch.chosen != nil else { calm(); return }
+                defer { hand = nil }
+                guard hand != nil, !leaving else { return }
+                guard let index = aim.released(at: value.time.timeIntervalSinceReferenceDate) else { calm(); return }
+                touch.chosen = index
                 choose(drops)
             }
     }
@@ -250,7 +226,7 @@ public struct ColourScreen: View {
         if isOpenSpread {
             // The facing page already holds a glass; this one takes its place.
             if stage.drink == nil { stage.show(drink, entrance: .wet) } else { stage.turn(to: drink, direction: 1) }
-            withAnimation(spring) { calm() }
+            calm()
             return
         }
         guard !reduceMotion else { stage.show(drink, entrance: .painted); actions.picked(); return }
@@ -266,8 +242,7 @@ public struct ColourScreen: View {
 
     private func calm() {
         touch.chosen = nil
-        preview = nil
-        lift = 0
+        withAnimation(spring) { lift = 0 }
     }
 
     /// The drink under the finger, else the one in the glass. It waits for the finger to linger.
@@ -305,17 +280,12 @@ public struct ColourScreen: View {
         pickedIDs = []
     }
 
-    private func heading(_ recipe: Recipe?) -> some View {
+    private func heading(_ recipe: Recipe?, glimpse: Bool = false) -> some View {
         HStack(spacing: 4) {
             if let recipe {
-                HStack(alignment: .firstTextBaseline, spacing: 9) {
-                    Text(verbatim: recipe.name).font(InkFont.display(27))
-                    if !recipe.nameEn.isEmpty, L10n.showsEnglishEcho(recipe.nameEn, title: recipe.name) {
-                        Text(verbatim: recipe.nameEn).font(.custom(InkFont.serif, size: 20)).foregroundStyle(theme.inkSoft)
-                    }
-                }
-                .lineLimit(1).minimumScaleFactor(0.6).allowsHitTesting(false)
+                name(of: recipe).lineLimit(1).minimumScaleFactor(0.6).frame(minHeight: 44).allowsHitTesting(false)
                 Spacer(minLength: 0)
+                if glimpse { ColourGlimpse(recipe: recipe) }
             } else if picking {
                 InkCloseButton { picking = false; pickedIDs = [] }
                     .frame(width: 44, height: 44).accessibilityIdentifier("colours.cancel-print")
@@ -357,6 +327,14 @@ public struct ColourScreen: View {
             }
         }
         .buttonStyle(.plain).font(.system(size: 19)).padding(.top, 4)
+    }
+
+    /// One line of text, so both names change in the same frame while a finger runs over the card.
+    private func name(of recipe: Recipe) -> Text {
+        let title = Text(verbatim: recipe.name).font(InkFont.display(26))
+        guard !recipe.nameEn.isEmpty, L10n.showsEnglishEcho(recipe.nameEn, title: recipe.name) else { return title }
+        let echo = Text(verbatim: "\u{2002}" + recipe.nameEn).font(.custom(InkFont.serif, size: 20)).foregroundStyle(theme.inkSoft)
+        return Text("\(title)\(echo)")
     }
 
     @ViewBuilder private var options: some View {
@@ -477,6 +455,33 @@ public struct ColourScreen: View {
             }
             return drops
         }
+    }
+}
+
+/// The drink a finger points at, at the end of the title: in the same place whatever the finger does, and never on the card.
+private struct ColourGlimpse: View {
+    let recipe: Recipe
+    @State private var shown: Recipe?
+
+    var body: some View {
+        // The glass hangs below the line, never above it: a closed Duo has no room over its title.
+        Color.clear.frame(width: 58, height: 44)
+            .overlay(alignment: .top) {
+                if let shown {
+                    DrinkIllustration(shown).frame(width: 54, height: 54).id(shown.id)
+                        .opacity(shown.id == recipe.id ? 1 : 0).transition(.opacity)
+                }
+            }
+            .animation(.easeOut(duration: 0.09), value: shown?.id == recipe.id)
+            .allowsHitTesting(false).accessibilityHidden(true)
+            .task(id: recipe.id) {
+                // A finger sweeping past asks for no print.
+                try? await Task.sleep(for: .milliseconds(50))
+                guard !Task.isCancelled else { return }
+                if let plate = FolioPlate.original(for: recipe) { await CoastArt.warm(plate) }
+                guard !Task.isCancelled else { return }
+                shown = recipe
+            }
     }
 }
 
