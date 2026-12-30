@@ -11,7 +11,7 @@ public struct MemphisBrush {
         case squiggles(RGB, RGB, Double)
     }
     /// What stands behind a glass.
-    public enum Form: Sendable { case disc, triangle, square, arch, burst, dome, diamond }
+    public enum Form: Sendable { case disc, triangle, funnel, square, arch, burst, bloom, diamond }
     /// What a glass stands on.
     public enum Plinth: Sendable { case drum, box, bowl, steps, foot, tower }
 
@@ -87,8 +87,11 @@ public struct MemphisBrush {
         case .triangle:
             path.addLines(between: [CGPoint(x: c.x, y: min(top, foot - r * 1.75)), CGPoint(x: c.x + r, y: foot), CGPoint(x: c.x - r, y: foot)])
             path.closeSubpath()
+        case .funnel:
+            path.addLines(between: [CGPoint(x: c.x - r, y: top), CGPoint(x: c.x + r, y: top), CGPoint(x: c.x, y: max(foot, top + r * 1.75))])
+            path.closeSubpath()
         case .square, .diamond:
-            let turn = (form == .square ? 45 + tilt * 9 : 0) * .pi / 180, far = form == .square ? r * 1.2 : r * 1.06
+            let turn = (form == .square ? 45 + tilt * 9 : 0) * .pi / 180, far = form == .square ? min(r * 1.28, (foot - top) * 0.67) : r * 1.06
             path.addLines(between: (0..<4).map { i in
                 let a = turn + Double(i) * .pi / 2
                 return CGPoint(x: c.x + cos(a) * far, y: c.y + sin(a) * far * (form == .square ? 1 : 1.1))
@@ -107,10 +110,11 @@ public struct MemphisBrush {
                 return CGPoint(x: c.x + cos(a) * d, y: c.y + sin(a) * d)
             })
             path.closeSubpath()
-        case .dome:
-            path.move(to: CGPoint(x: c.x - r, y: foot))
-            path.addArc(center: CGPoint(x: c.x, y: foot - r * 0.35), radius: r, startAngle: .pi, endAngle: 0, clockwise: false)
-            path.addLine(to: CGPoint(x: c.x + r, y: foot))
+        case .bloom:
+            path.addLines(between: (0..<180).map { i in
+                let a = Double(i) * .pi / 90, d = r * (0.94 + 0.09 * cos(a * 8))
+                return CGPoint(x: c.x + cos(a) * d, y: c.y + sin(a) * d)
+            })
             path.closeSubpath()
         }
         return path

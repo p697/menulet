@@ -17,7 +17,7 @@ enum MemphisSheet: PictureSheet {
     private nonisolated static let teeth = 11.0
 
     static func heading(_ credit: MenuCredit) -> PictureHeading {
-        let width: CGFloat = 396, size = face.size(fitting: credit.title, width: width, most: 62 * credit.scale, least: 33 * credit.scale), small = 16 * credit.scale
+        let width: CGFloat = 396, size = face.size(fitting: credit.title, width: width, most: 66 * credit.scale, least: 33 * credit.scale), small = 16 * credit.scale
         let tall = face.extent(of: credit.title, size: size, width: width).height, line = credit.subtitle.isEmpty ? 0 : face.extent(of: credit.subtitle, size: small, width: width).height
         // Some faces keep a lot of air over and under their lines.
         let loose = max(0, face.extent(of: credit.title, size: size).height - size * 1.14), height = (14 + tall - loose + line + (line > 0 ? 3 : 0) + 9).rounded(.up)
@@ -25,7 +25,7 @@ enum MemphisSheet: PictureSheet {
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: credit.title).font(face.font(for: credit.title, size: size))
                     // No Chinese face here is as heavy as the shapes, so the title is printed a little wider than it is cut.
-                    .shadow(color: ink.color, radius: 0, x: size * 0.009, y: 0).shadow(color: ink.color, radius: 0, x: -size * 0.009, y: 0)
+                    .shadow(color: ink.color, radius: 0, x: size * 0.013, y: 0).shadow(color: ink.color, radius: 0, x: -size * 0.013, y: 0)
                     .padding(.vertical, -loose / 2)
                 if !credit.subtitle.isEmpty { Text(verbatim: credit.subtitle).font(face.font(for: credit.subtitle, size: small)) }
             }
@@ -82,8 +82,8 @@ enum MemphisSheet: PictureSheet {
         init(_ drinks: Int) {
             switch drinks {
             case 1: (type, plate, low, fill, tallest, reach, grain, spare) = (88, 680, 180, 0.8, 1040, 0.5, 54, 120)
-            case 2: (type, plate, low, fill, tallest, reach, grain, spare) = (64, 450, 120, 0.88, 860, 0.55, 40, 200)
-            case 4: (type, plate, low, fill, tallest, reach, grain, spare) = (60, 440, 96, 0.88, 760, 0.52, 36, 160)
+            case 2: (type, plate, low, fill, tallest, reach, grain, spare) = (64, 450, 120, 0.95, 860, 0.55, 40, 200)
+            case 4: (type, plate, low, fill, tallest, reach, grain, spare) = (58, 440, 80, 0.88, 760, 0.52, 36, 160)
             default: (type, plate, low, fill, tallest, reach, grain, spare) = (50, 400, 92, 0.88, 700, 0.5, 32, 150)
             }
         }
@@ -107,17 +107,23 @@ enum MemphisSheet: PictureSheet {
             let wide = Double(face.extent(of: drink.name, size: 100).width) / 100
             return min(look.type, (plate - 32) / max(0.1, wide))
         }
-        let types = wanted.map { max(least, $0) }, tall = look.type * (wanted.contains { $0 < least } ? 2.4 : 1.55)
-        let stands = n == 3 ? trio(drinks, cups, rows, look, plates, tall, shape.mirrored) : lines(drinks, cups, rows, look, plates, tall, shape.mirrored)
+        // The plates of one row are alike; only a row with a name on two lines has tall ones.
+        var start = 0
+        let types = wanted.map { max(least, $0) }, talls = counts.map { count -> Double in
+            defer { start += count }
+            return look.type * (wanted[start..<(start + count)].contains { $0 < least } ? 2.2 : 1.55)
+        }
+        let stands = n == 3 ? trio(drinks, cups, rows, look, plates, talls.max() ?? 0, shape.mirrored) : lines(drinks, cups, rows, look, plates, talls, shape.mirrored)
 
         let colors = colors(drinks, reach: stands.map(\.reach)), forms = forms(n)
         func draw(_ page: CGContext) {
             let brush = MemphisBrush(page)
-            for piece in scenery(stands, colors, easel.tall) { brush.lay(piece.0, piece.1) }
+            for piece in scenery(stands, colors, easel.tall, mirrored: shape.mirrored) { brush.lay(piece.0, piece.1) }
             for (i, s) in stands.enumerated() {
-                // Corners would show through the rim of a glass, so those sit lower.
-                let p = s.place, form = forms[i % forms.count], middle = p.foot - max(p.height * (form == .square || form == .burst ? 0.44 : 0.52), s.reach * 0.86)
-                brush.lay(MemphisBrush.shape(form, at: CGPoint(x: s.x, y: middle), r: s.reach, top: p.foot - p.height * 0.92, foot: p.foot, tilt: i % 2 == 0 ? -1 : 1), .flat(colors[i]))
+                // Behind the drink itself, not behind the stem; a triangle turns over to hold a bowl.
+                let p = s.place, stem = s.stance < p.width * 0.7, form = forms[i % forms.count], middle = p.foot - max(p.height * (stem ? 0.64 : 0.56), s.reach * 0.86)
+                brush.lay(MemphisBrush.shape(form == .triangle && stem ? .funnel : form, at: CGPoint(x: s.x, y: middle), r: s.reach, top: p.foot - p.height * 1.08, foot: p.foot,
+                                             tilt: i % 2 == 0 ? -1 : 1), .flat(colors[i]))
             }
             var cap = ground
             for (i, s) in stands.enumerated() {
@@ -158,16 +164,16 @@ enum MemphisSheet: PictureSheet {
     }
 
     /// Rows of glasses. Their plates lie on one line, and a short glass gets a taller plinth.
-    private nonisolated static func lines(_ drinks: [PrintDrink], _ cups: [CupCutout], _ band: MenuPigments.Rows, _ look: Look, _ plates: [Double], _ tall: Double, _ mirrored: Bool) -> [Stand] {
+    private nonisolated static func lines(_ drinks: [PrintDrink], _ cups: [CupCutout], _ band: MenuPigments.Rows, _ look: Look, _ plates: [Double], _ talls: [Double], _ mirrored: Bool) -> [Stand] {
         var rows = band
-        rows.caption = look.low + tall + gap
+        rows.caption = look.low + (talls.max() ?? 0) + gap
         let first = rows.stand(drinks, cups, mirrored: false), count = (first.last?.row ?? 0) + 1
         let high = (0..<count).map { row in first.filter { $0.row == row }.map(\.height).max() ?? 0 }
         // What the glasses leave of the height goes into the plinths.
         let spare = (rows.bottom - rows.top - high.reduce(0, +)) / Double(count) - rows.caption
         rows.caption += min(look.spare, max(0, spare) * 0.7)
         return rows.stand(drinks, cups, mirrored: mirrored).map { p in
-            let wide = plates[p.drink]
+            let wide = plates[p.drink], tall = talls[p.row]
             return stand(p, cups[p.drink], foot: p.foot - min(150, (high[p.row] - p.height) * 0.42), reach: min(p.cell * look.reach, high[p.row] * 0.72),
                          plate: CGRect(x: p.x - wide / 2, y: p.foot + rows.caption - gap - tall, width: wide, height: tall))
         }
@@ -192,35 +198,35 @@ enum MemphisSheet: PictureSheet {
 
     /// Black squiggles and a few scraps of colour where the page is still bare, well away from everything that stands on it.
     private nonisolated static func strew(_ easel: PigmentEasel, clear draft: PigmentEasel.Draft, from top: Double) {
-        let brush = MemphisBrush(easel.page), step = 98.0
-        var dice = PigmentDice(77), laid = 0
+        let brush = MemphisBrush(easel.page), step = 88.0
+        var dice = PigmentDice(77), laid: [CGPoint] = []
         for row in 0..<Int((easel.tall - top) / step + 1) {
             for column in 0..<11 {
                 // Three tries for each spot.
                 var line: [CGPoint] = [], at = CGPoint.zero, bare = false
                 for _ in 0..<3 where !bare {
                     at = CGPoint(x: (Double(column) + (row % 2 == 0 ? 0.4 : 0.9) + dice.next() * 0.4 - 0.2) * step, y: top + (Double(row) + 0.3 + dice.next() * 0.4) * step)
-                    line = brush.squiggle(at, length: 66, turn: dice.next() * 6.28)
-                    bare = line.allSatisfy { p in
+                    line = brush.squiggle(at, length: 58, turn: dice.next() * 6.28)
+                    bare = laid.allSatisfy { hypot($0.x - at.x, $0.y - at.y) > 80 } && line.allSatisfy { p in
                         p.x > 14 && p.x < 1066 && p.y > top && p.y < easel.tall - 14 && (0..<8).allSatisfy { k in
                             let a = Double(k) * .pi / 4
-                            return draft.color(p.x + cos(a) * 25, p.y + sin(a) * 25).w < 8
+                            return draft.color(p.x + cos(a) * 21, p.y + sin(a) * 21).w < 8
                         }
                     }
                 }
                 guard bare else { continue }
-                laid += 1
-                if laid % 5 == 3 {
+                laid.append(at)
+                if laid.count % 5 == 3 {
                     let r = 17.0, scrap = CGMutablePath()
-                    if laid % 2 == 0 { scrap.addEllipse(in: CGRect(x: at.x - r, y: at.y - r, width: r * 2, height: r * 2)) } else {
+                    if laid.count % 2 == 0 { scrap.addEllipse(in: CGRect(x: at.x - r, y: at.y - r, width: r * 2, height: r * 2)) } else {
                         let turn = dice.next() * 6.28
                         scrap.addLines(between: (0..<3).map { CGPoint(x: at.x + cos(turn + Double($0) * 2.094) * r * 1.4, y: at.y + sin(turn + Double($0) * 2.094) * r * 1.4) })
                         scrap.closeSubpath()
                     }
-                    brush.lay(scrap, .flat([coral, blue, teal][laid / 5 % 3]))
+                    brush.lay(scrap, .flat([coral, blue, teal][laid.count / 5 % 3]))
                 } else {
                     easel.page.ink(ink)
-                    brush.stroke(line, 10)
+                    brush.stroke(line, 9.5)
                 }
             }
         }
@@ -257,7 +263,7 @@ enum MemphisSheet: PictureSheet {
         case 3: [.burst, .disc, .arch]
         case 4: [.disc, .triangle, .square, .arch]
         case 5: [.disc, .triangle, .square, .arch, .burst]
-        default: [.arch, .disc, .square, .burst, .diamond, .dome]
+        default: [.arch, .disc, .square, .burst, .diamond, .bloom]
         }
     }
 
@@ -272,25 +278,28 @@ enum MemphisSheet: PictureSheet {
         return [stripes, checks, n == 4 ? foot : (.bowl, [.dots(white, ink, grain * 1.2)]), (.box, [.squiggles(yellow, ink, grain * 1.5)]), (.steps, [.grid(white, ink, grain), .flat(one)]), foot]
     }
 
-    /// What fills the page around one, two or three drinks: large pieces in the colours no glass took, running off its edges.
-    private nonisolated static func scenery(_ stands: [Stand], _ taken: [RGB], _ tall: Double) -> [(CGPath, MemphisBrush.Fill)] {
+    /// What fills the page around one, two or three drinks: large pieces in the colours no glass took, running off its sides.
+    private nonisolated static func scenery(_ stands: [Stand], _ taken: [RGB], _ tall: Double, mirrored: Bool) -> [(CGPath, MemphisBrush.Fill)] {
         let free = hues.filter { !taken.contains($0) }, tops = stands.map { $0.place.foot - $0.place.height }, floor = stands[stands.count - 1].plate.minY
-        func disc(_ x: Double, _ y: Double, _ r: Double) -> CGPath { CGPath(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2), transform: nil) }
+        // They stand on one line above the foot of the page, which would cut them off.
+        let ground = tall - 60
+        func across(_ x: Double) -> Double { mirrored ? 1080 - x : x }
+        func disc(_ x: Double, _ y: Double, _ r: Double) -> CGPath { CGPath(ellipseIn: CGRect(x: across(x) - r, y: y - r, width: r * 2, height: r * 2), transform: nil) }
         func wedge(_ points: [(Double, Double)]) -> CGPath {
             let path = CGMutablePath()
-            path.addLines(between: points.map { CGPoint(x: $0.0, y: $0.1) })
+            path.addLines(between: points.map { CGPoint(x: across($0.0), y: $0.1) })
             path.closeSubpath()
             return path
         }
         switch stands.count {
         case 1:
-            return [(disc(1040, tops[0] + 40, 210), .dots(white, ink, 52)), (wedge([(-40, floor - 420), (430, tall - 60), (-40, tall - 60)]), .flat(free[0])),
-                    (disc(1050, floor, 170), .flat(free[1]))]
+            return [(disc(1040, tops[0] + 40, 210), .dots(white, ink, 52)), (wedge([(-40, floor - 420), (430, ground), (-40, ground)]), .flat(free[0])),
+                    (disc(1050, min(floor, ground - 170), 170), .flat(free[1]))]
         case 2:
-            // One looks out over the shorter glass, where there is most room.
-            let short = tops[0] > tops[1] ? 0 : 1, s = stands[short], out = s.x > 540 ? 1.0 : -1
-            return [(disc(s.x + out * 90, s.place.foot - max(s.place.height * 0.52, s.reach * 0.86) - s.reach * 0.8, 190), .dots(white, ink, 44)),
-                    (disc(20, floor, 170), .flat(free[0])), (wedge([(1100, floor - 260), (1100, floor + 130), (820, floor + 130)]), .flat(free[1]))]
+            // One looks out over the shorter glass, where there is most room, and stays clear of what hangs on its rim.
+            let short = tops[0] > tops[1] ? 0 : 1, x = across(stands[short].x)
+            return [(disc(x + (x > 540 ? 90 : -90), tops[short] - 200, 190), .dots(white, ink, 44)),
+                    (disc(20, min(floor, ground - 170), 170), .flat(free[0])), (wedge([(1100, ground - 390), (1100, ground), (820, ground)]), .flat(free[1]))]
         case 3:
             let y = stands[0].place.foot - stands[0].place.height * 0.6
             return [(disc(10, y, 180), .dots(white, ink, 44)), (wedge([(1100, y - 190), (1100, y + 170), (850, y + 170)]), .flat(free[0]))]
