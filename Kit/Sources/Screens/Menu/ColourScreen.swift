@@ -502,3 +502,4 @@ private struct ColourBand: View {
             .accessibilityAction { pick(drink) }
     }
 }
+// Timing probe, removed before merging.
