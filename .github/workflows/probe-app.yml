@@ -1,4 +1,4 @@
-name: Probe
+name: Probe app
 on:
   push:
     branches: [claude/fast-ci]
@@ -7,40 +7,6 @@ permissions:
 env:
   DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 jobs:
-  flake:
-    runs-on: xcode-27
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - run: sysctl -n hw.ncpu hw.memsize; sw_vers
-      - name: Build
-        run: time swift build --package-path Kit --build-tests 2>&1 | tail -3
-      - name: Fresh processes
-        run: |
-          for i in $(seq 1 25); do
-            swift test --package-path Kit --skip-build --filter 'InkTests.FirstRenderProbe' 2>&1 | grep -E "PROBE" || echo "none $i"
-          done
-      - name: The whole Ink suite
-        run: |
-          for i in $(seq 1 12); do
-            swift test --package-path Kit --skip-build --filter InkTests > ink.log 2>&1; echo "ink $i exit $?"; grep -E "PROBE|✘ Test .*recorded" ink.log || true
-          done
-  kit:
-    runs-on: xcode-27
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        with:
-          path: .cas
-          key: probe-kit-${{ github.sha }}
-          restore-keys: probe-kit-
-      - run: cd Kit && xcodebuild -list 2>&1 | tail -20
-      - name: Build
-        run: cd Kit && time xcodebuild build-for-testing -scheme Kit-Package -destination 'platform=macOS,arch=arm64' -derivedDataPath ../.build/kit COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH=$PWD/../.cas COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=NO CODE_SIGNING_ALLOWED=NO 2>&1 | tail -5
-      - name: Test
-        run: cd Kit && time xcodebuild test-without-building -scheme Kit-Package -destination 'platform=macOS,arch=arm64' -derivedDataPath ../.build/kit 2>&1 | grep -E "Test run|✘|TEST|error" | tail -20
-      - run: du -sh .cas || true
   app:
     runs-on: xcode-27
     timeout-minutes: 40
