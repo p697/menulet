@@ -14,18 +14,21 @@ enum TowerSheet: PictureSheet {
     /// The column the title stands in, and the ground under the pile when nothing is written on it, in points.
     nonisolated private static let column: CGFloat = 106, bare: CGFloat = 22
 
+    /// This Latin face is cut so tight that its words run together at the size of a name; a script whose letters join is left alone.
+    nonisolated private static func air(_ text: String) -> Double { text.unicodeScalars.allSatisfy { $0.value < 0x250 } ? 0.04 : 0 }
+
     // MARK: The title
 
     static func heading(_ credit: MenuCredit) -> PictureHeading {
         let small = 15.5 * credit.scale, width = 440 - column - 22
-        let line = credit.subtitle.isEmpty ? 0 : face.extent(of: credit.subtitle, size: small, width: width).height, height = max(bare, line > 0 ? 13 + line : 0)
+        let line = credit.subtitle.isEmpty ? 0 : face.extent(of: credit.subtitle, size: small, width: width * 0.94).height, height = max(bare, line > 0 ? 13 + line : 0)
         return PictureHeading(height: height, usual: bare, atFoot: true, view: AnyView(
             ZStack(alignment: .topLeading) {
                 Color.clear
                 TowerTitle(text: credit.title, face: face, room: CGSize(width: column - 16, height: 587 + height - bare - 34), color: moon.color)
                     .frame(width: column, height: 587 + height - bare)
                 if line > 0 {
-                    Text(verbatim: credit.subtitle).font(face.font(for: credit.subtitle, size: small))
+                    Text(verbatim: credit.subtitle).tracking(small * air(credit.subtitle)).font(face.font(for: credit.subtitle, size: small))
                         .multilineTextAlignment(.trailing)
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(moon.color)
@@ -87,8 +90,8 @@ enum TowerSheet: PictureSheet {
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
         guard !drinks.isEmpty, let easel = PigmentEasel(width: shape.width, tall: shape.height) else { return MenuPrint(sheet: nil) }
         let glasses = cups.map { TowerGlass($0) }, bodies = drinks.map { MenuPigments.stature($0.glass) }, names = drinks.map { setting($0.name) }
-        let alone = drinks.count == 1 ? monument(glasses[0], bodies[0], names[0], shape) : nil, stage = alone?.stage ?? Stage(shape)
-        let (stands, labels) = alone.map { ([$0.stand], [$0.label]) } ?? pile(glasses, bodies, names, stage)
+        let alone = drinks.count == 1 ? monument(glasses[0], bodies[0], names[0], shape) : nil
+        let (stage, stands, labels) = alone.map { ($0.stage, [$0.stand], [$0.label]) } ?? piled(glasses, bodies, names, shape)
         easel.moon(stage.middle, radius: stage.radius, horizon: stage.horizon, sky: ground, pale: moon, dust: dust, mirrored: shape.mirrored)
         func across(_ x: Double) -> Double { shape.mirrored ? 1080 - x : x }
         // From the ground up: a glass stands on the rim of the one below, never behind it.
@@ -113,8 +116,10 @@ enum TowerSheet: PictureSheet {
         let words = CGSize(width: room, height: whole.height * type / 100), stage = Stage(shape, raised: words.height + 14)
         let widest: Double = glass.rows.compactMap { row in row.map { $0.upperBound - $0.lowerBound } }.max() ?? 1
         let tall: Double = min(stage.horizon - stage.top - 50, (stage.right - stage.left - 70) / widest, 1080 * body / glass.body)
-        let stand = stand(0, glass, tall: tall, body: tall * glass.rim, foot: CGPoint(x: x - 20, y: stage.horizon + 16), degrees: 6, side: 1)
-        return (stage, stand, Label(drink: 0, box: CGRect(x: edge - room, y: stage.horizon + 10, width: room, height: words.height), type: type, color: moon))
+        func lean(_ tall: Double, _ x: Double) -> Stand { stand(0, glass, tall: tall, body: tall * glass.rim, foot: CGPoint(x: x, y: stage.horizon + 16), degrees: 6, side: 1) }
+        // Leaning, a tall stem carries its bowl far over to one side: the whole of it is brought back to the middle.
+        let first = lean(tall, x), fit = min(1, (stage.right - stage.left - 40) / first.bounds.width)
+        return (stage, lean(tall * fit, x - (first.bounds.midX - x) * fit * 0.9), Label(drink: 0, box: CGRect(x: edge - room, y: stage.horizon + 10, width: room, height: words.height), type: type, color: moon))
     }
 
     /// `side` is where it is shoved: what hangs on its rim hangs over there, away from the next foot and from its own name.
@@ -151,22 +156,31 @@ enum TowerSheet: PictureSheet {
         return stands.reversed()
     }
 
+    /// The pile and its stage. Where low glasses leave a lot of sky, the ground comes up to meet them.
+    private nonisolated static func piled(_ glasses: [TowerGlass], _ bodies: [Double], _ names: [Setting], _ shape: MenuPigments.Shape) -> (Stage, [Stand], [Label]) {
+        let stage = Stage(shape), (stands, labels) = pile(glasses, bodies, names, stage)
+        let sky = (stands.map(\.bounds.minY).min() ?? 0) - stage.top
+        guard sky > 160 else { return (stage, stands, labels) }
+        let high = Stage(shape, raised: (sky - 60) * 0.45), again = pile(glasses, bodies, names, high)
+        return again.0.isEmpty ? (stage, stands, labels) : (high, again.0, again.1)
+    }
+
     /// The largest glasses that leave every name its room, in one pile or, where that would get thin, in two.
     private nonisolated static func pile(_ glasses: [TowerGlass], _ bodies: [Double], _ names: [Setting], _ stage: Stage) -> ([Stand], [Label]) {
         let n = glasses.count, all = Array(0..<n), wide = stage.right - stage.left, most: Double = n == 2 ? 92 : n == 3 ? 80 : n == 4 ? 70 : n == 5 ? 64 : 56
-        var ways: [([[Int]], [Double])] = [0.54, 0.5, 0.58, 0.45, 0.62, 0.38].map { ([all], [$0]) }
+        var ways: [([[Int]], [Double])] = (n == 2 ? [0.54, 0.46, 0.62, 0.38, 0.68, 0.32] : [0.54, 0.5, 0.58, 0.45, 0.62, 0.38]).map { ([all], [$0]) }
         if n > 3 {
             let halves = halves(n, bodies)
-            for (a, b) in [(0.27, 0.75), (0.22, 0.7), (0.3, 0.78), (0.33, 0.7), (0.22, 0.8)] { ways.append((halves, [a, b])) }
+            for a in [0.28, 0.24, 0.32, 0.2, 0.36] { for b in [0.74, 0.7, 0.78, 0.66, 0.62] { ways.append((halves, [a, b])) } }
         }
-        var best: ([Stand], [Label]) = ([], []), worth = 0.0
+        var best: ([Stand], [Label]) = ([], []), worth = -Double.infinity
         func search(_ types: [Double], _ names: [Setting]) {
             for (orders, places) in ways {
                 // A single pile, near the middle, is what this page is about, until its glasses would get too small for the page.
                 // Between two piles there is less room, so there the size of the names counts for more.
                 func value(_ scale: Double, _ type: Double) -> Double {
-                    if orders.count > 1 { return (scale + type * 12) * 0.8 }
-                    return (scale * 1.6 + type * 8) * (scale > (stage.titled ? 330 : 420) ? 1.1 : 0.7) - abs(places[0] - (stage.titled ? 0.54 : 0.5)) * 150
+                    if orders.count > 1 { return log(scale) + 1.9 * log(type) - 4.45 }
+                    return log(scale) + (n < 4 ? 0.9 : 0.8) * log(type) + (scale > (stage.titled ? 330 : 420) ? 0.1 : -0.8) - abs(places[0] - (stage.titled ? 0.54 : 0.5)) * 0.14
                 }
                 for turn in 0..<(1 << orders.count) {
                     var scale = 1000.0
@@ -179,7 +193,7 @@ enum TowerSheet: PictureSheet {
                         let stands = piles.flatMap { $0 }
                         for type in types where value(scale, type) > worth {
                             guard let found = label(stands, names, type: type, stage) else { continue }
-                            let value = value(scale, type) - found.cost * 50
+                            let value = value(scale, type) - found.cost * 0.045
                             if value > worth { (best, worth) = ((stands, found.labels), value) }
                             break
                         }
@@ -187,7 +201,7 @@ enum TowerSheet: PictureSheet {
                 }
             }
         }
-        search(Array(stride(from: most, to: 42, by: -4)) + [42], names)
+        search(Array(stride(from: most, to: 42, by: -3)) + [42], names)
         // Names so long that nothing fits are set smaller, and the longest of them cut to size.
         if best.0.isEmpty { search([36, 30], names) }
         if best.0.isEmpty { search([24], names.map { Setting(shapes: $0.shapes.map { CGSize(width: min($0.width, 700), height: min($0.height, 420)) }) }) }
@@ -206,21 +220,21 @@ enum TowerSheet: PictureSheet {
 
     private nonisolated static func setting(_ name: String) -> Setting {
         func extent(_ text: String, _ width: CGFloat = .greatestFiniteMagnitude) -> CGSize { face.extent(of: text, size: 100, width: width) }
-        let one = extent(name), pieces = name.replacing("・", with: "・ ").split(separator: " ").map(String.init)
-        var shapes = [CGSize(width: one.width + 5, height: one.height)]
+        let one = extent(name), loose = 5 + air(name) * 100 * Double(name.count), pieces = name.replacing("・", with: "・ ").split(separator: " ").map(String.init)
+        var shapes = [CGSize(width: one.width + loose, height: one.height)]
         if pieces.count > 1 {
             let longest = pieces.map { extent($0).width }.max() ?? one.width
             for lines in 2...3 {
                 var width = max(longest, one.width / Double(lines))
                 while width < one.width, extent(name, width).height > one.height * (Double(lines) + 0.4) { width += 8 }
-                if width < one.width * 0.9 { shapes.append(CGSize(width: width + 5, height: extent(name, width).height)) }
+                if width < one.width * 0.9 { shapes.append(CGSize(width: width + loose, height: extent(name, width).height)) }
             }
         } else if name.unicodeScalars.contains(where: { $0.value >= 0x2E80 }) {
-            // Chinese breaks only after a word and never leaves one letter alone; so does Japanese, when it is long. A long name
-            // without words breaks in the middle.
+            // Chinese breaks only after a word, never leaves one letter alone and never tears a name of four; so does Japanese,
+            // when it is long. A long name without words breaks in the middle.
             let ends = words(name), n = name.count, breaks = n > 7 || name.unicodeScalars.contains(where: \.properties.isIdeographic)
             var parts = (2..<max(3, n)).filter { part in
-                breaks && n <= part * 3 && n % part != 1 && stride(from: part, to: n, by: part).allSatisfy(ends.contains)
+                breaks && n > 4 && n <= part * 3 && n % part != 1 && stride(from: part, to: n, by: part).allSatisfy(ends.contains)
             }
             if parts.isEmpty, n > 6 { parts = [(n + 1) / 2] }
             for part in parts.reversed() {
@@ -250,8 +264,8 @@ enum TowerSheet: PictureSheet {
         var choices: [[(cost: Double, label: Label)]] = []
         for s in stands {
             var found: [(cost: Double, label: Label)] = []
-            let shapes = names[s.drink].shapes, least = min(type, max(38, type * 0.84))
-            for (at, shape) in (shapes + shapes).enumerated() {
+            let shapes = names[s.drink].shapes, least = shapes[0].width > 520 ? min(type, max(38, type * 0.84)) : type
+            for (at, shape) in (least < type ? shapes + shapes : shapes).enumerated() {
                 // A long name may be a little smaller than the others.
                 let small = at >= shapes.count, lines = (shape.height / shapes[0].height).rounded(), type = small ? least : type
                 let size = CGSize(width: shape.width * type / 100, height: shape.height * type / 100)
@@ -292,6 +306,7 @@ enum TowerSheet: PictureSheet {
             let side: (text: TextAlignment, frame: Alignment) = print.marks.count > 1 ? (right ? (.leading, .leading) : (.trailing, .trailing))
                 : scene.credit == nil ? (.center, .center) : scene.direction == .rightToLeft ? (.leading, .leading) : (.trailing, .trailing)
             scene.title(entry, size: size, lines: 3, font: face.font(for: entry.name, size: size * scene.type.scale), alignment: side.text)
+                .tracking(size * scene.type.scale * air(entry.name))
                 .foregroundStyle(mark.color.color)
                 .frame(width: mark.size.width * 440, height: mark.size.height * 440, alignment: side.frame)
                 .position(x: mark.center.x * 440, y: mark.center.y * 440)

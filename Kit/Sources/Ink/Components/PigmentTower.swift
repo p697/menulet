@@ -60,11 +60,13 @@ extension PigmentEasel {
                     let across = (Double(column) + 0.5) / scale, x = mirrored ? Self.across - across : across, dx = (x - middle.x) / radius
                     let off = (dx * dx + dy * dy).squareRoot(), at = (row * wide + column) * 4
                     // Seas, and shade that gathers towards the lower far edge.
-                    let wash = Self.grain(x / 210 + 7.3, y / 210 + 2.1), wisp = Self.grain(x / 82 + 1.7, y / 82 + 9.4)
+                    // Laid askew and bent, or the noise shows the squares it is made of.
+                    let u = x * 0.83 + y * 0.56, v = y * 0.83 - x * 0.56, bend = Self.grain(v / 130 + 4.1, u / 130 + 8.6) * 120
+                    let wash = Self.grain((u + bend) / 210 + 7.3, (v - bend) / 210 + 2.1), wisp = Self.grain((v + bend) / 82 + 1.7, u / 82 + 9.4)
                     let sea = Self.smooth(0.5, 0.74, wash * 0.7 + wisp * 0.3)
                     let depth: Double = off * 0.55 + dx * 0.375 + dy * 0.6
                     let shade = Self.smooth(0.2, 1.25, depth), dense: Double = 0.16 + sea * 0.2 + shade * 0.34
-                    let speck = sea + shade > 0.02 && Self.grain(x / 1.7 + 31, y / 1.7 + 57) < dense
+                    let speck = sea + shade > 0.02 && Self.grain(u / 1.7 + 31, v / 1.7 + 57) < dense
                     let color = speck ? warm : light
                     for k in 0..<3 { out[at + k] = color[k] }
                     let edge: Double = (1 - off) * radius * scale + 0.5
