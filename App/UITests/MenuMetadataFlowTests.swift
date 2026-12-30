@@ -9,6 +9,7 @@ final class MenuMetadataFlowTests: XCTestCase {
                                "-route", "xiaojiudan://tab/drinkMenus"]
             + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : [])
         app.launch()
+        app.openPrint()
         let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open.")).firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 15))
         // The page is drawn before the route brings it forward.

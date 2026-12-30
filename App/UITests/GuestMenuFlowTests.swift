@@ -6,10 +6,10 @@ final class GuestMenuFlowTests: XCTestCase {
 
     @MainActor private func launch() -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-default-menus",
+        app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-default-menus", "-seed-cabinet",
                                "-app-language", "zh-Hans", "-route", "xiaojiudan://tab/drinkMenus"]
         app.launch()
-        XCTAssertTrue(app.buttons["menus.more"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.buttons["menus.party"].waitForExistence(timeout: 12))
         return app
     }
 
@@ -20,52 +20,89 @@ final class GuestMenuFlowTests: XCTestCase {
         add(shot)
     }
 
-    @MainActor private func openGuests(_ app: XCUIApplication) {
-        let card = app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"]
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
-        card.tap()
-        let guests = app.buttons["menu.guests"]
-        XCTAssertTrue(guests.waitForExistence(timeout: 8))
-        guests.tap()
-        XCTAssertTrue(app.buttons["guest.review"].waitForExistence(timeout: 5))
+    /// The whole evening, from the drinks at home to the picture of the month.
+    @MainActor func testAnEveningFromTheFirstDrinkToThePictureOfTheMonth() {
+        let app = launch()
+        app.buttons["menus.party"].tap()
+        XCTAssertTrue(app.buttons["party.order"].waitForExistence(timeout: 10))
+        let cups = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'party.cup.'"))
+        XCTAssertTrue(cups.firstMatch.waitForExistence(timeout: 5))
+        let before = cups.count
+        capture(app, "请客_配酒")
+        // One drink changes for another, and only that one.
+        let first = cups.firstMatch.identifier
+        cups.firstMatch.tap()
+        let swap = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'party.swap.'")).firstMatch
+        XCTAssertTrue(swap.waitForExistence(timeout: 5))
+        capture(app, "请客_换一杯")
+        swap.tap()
+        XCTAssertTrue(app.buttons["party.shuffle"].waitForExistence(timeout: 5))
+        XCTAssertEqual(cups.count, before)
+        XCTAssertFalse(app.buttons[first].exists)
+        app.buttons["party.order"].tap()
+        order(app, 0, name: "Lin"); app.buttons["party.next"].tap()
+        order(app, 0, name: "Mia"); app.buttons["party.next"].tap()
+        order(app, 1, name: nil)
+        capture(app, "请客_记下了")
+        app.buttons["party.all"].tap()
+        XCTAssertTrue(app.staticTexts["party.count"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["party.count"].label, "3 杯")
+        capture(app, "请客_开调")
+        // Two glasses of one, made one after the other with the recipe open.
+        app.buttons["party.mix"].tap()
+        XCTAssertTrue(app.buttons["follow-adjust"].waitForExistence(timeout: 8))
+        app.buttons["follow.close"].firstMatch.tap()
+        let ticks = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'party.made.'"))
+        XCTAssertTrue(ticks.firstMatch.waitForExistence(timeout: 8))
+        for index in 0..<ticks.count { ticks.element(boundBy: index).tap() }
+        let close = app.buttons["party.close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        close.tap()
+        XCTAssertTrue(app.buttons["party.keep"].waitForExistence(timeout: 5))
+        capture(app, "请客_散场")
+        app.buttons["party.keep"].tap()
+        // The drinks served are this month's now, and the menu is kept with the date and the names.
+        let glasses = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'month.' AND identifier != 'month.share'"))
+        XCTAssertTrue(glasses.firstMatch.waitForExistence(timeout: 8))
+        XCTAssertEqual(glasses.count, 2)
+        capture(app, "请客_这个月的画")
+        app.buttons["返回"].firstMatch.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.cover.' AND label CONTAINS 'Lin'")).firstMatch.waitForExistence(timeout: 8))
+        XCTAssertEqual(app.buttons["menus.party"].label, "请朋友来")
+        capture(app, "请客_酒单页")
     }
 
-    @MainActor func testLibraryCanSeatFriendsWithoutEditingAndKeepsTheirOrder() {
+    /// Leaving in the middle, or the app closing, keeps every order.
+    @MainActor func testAnEveningUnderWayIsStillThereAfterTheAppCloses() {
         let app = launch()
+        app.openPrint("DC27A301-6373-4E04-983D-38A8A0B2D101")
         app.buttons["menus.more"].tap()
-        let guest = app.buttons["menus.order.DC27A301-6373-4E04-983D-38A8A0B2D101"]
-        XCTAssertTrue(guest.waitForExistence(timeout: 8))
-        XCTAssertTrue(guest.isHittable)
-        capture(app, "酒单书架")
-        guest.tap()
-        // The stepper appears with the first glass; until then a drink is poured from its picture.
-        let pour = app.buttons["guest.pour.gin_tonic"]
-        XCTAssertTrue(pour.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["guest.close"].wait(for: \.isHittable, toEqual: true, timeout: 6))
-        let edit = app.buttons["menu.manage"]
-        XCTAssertFalse(edit.exists && edit.isHittable)
-        for _ in 0..<4 where !pour.isHittable { app.swipeUp() }
-        pour.tap()
-        let order = app.descendants(matching: .any)["guest.count.gin_tonic"]
-        XCTAssertTrue(order.waitForExistence(timeout: 5))
-        assertValue(order, "1 杯")
-        capture(app, "从书架直接点酒")
-        app.buttons["guest.close"].tap()
-        let resume = app.buttons["menu.guests"]
-        XCTAssertTrue(resume.waitForExistence(timeout: 8))
-        // Back on the shelf the round is still waiting, and it is there again in the poster.
-        app.navigationBars.buttons["返回"].firstMatch.tap()
-        app.buttons["menus.more"].tap()
-        XCTAssertTrue(guest.waitForExistence(timeout: 8))
-        assertValue(guest, "1 杯")
-        capture(app, "酒单架_待调一杯")
-        app.buttons["关闭"].firstMatch.tap()
-        XCTAssertTrue(guest.waitForNonExistence(timeout: 5))
-        app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"].tap()
-        XCTAssertTrue(resume.waitForExistence(timeout: 8))
-        resume.tap()
-        XCTAssertTrue(order.waitForExistence(timeout: 6))
-        assertValue(order, "1 杯")
+        app.buttons["menus.order.DC27A301-6373-4E04-983D-38A8A0B2D101"].tap()
+        XCTAssertTrue(app.buttons["party.want.gin_tonic"].waitForExistence(timeout: 8))
+        order(app, 0, name: "Lin")
+        app.terminate()
+        app.launchArguments.append("-keep-evening")
+        app.launch()
+        let back = app.buttons["menus.party"]
+        XCTAssertTrue(back.waitForExistence(timeout: 12))
+        XCTAssertEqual(back.label, "接着今晚的酒单")
+        back.tap()
+        let done = app.buttons["party.done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 8))
+        done.tap()
+        XCTAssertEqual(app.staticTexts["party.count"].label, "1 杯")
+    }
+
+    @MainActor private func order(_ app: XCUIApplication, _ index: Int, name: String?) {
+        let drinks = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'party.want.'"))
+        XCTAssertTrue(drinks.firstMatch.waitForExistence(timeout: 8))
+        if let name {
+            let field = app.textFields["party.name"]
+            field.tap(); field.typeText(name + "\n")
+        }
+        drinks.element(boundBy: index).tap()
+        app.buttons["party.confirm"].tap()
+        XCTAssertTrue(app.staticTexts["party.thanks"].waitForExistence(timeout: 5))
     }
 
     @MainActor func testServingsScaleTheIngredientLines() {
@@ -83,37 +120,6 @@ final class GuestMenuFlowTests: XCTestCase {
         let scaled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", before), object: item)
         XCTAssertEqual(XCTWaiter.wait(for: [scaled], timeout: 5), .completed, "The ingredient keeps the amount for one glass")
         capture(app, "尼格罗尼双杯")
-    }
-
-    @MainActor func testOrderTwoServingsReviewIngredientsAndFollowSnapshot() {
-        let app = launch()
-        openGuests(app)
-        let review = app.buttons["guest.review"]
-        XCTAssertFalse(review.isEnabled)
-        // The first glass is poured from its picture; the stepper that appears takes the second.
-        let pour = app.buttons["guest.pour.gin_tonic"]
-        bringClear(pour, of: review, in: app)
-        pour.tap()
-        let count = app.descendants(matching: .any)["guest.count.gin_tonic"]
-        XCTAssertTrue(count.waitForExistence(timeout: 5))
-        assertValue(count, "1 杯")
-        bringClear(count, of: review, in: app)
-        count.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-        assertValue(count, "2 杯")
-        XCTAssertTrue(review.isEnabled)
-        capture(app, "点单_金汤力两杯")
-        review.tap()
-        let make = app.buttons["guest.follow.gin_tonic"]
-        XCTAssertTrue(make.waitForExistence(timeout: 5))
-        let supply = app.buttons["guest.supply.gin.ml"]
-        XCTAssertTrue(supply.waitForExistence(timeout: 5))
-        supply.tap()
-        XCTAssertTrue(supply.isSelected)
-        capture(app, "点单_用量合计")
-        make.tap()
-        XCTAssertTrue(app.buttons["follow-adjust"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '2 杯'")).firstMatch.exists)
-        capture(app, "点单_跟调两杯")
     }
 
     @MainActor func testTurnThePageInsideTheIllustrationWithoutOpeningTheDrink() {

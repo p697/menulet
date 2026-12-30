@@ -109,33 +109,46 @@ struct HomeBarExperienceTests {
         try #require(menu.drinks.count == 2)
         let first = menu.drinks[0], second = menu.drinks[1]
         menu.designOptions.text[first.id.uuidString] = .init(name: "Little Red")
-        var order = HouseOrder()
-        order[first] = 2
-        order[second] = 3
-        let ticket = order.ticket(for: menu, catalog: catalog)
-        #expect(order.total == 5)
-        #expect(ticket.items.map(\.snapshot.servings) == [2, 3])
-        #expect(ticket.items.first?.name == "Little Red")
-        #expect(ticket.items.first?.snapshot.recipe == first.snapshot.recipe)
-        #expect(menu.drinks.allSatisfy { $0.snapshot.servings == 1 })
-        #expect(ticket.supplies.map(\.id.ingredient) == ["gin", "gin", "angostura_bitters"])
-        #expect(ticket.supplies.map(\.amount) == [Amount(120, .ml), Amount(15, .topUp), Amount(3, .dash)])
+        var night = PartyNight(menu: menu)
+        for guest in ["Lin", "Mia"] { night.order(first, for: guest) }
+        for guest in ["Lin", " ", "Ada"] { night.order(second, for: guest) }
+        let rounds = night.rounds(in: catalog), red = try #require(rounds.first { $0.id == first.id })
+        #expect(night.orders.count == 5 && rounds.reduce(0) { $0 + $1.count } == 5)
+        #expect(red.snapshot.servings == 2 && red.name == "Little Red")
+        #expect(red.snapshot.recipe == first.snapshot.recipe)
+        #expect(night.menu.drinks.allSatisfy { $0.snapshot.servings == 1 })
+        #expect(night.guests.count == 4 && night.guests.first == "Lin")
+        let supplies = PartyNight.supplies(for: rounds, catalog: catalog)
+        #expect(Set(supplies.map(\.id.ingredient)) == ["gin", "angostura_bitters"])
+        #expect(Set(supplies.map(\.amount)) == [Amount(120, .ml), Amount(15, .topUp), Amount(3, .dash)])
     }
 
     @Test func removedOrCopiedDrinksNeverInheritAnOrder() throws {
         var menu = try #require(DefaultDrinkMenus.zeroProof.make(catalog: catalog))
         let a = menu.drinks[0], b = menu.drinks[1]
-        var order = HouseOrder()
-        order[a] = -5
-        order[b] = 99
-        #expect(order[a] == 0)
-        #expect(order[b] == 12)
-        order[a] = 2
+        var night = PartyNight(menu: menu)
+        night.order(a, for: "Lin")
+        night.order(b, for: "Mia")
+        night.made = [a.id, b.id]
         menu.drinks.remove(at: 1)
-        order.reconcile(with: menu)
-        #expect(order.total == 2)
-        #expect(order.ticket(for: menu, catalog: catalog).items.map(\.id) == [a.id])
-        order.reconcile(with: menu.duplicate())
-        #expect(order.total == 0)
+        night.menu = menu
+        night.reconcile()
+        #expect(night.orders.map(\.guest) == ["Lin"] && night.made == [a.id])
+        #expect(night.rounds(in: catalog).map(\.id) == [a.id])
+        night.menu = menu.duplicate()
+        night.reconcile()
+        #expect(night.orders.isEmpty && night.made.isEmpty)
+    }
+
+    @Test func anEveningSurvivesTheAppAndCountsOnlyWhatWasMade() throws {
+        let menu = try #require(DefaultDrinkMenus.afterDinner.make(catalog: catalog))
+        var night = PartyNight(menu: menu)
+        for (guest, drink) in zip(["Lin", "Mia", "Ada"], menu.drinks) { night.order(drink, for: guest) }
+        #expect(night.served(in: catalog).count == 3, "Nobody ticked anything: everything ordered was poured")
+        night.made = [menu.drinks[1].id]
+        #expect(night.served(in: catalog).map(\.id) == [menu.drinks[1].id])
+        night.order(menu.drinks[1], for: "Lin")
+        #expect(night.made.isEmpty, "Another round is waiting again")
+        #expect(try JSONDecoder().decode(PartyNight.self, from: JSONEncoder().encode(night)) == night)
     }
 }

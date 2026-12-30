@@ -9,17 +9,17 @@ enum WidgetSheets {
     }
 }
 
-/// Small and medium widgets at iPhone 17 Pro sizes, filled and empty.
+/// Small and medium widgets at iPhone 17 Pro sizes, poured and still empty.
 struct WidgetBoard: View {
     var body: some View {
         let pick = Sample.catalog.recipe("negroni")
         VStack(alignment: .leading, spacing: 24) {
             HStack(spacing: 24) {
-                tile(170, 170) { TonightWidgetContent(size: .small, pick: pick, readyCount: 9, cabinetCount: 12) }
-                tile(170, 170) { TonightWidgetContent(size: .small, pick: nil, readyCount: 0, cabinetCount: 0) }
+                tile(170, 170) { DailyGlassContent(size: .small, drink: pick, isPoured: true) }
+                tile(170, 170) { DailyGlassContent(size: .small, drink: pick, isPoured: false) }
             }
-            tile(364, 170) { TonightWidgetContent(size: .medium, pick: pick, readyCount: 9, cabinetCount: 12) }
-            tile(364, 170) { TonightWidgetContent(size: .medium, pick: nil, readyCount: 0, cabinetCount: 3) }
+            tile(364, 170) { DailyGlassContent(size: .medium, drink: pick, isPoured: true) }
+            tile(364, 170) { DailyGlassContent(size: .medium, drink: pick, isPoured: false) }
         }
         .padding(30)
         .background(Color(white: 0.5))

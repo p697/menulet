@@ -17,11 +17,10 @@ struct MenuNameFrames: PreferenceKey {
 struct MenuDeck: View {
     let latest: [DrinkMenu]
     let catalog: Catalog
-    let pending: [UUID: Int]
     let showingExport: Bool
     let actions: DrinkMenuLibrary.Actions
-    let showShelf: () -> Void
     @State private var selection: UUID?
+    @State private var deleting = false
     @State private var order: [UUID] = []
     @State private var preview: DrinkMenu.PosterStyle?
     @State private var choosing = false
@@ -35,6 +34,11 @@ struct MenuDeck: View {
     @Environment(\.layoutDirection) private var direction
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.paperFold) private var fold
+
+    init(latest: [DrinkMenu], start: UUID?, catalog: Catalog, showingExport: Bool, actions: DrinkMenuLibrary.Actions) {
+        (self.latest, self.catalog, self.showingExport, self.actions) = (latest, catalog, showingExport, actions)
+        _selection = State(initialValue: start)
+    }
 
     /// Keeping a style is an edit, and the latest edit leads the shelf. The pages here stay where they were until one is
     /// added, removed or pinned, so the next page is still the next.
@@ -56,7 +60,6 @@ struct MenuDeck: View {
         let menu = current
         let isPreview = style != menu.selectedPosterStyle && !menu.selectedPosterStyle.isPainting
         let printed = displayed(menu)
-        let order = pending[menu.id] ?? 0
         let pages = printed.artworkPages(in: catalog)
         let index = min(page, max(0, pages.count - 1))
         GeometryReader { bounds in
@@ -79,7 +82,7 @@ struct MenuDeck: View {
                                     select: { pour($0, from: menu) }, turn: turn)
                     }
                     if choosing { paintings(printed) }
-                    controls(menu, displayed: printed, pending: order, previewing: isPreview, pages: pages.count)
+                    controls(menu, displayed: printed, previewing: isPreview, pages: pages.count)
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -175,14 +178,13 @@ struct MenuDeck: View {
         .scaleEffect(showingExport && !reduced ? 0.78 : 1)
         .rotationEffect(.degrees(showingExport && !reduced ? -3 : 0))
         .animation(reduced ? nil : .smooth(duration: 0.36), value: showingExport)
-        .highPriorityGesture(DragGesture(minimumDistance: 22).onEnded { motion in
-            let displacement = motion.translation
+        .onPageSwipe(pullsBack: portion == 0 && page == 0 && menus.first?.id == menu.id) { displacement in
             if abs(displacement.width) > max(42, abs(displacement.height) * 1.3) {
                 repaint(forward: (displacement.width < 0) == (direction == .leftToRight))
             } else if abs(displacement.height) > max(55, abs(displacement.width) * 1.3) {
                 turn(forward: displacement.height < 0)
             }
-        })
+        }
         .clipped()
     }
 
@@ -195,7 +197,7 @@ struct MenuDeck: View {
             .transition(.opacity)
     }
 
-    private func controls(_ menu: DrinkMenu, displayed: DrinkMenu, pending: Int, previewing: Bool, pages: Int) -> some View {
+    private func controls(_ menu: DrinkMenu, displayed: DrinkMenu, previewing: Bool, pages: Int) -> some View {
         HStack(spacing: 0) {
             Button { withAnimation(reduced ? nil : .smooth(duration: 0.28)) { choosing.toggle() } } label: {
                 HStack(spacing: 7) {
@@ -238,28 +240,24 @@ struct MenuDeck: View {
                 Button(action: { actions.order?(menu) }) {
                     Label(L10n.tr("给朋友点酒"), systemImage: "menucard")
                 }
-                .accessibilityValue(pending == 0 ? "" : L10n.count("{0} 杯", pending))
                 .accessibilityIdentifier("menus.order.\(menu.id)")
                 Button(action: { edit(menu) }) {
                     Label(L10n.tr("编辑酒单"), systemImage: "pencil")
                 }
                 .accessibilityIdentifier("menus.edit")
-                Button(action: actions.create) { Label(L10n.tr("新建酒单"), systemImage: "plus") }
-                    .accessibilityIdentifier("menus.create")
-                Button(action: showShelf) { Label(L10n.tr("酒单架"), systemImage: "square.stack") }
-                    .accessibilityIdentifier("menus.shelf")
+                Button(action: { actions.archive(menu) }) { Label(L10n.tr("归档"), systemImage: "archivebox") }
+                    .accessibilityIdentifier("menus.put-away")
+                Button(role: .destructive) { deleting = true } label: { Label(L10n.tr("删除"), systemImage: "trash") }
+                    .accessibilityIdentifier("menus.delete")
             } label: {
                 Image(systemName: "ellipsis")
-                    .overlay(alignment: .topTrailing) {
-                        if pending > 0 {
-                            Text(verbatim: String(pending)).font(InkFont.caption(13))
-                                .foregroundStyle(sheet.accent).offset(x: 10, y: -13)
-                        }
-                    }
                     .frame(width: 44, height: 44).contentShape(.rect)
             }
             .accessibilityLabel(L10n.tr("更多"))
             .accessibilityIdentifier("menus.more")
+            .confirmationDialog(L10n.tr("删除这份酒单？"), isPresented: $deleting, titleVisibility: .visible) {
+                Button(L10n.tr("删除"), role: .destructive) { actions.delete(menu) }
+            } message: { Text(L10n.tr("酒单中的原配方会保留。")) }
         }
         .font(InkFont.body(16)).buttonStyle(.plain)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
@@ -321,8 +319,6 @@ struct MenuDeck: View {
                 page = 0
                 portion = 0
             }
-        } else if forward {
-            actions.create()
         }
     }
 
