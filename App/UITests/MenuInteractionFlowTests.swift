@@ -10,7 +10,7 @@ final class MenuInteractionFlowTests: XCTestCase {
             + (seed ? ["-seed-menus"] : [])
             + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : [])
         app.launch()
-        XCTAssertTrue(app.buttons[seed ? "menus.more" : "menus.list-create"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 15))
         return app
     }
 
@@ -28,25 +28,23 @@ final class MenuInteractionFlowTests: XCTestCase {
 
     @MainActor func testCreationReopensAndReturnsFromPicking() {
         let app = launch()
-        // An empty page asks once.
-        XCTAssertFalse(app.buttons["menus.create"].exists)
         for turn in 1...2 {
-            app.buttons["menus.list-create"].tap()
+            app.buttons["menus.create"].tap()
             XCTAssertTrue(app.buttons["menus.create-ingredients"].waitForExistence(timeout: 5))
             XCTAssertTrue(app.buttons["menus.create-drinks"].isHittable)
             capture(app, "新建酒单_原生半屏_\(turn)")
             app.buttons["sheet.close"].tap()
             XCTAssertTrue(app.buttons["menus.create-ingredients"].waitForNonExistence(timeout: 5))
         }
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.open.'")).count, 0)
-        app.buttons["menus.list-create"].tap()
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.cover.'")).count, 0)
+        app.buttons["menus.create"].tap()
         app.buttons["menus.create-drinks"].tap()
         XCTAssertTrue(app.buttons["menu.new-special"].waitForExistence(timeout: 8))
         app.buttons["sheet.close"].tap()
         XCTAssertTrue(app.buttons["menu.manage"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["返回"].waitForExistence(timeout: 5))
         app.buttons["返回"].tap()
-        XCTAssertTrue(app.buttons["menus.list-create"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 5))
         capture(app, "酒单列表_末尾新建入口")
         app.buttons["menus.create"].tap()
         app.buttons["menus.create-ingredients"].tap()
@@ -55,18 +53,16 @@ final class MenuInteractionFlowTests: XCTestCase {
 
     @MainActor func testRowAndToolbarDeletionCanCancelAndReopen() {
         let app = launch(seed: true)
-        app.buttons["menus.more"].tap()
-        app.buttons["menus.shelf"].tap()
-        XCTAssertTrue(app.buttons["menus.back-to-print"].waitForExistence(timeout: 5))
-        let rowMenu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.actions.'")).firstMatch
-        rowMenu.tap(); app.buttons["删除"].tap()
+        app.openPrint()
+        let more = app.buttons["menus.more"]
+        more.tap(); app.buttons["menus.delete"].tap()
         XCTAssertTrue(app.staticTexts["删除这份酒单？"].waitForExistence(timeout: 5))
-        capture(app, "删除确认_酒单行内锚点")
+        capture(app, "删除确认_酒单锚点")
         dismissPopover(app)
-        rowMenu.tap(); app.buttons["删除"].tap()
+        more.tap(); app.buttons["menus.delete"].tap()
         XCTAssertTrue(app.staticTexts["删除这份酒单？"].waitForExistence(timeout: 5))
         dismissPopover(app)
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.open.'")).firstMatch.tap()
+        more.tap(); app.buttons["menus.edit"].tap()
         XCTAssertTrue(app.buttons["menu.manage"].waitForExistence(timeout: 5))
         app.buttons["menu.manage"].tap(); app.buttons["删除"].tap()
         XCTAssertTrue(app.staticTexts["删除这份酒单？"].waitForExistence(timeout: 5))
@@ -74,8 +70,10 @@ final class MenuInteractionFlowTests: XCTestCase {
         dismissPopover(app)
         app.buttons["menu.manage"].tap(); app.buttons["删除"].tap()
         app.buttons["删除"].tap()
-        XCTAssertTrue(app.staticTexts["为下一次相聚，写一份酒单"].waitForExistence(timeout: 5))
-        app.buttons["menus.list-create"].tap()
+        // Nothing is left of it, and the wall is back.
+        XCTAssertTrue(app.buttons["menus.create"].wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.cover.'")).count, 0)
+        app.buttons["menus.create"].tap()
         XCTAssertTrue(app.buttons["menus.create-drinks"].waitForExistence(timeout: 5))
     }
 
@@ -104,7 +102,7 @@ final class MenuInteractionFlowTests: XCTestCase {
 
     @MainActor func testCreationUsesFullSheetAtLargestType() {
         let app = launch(large: true)
-        app.buttons["menus.list-create"].tap()
+        app.buttons["menus.create"].tap()
         XCTAssertTrue(app.buttons["menus.create-ingredients"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["menus.create-drinks"].isHittable)
         capture(app, "新建酒单_最大辅助字号")
@@ -124,7 +122,7 @@ final class MenuInteractionFlowTests: XCTestCase {
         capture(app, "清空数据_设置行锚点")
         dismissPopover(app)
         app.buttons["settings.close"].tap(); app.openChapter(.drinkMenus)
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.open.'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.cover.'")).firstMatch.waitForExistence(timeout: 5))
     }
 
 }

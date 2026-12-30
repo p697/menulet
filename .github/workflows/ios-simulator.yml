@@ -43,12 +43,16 @@ jobs:
         run: >-
           xcodebuild build-for-testing -project Xiaojiudan.xcodeproj -scheme XiaojiudanStoreKit
           -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/taps ARCHS=arm64
+      - name: Start the simulator
+        # The first test on a cold one is lost waiting for it.
+        run: xcrun simctl bootstatus "$DEVICE" -b || true
       - name: Tap through
         run: |
           only=(); for name in $GROUP; do only+=("-only-testing:XiaojiudanUITests/$name"); done
           xcodebuild test-without-building -project Xiaojiudan.xcodeproj -scheme XiaojiudanStoreKit \
             -destination "platform=iOS Simulator,name=$DEVICE,OS=latest" -derivedDataPath .build/taps \
-            -resultBundlePath .build/taps.xcresult -parallel-testing-enabled NO "${only[@]}"
+            -resultBundlePath .build/taps.xcresult -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 600 "${only[@]}"
       - name: Keep the pictures
         if: always()
         run: xcrun xcresulttool export attachments --path .build/taps.xcresult --output-path .build/pictures
@@ -107,7 +111,7 @@ jobs:
           -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest' -derivedDataPath .build/catalog-tests
           -only-testing:XiaojiudanUITests/CoastFlowTests/testPaperLessonKeepsTheGlassWhenPaused
           -only-testing:XiaojiudanUITests/StudioFlowTests/testPhoneKeepsOnlyPaperTabs
-          -only-testing:XiaojiudanUITests/CoastFlowTests/testCounterReturnsToTheCardAndKeepsTheUnfinishedGlass
+          -only-testing:XiaojiudanUITests/CoastFlowTests/testCounterReturnsToTodayAndKeepsTheUnfinishedGlass
           -only-testing:XiaojiudanUITests/HomeBarFlowTests/testCreateRecipeManually
           -only-testing:XiaojiudanUITests/MenuInteractionFlowTests/testDraftDiscardAndPasteReplacementStayAtToolbar
           -only-testing:XiaojiudanUITests/GuestMenuFlowTests/testFirstVisitBrowseWatchTryAndReturn

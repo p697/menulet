@@ -6,7 +6,7 @@ final class DrinkMenuFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-route", "xiaojiudan://tab/drinkMenus"] + (seed ? ["-seed-menus"] : [])
         app.launch()
-        XCTAssertTrue(app.buttons[seed ? "menus.more" : "menus.list-create"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 15))
         return app
     }
     @MainActor private func capture(_ app: XCUIApplication, _ name: String) {
@@ -15,7 +15,7 @@ final class DrinkMenuFlowTests: XCTestCase {
 
     @MainActor func testCreateFromIngredientsThenNameAndExportCompleteMenu() {
         let app = app()
-        app.buttons["menus.list-create"].tap()
+        app.buttons["menus.create"].tap()
         app.buttons["从原料开始"].tap()
         XCTAssertTrue(app.buttons["加入酒架原料"].waitForExistence(timeout: 5))
         app.buttons["加入酒架原料"].tap()
@@ -68,7 +68,8 @@ final class DrinkMenuFlowTests: XCTestCase {
 
     @MainActor func testInlineSignatureAndCustomIngredientReturnToMenu() {
         let app = app(seed: true)
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open.")).firstMatch.tap()
+        app.openPrint()
+        app.buttons["menus.more"].tap(); app.buttons["menus.edit"].tap()
         app.buttons["menu.drinks"].tap()
         app.buttons["menu.add-drinks"].tap()
         XCTAssertTrue(app.buttons["menu.new-special"].waitForExistence(timeout: 5))
@@ -95,30 +96,29 @@ final class DrinkMenuFlowTests: XCTestCase {
     }
     @MainActor func testDuplicateArchiveRestoreAndDeleteMenu() {
         let app = app(seed: true)
-        app.buttons["menus.more"].tap()
-        app.buttons["menus.shelf"].tap()
-        XCTAssertTrue(app.buttons["menus.back-to-print"].waitForExistence(timeout: 5))
-        let menus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open."))
-        menus.firstMatch.tap()
+        let menus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.cover."))
+        let away = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open."))
+        @MainActor func edit() { app.openPrint(); app.buttons["menus.more"].tap(); app.buttons["menus.edit"].tap() }
+        edit()
         app.buttons["menu.manage"].tap(); app.buttons["复制酒单"].tap()
         XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 5))
         XCTAssertEqual(menus.count, 2)
         capture(app, "酒单_管理列表")
-        menus.firstMatch.tap()
-        app.buttons["menu.manage"].tap(); app.buttons["归档"].tap()
-        // Archived menus wait behind the link at the shelf's foot.
+        app.openPrint()
+        app.buttons["menus.more"].tap(); app.buttons["menus.put-away"].tap()
+        // Archived menus wait behind the link under the others.
         let archive = app.buttons["menus.archive"]
         XCTAssertTrue(archive.waitForExistence(timeout: 5))
-        for _ in 0..<4 where !archive.isHittable { app.swipeUp() }
+        bringClear(archive, of: app.buttons["menus.party"], in: app)
         archive.tap()
-        XCTAssertEqual(menus.count, 1)
-        menus.firstMatch.tap()
+        XCTAssertTrue(away.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(away.count, 1)
+        away.firstMatch.tap()
         app.buttons["menu.manage"].tap(); app.buttons["移出归档"].tap()
-        // With nothing left in the archive, the shelf comes back on its own.
         XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["menus.archive"].exists)
         XCTAssertEqual(menus.count, 2)
-        menus.firstMatch.tap()
+        edit()
         app.buttons["menu.manage"].tap(); app.buttons["置顶"].tap()
         app.buttons["menu.manage"].tap()
         XCTAssertTrue(app.buttons["取消置顶"].exists)

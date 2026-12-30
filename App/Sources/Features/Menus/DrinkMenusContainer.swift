@@ -4,22 +4,69 @@ import Ink
 import Screens
 import SwiftUI
 
-/// Browse the actual prints before opening a saved menu for editing or ordering.
+/// 酒单: this month's picture, the menus kept, and the way to have friends over.
 struct DrinkMenusContainer: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
-    @State private var archived = false
     @State private var creating = false
     @State private var pendingCreation: MenuCreationSheet.Way?
+    @State private var error: String?
+
+    private var actions: MenuWall.Actions {
+        var actions = MenuWall.Actions(
+            month: { let today = Day(); router.push(.month(today.year, today.month), in: .drinkMenus) },
+            year: { router.push(.year, in: .drinkMenus) },
+            party: { router.push(.party, in: .drinkMenus) },
+            open: { router.push($0.isDraft ? .drinkMenu($0.id) : .prints($0.id), in: .drinkMenus) },
+            create: { creating = true })
+        actions.archive = { router.push(.prints(nil), in: .drinkMenus) }
+        return actions
+    }
+
+    var body: some View {
+        MenuWall(month: model.thisMonth, menus: model.drinkMenus.map(DefaultDrinkMenus.forDisplay), catalog: model.catalog,
+                 evening: model.party.night?.orders.count, actions: actions)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarVisibility(.hidden, for: .navigationBar)
+            .navigationTitle(L10n.tr("酒单"))
+            .sheet(isPresented: $creating, onDismiss: {
+                guard let way = pendingCreation else { return }
+                pendingCreation = nil
+                if way == .colours { router.pickDrinks() } else { create(ingredients: way == .ingredients) }
+            }) {
+                MenuCreationSheet { way in
+                    pendingCreation = way
+                    creating = false
+                }
+            }
+            .menuSaveError($error)
+    }
+
+    private func create(ingredients: Bool) {
+        var menu = DrinkMenu()
+        menu.selectedPosterStyle = .dusk
+        do {
+            try model.saveDrinkMenu(menu)
+            router.push(.drinkMenu(menu.id, ingredients: ingredients), in: .drinkMenus)
+        } catch { self.error = L10n.tr("这次没能保存，请重试。刚才填写的内容还在。") }
+    }
+}
+
+/// The actual prints, turned one by one, before opening a saved menu for editing or an evening. Without an `id`, the archive.
+struct PrintsContainer: View {
+    let id: UUID?
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @Environment(\.dismiss) private var dismiss
     @State private var printPreview: DrinkMenu?
     @State private var showingExports = false
     @State private var rendering = false
+    @State private var inviting: DrinkMenu?
     @State private var error: String?
 
-    private var libraryActions: DrinkMenuLibrary.Actions {
+    private var actions: DrinkMenuLibrary.Actions {
         var actions = DrinkMenuLibrary.Actions(
             open: { open($0.id) },
-            create: { creating = true },
             duplicate: { menu in
                 perform {
                     let copy = menu.duplicate()
@@ -28,8 +75,16 @@ struct DrinkMenusContainer: View {
                 }
             },
             pin: { menu in change(menu) { $0.isPinned.toggle() } },
-            archive: { menu in change(menu) { $0.isArchived.toggle() } },
-            delete: { menu in perform { try model.deleteDrinkMenu(menu.id) } }
+            archive: { menu in
+                change(menu) { $0.isArchived.toggle() }
+                if id != nil, error == nil { dismiss() }
+            },
+            delete: { menu in
+                perform {
+                    try model.deleteDrinkMenu(menu.id)
+                    if id != nil { dismiss() }
+                }
+            }
         )
         actions.pour = {
             router.selectTab(.menu)
@@ -51,44 +106,24 @@ struct DrinkMenusContainer: View {
                 if enter { open(menu.id) }
             }
         }
-        actions.order = { menu in
-            router.push(.drinkMenu(menu.id, guests: true), in: .drinkMenus)
-        }
-        actions.showArchive = { archived = $0 }
+        actions.order = { inviting = $0 }
         return actions
     }
 
     var body: some View {
-        DrinkMenuLibrary(menus: model.drinkMenus.map(DefaultDrinkMenus.forDisplay), catalog: model.catalog, archived: archived,
-                         pending: model.guestOrders.mapValues(\.total), showingExport: showingExports, actions: libraryActions)
+        DrinkMenuLibrary(menus: model.drinkMenus.map(DefaultDrinkMenus.forDisplay), catalog: model.catalog, start: id,
+                         showingExport: showingExports, actions: actions)
             .modifier(MenuPrintExport(menu: printPreview, exporting: $rendering, showingExports: $showingExports))
-            .onChange(of: model.drinkMenus.contains(where: \.isArchived)) { _, any in if !any { archived = false } }
+            .partyInvitation($inviting)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarVisibility(.hidden, for: .navigationBar)
-            .navigationTitle(archived ? L10n.tr("已归档") : L10n.tr("酒单"))
-            .sheet(isPresented: $creating, onDismiss: {
-                guard let way = pendingCreation else { return }
-                pendingCreation = nil
-                if way == .colours { router.pickDrinks() } else { create(ingredients: way == .ingredients) }
-            }) {
-                MenuCreationSheet { way in
-                    pendingCreation = way
-                    creating = false
-                }
-            }
+            .barName(id == nil ? L10n.tr("已归档") : "")
+            .paperBack()
+            .toolbar(.hidden, for: .tabBar)
+            .toolbarBackground(.hidden, for: .navigationBar)
             .menuSaveError($error)
     }
 
-    private func open(_ id: UUID, ingredients: Bool? = nil) { router.push(.drinkMenu(id, ingredients: ingredients), in: .drinkMenus) }
-    private func create(ingredients: Bool) {
-        perform {
-            var menu = DrinkMenu()
-            menu.selectedPosterStyle = .dusk
-            try model.saveDrinkMenu(menu)
-            archived = false
-            open(menu.id, ingredients: ingredients)
-        }
-    }
+    private func open(_ id: UUID) { router.push(.drinkMenu(id), in: .drinkMenus) }
     private func change(_ menu: DrinkMenu, _ update: (inout DrinkMenu) -> Void) { perform { var changed = menu; update(&changed); try model.saveDrinkMenu(changed) } }
     private func perform(_ action: () throws -> Void) { do { try action() } catch { self.error = L10n.tr("这次没能保存，请重试。刚才填写的内容还在。") } }
 }
@@ -96,11 +131,9 @@ struct DrinkMenusContainer: View {
 struct DrinkMenuContainer: View {
     let id: UUID
     var startsWithIngredients: Bool?
-    var startsWithGuests = false
-    @State private var ordering = false
     @Environment(AppModel.self) private var model
     @Environment(PlusStore.self) private var plus
-    @Environment(\.dismiss) private var dismiss
+    @Environment(Router.self) private var router
     @State private var sheet: MenuSheet?
     @State private var designing = false
     @State private var exporting = false
@@ -120,17 +153,17 @@ struct DrinkMenuContainer: View {
         Group {
             if let menu {
                 DrinkMenuWorkspace(menu: Binding(get: { self.menu ?? menu }, set: { save($0) }),
-                                   designing: $designing, exporting: $exporting, ordering: $ordering, isSaved: unsavedMenu == nil,
+                                   designing: $designing, exporting: $exporting, isSaved: unsavedMenu == nil,
                                    actions: .init(ingredients: { sheet = .ingredients }, add: { sheet = .drinks },
                                                   open: { sheet = .drink($0) }, rename: { sheet = .metadata(focusName: true) }))
                 .paperMenu(isPresented: $managing) {
                     Button(L10n.tr("编辑酒单"), systemImage: "pencil") { sheet = .metadata(focusName: false) }
                     Button(L10n.tr("复制酒单"), systemImage: "doc.on.doc") {
-                        do { try model.saveDrinkMenu(menu.duplicate()); dismiss() } catch { saveError() }
+                        do { try model.saveDrinkMenu(menu.duplicate()); backToWall() } catch { saveError() }
                     }
                     Button(menu.isPinned ? L10n.tr("取消置顶") : L10n.tr("置顶"), systemImage: "pin") { update { $0.isPinned.toggle() } }
                     Button(menu.isArchived ? L10n.tr("移出归档") : L10n.tr("归档"), systemImage: "archivebox") {
-                        if update({ $0.isArchived.toggle() }) { dismiss() }
+                        if update({ $0.isArchived.toggle() }) { backToWall() }
                     }
                     Button(L10n.tr("删除"), systemImage: "trash", role: .destructive) { deleting = true }
                 }
@@ -144,7 +177,7 @@ struct DrinkMenuContainer: View {
                             .accessibilityIdentifier("menu.manage")
                             .confirmationDialog(L10n.tr("删除这份酒单？"), isPresented: $deleting, titleVisibility: .visible) {
                                 Button(L10n.tr("删除"), role: .destructive) {
-                                    do { try model.deleteDrinkMenu(id); dismiss() } catch { saveError() }
+                                    do { try model.deleteDrinkMenu(id); backToWall() } catch { saveError() }
                                 }
                             } message: { Text(L10n.tr("酒单中的原配方会保留。")) }
                             .disabled(exporting || unsavedMenu != nil)
@@ -158,7 +191,6 @@ struct DrinkMenuContainer: View {
         .task {
             guard !started else { return }; started = true
             if let startsWithIngredients { sheet = startsWithIngredients ? .ingredients : .drinks }
-            else if startsWithGuests, menu?.drinks.isEmpty == false { ordering = true }
         }
         .sheet(item: $sheet, onDismiss: {
             let next = pending; pending = nil
@@ -222,6 +254,9 @@ struct DrinkMenuContainer: View {
             }
         }
     }
+
+    /// The print it was opened from may be gone, or another one.
+    private func backToWall() { router.paths[.drinkMenus] = [] }
 
     @discardableResult private func update(reportError: Bool = true, _ change: (inout DrinkMenu) -> Void) -> Bool {
         guard var document = menu else { return false }

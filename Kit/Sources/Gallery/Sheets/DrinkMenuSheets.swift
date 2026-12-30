@@ -73,17 +73,40 @@ enum DrinkMenuSheets {
         }
     }
 
+    private static var starters: [DrinkMenu] { DefaultDrinkMenus.allCases.compactMap { $0.make(catalog: Sample.catalog, now: Sample.date) } }
+
+    private static var month: MonthPage {
+        MonthPage(year: 2026, month: 12, glasses: ["negroni", "gin_tonic", "clover_club", "daiquiri", "blue_lagoon"].enumerated().compactMap { index, id in
+            Sample.catalog.recipe(id).map { DayMark(day: Day(year: 2026, month: 12, day: index * 4 + 2), title: $0.name, recipe: $0, colors: $0.look.colors, isDrunk: index != 1) }
+        })
+    }
+
+    @MainActor private static func wall(_ month: MonthPage, _ menus: [DrinkMenu], evening: Int?) -> MenuWall {
+        MenuWall(month: month, menus: menus, catalog: Sample.catalog, evening: evening,
+                 actions: .init(month: {}, year: {}, party: {}, open: { _ in }, create: {}))
+    }
+
+    @MainActor private static func party(_ stage: PartyNight.Stage) -> PartyScreen {
+        var menu = sample
+        menu.selectedPosterStyle = .window
+        var night = PartyNight(menu: menu)
+        for (guest, drink) in [("Lin", 0), ("Mia", 0), ("Ada", 2), ("Yu", 1)] { night.order(menu.drinks[drink], for: guest) }
+        night.made = [menu.drinks[0].id]
+        night.stage = stage
+        return PartyScreen(night: .constant(night), candidates: [], lacking: [], catalog: Sample.catalog, actions: .init())
+    }
+
     @MainActor static var all: [GallerySheet] {
-        proofs + GallerySheet.bilingual("menus-library") {
-            // The starter menus, a pinned evening with guests' drinks waiting, and an empty draft.
-            var pinned = sample; pinned.isPinned = true
-            var actions = DrinkMenuLibrary.Actions(open: { _ in }, create: {}, duplicate: { _ in }, pin: { _ in }, archive: { _ in }, delete: { _ in })
-            actions.order = { _ in }
-            let menus = [pinned] + DefaultDrinkMenus.allCases.compactMap { $0.make(catalog: Sample.catalog, now: Sample.date) }
-                + [DrinkMenu(title: L10n.isChinese ? "我的 Home Bar" : "My Home Bar", now: Sample.date)]
-            return Phone(height: 1460) {
-                DrinkMenuLibrary(menus: menus, catalog: Sample.catalog, pending: [pinned.id: 3], actions: actions)
-            }
+        proofs + GallerySheet.bilingual("menus-wall") {
+            var kept = sample; kept.guests = ["Lin", "Mia"]
+            return Phone(height: 1100) { wall(month, [kept] + starters, evening: nil) }
+        }
+        + GallerySheet.bilingual("menus-wall-new") { Phone(height: 1100) { wall(MonthPage(year: 2026, month: 12), starters, evening: 3) } }
+        + GallerySheet.bilingual("menus-month") {
+            Phone(height: 1500) { MonthScreen(page: month, catalog: Sample.catalog, isCurrent: true) { _ in } }
+        }
+        + PartyNight.Stage.allCases.flatMap { stage in
+            GallerySheet.bilingual("party-\(stage.rawValue)") { Phone(height: 852) { party(stage) } }
         }
         + GallerySheet.bilingual("menus-poster") {
             var menu = sample; menu.selectedPosterStyle = .list

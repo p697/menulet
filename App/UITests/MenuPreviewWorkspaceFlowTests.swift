@@ -8,6 +8,7 @@ final class MenuPreviewWorkspaceFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-default-menus", "-app-language", "zh-Hans",
                                "-route", "xiaojiudan://tab/drinkMenus"]
         app.launch()
+        app.openPrint("DC27A301-6373-4E04-983D-38A8A0B2D101")
         let menu = app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"]
         XCTAssertTrue(menu.waitForExistence(timeout: 15)); menu.tap()
         XCTAssertTrue(app.buttons["menu.design"].waitForExistence(timeout: 10))

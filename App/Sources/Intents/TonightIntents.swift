@@ -15,20 +15,23 @@ struct TonightIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         let snapshot = TonightSnapshot.load()
         let swaps = min(max(snapshot.swapCount ?? 0, 0), snapshot.readyIDs.count)
-        let ready = MenuBuilder.featuring(snapshot.readyIDs.dropLast(swaps).compactMap(Catalog.shared.recipe), on: .now)
+        var ready = MenuBuilder.featuring(snapshot.readyIDs.dropLast(swaps).compactMap(Catalog.shared.recipe), on: .now)
+        // The same drink the first page and the widget show, when it can be made.
+        if let today = snapshot.picks?.first(where: { $0.day == Day() })?.recipe, let index = ready.firstIndex(where: { $0.id == today }) {
+            ready.insert(ready.remove(at: index), at: 0)
+        }
         guard let pick = ready.first else {
             let hint = snapshot.cabinetCount == 0 ? L10n.tr("先打开小酒单，告诉它你家有哪些酒。") : L10n.tr("家里的酒还差一点，打开小酒单看看只差一样的酒。")
-            return .result(dialog: IntentDialog(stringLiteral: hint), view: snippet(snapshot, pick: nil))
+            return .result(dialog: IntentDialog(stringLiteral: hint), view: snippet(nil))
         }
         let others = ready.dropFirst().prefix(2).map(\.name)
         var sentence = L10n.tr("今晚能调 {0} 杯。推荐{1}：{2}", ready.count, pick.name, pick.tagline)
         if !others.isEmpty { sentence += " " + L10n.tr("还可以试试：{0}", others.joined(separator: L10n.listSeparator)) }
-        return .result(dialog: IntentDialog(stringLiteral: sentence), view: snippet(snapshot, pick: pick))
+        return .result(dialog: IntentDialog(stringLiteral: sentence), view: snippet(pick))
     }
 
-    @MainActor private func snippet(_ snapshot: TonightSnapshot, pick: Recipe?) -> some View {
-        TonightWidgetContent(size: .medium, pick: pick, readyCount: max(0, snapshot.readyIDs.count - (snapshot.swapCount ?? 0)),
-                             swapCount: snapshot.swapCount ?? 0, cabinetCount: snapshot.cabinetCount)
+    @MainActor private func snippet(_ pick: Recipe?) -> some View {
+        DailyGlassContent(size: .medium, drink: pick, isPoured: true)
             .padding(18).frame(height: 184)
             .environment(\.inkTheme, .day)
             .background(PaperBackground())

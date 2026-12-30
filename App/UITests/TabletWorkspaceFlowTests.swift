@@ -78,6 +78,7 @@ final class TabletWorkspaceFlowTests: XCTestCase {
 
     @MainActor func testMenuInspectorPersistsAcrossRotation() throws {
         let app = try launch(route: "xiaojiudan://tab/drinkMenus")
+        app.openPrint()
         let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open.")).firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 10)); menu.tap()
         app.buttons["menu.design"].tap()

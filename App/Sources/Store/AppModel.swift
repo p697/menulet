@@ -21,6 +21,7 @@ private let signposter = OSSignposter(subsystem: "com.ziweiliu.xiaojiudan", cate
 final class AppModel {
     let baseCatalog: Catalog
     let practiceBook = CoastPassport()
+    let party = PartyBook()
     /// Retained so the context stays valid for the model's whole lifetime.
     let container: ModelContainer
     private let context: ModelContext
@@ -49,6 +50,8 @@ final class AppModel {
     private(set) var pours: [Pour] = [] { didSet { markDays() } }
     /// Every day something was poured or drunk. What was drunk speaks for its day.
     private(set) var days: [Day: DayMark] = [:]
+    /// What each month was painted from, newest first.
+    private(set) var months: [MonthPage] = []
     /// Today's drink and the next few days', today first.
     private(set) var picks: [DailyPick] = []
     /// What the journal says the reader has drunk; these have their colour on the card (`ColourScreen`).
@@ -57,9 +60,6 @@ final class AppModel {
     /// them again on each home update, including while a postcard arrives.
     private(set) var lastLikedRecipe: RecipeSnapshot?
     private(set) var drinkMenus: [DrinkMenu] = []
-    /// Guests' rounds by menu, kept while the app runs: leaving a poster or the shelf keeps the order.
-    /// Never saved, and pruned whenever menus change so a deleted drink can't stay on a ticket.
-    var guestOrders: [UUID: HouseOrder] = [:]
     private(set) var menu: MenuBuilder.Menu
     /// The whole catalog sorted and grouped for 配方, plus off-menu drinks for search, rebuilt with `menu`.
     private(set) var menuPage: MenuScreen.Model
@@ -654,20 +654,22 @@ final class AppModel {
     }
 
     private func markDays() {
-        var marks: [Day: DayMark] = [:]
+        var marks: [Day: DayMark] = [:], all: [DayMark] = []
         for pour in pours {
             marks[pour.day] = DayMark(day: pour.day, title: pour.title, recipe: catalog.recipe(pour.recipeID), colors: pour.colors, isDrunk: false)
+            all.append(marks[pour.day]!)
         }
         // Newest first: the last drink of a day is the one left standing.
         var drunk = Set<Day>()
         for log in logs {
-            let day = Day(log.date)
+            let day = Day(log.date), recipe = log.recordedRecipe(in: catalog)
+            all.append(DayMark(day: day, title: log.title, recipe: recipe, colors: recipe?.look.colors ?? [], isDrunk: true))
             guard drunk.insert(day).inserted else { continue }
-            let recipe = log.recordedRecipe(in: catalog)
             // The reader's own words may name a drink nobody has a colour for; it borrows the day's pour, or a plain amber.
             marks[day] = DayMark(day: day, title: log.title, recipe: recipe, colors: recipe?.look.colors ?? marks[day]?.colors ?? ["#C98B45"], isDrunk: true)
         }
         update(\.days, to: marks)
+        update(\.months, to: MonthPage.pages(of: all))
     }
 
     /// A glass was filled by hand: it is the day's, until another one is.
@@ -837,14 +839,6 @@ final class AppModel {
             menu.modifiedAt = row.modifiedAt
             return menu
         })
-        guard !guestOrders.isEmpty else { return }
-        var orders: [UUID: HouseOrder] = [:]
-        for menu in drinkMenus {
-            guard var order = guestOrders[menu.id] else { continue }
-            order.reconcile(with: menu)
-            if order.total > 0 { orders[menu.id] = order }
-        }
-        update(\.guestOrders, to: orders)
     }
 
     /// A failed write restores only this menu, leaving other pending user work untouched.
@@ -903,6 +897,7 @@ final class AppModel {
     func deleteEverything() {
         LocalUserData.clear()
         practiceBook.clear()
+        party.night = nil
         fetch(StoredItem.self).forEach(context.delete)
         fetch(StoredShoppingItem.self).forEach(context.delete)
         fetch(StoredFavorite.self).forEach(context.delete)

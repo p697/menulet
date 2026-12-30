@@ -7,6 +7,7 @@ final class MenuPosterStyleFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-menus", "-app-language", "zh-Hans",
                                "-route", "xiaojiudan://tab/drinkMenus"]
         app.launch()
+        app.openPrint()
         let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open.")).firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 15)); menu.tap()
         app.buttons["menu.design"].tap()
@@ -28,7 +29,7 @@ final class MenuPosterStyleFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-menus", "-app-language", "zh-Hans",
                                "-route", "xiaojiudan://tab/drinkMenus"]
         app.launch()
-        XCTAssertTrue(app.buttons["menus.more"].wait(for: \.isHittable, toEqual: true, timeout: 15))
+        app.openPrint()
         // Seeded as a plain list, the print of the menus made before there were paintings.
         let style = app.buttons["menus.painting"]
         XCTAssertTrue(style.wait(for: \.isHittable, toEqual: true, timeout: 8))
