@@ -12,12 +12,12 @@ public struct PigmentEngraving {
     private let width: Int, height: Int
     private let scale: Double, tall: Double
     private var page: [Tone]
-    /// 1 where the border may show, 0 behind a glass.
+    /// 1 where the border may show, 0 behind a glass or a name.
     private var open: [Float]
 
-    /// `foot` is how much of the border the frame hides at the bottom, `pitch` the distance between two lines, both in units of the page.
-    public static func plate(_ scene: CGImage?, _ cups: [PigmentEasel.Cup], foot: Double, pitch: Double, width: Int, tall: Double) -> PigmentPress.Sheet? {
-        var plate = PigmentEngraving(width: width, tall: tall, cups)
+    /// `words` is where names will be printed, clear of leaves; `foot` is how much of the border the frame hides at the bottom, `pitch` the distance between two lines, both in units of the page.
+    public static func plate(_ scene: CGImage?, _ cups: [PigmentEasel.Cup], words: [CGRect], foot: Double, pitch: Double, width: Int, tall: Double) -> PigmentPress.Sheet? {
+        var plate = PigmentEngraving(width: width, tall: tall, cups, words)
         plate.layPaper()
         if let border = scene.flatMap({ Border($0, rows: Int(((plate.tall - corner.y + foot) / size).rounded())) }) { plate.print(border) }
         plate.frame()
@@ -26,7 +26,7 @@ public struct PigmentEngraving {
         return plate.sheet
     }
 
-    private init(width: Int, tall: Double, _ cups: [PigmentEasel.Cup]) {
+    private init(width: Int, tall: Double, _ cups: [PigmentEasel.Cup], _ words: [CGRect]) {
         (self.width, height, scale, self.tall) = (width, Int((Double(width) * tall).rounded()), Double(width) / PigmentEasel.across, tall * PigmentEasel.across)
         page = Array(repeating: Self.paper, count: width * height)
         open = Array(repeating: 1, count: width * height)
@@ -37,6 +37,12 @@ public struct PigmentEngraving {
                 let reach = turn == 0 ? 0 : 5.0, angle = Double(turn) * .pi / 4
                 PigmentEasel.put(cup.image, in: cup.picture.offsetBy(dx: cos(angle) * reach, dy: sin(angle) * reach), on: film)
             }
+        }
+        film.setFillColor(gray: 0, alpha: 1)
+        for box in words {
+            let box = box.insetBy(dx: -11, dy: -2), bend = min(box.width, box.height) / 2
+            film.addPath(CGPath(roundedRect: box, cornerWidth: bend, cornerHeight: bend, transform: nil))
+            film.fillPath()
         }
         guard let bytes = film.data?.assumingMemoryBound(to: UInt8.self) else { return }
         for i in open.indices { open[i] = 1 - Self.smooth(0.1, 0.3, Float(bytes[i * 4 + 3]) / 255) }
@@ -121,6 +127,30 @@ public struct PigmentEngraving {
                         let from = min(h - 1, max(0, row)) * w + x, to = y * w + x
                         (light[to], inside[to], kind[to]) = (drawn[from], within[from], kinds[from])
                     }
+                }
+                if !seam.isEmpty { sweep(band) }
+            }
+        }
+
+        /// Clears away crumbs that a cut left lying on the bare paper.
+        private mutating func sweep(_ band: Range<Int>) {
+            let wide = Self.across
+            var seen = [Bool](repeating: false, count: light.count)
+            for y in 300..<max(300, rows - 300) {
+                for x in max(8, band.lowerBound)..<min(wide - 8, band.upperBound) where light[y * wide + x] < 215 && !seen[y * wide + x] {
+                    var island = [y * wide + x], next = 0
+                    seen[island[0]] = true
+                    while next < island.count {
+                        let i = island[next]
+                        next += 1
+                        for j in [i - 1, i + 1, i - wide, i + wide, i - wide - 1, i - wide + 1, i + wide - 1, i + wide + 1] where light.indices.contains(j) && !seen[j] && light[j] < 215 {
+                            seen[j] = true
+                            island.append(j)
+                        }
+                    }
+                    // What lies on a fruit has colour all round it and belongs there.
+                    guard island.count < 160, [-14, 14, -14 * wide, 14 * wide].allSatisfy({ inside[y * wide + x + $0] < 20 }) else { continue }
+                    for i in island { for j in [i, i - 1, i + 1, i - wide, i + wide] { (light[j], inside[j]) = (255, 0) } }
                 }
             }
         }
@@ -237,8 +267,8 @@ public struct PigmentEngraving {
 
     /// A few level lines: the glass stands on something.
     private mutating func shade(_ cup: PigmentEasel.Cup) {
-        for line in 0..<6 {
-            let row = cup.body.maxY - 9 + Double(line) * 5, half = cup.body.width * (0.4 - 0.045 * Double(abs(line - 2))), middle = cup.body.midX + cup.body.width * 0.16 + Double(line) * 3
+        for line in 0..<5 {
+            let row = cup.body.maxY - 15 + Double(line) * 4.6, half = cup.body.width * (0.4 - 0.045 * Double(abs(line - 2))), middle = cup.body.midX + cup.body.width * 0.16 + Double(line) * 3
             for x in max(0, Int((middle - half) * scale))..<min(width, Int((middle + half) * scale)) {
                 let away = (Double(x) / scale - middle) / half, thick = 2.5 * pow(max(0, 1 - away * away), 0.8)
                 for y in max(0, Int((row - 4) * scale))..<min(height, Int((row + 4) * scale)) {
@@ -271,7 +301,10 @@ public struct PigmentEngraving {
             return values
         }
         let tones = soft(light, 1.6), swells = soft(light, 6), near = soft(solid, 2.2), fine = soft(light, 0.9), wide = soft(light, 3.2)
-        red = soft(red, 1); green = soft(green, 1); blue = soft(blue, 1)
+        red = soft(red, 2); green = soft(green, 2); blue = soft(blue, 2)
+        // The outline, and the edges of ice, fruit and foam; no strokes too short to have been meant.
+        var pen = (0..<count).map { Self.smooth(0.028, 0.075, wide[$0] - fine[$0]) * Self.smooth(0.1, 0.6, solid[$0]) * 0.95 }
+        Self.sweep(&pen, w, h, under: Int(70 * scale * scale))
 
         let unit = Float(1 / scale), dense = Float(scale), gap = Float(pitch), slip = Int((1.2 * scale).rounded()) * w + Int((1.6 * scale).rounded())
         let width = width
@@ -288,7 +321,13 @@ public struct PigmentEngraving {
                 let pooled = 0.94 + 0.2 * (Float(PigmentEasel.grain(Double(u) / 11 + seed, Double(v) / 11)) - 0.5)
                 let load = Self.smooth(0.04, 0.26, max(high > 0 ? (high - low) / high : 0, (1 - grey) * 0.7)) * pooled
                 let bright = Tone(repeating: grey * lift) + (raw * lift - grey * lift) * 1.28
-                let wash = (1 - (1 - bright) * load).clamped(lowerBound: .zero, upperBound: .one)
+                var wash = (1 - (1 - bright) * load).clamped(lowerBound: .zero, upperBound: .one)
+                // An old paintbox has no turquoise: its blues are duller and a little green.
+                wash += (wash * Tone(0.9, 0.78, 0.88) + Tone(0.2, 0, 0) - wash) * Self.smooth(0.05, 0.5, (wash.y + wash.z) / 2 - wash.x)
+                // Laid on in a few coats, each with the edge it dried with.
+                let depth = 1 - (wash.x * 0.3 + wash.y * 0.59 + wash.z * 0.11), coats = depth / 0.13 + 0.3 + 0.6 * (Float(PigmentEasel.grain(Double(u) / 15 + seed * 3, Double(v) / 15)) - 0.5)
+                let coat = max(0, coats.rounded(.down) + Self.smooth(0.36, 0.64, coats - coats.rounded(.down))) * 0.13
+                wash = (1 - (1 - wash) * (0.4 + 0.6 * min(1.35, coat / max(0.02, depth)))).clamped(lowerBound: .zero, upperBound: .one)
 
                 // Lines go round the glass as its rim does, and lean over whatever floats in it.
                 let side = (Float(x) - form.middle[y]) / max(4, form.half[y]), round = max(0, 1 - side * side).squareRoot()
@@ -303,10 +342,8 @@ public struct PigmentEngraving {
                     let across = (u * 0.5 + v * 0.866 + (1 - swells[i]) * 6) / (gap * 1.05)
                     ink = max(ink, cut(gap * 0.62 * (tone - 0.5), abs(across - (across + 0.5).rounded(.down)) * gap * 1.05, 0.7))
                 }
-                // The outline, and the edges of ice, fruit and foam.
-                let pen = Self.smooth(0.028, 0.075, wide[i] - fine[i]) * Self.smooth(0.1, 0.6, solid[i]) * 0.95
                 let rim = Self.smooth(0.5, 0.8, near[i] * (1 - near[i]) * 4) * Self.smooth(0.35, 0.55, near[i]) * (side > 0.1 ? 1 : 0.8)
-                page[x + left] *= wash * (1 - max(ink, pen, rim) * (1 - Self.burin))
+                page[x + left] *= wash * (1 - max(ink, pen[i], rim) * (1 - Self.burin))
             }
         }
     }
@@ -334,6 +371,28 @@ public struct PigmentEngraving {
     @inline(__always) private static func smooth(_ a: Float, _ b: Float, _ v: Float) -> Float {
         let t = min(1, max(0, (v - a) / (b - a)))
         return t * t * (3 - 2 * t)
+    }
+
+    /// Clears away marks of fewer than `least` pixels.
+    private static func sweep(_ marks: inout [Float], _ w: Int, _ h: Int, under least: Int) {
+        var seen = [Bool](repeating: false, count: marks.count), island: [Int] = []
+        for start in marks.indices where marks[start] > 0.15 && !seen[start] {
+            island.removeAll(keepingCapacity: true)
+            island.append(start)
+            seen[start] = true
+            var next = 0
+            while next < island.count {
+                let i = island[next], x = i % w, y = i / w
+                next += 1
+                for v in max(0, y - 1)...min(h - 1, y + 1) {
+                    for u in max(0, x - 1)...min(w - 1, x + 1) where !seen[v * w + u] && marks[v * w + u] > 0.15 {
+                        seen[v * w + u] = true
+                        island.append(v * w + u)
+                    }
+                }
+            }
+            if island.count < least { for i in island { marks[i] = 0 } }
+        }
     }
 
     /// Twice over with a sliding window, so its reach costs nothing.

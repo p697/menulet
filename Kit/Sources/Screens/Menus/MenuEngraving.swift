@@ -57,7 +57,7 @@ enum EngravingSheet: PictureSheet {
     // MARK: The plate
 
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
-        let n = drinks.count, line = n > 6 ? 37.0 : [62, 52, 46, 46, 42, 42][n - 1], label = n > 6 ? 24.0 : 28
+        let n = drinks.count, line = n > 6 ? 37.0 : [62, 52, 46, 46, 42, 42][n - 1], label = n > 6 ? 27.0 : 31
         // One or two drinks leave the border whole; more of them need its room.
         let foot = n < 3 ? 40.0 : n < 7 ? 90 : 150
         var rows = MenuPigments.Rows(top: max(shape.head * 1080 + 12, 186), bottom: shape.height * 1080 - (n < 3 ? 322 : 304) + foot, caption: 0, fill: 1)
@@ -70,31 +70,61 @@ enum EngravingSheet: PictureSheet {
         func room(_ row: Int, _ column: Int) -> Double {
             let count = shapes[row], cell = rows.cell(row, of: count)
             guard row == shapes.count - 1, count == 2 || column != 1 else { return cell - 14 }
-            return min(cell - 14, count == 3 ? 206 : 330)
+            return min(cell - 14, count == 3 ? 206 : count == 2 ? 330 : 560)
         }
         /// A name that is only just too long is set a little smaller instead.
-        func wraps(_ drink: Int, _ row: Int, _ column: Int) -> Bool { drinks[drink].ems * line * 1.03 > room(row, column) * 1.1 }
+        func wraps(_ drink: Int, _ room: Double) -> Bool { drinks[drink].ems * line * 1.03 > room * 1.1 }
         var start = 0
         let long = shapes.enumerated().map { row, count in
             defer { start += count }
-            return (0..<count).contains { wraps(start + $0, row, $0) }
+            return (0..<count).contains { wraps(start + $0, room(row, $0)) }
         }
         // A second line under the last row alone costs the rows above it nothing.
         let one = line * 1.2, two = line * 2.36, most = long.dropLast().contains(true) ? two : one, last = long[long.count - 1] ? two : one
         rows.caption = most + label + (n > 6 ? 26 : 34)
         rows.bottom -= max(0, last - most) + rows.step(0, 1, 2)
-        let places = rows.stand(drinks, cups, mirrored: shape.mirrored)
+        var places = rows.stand(drinks, cups, mirrored: shape.mirrored), rooms = places.map { room($0.row, $0.column) }
+        if n == 3 {
+            let caption = two + label + 34, group = trio(drinks, cups, top: rows.top, bottom: rows.bottom + rows.caption - caption - 20, mirrored: shape.mirrored)
+            if group[0].height > places[0].height * 1.08, group[0].foot - group[1].foot > caption {
+                places = group
+                rooms = group.map { $0.column == 1 ? $0.cell - 12 : min(330, 2 * min($0.x < 540 ? $0.x - 90 : 990 - $0.x, abs(540 - $0.x) - 10)) }
+            }
+        }
         let glasses = places.map { PigmentEasel.Cup(image: cups[$0.drink].image, picture: $0.picture(cups[$0.drink]), body: $0.body, color: ink) }
-        let pitch = n < 3 ? 8.6 : n < 7 ? 7.2 : 6.4
-        let sheet = PigmentEngraving.plate(PigmentEasel.scene("engraving"), glasses, foot: foot, pitch: pitch, width: shape.width, tall: shape.height)
-        return MenuPrint(sheet: sheet, marks: places.map { place in
-            let name = drinks[place.drink], wide = room(place.row, place.column), wraps = wraps(place.drink, place.row, place.column)
-            // Letters that run on without spaces are parted at a dot, or in the middle.
+        let texts = places.map { place -> (mark: MenuPrint.Mark, wide: Double) in
+            let name = drinks[place.drink], room = rooms[place.drink], wraps = wraps(place.drink, room)
+            // Letters that run on without spaces are parted at a dot, or in the middle; for them the leaves make a little more room.
             let parts = name.name.split(separator: "・"), longest = parts.count > 1 ? (parts.map(\.count).max() ?? 0) + 1 : (name.name.count + 1) / 2
-            let parted = wraps && !name.latin && !name.name.contains(" "), type = parted ? min(line, wide / (Double(longest) * 1.05)) : line, height = wraps ? two : one
-            return MenuPigments.mark(place.drink, x: place.x, y: place.foot + (n > 6 ? 14 : 18) + label + height / 2,
-                                     width: parted ? min(wide, Double(longest) * line * 1.06) : wide, height: height, type: type, color: ink)
-        }, plates: places.map { $0.plate(cups[$0.drink]) })
+            let parted = wraps && !name.latin && !name.name.contains(" "), wide = parted ? max(room, min(268, place.cell - 14)) : room
+            // Words are parted into two lines of about the same length.
+            let word = name.name.split(separator: " ").map(\.count).max() ?? 0, even = wraps ? max(Double(word) * (name.latin ? 0.62 : 1.06), name.ems * 0.62) * line : room
+            let type = parted ? min(line, wide / (Double(longest) * 1.05)) : line
+            return (MenuPigments.mark(place.drink, x: place.x, y: place.foot + (n > 6 ? 14 : 18) + label + (wraps ? two : one) / 2, width: min(wide, parted ? Double(longest) * line * 1.06 : even),
+                                     height: wraps ? two : one, type: type, color: ink),
+                    min(room, parted ? Double(longest) * type : wraps ? even : name.ems * type))
+        }
+        let words = texts.map { mark, wide in CGRect(x: mark.center.x * 1080 - wide / 2, y: (mark.center.y - mark.size.height / 2) * 1080, width: wide, height: mark.size.height * 1080) }
+        let sheet = PigmentEngraving.plate(PigmentEasel.scene("engraving"), glasses, words: words, foot: foot, pitch: n < 3 ? 8.6 : n < 7 ? 7.2 : 6.4, width: shape.width, tall: shape.height)
+        return MenuPrint(sheet: sheet, marks: texts.map(\.mark), plates: places.map { $0.plate(cups[$0.drink]) })
+    }
+
+    /// Three stand as a group, the second between the others and higher up, where each can be larger than in two rows. `bottom` is
+    /// where the outer two may stand.
+    nonisolated private static func trio(_ drinks: [PrintDrink], _ cups: [CupCutout], top: Double, bottom: Double, mirrored: Bool) -> [MenuPigments.Place] {
+        let air = 26.0, sizes = zip(drinks, cups).map { drink, cup -> CGSize in
+            let tall = MenuPigments.stature(drink.glass) / cup.body
+            return CGSize(width: tall * cup.aspect, height: tall)
+        }
+        let room = bottom - top, middle = sizes[1].height, outer = max(sizes[0].height, sizes[2].height)
+        let scale = min((850 - air * 2) / sizes.reduce(0) { $0 + $1.width }, room / max(outer, middle * 1.3))
+        let drop = min(room - middle * scale, middle * scale * 0.75), high = max(outer * scale, middle * scale + drop), foot = top + high + (room - high) * 0.25
+        var x = (1080 - sizes.reduce(0) { $0 + $1.width * scale } - air * 2) / 2
+        return sizes.enumerated().map { i, size in
+            let wide = size.width * scale, along = x + wide / 2
+            x += wide + air
+            return .init(drink: i, row: 0, column: i, count: 3, x: mirrored ? 1080 - along : along, foot: foot - (i == 1 ? drop : 0), width: wide, height: size.height * scale, cell: wide + air * 2)
+        }
     }
 
     // MARK: Lettering
