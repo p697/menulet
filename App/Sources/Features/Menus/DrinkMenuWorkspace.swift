@@ -12,20 +12,13 @@ struct DrinkMenuWorkspace: View {
     @Binding var menu: DrinkMenu
     @Binding var designing: Bool
     @Binding var exporting: Bool
-    @Binding var ordering: Bool
     let isSaved: Bool
     let actions: MenuStudio.Actions
     @Environment(AppModel.self) private var model
-    @Environment(Router.self) private var router
-    @State private var selectedRound: RecipeSnapshot?
+    @State private var inviting: DrinkMenu?
     @Environment(\.inkTheme) private var interfaceTheme
     @State private var showingExports = false
 
-    /// The round lives in the app model so the shelf can show it and coming back to this poster keeps it.
-    private var order: Binding<HouseOrder> {
-        Binding(get: { [model, id = menu.id] in model.guestOrders[id] ?? HouseOrder() },
-                set: { [model, id = menu.id] in model.guestOrders[id] = $0.total > 0 ? $0 : nil })
-    }
     var body: some View { BarEdgeReader { studio(edge: $0) } }
 
     private func studio(edge: HorizontalEdge?) -> some View {
@@ -47,7 +40,7 @@ struct DrinkMenuWorkspace: View {
                     if !menu.drinks.isEmpty {
                         // A title in the middle would sit on the fold; beside the vertical bar it reads as an icon.
                         ToolbarItem(placement: edge == nil ? .principal : .topBarTrailing) {
-                            Button { ordering = true } label: {
+                            Button { inviting = menu } label: {
                                 Group {
                                     if edge != nil {
                                         Image(systemName: "menucard")
@@ -55,7 +48,7 @@ struct DrinkMenuWorkspace: View {
                                         ViewThatFits(in: .horizontal) {
                                             HStack(spacing: 6) {
                                                 Image(systemName: "menucard")
-                                                Text(order.wrappedValue.total > 0 ? L10n.count("{0} 杯", order.wrappedValue.total) : L10n.tr("给朋友点酒"))
+                                                Text(L10n.tr("给朋友点酒"))
                                             }.fixedSize()
                                             Image(systemName: "menucard")
                                         }
@@ -67,7 +60,6 @@ struct DrinkMenuWorkspace: View {
                                 .foregroundStyle(interfaceTheme.accent)
                             }
                             .accessibilityLabel(L10n.tr("给朋友点酒"))
-                            .accessibilityValue(order.wrappedValue.total > 0 ? L10n.count("{0} 杯", order.wrappedValue.total) : "")
                             .accessibilityIdentifier("menu.guests")
                             .disabled(exporting || !isSaved)
                         }
@@ -80,24 +72,7 @@ struct DrinkMenuWorkspace: View {
                 }
             }
             .modifier(MenuPrintExport(menu: isSaved ? menu : nil, exporting: $exporting, showingExports: $showingExports))
-            .onChange(of: menu) { _, changed in
-                if order.wrappedValue.total > 0 { order.wrappedValue.reconcile(with: changed) }
-            }
-            .fullScreenCover(isPresented: $ordering, onDismiss: {
-                guard let snapshot = selectedRound else { return }
-                selectedRound = nil
-                router.follow(recipeID: snapshot.recipe.id, servings: snapshot.servings, snapshot: snapshot)
-            }) {
-                let paper = menu.selectedPaper.theme
-                GuestMenuScreen(menu: menu, catalog: model.catalog, order: order, close: { ordering = false }) { snapshot in
-                    selectedRound = snapshot
-                    ordering = false
-                }
-                .environment(\.inkTheme, paper)
-                .preferredColorScheme(paper.isNight ? .dark : .light)
-                .tint(paper.ink)
-                .localizedInterface()
-            }
+            .partyInvitation($inviting)
     }
 }
 

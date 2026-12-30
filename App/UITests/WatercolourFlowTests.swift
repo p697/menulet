@@ -59,7 +59,7 @@ import UIKit
     func testPickDropsForAPrintAndRemoveOneBeforeSaving() {
         let app = launch()
         app.openChapter(.drinkMenus)
-        let create = app.buttons.matching(NSPredicate(format: "identifier IN {'menus.create', 'menus.list-create'}")).firstMatch
+        let create = app.buttons.matching(NSPredicate(format: "identifier == 'menus.create'")).firstMatch
         XCTAssertTrue(create.waitForExistence(timeout: 6))
         create.tap()
         XCTAssertTrue(app.buttons["menus.create-colours"].waitForExistence(timeout: 5))
@@ -103,7 +103,7 @@ import UIKit
         app.openColours()
         keep("layout-colours")
         app.buttons["colours.drinkMenus"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["menus.painting"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["menus.month"].waitForExistence(timeout: 8))
         keep("layout-art")
         app.openCounter()
         keep("layout-counter")

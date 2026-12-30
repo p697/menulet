@@ -25,6 +25,15 @@ extension XCUIApplication {
                       "\(chapter) did not open", file: file, line: line)
     }
 
+    /// A menu's print, from its cover on 酒单; without an `id`, the first one there.
+    @MainActor func openPrint(_ id: String? = nil, file: StaticString = #filePath, line: UInt = #line) {
+        let cover = buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.cover." + (id ?? ""))).firstMatch
+        XCTAssertTrue(cover.waitForExistence(timeout: 15), file: file, line: line)
+        bringClear(cover, of: buttons["menus.party"], in: self, file: file, line: line)
+        cover.tap()
+        XCTAssertTrue(buttons["menus.more"].wait(for: \.isHittable, toEqual: true, timeout: 10), file: file, line: line)
+    }
+
     /// 设置, over the colour card.
     @MainActor func openSettings(file: StaticString = #filePath, line: UInt = #line) {
         go("settings", file: file, line: line)

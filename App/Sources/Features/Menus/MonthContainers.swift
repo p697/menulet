@@ -1,0 +1,51 @@
+import Catalog
+import Engine
+import Screens
+import SwiftUI
+
+extension AppModel {
+    func month(_ year: Int, _ month: Int) -> MonthPage {
+        months.first { $0.year == year && $0.month == month } ?? MonthPage(year: year, month: month)
+    }
+
+    var thisMonth: MonthPage { let today = Day(); return month(today.year, today.month) }
+}
+
+struct MonthContainer: View {
+    let year: Int, month: Int
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @Environment(\.openRecipe) private var openRecipe
+    @State private var sharing = false
+    @State private var rendering = false
+
+    var body: some View {
+        let page = model.month(year, month), today = Day()
+        MonthScreen(page: page, catalog: model.catalog, isCurrent: today.year == year && today.month == month) { openRecipe($0.id) }
+            .modifier(MenuPrintExport(menu: page.painted.isEmpty ? nil : page.painting(in: model.catalog), exporting: $rendering, showingExports: $sharing))
+            .barName(L10n.date(page.first.date, template: "LLLL"))
+            .paperBack()
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .inkToolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(L10n.tr("分享"), systemImage: "square.and.arrow.up") { sharing = true }
+                        .disabled(page.painted.isEmpty || rendering).accessibilityIdentifier("month.share")
+                }
+            }
+    }
+}
+
+struct YearContainer: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @State private var year = Day().year
+
+    var body: some View {
+        YearScreen(year: year, years: Set(model.months.map(\.year) + [Day().year]).sorted(),
+                   pages: Dictionary(model.months.filter { $0.year == year }.map { ($0.month, $0) }, uniquingKeysWith: { first, _ in first }),
+                   catalog: model.catalog, turn: { year = $0 }) { router.push(.month($0.year, $0.month), in: .drinkMenus) }
+            .navigationBarTitleDisplayMode(.inline)
+            .paperBack()
+            .toolbarBackground(.hidden, for: .navigationBar)
+    }
+}

@@ -7,6 +7,7 @@ final class MenuDesignStudioFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-menus", "-app-language", "zh-Hans",
                                "-route", "xiaojiudan://tab/drinkMenus"]
         app.launch()
+        app.openPrint()
         let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open.")).firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 15)); menu.tap()
         app.buttons["menu.design"].tap()

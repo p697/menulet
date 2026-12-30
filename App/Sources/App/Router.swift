@@ -11,7 +11,12 @@ enum Route: Hashable {
     case collection(String, source: String? = nil)
     case colours
     case find
-    case drinkMenu(UUID, ingredients: Bool? = nil, guests: Bool = false, source: String? = nil)
+    case drinkMenu(UUID, ingredients: Bool? = nil, source: String? = nil)
+    /// The printed menus, open at one of them; without one, those that were put away.
+    case prints(UUID?, source: String? = nil)
+    case month(Int, Int)
+    case year
+    case party
 }
 
 /// Full-screen detail routes never enter a tab's path or change its tab-bar safe area.
@@ -66,6 +71,8 @@ final class Router {
         /// Used only by the screenshot launch route; ordinary flows begin at preparation.
         var initialStep: Int? = nil
         var source: String? = nil
+        /// The round of an evening this pours. Finished, it goes to the table instead of the journal.
+        var serving: UUID? = nil
     }
 
     struct DetailTarget: Identifiable {
@@ -139,8 +146,9 @@ final class Router {
         let destination: Route
         switch route {
         case .collection(let id, let source): destination = .collection(id, source: source ?? navigationSource)
-        case .drinkMenu(let id, let ingredients, let guests, let source):
-            destination = .drinkMenu(id, ingredients: ingredients, guests: guests, source: source ?? navigationSource)
+        case .drinkMenu(let id, let ingredients, let source):
+            destination = .drinkMenu(id, ingredients: ingredients, source: source ?? navigationSource)
+        case .prints(let id, let source): destination = .prints(id, source: source ?? navigationSource)
         default: destination = route
         }
         paths[tab ?? self.tab, default: []].append(destination)
@@ -238,8 +246,11 @@ final class Router {
         logTarget = LogTarget(recipeID: recipeID, editing: editing, snapshot: snapshot, beforeTasting: beforeTasting)
     }
 
-    func follow(recipeID: String, servings: Int, snapshot: RecipeSnapshot? = nil) {
-        followTarget = FollowTarget(recipeID: recipeID, servings: servings, snapshot: snapshot, source: navigationSource)
+    /// The round that has just been finished, until the evening has taken note of it.
+    var served: UUID?
+
+    func follow(recipeID: String, servings: Int, snapshot: RecipeSnapshot? = nil, serving: UUID? = nil) {
+        followTarget = FollowTarget(recipeID: recipeID, servings: servings, snapshot: snapshot, source: navigationSource, serving: serving)
     }
 
     func followFromLink(recipeID: String, initialStep: Int? = nil) {
@@ -248,7 +259,11 @@ final class Router {
 
     /// The last step of following along: close it, then log the drink as it was made.
     func finishFollowing(recipeID: String, snapshot: RecipeSnapshot? = nil, beforeTasting: RecipeSnapshot? = nil) {
-        afterCover = { self.log(recipeID: recipeID, snapshot: snapshot, beforeTasting: beforeTasting) }
+        if let round = followTarget?.serving {
+            afterCover = { self.served = round }
+        } else {
+            afterCover = { self.log(recipeID: recipeID, snapshot: snapshot, beforeTasting: beforeTasting) }
+        }
         followTarget = nil
     }
 

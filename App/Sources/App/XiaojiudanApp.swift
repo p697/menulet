@@ -47,6 +47,7 @@ struct XiaojiudanApp: App {
             for key in ["hasPouredADrink", "hasColouredADay", AppModel.pickKey] { L10n.defaults.removeObject(forKey: key) }
             // The gathering is kept outside the in-memory store: the last test's drinks would be missing from the next picker.
             UserDefaults.standard.removeObject(forKey: LocalUserData.partyDraftKey)
+            if !arguments.contains("-keep-evening") { L10n.defaults.removeObject(forKey: PartyBook.key) }
             // Simulators default to a US region: tests read millilitres unless they ask for ounces.
             L10n.defaults.set(value(after: "-volume-unit") ?? VolumeUnit.millilitres.rawValue, forKey: VolumeUnit.preferenceKey)
         }
