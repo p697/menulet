@@ -164,7 +164,7 @@ struct SearchContainer: View {
             }.padding(.horizontal, 18).padding(.vertical, 8).font(InkFont.body(16))
             SearchScreen(model: model.menuPage, query: $query, recentSearches: $recentSearches,
                          isEditing: searchFocused, lights: ColourLight.matches(model.menuPage, had: model.hadCocktails, supply: model.colourPantry).mapValues(\.count),
-                         showLight: { router.backToColours() }, reportMissing: { letter = Feedback.missing($0) },
+                         showLight: { router.showCard() }, reportMissing: { letter = Feedback.missing($0) },
                          endEditing: { searchFocused = false }) { recipe in openRecipe(recipe.id) }
         }
         .background(PaperBackground()).foregroundStyle(theme.ink)
