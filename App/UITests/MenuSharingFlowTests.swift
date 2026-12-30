@@ -14,7 +14,7 @@ final class MenuSharingFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-cabinet", "-app-language", "zh-Hans"]
         app.launch()
         app.openChapter(.drinkMenus)
-        app.buttons["menus.list-create"].tap()
+        app.buttons["menus.create"].tap()
         XCTAssertTrue(app.buttons["menus.create-drinks"].waitForExistence(timeout: 5))
         app.buttons["menus.create-drinks"].tap()
         let search = app.textFields["ink.search"]
@@ -51,11 +51,12 @@ final class MenuSharingFlowTests: XCTestCase {
         app.buttons["menu.design-done"].tap()
         XCTAssertTrue(app.buttons["返回"].waitForExistence(timeout: 5))
         app.buttons["返回"].tap()
-        let menus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open."))
+        let menus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.cover."))
         XCTAssertTrue(menus.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(menus.count, 1)
         capture(app, "酒单_已保存可复用")
-        menus.firstMatch.tap()
+        app.openPrint()
+        app.buttons["menus.more"].tap(); app.buttons["menus.edit"].tap()
         app.buttons["menu.design"].tap()
         XCTAssertTrue(app.buttons["menu.panel.layout"].waitForExistence(timeout: 12))
         app.buttons["menu.panel.style"].tap()

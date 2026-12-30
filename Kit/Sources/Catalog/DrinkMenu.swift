@@ -7,6 +7,8 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
     public var title: String
     public var subtitle = ""
     public var date: Date?
+    /// Who it was poured for. Menus saved before evenings were kept have none.
+    public var guests: [String]?
     public var createdAt: Date
     public var modifiedAt: Date
     public var isPinned = false
@@ -162,6 +164,7 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
         let suffixLength = L10n.tr("{0} · 副本", "").count
         copy.title = L10n.tr("{0} · 副本", String(displayTitle.prefix(max(0, 120 - suffixLength))))
         copy.isPinned = false; copy.isArchived = false
+        copy.guests = nil
         copy.drinks = drinks.map { Drink(snapshot: $0.snapshot) }
         if var presentation = design {
             presentation.text = Dictionary(uniqueKeysWithValues: zip(drinks, copy.drinks).compactMap { old, new in
@@ -183,6 +186,7 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
     /// Limits persistent/imported data without placing a small poster-sized cap on a menu.
     public var isValid: Bool {
         title.count <= 120 && subtitle.count <= 500 && drinks.count <= 100 && ingredients.count <= 1_000
+            && (guests ?? []).count <= 200 && (guests ?? []).allSatisfy { $0.count <= 60 }
             && (design?.isValid ?? true)
             && Set(drinks.map(\.id)).count == drinks.count
             && Set(drinks.map { $0.snapshot.recipe.id }).count == drinks.count

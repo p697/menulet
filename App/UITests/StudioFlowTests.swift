@@ -101,34 +101,34 @@ import XCTest
         app.buttons["detail.close"].tap()
         XCTAssertTrue(app.buttons["detail.close"].waitForNonExistence(timeout: 5))
         openOrder(app)
-        app.swipeUp()
-        let custom = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'guest.add.' AND NOT (identifier IN %@)", ["guest.add.spritz", "guest.add.mojito", "guest.add.tequila_sunrise", "guest.add.gin_tonic", "guest.add.daiquiri"])).firstMatch
+        let custom = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'party.want.' AND NOT (identifier IN %@)", ["party.want.spritz", "party.want.mojito", "party.want.tequila_sunrise", "party.want.gin_tonic", "party.want.daiquiri"])).firstMatch
         for _ in 0..<4 where !custom.exists { app.swipeUp() }
         XCTAssertTrue(custom.waitForExistence(timeout: 5))
     }
 
-    /// 给朋友点酒 on the first menu of the shelf, 海边的午后.
+    /// 给朋友点酒 on 海边的午后.
     private func openOrder(_ app: XCUIApplication) {
         app.openChapter(.drinkMenus)
+        app.openPrint("DC27A301-6373-4E04-983D-38A8A0B2D101")
         app.buttons["menus.more"].tap()
         let order = app.buttons["menus.order.DC27A301-6373-4E04-983D-38A8A0B2D101"]
         XCTAssertTrue(order.waitForExistence(timeout: 8))
         order.tap()
-        XCTAssertTrue(app.buttons["guest.review"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["party.confirm"].waitForExistence(timeout: 8))
     }
 
     func testMenuStartsWithOrdering() {
         let app = launch()
         openOrder(app)
-        let spritz = app.buttons["guest.add.spritz"]
+        let spritz = app.buttons["party.want.spritz"]
         XCTAssertTrue(spritz.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["party.confirm"].isEnabled)
         capture("menu")
         spritz.tap()
-        let review = app.buttons["guest.review"]
-        XCTAssertTrue(review.waitForExistence(timeout: 5))
-        XCTAssertTrue(review.isHittable)
-        review.tap()
-        XCTAssertTrue(app.buttons["guest.follow.spritz"].waitForExistence(timeout: 5))
+        app.buttons["party.confirm"].tap()
+        XCTAssertTrue(app.buttons["party.all"].waitForExistence(timeout: 5))
+        app.buttons["party.all"].tap()
+        XCTAssertTrue(app.buttons["party.round.spritz"].waitForExistence(timeout: 5))
         capture("order")
     }
 }
