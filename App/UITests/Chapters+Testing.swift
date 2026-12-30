@@ -30,7 +30,10 @@ extension XCUIApplication {
         let cover = buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.cover." + (id ?? ""))).firstMatch
         // The covers further down are not there until the page is moved.
         _ = buttons["menus.party"].waitForExistence(timeout: 15)
-        for _ in 0..<4 where !cover.waitForExistence(timeout: 2) { swipeUp() }
+        for _ in 0..<4 {
+            if cover.waitForExistence(timeout: 2) { break }
+            swipeUp()
+        }
         XCTAssertTrue(cover.exists, file: file, line: line)
         bringClear(cover, of: buttons["menus.party"], in: self, file: file, line: line)
         cover.tap()
