@@ -361,13 +361,15 @@ struct PanGrid: View {
     let pointed: IngredientID?
     let isWet: (Ingredient) -> Bool
     let tap: (Ingredient) -> Void
+    /// A page with room to spare gets bigger pans instead of empty paper.
+    @State private var roomy = false
     @Environment(\.inkTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     var body: some View {
         let large = typeSize.isAccessibilitySize
-        LazyVGrid(columns: large ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 62), spacing: 3)], spacing: large ? 2 : 9) {
+        LazyVGrid(columns: large ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: roomy ? 92 : 62), spacing: 3)], spacing: large ? 2 : roomy ? 14 : 9) {
             ForEach(ingredients) { ingredient in
                 let wet = isWet(ingredient)
                 Button { tap(ingredient) } label: {
@@ -381,8 +383,8 @@ struct PanGrid: View {
                             .padding(.horizontal, 6)
                         } else {
                             VStack(spacing: 2) {
-                                PaintPan(ingredient, wet: wet).frame(width: 52, height: 49).opacity(wet ? 1 : 0.36)
-                                Text(verbatim: ingredient.panName).font(InkFont.body(12.5)).lineLimit(1).minimumScaleFactor(0.75)
+                                PaintPan(ingredient, wet: wet).frame(width: roomy ? 76 : 52, height: roomy ? 72 : 49).opacity(wet ? 1 : 0.36)
+                                Text(verbatim: ingredient.panName).font(InkFont.body(roomy ? 15 : 12.5)).lineLimit(1).minimumScaleFactor(0.75)
                                     .overlay(alignment: .bottom) {
                                         if pointed == ingredient.id { PaintStroke(RGB(hex: ingredient.color), seed: 35).frame(height: 4).offset(y: 4) }
                                     }
@@ -401,6 +403,7 @@ struct PanGrid: View {
             }
         }
         .buttonStyle(.plain).padding(.horizontal, 14).padding(.vertical, 6)
+        .onGeometryChange(for: Bool.self) { $0.size.width > 700 } action: { roomy = $0 }
     }
 }
 

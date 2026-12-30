@@ -96,7 +96,9 @@ public struct ColourScreen: View {
             let empty = included?.isEmpty == true && (light == .mine || light == .liked)
             // With the shelf open it is the shelf that lies flat, and the card goes above the fold.
             let top = shelving ? Self.head : page.bend.map { $0.upperBound + 12 } ?? (Self.head + (empty ? 52 : 0))
-            let bottom = shelving ? page.size.height - (page.bend?.lowerBound ?? Self.head + max(132, page.size.height * 0.29)) : ledgeHeight
+            // A tall wide page has more than the shelf can use, so the card keeps it.
+            let share = page.size.width > 700 && page.size.height > page.size.width ? 0.38 : 0.29
+            let bottom = shelving ? page.size.height - (page.bend?.lowerBound ?? Self.head + max(132, page.size.height * share)) : ledgeHeight
             let area = CGRect(x: 14, y: top, width: max(1, page.size.width - 28), height: max(1, page.size.height - top - bottom - (shelving ? 6 : 0)))
             let grid = ColourGrid(count: count, in: area)
             let drops = order.drops(model, had: included ?? [], columns: grid.columns)

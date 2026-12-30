@@ -33,7 +33,7 @@ struct LocalizedCloudRecognitionTests {
     }
 
     private func reading(_ bottles: String) throws -> CloudRecognition {
-        try JSONDecoder().decode(CloudRecognition.self, from: Data(#"{"bottles":[\#(bottles)]}"#.utf8))
+        try JSONDecoder().decode(CloudRecognition.self, from: Data(#"{"note":"","bottles":[\#(bottles)]}"#.utf8))
     }
 
     private static let cointreau = #"{"brand":"Cointreau","product":"L'Unique","category":"orange liqueur","labelText":"COINTREAU","needsReview":false}"#
