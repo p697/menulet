@@ -198,6 +198,12 @@ final class Router {
         }
     }
 
+    /// The card itself, in a light just chosen for it. An open shelf would turn it back to what is at home.
+    func showCard() {
+        isShelfOpen = false
+        backToColours()
+    }
+
     /// The card, to pick the drinks of a new menu from.
     func pickDrinks() {
         backToColours()
