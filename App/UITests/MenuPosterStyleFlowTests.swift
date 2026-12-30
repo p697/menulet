@@ -13,7 +13,7 @@ final class MenuPosterStyleFlowTests: XCTestCase {
         app.buttons["menu.design"].tap()
         XCTAssertTrue(app.buttons["menu.panel.style"].waitForExistence(timeout: 10))
         app.buttons["menu.panel.style"].tap()
-        for style in ["dusk", "group", "swatch", "poem", "cut", "light", "signature", "signatureList", "handwritten", "gilded", "cellar", "list"] {
+        for style in ["dusk", "group", "swatch", "poem", "cut", "light", "window", "lily", "dots", "woodcut", "engraving", "crayon", "memphis", "signature", "signatureList", "handwritten", "gilded", "cellar", "list"] {
             let button = app.buttons["menu.style." + style]
             // A flick can run past the one looked for; a short drag moves about one print at a time.
             let row = app.scrollViews["menu.appearance"]
@@ -44,7 +44,7 @@ final class MenuPosterStyleFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["menu.design"].waitForExistence(timeout: 8)); app.buttons["menu.design"].tap()
         let old = app.buttons["menu.style.signature"], row = app.scrollViews["menu.appearance"]
         XCTAssertTrue(row.waitForExistence(timeout: 8))
-        for _ in 0..<10 where !old.isHittable {
+        for _ in 0..<18 where !old.isHittable {
             row.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.4))
                 .press(forDuration: 0.05, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.4)), withVelocity: .slow, thenHoldForDuration: 0.2)
         }
@@ -55,14 +55,14 @@ final class MenuPosterStyleFlowTests: XCTestCase {
         let style = app.buttons["menus.painting"]
         XCTAssertTrue(style.wait(for: \.isHittable, toEqual: true, timeout: 8))
         let original = style.value as? String
-        style.tap()
+        app.choosePainting("dusk")
         XCTAssertTrue(app.buttons["menus.revert"].waitForExistence(timeout: 5) && app.buttons["menus.apply"].exists)
         RunLoop.current.run(until: .now + 1.5)
         app.buttons["menus.revert"].tap()
         XCTAssertTrue(app.buttons["menus.revert"].waitForNonExistence(timeout: 5))
         XCTAssertEqual(style.value as? String, original)
 
-        style.tap()
+        app.choosePainting("dusk")
         let tried = style.value as? String
         XCTAssertNotEqual(tried, original)
         app.buttons["menus.more"].tap(); app.buttons["menus.edit"].tap()

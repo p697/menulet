@@ -497,6 +497,8 @@ enum MenuPigments {
     struct Shape: Sendable { let height: Double, seed: Int, mirrored: Bool, press: MenuPress, paper: DrinkMenu.Paper
         /// How far down the title reaches, for a page that carries it inside the painting.
         var head = 0.0
+        /// The same from the foot of the page, for a title that lies there.
+        var tail = 0.0
         var width: Int { press.width }
         /// Thin colour disappears into a chalkboard, so there it is laid on a white of its own.
         var ground: RGB? { paper == .chalkboard ? RGB(hex: "#F3ECDC") : nil }
@@ -509,27 +511,33 @@ enum MenuPigments {
         let style: DrinkMenu.PosterStyle, drinks: [PrintDrink], shape: Shape, seats: [PigmentPress.Seat], key: String
 
         @MainActor init(_ style: DrinkMenu.PosterStyle, _ entries: [MenuEntry], height: Double, chairs: [CGRect] = [], mirrored: Bool, press: MenuPress,
-                        paper: DrinkMenu.Paper, head: Double = 0) {
+                        paper: DrinkMenu.Paper, head: Double = 0, tail: Double = 0) {
             let drinks = entries.map(PrintDrink.init), seats = MenuPigments.seats(drinks, chairs)
             self.style = style
             self.drinks = drinks
             self.seats = seats
-            shape = Shape(height: height, seed: Int(InkRandom.hash(drinks.map(\.id).joined(separator: ",")) % 1_000_003), mirrored: mirrored, press: press, paper: paper, head: head)
-            let sheet = style == .dusk || style == .swatch ? paper.rawValue : style == .window ? "\(Int(head * 1000))/\(Int(height * 1000))/\(drinks.map(\.spec).hashValue)" : ""
+            shape = Shape(height: height, seed: Int(InkRandom.hash(drinks.map(\.id).joined(separator: ",")) % 1_000_003), mirrored: mirrored, press: press, paper: paper, head: head, tail: tail)
+            let sheet = style == .dusk || style == .swatch ? paper.rawValue : style.isPicture ? "\(Int(head * 1000))/\(Int(tail * 1000))/\(Int(height * 1000))/\(drinks.map(\.spec).hashValue)" : ""
             key = style.rawValue + (mirrored ? "r" : "l") + sheet + press.key(for: style)
                 + drinks.map { "\($0.id)/\($0.name)/\($0.colors.hashValue)/\($0.plate ?? "-")/\($0.glass.rawValue)/\($0.ice.rawValue)" }.joined(separator: "|")
         }
 
         /// The drinks nobody painted, made on the counter before the page is.
         fileprivate func stills() async -> [Int: CupCutout] {
-            guard style == .window else { return [:] }
+            guard style.isPicture else { return [:] }
             var found: [Int: CupCutout] = [:]
             for (i, drink) in drinks.enumerated() where !Task.isCancelled { if let spec = drink.spec { found[i] = await CupStills.cutout(spec) } }
             return found
         }
 
         fileprivate func make(_ stills: [Int: CupCutout]) -> MenuPrint {
-            switch style {
+            if let painter = style.painter {
+                let found = cups(drinks, stills: stills)
+                var print = painter.paint(drinks, found.cups, shape)
+                print.whole = found.whole
+                return print
+            }
+            return switch style {
             case .window: window(drinks, shape, stills: stills)
             case .swatch: swatch(drinks, shape)
             case .light: light(drinks, shape)
@@ -596,7 +604,8 @@ struct MenuPress: Equatable, Sendable {
     fileprivate func key(for style: DrinkMenu.PosterStyle) -> String {
         switch style {
         case .group: "\(width)-\(trim)|"
-        case .light, .window: "\(width)|"
+        case .light: "\(width)|"
+        case _ where style.isPicture: "\(width)|"
         default: "\(width)-\(sides)-\(head)-\(spare)|"
         }
     }
@@ -645,7 +654,7 @@ struct PigmentPage<Over: View>: View {
                 .transition(.opacity)
             }
         }
-        .onChange(of: order.key) { if order.style == .window { under = arrived?.print } }
+        .onChange(of: order.key) { if order.style.isPicture { under = arrived?.print } }
         .onChange(of: print == nil ? nil : order.key, initial: true) {
             if let print, press.later, arrived?.key != order.key { arrived = (order.key, print) }
         }

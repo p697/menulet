@@ -53,7 +53,9 @@ private struct LeadPlate: ViewModifier {
 extension MenuCompositionScene {
     var sign: WindowSign? { style == .window ? WindowSign(credit) : nil }
     /// The painted part of the page.
-    var height: Double { style.paintedHeight + (sign.map { max(0, $0.foot - 98) } ?? 0) }
+    var height: Double {
+        style.paintedHeight + (sign.map { max(0, $0.foot - 98) } ?? 0) + (heading.map { max(0, $0.height - $0.usual) } ?? 0)
+    }
 
     var window: some View {
         painting { print in
@@ -87,7 +89,7 @@ extension MenuPigments {
     private static let rows = [1: [1], 2: [2], 3: [1, 2], 4: [2, 2], 5: [2, 3], 6: [3, 3]]
 
     /// Louder by `amount`. A pale yellow would only turn greenish, so it goes to gold instead.
-    private static func rich(_ color: RGB, _ amount: Double) -> RGB {
+    static func rich(_ color: RGB, _ amount: Double) -> RGB {
         let grey = (color.r + color.g + color.b) / 3
         func one(_ v: Double) -> Double { min(1, max(0, grey + (v - grey) * amount)) }
         let c = RGB(r: one(color.r), g: one(color.g), b: one(color.b)), light = c.r * 0.3 + c.g * 0.59 + c.b * 0.11
@@ -147,7 +149,7 @@ extension MenuPigments {
     }
 
     /// Stands in until the counter has made its still: a plain tumbler filled with the drink's own colours.
-    private static func tumbler(_ drink: PrintDrink) -> CupCutout? {
+    static func tumbler(_ drink: PrintDrink) -> CupCutout? {
         guard let page = CGContext(data: nil, width: 120, height: 150, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
                                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         func fill(_ color: RGB, _ alpha: Double, upTo row: Double) {

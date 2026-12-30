@@ -23,6 +23,7 @@ struct MenuDeck: View {
     @State private var deleting = false
     @State private var order: [UUID] = []
     @State private var preview: DrinkMenu.PosterStyle?
+    @State private var choosing = false
     @State private var confirm = false
     @State private var page = 0
     @State private var portion = 0
@@ -80,6 +81,7 @@ struct MenuDeck: View {
                                     isEnd: portion == overflow && page + 1 == pages.count,
                                     select: { pour($0, from: menu) }, turn: turn)
                     }
+                    if choosing { paintings(printed) }
                     controls(menu, displayed: printed, previewing: isPreview, pages: pages.count)
                 }
                 .frame(maxWidth: .infinity)
@@ -112,7 +114,7 @@ struct MenuDeck: View {
         }
         .onDisappear(perform: keep)
         .onChange(of: menu.modifiedAt) { preview = nil }
-        .onChange(of: menu.id) { preview = nil; portion = 0 }
+        .onChange(of: menu.id) { preview = nil; portion = 0; choosing = false }
         .onChange(of: style) { page = 0; portion = 0 }
         .onChange(of: pages.count) { page = min(page, max(0, pages.count - 1)) }
         .onChange(of: overflow) { portion = min(portion, overflow) }
@@ -187,12 +189,21 @@ struct MenuDeck: View {
         .clipped()
     }
 
+    /// Every painting at once. Touching one is the choice, like a swipe across the page; the page stays in sight above.
+    private func paintings(_ printed: DrinkMenu) -> some View {
+        DrinkMenuStylePicker(menu: Binding { printed } set: { repaint($0.selectedPosterStyle) }, compact: true, styles: DrinkMenu.PosterStyle.paintings)
+            .environment(\.inkTheme, sheet)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: 600)
+            .transition(.opacity)
+    }
+
     private func controls(_ menu: DrinkMenu, displayed: DrinkMenu, previewing: Bool, pages: Int) -> some View {
         HStack(spacing: 0) {
-            Button { repaint(forward: true) } label: {
+            Button { withAnimation(reduced ? nil : .smooth(duration: 0.28)) { choosing.toggle() } } label: {
                 HStack(spacing: 7) {
-                    Image(systemName: "arrow.left.and.right").font(.system(size: 14, weight: .light))
                     Text(verbatim: style.name).lineLimit(1).minimumScaleFactor(0.70)
+                    Image(systemName: "chevron.up").font(.system(size: 12, weight: .light)).rotationEffect(.degrees(choosing ? 180 : 0))
                 }
                 .frame(minWidth: 44, minHeight: 44).contentShape(.rect)
             }
@@ -312,11 +323,11 @@ struct MenuDeck: View {
         }
     }
 
-    private func repaint(forward: Bool) {
+    private func repaint(forward: Bool) { repaint(style.adjacentPainting(forward: forward)) }
+
+    private func repaint(_ style: DrinkMenu.PosterStyle) {
         selection = current.id
-        withAnimation(reduced ? nil : .easeInOut(duration: 0.28)) {
-            preview = style.adjacentPainting(forward: forward)
-        }
+        withAnimation(reduced ? nil : .easeInOut(duration: 0.28)) { preview = style }
     }
 
 }
