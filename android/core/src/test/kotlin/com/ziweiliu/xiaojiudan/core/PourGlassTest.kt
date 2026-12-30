@@ -64,7 +64,7 @@ class PourGlassTest {
         assertTrue(glass.run(false, 6.0) { glass.ice.all { it.isIn } && !glass.isIcing })
         assertEquals(0.0, glass.poured)
         glass.run(false, 6.0)
-        assertFalse(glass.step(1 / 60.0, held = false, auto = false))
+        assertFalse(glass.step(1 / 60.0, isDown = false, auto = false))
         // Straight up there is nothing to put in, and a drop shows that it pours.
         assertFalse(glass("adonis").tap())
     }
@@ -72,25 +72,27 @@ class PourGlassTest {
     @Test fun theIceOutlastsTheDrink() {
         val glass = glass("old_fashioned")
         glass.full(painted = true)
-        assertFalse(glass.step(1 / 60.0, held = false, auto = false))
+        assertFalse(glass.step(1 / 60.0, isDown = false, auto = false))
         glass.hold(null)
         assertTrue(glass.run(true, 3.0) { glass.poured == 0.0 })
         assertTrue(glass.ice.all { it.isIn })
         assertTrue(glass.run(true, 2.0) { glass.poured > 0 })
         assertTrue(glass.run(true, 12.0) { glass.poured >= 1 })
-        glass.release()
-        assertTrue(glass.run(false, 10.0) { glass.gate >= 1 && glass.loose == 0.0 })
+        // The finger is still down: the picture comes up under it all the same, and is not drunk again.
+        assertTrue(glass.run(true, 10.0) { glass.gate >= 1 && glass.loose == 0.0 })
+        glass.run(true, 3.0)
+        assertTrue(glass.poured >= 1.0 && glass.loose == 0.0)
         assertTrue(glass.ice.all { abs(it.x - it.homeX) < .03 && abs(it.y - it.homeY) < .03 }, "Back where the picture has it")
     }
 
     @Test fun aStirredDrinkComesToRest() {
         val glass = glass("negroni")
         glass.full(painted = true)
-        repeat(40) { k -> glass.stir(.5, glass.level + .06, if (k % 20 < 10) 1.2 else -1.2, 0.0); glass.step(1 / 60.0, held = false, auto = false) }
+        repeat(40) { k -> glass.stir(.5, glass.level + .06, if (k % 20 < 10) 1.2 else -1.2, 0.0); glass.step(1 / 60.0, isDown = false, auto = false) }
         assertTrue(glass.loose > 0 && glass.water.energy > 0)
         assertTrue(glass.run(false, 8.0) { glass.loose == 0.0 })
         glass.run(false, 3.0)
-        assertFalse(glass.step(1 / 60.0, held = false, auto = false))
+        assertFalse(glass.step(1 / 60.0, isDown = false, auto = false))
     }
 
     @Test fun withoutMotionNothingFalls() {
@@ -98,7 +100,7 @@ class PourGlassTest {
         glass.isStill = true
         glass.hold(null)
         repeat(1200) {
-            glass.step(1 / 60.0, held = true, auto = false)
+            glass.step(1 / 60.0, isDown = true, auto = false)
             assertTrue(glass.ice.all { !it.isIn || it.x == it.homeX && it.y == it.homeY })
             assertTrue(glass.fruit.all { it.up == 0.0 })
         }
@@ -111,7 +113,7 @@ class PourGlassTest {
             val glass = PourGlass(drink(recipe.id), cells = 8); var seconds = 0.0; var stray = false
             glass.hold(null)
             while (seconds < 12 && glass.poured < 1) {
-                glass.step(1 / 60.0, held = true, auto = false)
+                glass.step(1 / 60.0, isDown = true, auto = false)
                 seconds += 1 / 60.0
                 for (lump in glass.ice) if (lump.isIn) {
                     val beside = hypot(lump.x - glass.middle(lump.y), lump.z) + lump.half - glass.halfWidth(lump.y)
@@ -122,7 +124,7 @@ class PourGlassTest {
             val slow = seconds > 10.5
             glass.release()
             glass.run(false, 14.0)
-            val open = glass.step(1 / 60.0, held = false, auto = false) || glass.gate < 1 || glass.loose > 0
+            val open = glass.step(1 / 60.0, isDown = false, auto = false) || glass.gate < 1 || glass.loose > 0
             if (stray || slow || open || glass.water.ink.any { !it.isFinite() }) "${recipe.id} stray=$stray seconds=$seconds open=$open" else null
         }.toList().filterNotNull()
         assertEquals(emptyList(), wrong)
@@ -132,7 +134,7 @@ class PourGlassTest {
     @Test fun theFrameIsWhatTheGlassHolds() {
         val glass = PourGlass(drink("negroni"), cells = 58); val frame = PaintFrame()
         glass.hold(null)
-        repeat(200) { glass.step(1 / 60.0, held = true, auto = false) }
+        repeat(200) { glass.step(1 / 60.0, isDown = true, auto = false) }
         frame.set(glass, PaintMotion.Pose(), 1080.0, 2400.0, 100.0, 700.0, 900.0, 1080.0, 2300.0, 1.0)
         assertTrue(frame.a.all { it.isFinite() } && frame.ice.all { it.isFinite() })
         assertEquals(glass.ice.count { it.isIn }, frame.a[53].toInt())

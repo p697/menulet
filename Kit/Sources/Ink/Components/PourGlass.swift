@@ -233,13 +233,15 @@ final class PourGlass {
     // MARK: Time
 
     /// False once nothing is left to move.
-    func step(_ elapsed: Double, held: Bool, auto: Bool) -> Bool {
+    func step(_ elapsed: Double, held isDown: Bool, auto: Bool) -> Bool {
         guard elapsed > 0 else { return true }
         let dt = min(elapsed, 0.1), steady = min(dt, 0.034)
+        if isDown { press(dt) }
+        // A press is spent on the glass it filled: the picture comes up under the finger, and only another one drinks it.
+        let held = isDown && !(isFull && !isDrinking && pressed < 0)
         // The last drops fall by themselves: nobody lets go of a glass that is one dash short.
         let wants = held || auto || begun && poured > 0.97 && !isFull && !isDrinking
         time += dt
-        if held { press(dt) }
         if isDrinking { drinkUp(dt, held) }
         let goes = wants && !isDrinking && dressing == .waiting
         if goes, !isFull { begun = true }
@@ -283,8 +285,9 @@ final class PourGlass {
 
     /// A full glass is emptied first, and only by someone who means it.
     private func press(_ dt: Double) {
-        pressed = isFull ? pressed + dt : -99
-        guard isFull, dressing == .done, gate > 0.9, pressed > 0.2, !isDrinking else { return }
+        guard !isDrinking else { return }
+        pressed = isFull && dressing == .done && gate > 0.9 ? pressed + dt : -99
+        guard pressed > 0.2 else { return }
         isDrinking = true
         loose = 1
         drunk = 0

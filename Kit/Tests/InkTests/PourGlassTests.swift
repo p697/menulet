@@ -111,8 +111,10 @@ struct PourGlassTests {
         #expect(glass.ice.allSatisfy { $0.isIn })
         try #require(run(glass, held: true, most: 2) { glass.poured > 0 } != nil)
         try #require(run(glass, held: true, most: 12) { glass.poured >= 1 } != nil)
-        glass.release()
-        try #require(run(glass, held: false, most: 10) { glass.gate >= 1 && glass.loose == 0 } != nil)
+        // The finger is still down: the picture comes up under it all the same, and is not drunk again.
+        try #require(run(glass, held: true, most: 10) { glass.gate >= 1 && glass.loose == 0 } != nil)
+        run(glass, held: true, most: 3)
+        #expect(glass.poured >= 1 && glass.loose == 0)
         #expect(glass.ice.allSatisfy { abs($0.at.x - $0.home.x) < 0.03 && abs($0.at.y - $0.home.y) < 0.03 }, "Back where the picture has it")
     }
 

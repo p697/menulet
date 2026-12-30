@@ -202,13 +202,15 @@ class PourGlass(val drink: PaintDrink, cells: Int = 58) {
     // Time.
 
     /** False once nothing is left to move. */
-    fun step(elapsed: Double, held: Boolean, auto: Boolean): Boolean {
+    fun step(elapsed: Double, isDown: Boolean, auto: Boolean): Boolean {
         if (elapsed <= 0) return true
         val dt = min(elapsed, .1); val steady = min(dt, .034)
+        if (isDown) press(dt)
+        // A press is spent on the glass it filled: the picture comes up under the finger, and only another one drinks it.
+        val held = isDown && !(isFull && !isDrinking && pressed < 0)
         // The last drops fall by themselves: nobody lets go of a glass that is one dash short.
         val wants = held || auto || begun && poured > .97 && !isFull && !isDrinking
         time += dt
-        if (held) press(dt)
         if (isDrinking) drinkUp(dt, held)
         val goes = wants && !isDrinking && dressing == Dressing.Waiting
         if (goes && !isFull) begun = true
@@ -255,8 +257,9 @@ class PourGlass(val drink: PaintDrink, cells: Int = 58) {
 
     /** A full glass is emptied first, and only by someone who means it. */
     private fun press(dt: Double) {
-        pressed = if (isFull) pressed + dt else -99.0
-        if (!isFull || dressing != Dressing.Done || gate <= .9 || pressed <= .2 || isDrinking) return
+        if (isDrinking) return
+        pressed = if (isFull && dressing == Dressing.Done && gate > .9) pressed + dt else -99.0
+        if (pressed <= .2) return
         isDrinking = true
         loose = 1.0
         drunk = 0.0
