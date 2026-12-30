@@ -91,6 +91,12 @@ import XCTest
         capture("酒架_拿走有品牌的")
         question.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(question.waitForNonExistence(timeout: 5))
+        // Put away, the row of pans runs off the page and leaves the header where it was.
+        app.buttons["pan.done"].tap()
+        XCTAssertTrue(app.buttons["colours.shelf"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["colours.search"].wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertLessThanOrEqual(app.buttons["colours.shelf"].frame.width, app.frame.width)
+        capture("酒架_收起")
     }
 
     func testEverydayThingsGoInTogetherAndAListOpens() {

@@ -175,9 +175,15 @@ struct PaintShelf: View {
                         .accessibilityIdentifier("shelf.import")
                 }
             }
-            Button { photo == nil ? close() : actions.closePhoto() } label: {
-                Text(isReading ? L10n.tr("取消") : photo == nil ? L10n.tr("好了") : L10n.tr("看全部")).font(InkFont.item(17))
-                    .frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+            Group {
+                if isReading {
+                    InkCloseButton(action: actions.closePhoto)
+                } else {
+                    Button { photo == nil ? close() : actions.closePhoto() } label: {
+                        Text(photo == nil ? L10n.tr("好了") : L10n.tr("看全部")).font(InkFont.item(17))
+                            .frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+                    }
+                }
             }
             .accessibilityIdentifier("pan.done")
         }
@@ -368,14 +374,14 @@ struct PanGrid: View {
                     Group {
                         if large {
                             HStack(spacing: 14) {
-                                PaintPan(ingredient, wet: wet).frame(width: 52, height: 50).opacity(wet ? 1 : 0.5)
+                                PaintPan(ingredient, wet: wet).frame(width: 52, height: 50).opacity(wet ? 1 : 0.36)
                                 Text(verbatim: ingredient.name).font(InkFont.body(17)).frame(maxWidth: .infinity, alignment: .leading)
                                 if wet { Image(systemName: "checkmark") }
                             }
                             .padding(.horizontal, 6)
                         } else {
                             VStack(spacing: 2) {
-                                PaintPan(ingredient, wet: wet).frame(width: 52, height: 49).opacity(wet ? 1 : 0.5)
+                                PaintPan(ingredient, wet: wet).frame(width: 52, height: 49).opacity(wet ? 1 : 0.36)
                                 Text(verbatim: ingredient.panName).font(InkFont.body(12.5)).lineLimit(1).minimumScaleFactor(0.75)
                                     .overlay(alignment: .bottom) {
                                         if pointed == ingredient.id { PaintStroke(RGB(hex: ingredient.color), seed: 35).frame(height: 4).offset(y: 4) }
@@ -444,12 +450,16 @@ struct ShelfLedge: View {
                     Text(L10n.tr("打开")).font(InkFont.body(15)).foregroundStyle(theme.accent)
                 }
                 .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 19).frame(minHeight: 34)
-                HStack(spacing: 5) {
-                    ForEach(own.isEmpty ? Array(ingredients.prefix(14)) : Array(own.prefix(14))) { ingredient in
-                        PaintPan(ingredient, wet: !own.isEmpty).frame(width: 46, height: 43).opacity(own.isEmpty ? 0.4 : 1)
+                // Runs off the edge of the page without making the page any wider.
+                Color.clear.frame(height: 47).overlay(alignment: .leading) {
+                    HStack(spacing: 5) {
+                        ForEach(own.isEmpty ? Array(ingredients.prefix(24)) : Array(own.prefix(24))) { ingredient in
+                            PaintPan(ingredient, wet: !own.isEmpty).frame(width: 46, height: 43).opacity(own.isEmpty ? 0.36 : 1)
+                        }
                     }
+                    .fixedSize().padding(.leading, 14)
                 }
-                .padding(.leading, 14).frame(maxWidth: .infinity, alignment: .leading).clipped()
+                .clipped()
             }
             .contentShape(.rect)
         }
