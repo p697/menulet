@@ -19,7 +19,7 @@ import Testing
         let started = ContinuousClock.now
         for attempt in 1...20 {
             let square = ImageRenderer(content: Color.black.frame(width: 8, height: 8)).cgImage
-            let shows = square.map(isInked) ?? false
+            let shows = square.map { isInked($0) } ?? false
             if attempt > 1 || !shows { print("first picture: attempt \(attempt) \(shows ? "drawn" : "empty") after \(started.duration(to: .now))") }
             if shows { return true }
             Thread.sleep(forTimeInterval: 0.25)
@@ -27,7 +27,7 @@ import Testing
         return false
     }()
 
-    private static func isInked(_ image: CGImage) -> Bool {
+    private nonisolated static func isInked(_ image: CGImage) -> Bool {
         var pixel = [UInt8](repeating: 0, count: 4)
         guard let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }

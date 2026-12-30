@@ -11,10 +11,12 @@ import json
 import subprocess
 import sys
 import time
+from datetime import datetime
 
 WAIT = 20           # Seconds a job may stand in line: a free machine is given within five, or not for minutes.
 MOST = 20           # Times one run is put back.
-LONGEST = 25 * 60   # Seconds before giving up altogether.
+LONGEST = 20 * 60   # Seconds before giving up altogether.
+GIVEN_UP = 14 * 60  # Seconds after which GitHub itself cancels a job nobody took.
 UNSEEN = 90         # Seconds for the runs of a commit to appear.
 
 
@@ -27,11 +29,17 @@ def gh(*arguments):
     return json.loads(result.stdout) if result.stdout.strip() else {}
 
 
-def next_step(run, jobs, waited):
-    """What a run needs: 'done', 'wait', 'cancel' to leave the line, or 'rerun' to join it again."""
+def seconds(job):
+    began, ended = (datetime.fromisoformat(job[key]) for key in ("started_at", "completed_at"))
+    return (ended - began).total_seconds()
+
+
+def next_step(run, jobs, waited, ours=False):
+    """What a run needs: 'done', 'wait', 'cancel' to leave the line, or 'rerun' to join it again. `ours` says that this
+    script took it out of the line; a run cancelled for a newer commit must stay cancelled."""
     if run["status"] == "completed":
-        # Nobody ever worked on a job without a runner: it was cancelled in line, by GitHub or by this script.
-        starved = [job for job in jobs if job["conclusion"] in ("cancelled", "failure") and not job.get("runner_name")]
+        starved = [job for job in jobs if job["conclusion"] in ("cancelled", "failure") and not job.get("runner_name")
+                   and (ours or seconds(job) >= GIVEN_UP)]
         real = [job for job in jobs if job["conclusion"] not in ("success", "skipped") and job not in starved]
         return "rerun" if starved and not real else "done"
     if any(job["status"] == "in_progress" for job in jobs):
@@ -41,7 +49,7 @@ def next_step(run, jobs, waited):
 
 def main(repository, commit, workflows):
     began = time.time()
-    line, times = {}, {name: 0 for name in workflows}
+    line, ours, times = {}, set(), {name: 0 for name in workflows}
     left = set(workflows)
     while left and time.time() - began < LONGEST:
         for name in sorted(left):
@@ -56,18 +64,20 @@ def main(repository, commit, workflows):
             answer = gh(f"repos/{repository}/actions/runs/{run['id']}/jobs")
             if answer is None:
                 continue
-            since = line.setdefault((name, run["run_attempt"]), time.time())
-            step = next_step(run, answer["jobs"], time.time() - since)
+            attempt = (name, run["id"], run["run_attempt"])
+            since = line.setdefault(attempt, time.time())
+            step = next_step(run, answer["jobs"], time.time() - since, attempt in ours)
             if step in ("done", "started"):
                 print(f"{name}: {step} after {times[name]} more tries, {time.time() - began:.0f} s", flush=True)
                 left.discard(name)
             elif step == "cancel" and times[name] < MOST:
-                gh("-X", "POST", f"repos/{repository}/actions/runs/{run['id']}/cancel")
+                if gh("-X", "POST", f"repos/{repository}/actions/runs/{run['id']}/cancel") is not None:
+                    ours.add(attempt)
             elif step == "rerun" and times[name] < MOST:
                 times[name] += 1
                 print(f"{name}: no machine, asking again", flush=True)
                 gh("-X", "POST", f"repos/{repository}/actions/runs/{run['id']}/rerun-failed-jobs")
-        time.sleep(5)
+        time.sleep(10)  # A repository may ask a thousand times an hour.
     if left:
         print("Still without a machine:", ", ".join(sorted(left)))
 

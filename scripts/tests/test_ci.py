@@ -17,21 +17,25 @@ def load(name):
     return module
 
 
-def job(status="completed", conclusion=None, runner=""):
-    return {"status": status, "conclusion": conclusion, "runner_name": runner}
+def job(status="completed", conclusion=None, runner="", minutes=1):
+    return {"status": status, "conclusion": conclusion, "runner_name": runner,
+            "started_at": "2026-12-30T03:00:00Z", "completed_at": f"2026-12-30T03:{minutes:02}:01Z"}
 
 
 class Requeue(unittest.TestCase):
-    def step(self, status, *jobs, waited=0):
-        return load("requeue").next_step({"status": status}, list(jobs), waited)
+    def step(self, status, *jobs, waited=0, ours=False):
+        return load("requeue").next_step({"status": status}, list(jobs), waited, ours)
 
     def test_only_a_job_without_a_machine_is_asked_again(self):
         self.assertEqual(self.step("queued", job("queued"), waited=5), "wait")
         self.assertEqual(self.step("queued", job("queued"), waited=99), "cancel")
         self.assertEqual(self.step("queued", waited=99), "wait")
         self.assertEqual(self.step("in_progress", job("in_progress", runner="Mac 1"), waited=99), "started")
-        self.assertEqual(self.step("completed", job(conclusion="cancelled")), "rerun")
-        self.assertEqual(self.step("completed", job(conclusion="failure")), "rerun")
+        self.assertEqual(self.step("completed", job(conclusion="cancelled"), ours=True), "rerun")
+        self.assertEqual(self.step("completed", job(conclusion="failure", minutes=15)), "rerun")
+
+    def test_a_run_cancelled_for_a_newer_commit_stays_cancelled(self):
+        self.assertEqual(self.step("completed", job(conclusion="cancelled")), "done")
 
     def test_a_result_stands(self):
         self.assertEqual(self.step("completed", job(conclusion="success", runner="Mac 1")), "done")
