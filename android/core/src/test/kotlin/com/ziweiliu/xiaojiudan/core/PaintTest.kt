@@ -134,8 +134,8 @@ class PaintTest {
         for ((width, height) in listOf(350f to 670f, 291f to 290f, 600f to 146f)) {
             val grid = ColourGrid.fit(394, 14f, 75f, width, height)
             val right = grid.x + grid.columns * grid.cell; val bottom = grid.y + grid.rows * grid.cell
-            assertEquals(grid.columns - 1, grid.drop(right + 30, grid.y - 30, 394, 44f))
-            assertNull(grid.drop(right - 60, grid.y - 50, 394, 44f)); assertNull(grid.drop(right - 60, bottom + 50, 394, 44f))
+            assertEquals(grid.columns - 1, grid.drop(right + 30, grid.y - 20, 394, 44f, 24f))
+            assertNull(grid.drop(right - 60, grid.y - 30, 394, 44f, 24f)); assertNull(grid.drop(right - 60, bottom + 30, 394, 44f, 24f))
             assertNotNull(grid.drop(right, bottom, 394, 44f))
             val radius = grid.cell * (1 + grid.swell(1f)) / 2
             for (i in 0 until 394) {

@@ -52,12 +52,13 @@ data class ColourGrid(val columns: Int, val rows: Int, val cell: Float, val x: F
 
     /**
      * The drop a finger means: the nearest one that can be chosen. Past the edge it is still the outermost one, until the
-     * finger is `slack` away and has left the card. The drop already held keeps a little more than its share, so a finger
-     * resting on a border does not flicker between two.
+     * finger is `slack` away and has left the card, or `over` above and below, where the title and the tabs are the
+     * way to give up. The drop already held keeps a little more than its share, so a finger resting on a border does not
+     * flicker between two.
      */
-    fun drop(px: Float, py: Float, count: Int, slack: Float, held: Int? = null, lit: (Int) -> Boolean = { true }): Int? {
+    fun drop(px: Float, py: Float, count: Int, slack: Float, over: Float = slack, held: Int? = null, lit: (Int) -> Boolean = { true }): Int? {
         val right = x + columns * cell; val bottom = y + rows * cell
-        if (cell <= 0 || count <= 0 || px < x - slack || px > right + slack || py < y - slack || py > bottom + slack) return null
+        if (cell <= 0 || count <= 0 || px < x - slack || px > right + slack || py < y - over || py > bottom + over) return null
         val atX = px.coerceIn(x + cell / 2, right - cell / 2); val atY = py.coerceIn(y + cell / 2, bottom - cell / 2)
         var best: Int? = null
         var nearest = cell * 2.2f

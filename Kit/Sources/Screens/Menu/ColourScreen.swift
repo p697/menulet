@@ -178,8 +178,8 @@ public struct ColourScreen: View {
     }
 
     private func slide(_ grid: ColourGrid, drops: [ColourDrop]) -> some Gesture {
-        func drop(at point: CGPoint, slack: CGFloat) -> Int? {
-            grid.drop(at: point, holding: touch.chosen, slack: slack, count: drops.count) { included == nil || drops[$0].had }
+        func drop(at point: CGPoint, slack: CGFloat, over: CGFloat) -> Int? {
+            grid.drop(at: point, holding: touch.chosen, slack: slack, over: over, count: drops.count) { included == nil || drops[$0].had }
         }
         return DragGesture(minimumDistance: 0)
             .updating($pressing) { _, down, _ in down = true }
@@ -188,7 +188,7 @@ public struct ColourScreen: View {
                 let point: CGPoint, found: Int?
                 if hand == nil {
                     point = value.startLocation
-                    found = drop(at: point, slack: 14)
+                    found = drop(at: point, slack: 14, over: 14)
                     guard found != nil else { return }
                     hand = .still
                     aim = ColourAim()
@@ -196,7 +196,7 @@ public struct ColourScreen: View {
                     guard hand == .moving || hypot(value.translation.width, value.translation.height) > 6 else { return }
                     hand = .moving
                     point = value.location
-                    found = drop(at: point, slack: 44)
+                    found = drop(at: point, slack: 44, over: 24)
                 }
                 aim.move(to: found, at: value.time.timeIntervalSinceReferenceDate)
                 guard let found else { calm(); return }

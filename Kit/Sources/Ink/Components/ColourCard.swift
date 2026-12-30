@@ -75,10 +75,11 @@ public struct ColourGrid: Equatable, Sendable {
     }
 
     /// The drop a finger means: the nearest one that can be chosen. Past the edge it is still the outermost one, until the
-    /// finger is `slack` away and has left the card. The drop already held keeps a little more than its share, so a finger
-    /// resting on a border does not flicker between two.
-    public func drop(at point: CGPoint, holding held: Int? = nil, slack: CGFloat, count: Int, lit: (Int) -> Bool = { _ in true }) -> Int? {
-        guard cell > 0, count > 0, bounds.insetBy(dx: -slack, dy: -slack).contains(point) else { return nil }
+    /// finger is `slack` away and has left the card, or `over` above and below, where the title and the tabs are the
+    /// way to give up. The drop already held keeps a little more than its share, so a finger resting on a border does not
+    /// flicker between two.
+    public func drop(at point: CGPoint, holding held: Int? = nil, slack: CGFloat, over: CGFloat? = nil, count: Int, lit: (Int) -> Bool = { _ in true }) -> Int? {
+        guard cell > 0, count > 0, bounds.insetBy(dx: -slack, dy: -(over ?? slack)).contains(point) else { return nil }
         let middles = bounds.insetBy(dx: cell / 2, dy: cell / 2)
         let x = min(max(point.x, middles.minX), middles.maxX), y = min(max(point.y, middles.minY), middles.maxY)
         var best: Int?, nearest = cell * 2.2

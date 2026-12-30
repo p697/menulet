@@ -194,7 +194,7 @@ internal fun colourFilters(menu: HomeMenu, catalog: Catalog, had: Set<String>, f
 
         val choosing by rememberUpdatedState(::choose)
         ColourCard(drops, grid, hand, { dried.value }, Modifier.fillMaxSize().testTag("colours.card").pointerInput(grid, drops, restricted) {
-            fun drop(at: Offset, slack: Float) = grid.drop(at.x, at.y, drops.size, slack * d, hand.chosen) { !restricted || drops[it].had }
+            fun drop(at: Offset, slack: Float, over: Float = slack) = grid.drop(at.x, at.y, drops.size, slack * d, over * d, hand.chosen) { !restricted || drops[it].had }
             awaitEachGesture {
                 val down = awaitFirstDown()
                 if (hand.leaving) return@awaitEachGesture
@@ -211,7 +211,7 @@ internal fun colourFilters(menu: HomeMenu, catalog: Catalog, had: Set<String>, f
                         if (!change.pressed) { change.consume(); picked = aim.released(change.uptimeMillis); break }
                         if ((change.position - down.position).getDistance() > 6 * d) travelled = true
                         if (travelled) {
-                            val found = drop(change.position, 44f)
+                            val found = drop(change.position, 44f, 24f)
                             aim.move(found, change.uptimeMillis)
                             if (found == null) hand.calm() else hand.hold(found, change.position, grid, restricted)
                         }

@@ -22,12 +22,12 @@ struct ColourCardTests {
     @Test func cornersAreHeldPastTheEdgeUntilTheFingerLeaves() {
         for area in areas {
             let grid = ColourGrid(count: 393, in: area), card = grid.bounds, last = grid.columns - 1
-            #expect(grid.drop(at: CGPoint(x: card.maxX + 30, y: card.minY - 30), slack: 44, count: 393) == last)
-            #expect(grid.drop(at: CGPoint(x: card.minX - 30, y: card.minY - 30), slack: 44, count: 393) == 0)
-            #expect(grid.drop(at: CGPoint(x: card.midX, y: card.minY - 50), slack: 44, count: 393) == nil)
-            #expect(grid.drop(at: CGPoint(x: card.midX, y: card.maxY + 50), slack: 44, count: 393) == nil)
+            #expect(grid.drop(at: CGPoint(x: card.maxX + 30, y: card.minY - 20), slack: 44, over: 24, count: 393) == last)
+            #expect(grid.drop(at: CGPoint(x: card.minX - 30, y: card.minY - 20), slack: 44, over: 24, count: 393) == 0)
+            #expect(grid.drop(at: CGPoint(x: card.midX, y: card.minY - 30), slack: 44, over: 24, count: 393) == nil)
+            #expect(grid.drop(at: CGPoint(x: card.midX, y: card.maxY + 30), slack: 44, over: 24, count: 393) == nil)
             // The ragged end of the last row still belongs to a drop.
-            #expect(grid.drop(at: CGPoint(x: card.maxX, y: card.maxY), slack: 44, count: 393) != nil)
+            #expect(grid.drop(at: CGPoint(x: card.maxX, y: card.maxY), slack: 44, over: 24, count: 393) != nil)
         }
     }
 
