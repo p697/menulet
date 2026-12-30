@@ -60,6 +60,8 @@ import UIKit
         let app = launch()
         app.openChapter(.drinkMenus)
         let create = app.buttons.matching(NSPredicate(format: "identifier IN {'menus.create', 'menus.list-create'}")).firstMatch
+        // Over a print it is with everything else that can be done.
+        if !create.waitForExistence(timeout: 6) { app.buttons["menus.more"].tap() }
         XCTAssertTrue(create.waitForExistence(timeout: 6))
         create.tap()
         XCTAssertTrue(app.buttons["menus.create-colours"].waitForExistence(timeout: 5))
