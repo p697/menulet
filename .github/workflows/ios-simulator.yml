@@ -43,6 +43,9 @@ jobs:
         run: >-
           xcodebuild build-for-testing -project Xiaojiudan.xcodeproj -scheme XiaojiudanStoreKit
           -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/taps ARCHS=arm64
+      - name: Start the simulator
+        # The first test on a cold one is lost waiting for it.
+        run: xcrun simctl boot "$DEVICE" && xcrun simctl bootstatus "$DEVICE"
       - name: Tap through
         run: |
           only=(); for name in $GROUP; do only+=("-only-testing:XiaojiudanUITests/$name"); done
