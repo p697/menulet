@@ -59,7 +59,8 @@ public final class PigmentPress: @unchecked Sendable {
         }
     }
 
-    private let device: MTLDevice, queue: MTLCommandQueue, noise: MTLTexture, lattice: MTLBuffer
+    let device: MTLDevice
+    private let queue: MTLCommandQueue, noise: MTLTexture, lattice: MTLBuffer
     private var ready = false
     private let pipelines: [String: MTLRenderPipelineState]
     private let lock = NSLock()
@@ -71,7 +72,7 @@ public final class PigmentPress: @unchecked Sendable {
         var pipelines: [String: MTLRenderPipelineState] = [:]
         for (name, format) in [("Noise", Self.paint), ("Run", Self.paint), ("Blur", Self.paint), ("Dusk", Self.paint), ("DuskPrint", Self.film),
                                ("Swatch", Self.paint), ("SwatchPrint", Self.film), ("Dye", Self.paint), ("Body", Self.paint), ("Film", Self.paint),
-                               ("Reach", Self.paint), ("Shade", Self.paint), ("Cloth", Self.film), ("Room", Self.film)] {
+                               ("Reach", Self.paint), ("Shade", Self.paint), ("Cloth", Self.film), ("Room", Self.film), ("Lead", Self.film)] {
             let shape = MTLRenderPipelineDescriptor()
             shape.vertexFunction = name == "Shade" ? cast : page
             shape.fragmentFunction = library.makeFunction(name: "pigment" + name)
@@ -139,9 +140,9 @@ public final class PigmentPress: @unchecked Sendable {
         return pass
     }
 
-    private struct Bench {
-        let press: PigmentPress, command: MTLCommandBuffer
-        func texture(_ width: Int, _ height: Int, _ format: MTLPixelFormat = PigmentPress.paint) -> MTLTexture? {
+    struct Bench {
+        fileprivate let press: PigmentPress, command: MTLCommandBuffer
+        func texture(_ width: Int, _ height: Int, _ format: MTLPixelFormat = .rgba16Float) -> MTLTexture? {
             PigmentPress.texture(press.device, width, height, format)
         }
         func draw(_ name: String, onto target: MTLTexture, _ values: [[Float]], _ textures: [MTLTexture?]) {
@@ -158,7 +159,7 @@ public final class PigmentPress: @unchecked Sendable {
         }
     }
 
-    private func work(width: Int, height: Int, _ body: (Bench, MTLTexture) -> Bool) -> Sheet? {
+    func work(width: Int, height: Int, _ body: (Bench, MTLTexture) -> Bool) -> Sheet? {
         lock.lock()
         defer { lock.unlock() }
         guard prepare(), let command = queue.makeCommandBuffer(), let target = Self.texture(device, width, height, Self.film),
@@ -249,7 +250,7 @@ public final class PigmentPress: @unchecked Sendable {
         return (dye, reach, lens)
     }
 
-    private func upload(_ bytes: [UInt8], _ width: Int, _ height: Int) -> MTLTexture? {
+    func upload(_ bytes: [UInt8], _ width: Int, _ height: Int) -> MTLTexture? {
         let shape = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: width, height: height, mipmapped: false)
         guard let texture = device.makeTexture(descriptor: shape) else { return nil }
         texture.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: bytes, bytesPerRow: width * 4)

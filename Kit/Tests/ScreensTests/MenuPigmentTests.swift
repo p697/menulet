@@ -26,7 +26,7 @@ import UniformTypeIdentifiers
         return menu
     }
 
-    @Test(arguments: [DrinkMenu.PosterStyle.dusk, .swatch, .light, .group], DrinkMenu.Paper.allCases)
+    @Test(arguments: [DrinkMenu.PosterStyle.dusk, .swatch, .light, .group, .window], DrinkMenu.Paper.allCases)
     func aSheetPrintsOnEveryPaper(_ style: DrinkMenu.PosterStyle, _ paper: DrinkMenu.Paper) throws {
         InkFonts.register()
         _ = try #require(PigmentPress.shared)
@@ -58,6 +58,29 @@ import UniformTypeIdentifiers
         }
     }
 
+    /// Every way the window can be asked to print: other scripts, long names, extra lines, no title, one long image.
+    @Test(arguments: ["en", "ar", "zh-Hans", "ja"]) func theWindowTakesAnyWording(_ language: String) throws {
+        InkFonts.register()
+        try L10n.$override.withValue(language) {
+            var menu = menu(["negroni", "corpse_reviver_2", "whiskey_sour", "mojito", "espresso_martini"], .window)
+            if language == "en" { menu.title = "The Bar Classics"; menu.subtitle = "From bright and sour to dark and slow." }
+            try Self.keep(#require(renderShareImage(DrinkMenuArtPage(menu: menu, catalog: .shared, page: 0), theme: .day, scale: 2)), "wording-\(language)")
+            guard language == "zh-Hans" else { return }
+            menu.title = "把所有还没来得及说的话都留给今天晚上最后一杯酒"
+            menu.showsMeasures = true
+            menu.designOptions.showsStrength = true
+            menu.designOptions.caption = "今晚不赶时间"
+            menu.date = Date(timeIntervalSince1970: 1_798_600_000)
+            try Self.keep(#require(renderShareImage(DrinkMenuArtPage(menu: menu, catalog: .shared, page: 0), theme: .day, scale: 2)), "wording-full")
+            menu = self.menu(["negroni", "mojito", "daiquiri", "whiskey_sour", "spritz", "gin_tonic", "bramble", "pina_colada"], .window)
+            menu.designOptions.longImage = true
+            try Self.keep(#require(renderShareImage(DrinkMenuArtPage(menu: menu, catalog: .shared, page: 0), theme: .day, scale: 2)), "wording-long")
+            menu.designOptions.showsTitle = false
+            menu.designOptions.longImage = false
+            try Self.keep(#require(renderShareImage(DrinkMenuArtPage(menu: menu, catalog: .shared, page: 0), theme: .day, scale: 2)), "wording-untitled")
+        }
+    }
+
     @Test func aSheetIsSharedOnlyByMenusThatPrintAlike() throws {
         let negroni = try #require(Catalog.shared.recipe("negroni"))
         func key(_ style: DrinkMenu.PosterStyle, _ paper: DrinkMenu.Paper = .ivory, _ change: (inout Recipe) -> Void = { _ in }) -> String {
@@ -83,6 +106,47 @@ import UniformTypeIdentifiers
                 menu.subtitle = subtitle
                 let image = try #require(renderShareImage(DrinkMenuArtPage(menu: menu, catalog: .shared, page: 0), theme: .day, scale: 2))
                 try Self.keep(image, "\(style.rawValue)-subtitle\(name)")
+            }
+        }
+    }
+
+    /// The window is made from the pictures themselves: a drink of the reader's own needs a still from the counter first,
+    /// and a sheet printed without one is a stand-in that must not be kept.
+    @Test func aPersonalDrinkIsCutFromItsOwnStill() async throws {
+        InkFonts.register()
+        _ = try #require(PigmentPress.shared)
+        var own = try #require(Catalog.shared.recipe("negroni"))
+        own.garnish = []
+        var menu = menu(["mojito", "daiquiri"], .window)
+        menu.add(own, catalog: .shared)
+        let entries = menu.drinks.map { MenuEntry($0, in: menu, catalog: .shared) }
+        let order = MenuPigments.Order(.window, entries, height: 587.0 / 440, mirrored: false, press: MenuPress(width: 480), paper: .ivory, head: 0.2)
+        #expect(order.drinks.map { $0.spec == nil } == [true, true, false])
+        #expect(!MenuPigments.print(order).whole)
+        #expect(MenuPigments.ready(order) == nil)
+        let still = try #require(CupCutout.print("negroni", glass: .rocks)).image
+        CupStills.serve { _, _ in still }
+        let print = try #require(await MenuPigments.printed(order))
+        #expect(print.whole && print.sheet != nil && print.marks.count == 3)
+        #expect(MenuPigments.ready(order) != nil)
+    }
+
+    /// Whatever the wording, glasses keep one scale, stay apart, and stand between the title and the foot of the page.
+    @Test func everyWindowHoldsItsGlassesAndNames() throws {
+        for (name, ids) in Self.evenings {
+            for title in ["海边的午后", "把所有还没来得及说的话都留给今天晚上最后一杯酒", "The long summer of nineteen seventy-nine"] {
+                var menu = menu(ids, .window)
+                menu.title = title
+                let entries = menu.drinks.map { MenuEntry($0, in: menu, catalog: .shared) }
+                let scene = MenuCompositionScene(entries: entries, style: .window, paper: .ivory, credit: MenuCredit(menu))
+                let head = try #require(scene.sign).foot / 440, print = MenuPigments.print(scene.order(mirrored: false, press: MenuPress(width: 480)))
+                #expect(print.marks.count == ids.count)
+                for (mark, drink) in zip(print.marks, ids) {
+                    let foot = mark.center.y + mark.size.height / 2
+                    #expect(foot < scene.height / 440 - 0.02, "\(name) \(drink)")
+                    #expect(mark.center.x - mark.size.width / 2 > 0.02 && mark.center.x + mark.size.width / 2 < 0.98)
+                }
+                for (plate, id) in zip(print.plates, ids) { #expect(plate.minY + PlateBox.of(id).top * plate.height > head, "\(name) \(id)") }
             }
         }
     }

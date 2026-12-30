@@ -30,20 +30,22 @@ public struct DrinkMenuArtPage: View {
         let drinks = pages.indices.contains(page) ? pages[page] : []
         let entries = drinks.map { MenuEntry($0, in: menu, catalog: catalog) }
         let paper = menu.selectedPaper
-        let theme = menu.selectedPaper.theme
+        // A window is its own sheet: lead all round, whatever paper it hangs on.
+        let leaded = menu.selectedPosterStyle == .window && !entries.isEmpty
+        let theme = leaded ? DrinkMenu.Paper.chalkboard.theme : paper.theme
         Group {
             if menu.selectedPosterStyle.isPainting && !entries.isEmpty {
                 MenuPainting(menu: menu, entries: entries)
                     .overlay(alignment: .bottomTrailing) {
                         MenuImprint(page: page, count: pages.count)
-                            .padding(.bottom, 20).padding(.horizontal, 26)
+                            .padding(.bottom, leaded ? 13 : 20).padding(.horizontal, 26)
                     }
             } else {
                 traditional(entries: entries, drinks: drinks, pages: pages.count)
             }
         }
-        .foregroundStyle(paper.theme.ink)
-        .background { MenuPaper(paper: paper).environment(\.inkTheme, theme) }
+        .foregroundStyle(theme.ink)
+        .background { if leaded { WindowSign.lead } else { MenuPaper(paper: paper).environment(\.inkTheme, theme) } }
         .overlay {
             if !hidesStickers {
                 MenuStickerLayer(stickers: menu.artworkStickers(in: catalog).filter { $0.page == page })
@@ -51,7 +53,7 @@ public struct DrinkMenuArtPage: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .environment(\.inkTheme, theme)
-        .environment(\.colorScheme, paper.theme.isNight ? .dark : .light)
+        .environment(\.colorScheme, theme.isNight ? .dark : .light)
         .environment(\.menuTypography, MenuTypography(scale: menu.designOptions.textScale, spacing: menu.designOptions.spacing, strength: menu.designOptions.showsStrength, measures: menu.showsMeasures, select: selectDrink))
         .dynamicTypeSize(.large)
         .environment(\.isStaticRender, true)
@@ -80,7 +82,7 @@ public struct DrinkMenuArtPage: View {
                                                 .first { ![.rosemary, .cinnamon].contains($0) }
                                                 .flatMap { ProduceIllustration.Kind(rawValue: $0.rawValue) }
                                         })
-                    case .dusk, .swatch, .group, .poem, .cut, .light: EmptyView()
+                    case .dusk, .swatch, .group, .poem, .cut, .light, .window: EmptyView()
                     case .list:
                         var portion = menu
                         let _ = portion.drinks = drinks

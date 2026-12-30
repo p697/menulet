@@ -6,10 +6,13 @@ import SwiftUI
 /// What the printing needs to know about one drink.
 struct PrintDrink: Sendable, Hashable {
     let id: String, plate: String?, colors: [RGB], name: String, upright: Bool, glass: Glassware, ice: Ice, seed: Int
+    /// For a drink without a print: what the counter needs to make its still.
+    let spec: DrinkSpec?
 
     init(_ entry: MenuEntry) {
         id = entry.recipe.id
         plate = FolioPlate.original(for: entry.recipe)
+        spec = plate == nil ? DrinkSpec(entry.recipe) : nil
         let looks = entry.recipe.look.colors.map { RGB(hex: $0) }
         colors = looks.isEmpty ? [RGB(hex: entry.wash)] : looks
         name = entry.name
@@ -43,6 +46,8 @@ struct MenuPrint: Sendable {
     var horizon = 0.0
     /// How much of the sheet hangs over either side of the page, in page widths.
     var spare = 0.0
+    /// Whether every drink came with its own picture. A sheet with a stand-in on it is not kept.
+    var whole = true
 }
 
 /// The paintings of `MenuCompositionScene`, laid by `PigmentPress`. The composition follows the drinks themselves, so the
@@ -390,7 +395,7 @@ enum MenuPigments {
     // MARK: 合影
 
     /// How tall each glass really stands beside a highball: the prints all draw it as large as they can.
-    private static func stature(_ glass: Glassware) -> Double {
+    static func stature(_ glass: Glassware) -> Double {
         switch glass {
         case .hurricane: 1.06
         case .flute: 1.10
@@ -490,6 +495,8 @@ enum MenuPigments {
     // MARK: Printing
 
     struct Shape: Sendable { let height: Double, seed: Int, mirrored: Bool, press: MenuPress, paper: DrinkMenu.Paper
+        /// How far down the title reaches, for a page that carries it inside the painting.
+        var head = 0.0
         var width: Int { press.width }
         /// Thin colour disappears into a chalkboard, so there it is laid on a white of its own.
         var ground: RGB? { paper == .chalkboard ? RGB(hex: "#F3ECDC") : nil }
@@ -502,19 +509,28 @@ enum MenuPigments {
         let style: DrinkMenu.PosterStyle, drinks: [PrintDrink], shape: Shape, seats: [PigmentPress.Seat], key: String
 
         @MainActor init(_ style: DrinkMenu.PosterStyle, _ entries: [MenuEntry], height: Double, chairs: [CGRect] = [], mirrored: Bool, press: MenuPress,
-                        paper: DrinkMenu.Paper) {
+                        paper: DrinkMenu.Paper, head: Double = 0) {
             let drinks = entries.map(PrintDrink.init), seats = MenuPigments.seats(drinks, chairs)
             self.style = style
             self.drinks = drinks
             self.seats = seats
-            shape = Shape(height: height, seed: Int(InkRandom.hash(drinks.map(\.id).joined(separator: ",")) % 1_000_003), mirrored: mirrored, press: press, paper: paper)
-            let sheet = style == .dusk || style == .swatch ? paper.rawValue : ""
+            shape = Shape(height: height, seed: Int(InkRandom.hash(drinks.map(\.id).joined(separator: ",")) % 1_000_003), mirrored: mirrored, press: press, paper: paper, head: head)
+            let sheet = style == .dusk || style == .swatch ? paper.rawValue : style == .window ? "\(Int(head * 1000))/\(Int(height * 1000))/\(drinks.map(\.spec).hashValue)" : ""
             key = style.rawValue + (mirrored ? "r" : "l") + sheet + press.key(for: style)
                 + drinks.map { "\($0.id)/\($0.name)/\($0.colors.hashValue)/\($0.plate ?? "-")/\($0.glass.rawValue)/\($0.ice.rawValue)" }.joined(separator: "|")
         }
 
-        fileprivate func make() -> MenuPrint {
+        /// The drinks nobody painted, made on the counter before the page is.
+        fileprivate func stills() async -> [Int: CupCutout] {
+            guard style == .window else { return [:] }
+            var found: [Int: CupCutout] = [:]
+            for (i, drink) in drinks.enumerated() where !Task.isCancelled { if let spec = drink.spec { found[i] = await CupStills.cutout(spec) } }
+            return found
+        }
+
+        fileprivate func make(_ stills: [Int: CupCutout]) -> MenuPrint {
             switch style {
+            case .window: window(drinks, shape, stills: stills)
             case .swatch: swatch(drinks, shape)
             case .light: light(drinks, shape)
             case .group: room(drinks, shape, seats, PigmentPress.pictures(seats))
@@ -535,19 +551,24 @@ enum MenuPigments {
 
     static func ready(_ order: Order) -> MenuPrint? { rack.prints.object(forKey: order.key as NSString)?.print }
 
-    static func print(_ order: Order) -> MenuPrint {
+    static func print(_ order: Order, stills: [Int: CupCutout] = [:]) -> MenuPrint {
         if let done = ready(order) { return done }
-        let print = order.make()
+        let print = order.make(stills)
         // A sheet the graphics device could not finish is tried again next time.
-        if let sheet = print.sheet { rack.prints.setObject(.init(print), forKey: order.key as NSString, cost: sheet.cost) }
+        if let sheet = print.sheet, print.whole { rack.prints.setObject(.init(print), forKey: order.key as NSString, cost: sheet.cost) }
         return print
     }
 
     /// One sheet dries at a time. Whoever no longer needs theirs when their turn comes leaves the line.
-    private actor Line { func print(_ order: Order) -> MenuPrint? { Task.isCancelled ? nil : MenuPigments.print(order) } }
+    private actor Line {
+        func print(_ order: Order, _ stills: [Int: CupCutout]) -> MenuPrint? { Task.isCancelled ? nil : MenuPigments.print(order, stills: stills) }
+    }
     private static let line = Line()
 
-    static func printed(_ order: Order) async -> MenuPrint? { await line.print(order) }
+    static func printed(_ order: Order) async -> MenuPrint? {
+        if let done = ready(order) { return done }
+        return await line.print(order, await order.stills())
+    }
 }
 
 /// How a page gets its paint. On screen it may arrive a moment after the page; an export waits for it.
@@ -575,7 +596,7 @@ struct MenuPress: Equatable, Sendable {
     fileprivate func key(for style: DrinkMenu.PosterStyle) -> String {
         switch style {
         case .group: "\(width)-\(trim)|"
-        case .light: "\(width)|"
+        case .light, .window: "\(width)|"
         default: "\(width)-\(sides)-\(head)-\(spare)|"
         }
     }
@@ -600,12 +621,18 @@ struct PigmentPage<Over: View>: View {
     @ViewBuilder let over: (MenuPrint) -> Over
     @Environment(\.menuPress) private var press
     @Environment(\.scenePhase) private var phase
+    /// The page holds on to its own print, even when the rack has made room for others.
     @State private var arrived: (key: String, print: MenuPrint)?
+    /// A window hangs until the next one is made: bare lead in between would look like a page gone dark.
+    @State private var under: MenuPrint?
 
     var body: some View {
         let print = MenuPigments.ready(order) ?? (arrived?.key == order.key ? arrived?.print : nil) ?? (press.later ? nil : MenuPigments.print(order))
         ZStack(alignment: .topLeading) {
             Color.clear
+            if let sheet = under?.sheet {
+                Image(decorative: sheet.image, scale: 1).resizable().interpolation(.high)
+            }
             if let print {
                 ZStack(alignment: .topLeading) {
                     if let sheet = print.sheet {
@@ -618,15 +645,25 @@ struct PigmentPage<Over: View>: View {
                 .transition(.opacity)
             }
         }
+        .onChange(of: order.key) { if order.style == .window { under = arrived?.print } }
+        .onChange(of: print == nil ? nil : order.key, initial: true) {
+            if let print, press.later, arrived?.key != order.key { arrived = (order.key, print) }
+        }
         .task(id: Turn(key: order.key, phase: phase)) {
-            // The system may refuse to paint while the app is leaving the screen. Ask once more, and again on its return.
-            for wait in [0.0, 1.5] {
-                guard press.later, MenuPigments.ready(order) == nil else { return }
-                if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
-                guard let print = await MenuPigments.printed(order), !Task.isCancelled else { return }
-                withAnimation(.easeOut(duration: 0.35)) { arrived = (order.key, print) }
-                if print.sheet != nil || PigmentPress.shared == nil { return }
-            }
+            await paint()
+            guard under != nil, (try? await Task.sleep(for: .seconds(0.6))) != nil else { return }
+            under = nil
+        }
+    }
+
+    private func paint() async {
+        // The system may refuse to paint while the app is leaving the screen. Ask once more, and again on its return.
+        for wait in [0.0, 1.5] {
+            guard press.later, MenuPigments.ready(order) == nil else { return }
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            guard let print = await MenuPigments.printed(order), !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.35)) { arrived = (order.key, print) }
+            if print.sheet != nil || PigmentPress.shared == nil { return }
         }
     }
 

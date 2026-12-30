@@ -104,12 +104,12 @@ public enum InkFont {
 
     /// How much room `text` takes set in `face` at `size`, its lines as broken. For artwork laid out before it is
     /// drawn, where the text must fit whole.
-    public static func extent(of text: String, face: String, size: CGFloat) -> CGSize {
+    public static func extent(of text: String, face: String, size: CGFloat, width: CGFloat = .greatestFiniteMagnitude) -> CGSize {
         let font = CTFontCreateWithName(face as CFString, size, nil)
         let attributed = NSAttributedString(string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font])
         let setter = CTFramesetterCreateWithAttributedString(attributed)
         let fit = CTFramesetterSuggestFrameSizeWithConstraints(setter, CFRange(location: 0, length: 0), nil,
-                                                              CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude), nil)
+                                                              CGSize(width: width, height: .greatestFiniteMagnitude), nil)
         return CGSize(width: ceil(fit.width), height: ceil(fit.height))
     }
 }
@@ -153,5 +153,19 @@ extension Text {
 
 public extension InkFont {
     static func menuBody(_ size: CGFloat) -> Font { .custom(bodyFamily(medium: false, large: false, bold: false), fixedSize: size) }
+    /// Lettering cut for a sign, read from across a room: 思源宋体 in Chinese, elsewhere the face names are set in.
+    private static var signFace: (name: String, scale: CGFloat) {
+        let face = L10n.language == "zh-Hans" ? "NotoSerifSC-Bold" : bodyFamily(medium: true, large: false, bold: false)
+        return (face, face == serif ? serifScale : 1)
+    }
+    static func sign(_ size: CGFloat) -> Font { .custom(signFace.name, fixedSize: size * signFace.scale) }
+    /// The space a face keeps above and below its letters beyond a tight line. A plate fits the letters, not that space.
+    static func signSlack(_ size: CGFloat) -> CGFloat {
+        let font = CTFontCreateWithName(signFace.name as CFString, size * signFace.scale, nil)
+        return max(0, CTFontGetAscent(font) + CTFontGetDescent(font) + CTFontGetLeading(font) - size * 1.14)
+    }
+    static func signExtent(of text: String, size: CGFloat, width: CGFloat = .greatestFiniteMagnitude) -> CGSize {
+        extent(of: text, face: signFace.name, size: size * signFace.scale, width: width)
+    }
     static func menuTitle(_ size: CGFloat) -> Font { .custom(bodyFamily(medium: true, large: false, bold: false), fixedSize: size) }
 }
