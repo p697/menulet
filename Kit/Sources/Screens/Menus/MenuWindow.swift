@@ -57,7 +57,6 @@ extension MenuCompositionScene {
 
     var window: some View {
         painting { print in
-            if print.sheet == nil { Color(hex: "#22338F") }
             ForEach(print.marks, id: \.drink) { mark in
                 plainWash(print, mark)
                 let entry = entries[mark.drink], size = mark.type * 440, most = mark.size.width * 440
@@ -70,8 +69,15 @@ extension MenuCompositionScene {
                     .modifier(LeadPlate())
                     .position(x: mark.center.x * 440, y: mark.center.y * 440)
             }
-            sign?.plate
-            Rectangle().strokeBorder(WindowSign.lead, lineWidth: 9).allowsHitTesting(false)
+        }
+        // The frame and its title are there from the start; the glass lights up in them.
+        .background { LinearGradient(colors: [Color(hex: "#22338F"), Color(hex: "#3B2A8C")], startPoint: .top, endPoint: .bottom) }
+        .overlay {
+            ZStack {
+                sign?.plate
+                Rectangle().strokeBorder(WindowSign.lead, lineWidth: 9)
+            }
+            .allowsHitTesting(false)
         }
     }
 }

@@ -113,7 +113,7 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         app.buttons["返回"].firstMatch.tap()
         XCTAssertTrue(style.waitForExistence(timeout: 5))
         assertValue(style, "彩窗")
-        XCTAssertTrue(app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"].label.contains("Friday Home Bar"))
+        XCTAssertTrue(app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"].wait(for: \.label, toEqual: "Friday Home Bar", timeout: 5))
         XCTAssertFalse(app.buttons["menus.drink.mojito"].exists)
         XCTAssertTrue(app.buttons["menus.drink.\(id)"].waitForExistence(timeout: 8))
         capture(app, "彩窗_换酒改名后")

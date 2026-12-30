@@ -621,12 +621,18 @@ struct PigmentPage<Over: View>: View {
     @ViewBuilder let over: (MenuPrint) -> Over
     @Environment(\.menuPress) private var press
     @Environment(\.scenePhase) private var phase
+    /// The page holds on to its own print, even when the rack has made room for others.
     @State private var arrived: (key: String, print: MenuPrint)?
+    /// A window hangs until the next one is made: bare lead in between would look like a page gone dark.
+    @State private var under: MenuPrint?
 
     var body: some View {
         let print = MenuPigments.ready(order) ?? (arrived?.key == order.key ? arrived?.print : nil) ?? (press.later ? nil : MenuPigments.print(order))
         ZStack(alignment: .topLeading) {
             Color.clear
+            if let sheet = under?.sheet {
+                Image(decorative: sheet.image, scale: 1).resizable().interpolation(.high)
+            }
             if let print {
                 ZStack(alignment: .topLeading) {
                     if let sheet = print.sheet {
@@ -639,15 +645,25 @@ struct PigmentPage<Over: View>: View {
                 .transition(.opacity)
             }
         }
+        .onChange(of: order.key) { if order.style == .window { under = arrived?.print } }
+        .onChange(of: print == nil ? nil : order.key, initial: true) {
+            if let print, press.later, arrived?.key != order.key { arrived = (order.key, print) }
+        }
         .task(id: Turn(key: order.key, phase: phase)) {
-            // The system may refuse to paint while the app is leaving the screen. Ask once more, and again on its return.
-            for wait in [0.0, 1.5] {
-                guard press.later, MenuPigments.ready(order) == nil else { return }
-                if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
-                guard let print = await MenuPigments.printed(order), !Task.isCancelled else { return }
-                withAnimation(.easeOut(duration: 0.35)) { arrived = (order.key, print) }
-                if print.sheet != nil || PigmentPress.shared == nil { return }
-            }
+            await paint()
+            guard under != nil, (try? await Task.sleep(for: .seconds(0.6))) != nil else { return }
+            under = nil
+        }
+    }
+
+    private func paint() async {
+        // The system may refuse to paint while the app is leaving the screen. Ask once more, and again on its return.
+        for wait in [0.0, 1.5] {
+            guard press.later, MenuPigments.ready(order) == nil else { return }
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            guard let print = await MenuPigments.printed(order), !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.35)) { arrived = (order.key, print) }
+            if print.sheet != nil || PigmentPress.shared == nil { return }
         }
     }
 
