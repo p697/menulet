@@ -69,6 +69,7 @@ import Testing
     /// The board sets fresh things close by what `drawn` says they cover, so it must hold every drawing and its shadow.
     @Test func produceBoundsHoldEachDrawing() throws {
         for kind in ProduceIllustration.Kind.allCases {
+            let started = ContinuousClock.now
             let image = try Proof.image(ProduceIllustration(kind).frame(width: 100, height: 100).environment(\.inkTheme, .night)
                 .environment(\.isStaticRender, true), scale: 2)
             let width = image.width, height = image.height
@@ -82,6 +83,7 @@ import Testing
                     inked = inked.union(CGRect(x: CGFloat(x) / 2, y: CGFloat(y) / 2, width: 0.5, height: 0.5))
                 }
             }
+            if inked.isNull { BlankPlateProbe.report(kind, image, took: started.duration(to: .now)) }
             #expect(!inked.isNull, "\(kind): nothing was drawn")
             #expect(kind.drawn.insetBy(dx: -1.5, dy: -1.5).contains(inked), "\(kind): drawn \(kind.drawn), inked \(inked)")
         }

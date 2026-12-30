@@ -17,11 +17,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sysctl -n hw.ncpu hw.memsize; sw_vers
+      - uses: actions/cache/restore@v4
+        with:
+          path: Kit/.build
+          key: probe-kitN-none
+          restore-keys: probe-kitN-
+      - run: |
+          python3 scripts/ci/dates.py restore Kit/.build/dates.json Kit
+          defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
       - name: Build
-        run: time swift build --package-path Kit --build-tests -Xswiftc -O --disable-index-store 2>&1 | tail -3
+        run: time swift build --package-path Kit --build-tests -Xswiftc -O --disable-index-store -debug-info-format none 2>&1 | tail -3
       - name: The whole Ink suite
         run: |
           set +e
           for i in $(seq 1 60); do
-            swift test --package-path Kit --skip-build -Xswiftc -O --disable-index-store --filter InkTests > ink.log 2>&1; echo "ink $i exit $?"; grep -E "first picture|✘ Test .*recorded|nothing was" ink.log
+            swift test --package-path Kit --skip-build -Xswiftc -O --disable-index-store -debug-info-format none --filter InkTests > ink.log 2>&1; echo "ink $i exit $?"; grep -E "first picture|BLANK|✘ Test .*recorded|nothing was" ink.log
           done
