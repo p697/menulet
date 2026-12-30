@@ -1,15 +1,17 @@
 package com.ziweiliu.xiaojiudan.data
 
+import com.ziweiliu.xiaojiudan.core.Day
 import java.time.Instant
 
 data class ImportCounts(val cabinet: Int = 0, val ingredients: Int = 0, val shopping: Int = 0,
     val favorites: Int = 0, val recipes: Int = 0, val preferences: Int = 0, val journal: Int = 0,
-    val photos: Int = 0, val menus: Int = 0, val defaultMenuDeletions: Int = 0) {
-    val total get() = cabinet + ingredients + shopping + favorites + recipes + preferences + journal + menus + defaultMenuDeletions
+    val photos: Int = 0, val menus: Int = 0, val defaultMenuDeletions: Int = 0,
+    val pours: Int = 0) {
+    val total get() = cabinet + ingredients + shopping + favorites + recipes + preferences + journal + menus + defaultMenuDeletions + pours
     companion object {
         fun of(state: AppState, photos: Int = 0) = ImportCounts(state.cabinet.size, state.customIngredients.size,
             state.shoppingList.size, state.favorites.size, state.personalRecipes.size, state.preferredVersions.size,
-            state.journal.size, photos, state.drinkMenus.size, state.deletedDefaultMenuIDs.size)
+            state.journal.size, photos, state.drinkMenus.size, state.deletedDefaultMenuIDs.size, state.pours.size)
     }
 }
 data class MergeResult(val state: AppState, val counts: ImportCounts)
@@ -46,13 +48,15 @@ object StateMerger {
         // A backup deletion receipt cannot erase an existing local menu.
         val deletions = append(local.deletedDefaultMenuIDs, incoming.deletedDefaultMenuIDs.filter { id -> local.drinkMenus.none { it.string("id").equals(id, true) } }) { it.uppercase() }
         val menus = dated(local.drinkMenus, incoming.drinkMenus.filter { menu -> deletions.none { it.equals(menu.string("id"), true) } }, { it.string("id").uppercase() }, { it.string("modifiedAt") })
+        // A day already poured on this phone stays as it is.
+        val pours = append(local.pours, incoming.pours.filter { Day.parse(it.day) != null }) { it.day }
         val state = local.copy(cabinet = append(local.cabinet, incomingCabinet) { it.ingredient to it.brand },
             customIngredients = custom, shoppingList = append(local.shoppingList, incoming.shoppingList) { it.ingredient },
             favorites = append(local.favorites, incoming.favorites) { it.recipe }, personalRecipes = recipes,
-            preferredVersions = preferences, journal = logs.values.toList(), drinkMenus = menus, deletedDefaultMenuIDs = deletions)
+            preferredVersions = preferences, journal = logs.values.toList(), drinkMenus = menus, deletedDefaultMenuIDs = deletions, pours = pours)
         return MergeResult(state, ImportCounts(state.cabinet.size - local.cabinet.size, custom.size - local.customIngredients.size,
             state.shoppingList.size - local.shoppingList.size, state.favorites.size - local.favorites.size,
             recipes.count { it !in local.personalRecipes }, preferences.count { it !in local.preferredVersions },
-            logChanges, photoChanges, menus.count { it !in local.drinkMenus }, deletions.size - local.deletedDefaultMenuIDs.size))
+            logChanges, photoChanges, menus.count { it !in local.drinkMenus }, deletions.size - local.deletedDefaultMenuIDs.size, pours.size - local.pours.size))
     }
 }

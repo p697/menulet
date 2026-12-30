@@ -9,7 +9,8 @@ class ClearUserDataTest {
             showNonAlcoholic = true, onboardingCompleted = true, defaultMenusSeeded = false)
         val original = AppState(settings = settings, cabinet = listOf(CabinetItem("gin")),
             shoppingList = listOf(ShoppingItemRecord("rum")), favorites = listOf(FavoriteRecord("negroni")),
-            journal = listOf(JournalEntry(title = "Drink")), deletedDefaultMenuIDs = listOf(BackupValidation.defaultMenuIDs.first()))
+            journal = listOf(JournalEntry(title = "Drink")),
+            pours = listOf(PourRecord("2026-12-30", "negroni", "Negroni", listOf("#B0201A"))), deletedDefaultMenuIDs = listOf(BackupValidation.defaultMenuIDs.first()))
         val cleared = clearedUserData(original)
         assertEquals(settings, cleared.settings)
         assertEquals(BackupValidation.defaultMenuIDs, cleared.deletedDefaultMenuIDs.toSet())
