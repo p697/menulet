@@ -33,10 +33,13 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
 
     /// The printed menu's template. Menus saved in a retired template open in the nearest one.
     public enum PosterStyle: String, Codable, CaseIterable, Sendable {
-        case dusk, group, swatch, poem, cut, light, window
+        case dusk, group, swatch, poem, cut, light, window, lily, dots, woodcut, engraving, crayon, memphis
         case signature, signatureList, handwritten, gilded, cellar, list
 
-        public static let paintings: [Self] = [.dusk, .group, .swatch, .poem, .cut, .light, .window]
+        public static let paintings: [Self] = [.dusk, .group, .swatch, .poem, .cut, .light] + pictures
+        /// Made from the pictures of the drinks. Each is a sheet of its own, whatever paper the menu has.
+        public static let pictures: [Self] = [.window, .lily, .dots, .woodcut, .engraving, .crayon, .memphis]
+        public var isPicture: Bool { Self.pictures.contains(self) }
         public var isPainting: Bool { Self.paintings.contains(self) }
 
         public func adjacentPainting(forward: Bool) -> Self {
@@ -57,6 +60,12 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
             case .cut: L10n.tr("剪影")
             case .light: L10n.tr("长影")
             case .window: L10n.tr("彩窗")
+            case .lily: L10n.tr("睡莲")
+            case .dots: L10n.tr("点彩")
+            case .woodcut: L10n.tr("木刻")
+            case .engraving: L10n.tr("铜版")
+            case .crayon: L10n.tr("蜡笔")
+            case .memphis: L10n.tr("孟菲斯")
             case .signature: L10n.tr("招牌")
             case .signatureList: L10n.tr("招牌·列表")
             case .handwritten: L10n.tr("手写双栏")
