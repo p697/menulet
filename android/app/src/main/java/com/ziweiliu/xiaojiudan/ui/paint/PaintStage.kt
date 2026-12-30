@@ -16,6 +16,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
 import com.ziweiliu.xiaojiudan.core.PaintDrink
 import com.ziweiliu.xiaojiudan.core.PaintLight
 import com.ziweiliu.xiaojiudan.core.PaintMotion
@@ -37,7 +39,7 @@ import java.time.LocalTime
  */
 internal class PaintStage(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val sheets = LinkedHashMap<String, Bitmap>()
+    private val sheets = LinkedHashMap<String, PaintSheet.Picture>()
     private val loading = HashMap<String, Job>()
     private var view: View? = null
     private val sound = PourSound(context, scope)
@@ -46,6 +48,8 @@ internal class PaintStage(private val context: Context) {
         override fun fill(height: Double) = sound.fill(height)
         override fun stop() = sound.stop()
         override fun change() = feel(HapticFeedbackConstants.CLOCK_TICK)
+        override fun ice(strength: Double, size: Double) = sound.ice(strength, size)
+        override fun drop() = sound.drop()
         override fun finish() { sound.chime(); feel(HapticFeedbackConstants.LONG_PRESS) }
         override fun arrive() = feel(HapticFeedbackConstants.KEYBOARD_TAP)
     }) { sheets.containsKey(it) }
@@ -55,10 +59,22 @@ internal class PaintStage(private val context: Context) {
     var drink by mutableStateOf<PaintDrink?>(null); private set
     var poured by mutableStateOf(0.0); private set
     var pouring by mutableStateOf<Int?>(null); private set
+    /** The ice is going in, or the last of the fruit. */
+    var isIcing by mutableStateOf(false); private set
+    var isGarnishing by mutableStateOf(false); private set
+    /** The last glass is being drunk to make room. */
+    var isEmptying by mutableStateOf(false); private set
+    /** None of the ice is in the glass yet. */
+    var hasIceWaiting by mutableStateOf(false); private set
+    /** Something is on its way into the glass, and the page says what. */
+    val isBusy get() = pouring != null || isIcing || isGarnishing || isEmptying
     var isTurning by mutableStateOf(false); private set
     var isPractised by mutableStateOf(false); private set
     var sheet by mutableStateOf<Bitmap?>(null); private set
+    /** What the glass is finished with, cut out of its print. */
+    var fruit by mutableStateOf<List<ImageBitmap>>(emptyList()); private set
     val pose get() = motion.pose
+    val glass get() = motion.glass
     val heading get() = motion.heading
 
     /** The clock runs only while something moves; a canvas waits here until it does. */
@@ -73,7 +89,16 @@ internal class PaintStage(private val context: Context) {
     fun pourItself() { motion.pourItself(); awake() }
 
     fun turn(next: PaintDrink, direction: Double, speed: Double = 0.0) { want(next.id); motion.turn(next, direction, speed); awake() }
-    fun hold() { motion.hold(); awake() }
+    /** A finger down, at `x` of the window where that is known. */
+    fun hold(x: Float? = null) { motion.hold(x?.toDouble()); awake() }
+    /** The bottle goes along with the finger. */
+    fun aim(x: Float) = motion.aim(x.toDouble())
+    /** Where the print stands in the window, for a finger. */
+    fun stands(x: Float, y: Float, side: Float) = motion.stands(x.toDouble(), y.toDouble(), side.toDouble())
+    /** A finger that starts slowly in the drink stirs it. False where it is a swipe. */
+    fun beginStir(at: Offset, speed: Float) = motion.beginStir(at.x.toDouble(), at.y.toDouble(), speed.toDouble())
+    fun stir(at: Offset, speed: Offset) { motion.stir(at.x.toDouble(), at.y.toDouble(), speed.x.toDouble(), speed.y.toDouble()); awake() }
+    fun endStir() = motion.endStir()
     fun release() { motion.release(); awake() }
     fun finish() { motion.finish(); awake() }
     fun drag(offset: Double) { motion.drag(offset); awake() }
@@ -89,7 +114,7 @@ internal class PaintStage(private val context: Context) {
         this.view = view
         motion.still = still || !paints
         viewers++
-        if (viewers == 1) listen()
+        if (viewers == 1) { listen(); sound.prepare() }
         awake()
     }
 
@@ -123,9 +148,15 @@ internal class PaintStage(private val context: Context) {
         drink = motion.drink
         poured = motion.poured
         pouring = motion.pouring
+        motion.glass?.let { glass ->
+            isIcing = glass.isIcing; isGarnishing = glass.isGarnishing; isEmptying = glass.isDrinking
+            hasIceWaiting = glass.ice.isNotEmpty() && glass.ice.none { it.isIn }
+        }
         isTurning = motion.isTurning
         isPractised = motion.isPractised
-        sheet = motion.drink?.let { sheets[it.id] }
+        val picture = motion.drink?.let { sheets[it.id] }
+        sheet = picture?.sheet
+        fruit = picture?.fruit.orEmpty()
     }
 
     private fun want(id: String) {

@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -34,6 +35,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
@@ -41,17 +44,19 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.ziweiliu.xiaojiudan.core.PaintDrink
 import com.ziweiliu.xiaojiudan.core.PaintMotion
-import com.ziweiliu.xiaojiudan.core.Pigment
+import com.ziweiliu.xiaojiudan.core.PaintFrame
+import com.ziweiliu.xiaojiudan.core.PourGlass
 import com.ziweiliu.xiaojiudan.ui.art.mixing.rememberMotionAllowed
 import com.ziweiliu.xiaojiudan.ui.coast.rememberPlate
 import com.ziweiliu.xiaojiudan.ui.ink.LocalInk
+import java.nio.ShortBuffer
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
@@ -146,7 +151,7 @@ private class PaintClarity {
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable private fun PaintFilm(stage: PaintStage, clarity: PaintClarity, modifier: Modifier, stand: Density.(PaintDrink?, Size) -> PaintStand) {
     val brush = remember { DrinkBrush() }
-    Box(modifier.clearAndSetSemantics { }) {
+    Box(modifier.clearAndSetSemantics { }.onGloballyPositioned { brush.corner = it.positionInRoot() }) {
         Spacer(Modifier.layout { measurable, constraints ->
             val share = clarity.share
             val width = constraints.maxWidth; val height = constraints.maxHeight
@@ -163,7 +168,9 @@ private class PaintClarity {
             val whole = Size(size.width / share, size.height / share)
             val at = stand(drink, whole)
             if (whole.width <= 0 || at.side <= 0) return@drawBehind
-            brush.set(stage, drink, sheet, whole, at, share)
+            val glass = stage.glass ?: return@drawBehind
+            stage.stands(brush.corner.x + at.center.x - at.side / 2, brush.corner.y + at.center.y - at.side / 2, at.side)
+            brush.set(glass, stage.pose, sheet, whole, at, share)
             drawRect(brush.paint, size = Size(size.width, min(size.height, at.fade * share)))
         })
     }
@@ -173,44 +180,32 @@ private class PaintClarity {
 private class DrinkBrush {
     private val shader = RuntimeShader(PaintShaders.DRINK)
     val paint = ShaderBrush(shader)
+    /** Where the canvas stands in the window. */
+    var corner = Offset.Zero
     private var held: Bitmap? = null
-    private val a = FloatArray(92)
-    private var at = 0
+    private val frame = PaintFrame()
+    /** The screen may still be reading the last one while the next is written. */
+    private val waters = arrayOfNulls<Bitmap>(3)
+    private var turn = 0
 
-    private fun put(vararg values: Double) { for (v in values) a[at++] = v.toFloat() }
-    private fun put(c: Pigment) = put(c.r, c.g, c.b)
-
-    fun set(stage: PaintStage, drink: PaintDrink, sheet: Bitmap, size: Size, stand: PaintStand, share: Float) {
+    fun set(glass: PourGlass, pose: PaintMotion.Pose, sheet: Bitmap, size: Size, stand: PaintStand, share: Float) {
         if (held !== sheet) {
             held = sheet
             shader.setInputBuffer("image", BitmapShader(sheet, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR })
         }
-        val pose = stage.pose; val poured = stage.poured; val cut = drink.cut; val q = share.toDouble()
-        val level = drink.level(max(poured, .0001)); val row = level * 100
-        val x = stand.center.x - stand.side / 2 + pose.x * size.width; val y = stand.center.y - stand.side / 2.0
-        val unit = max(size.width, size.height / 2.164f).toDouble(); val fresh = 1 - pose.dry
-        val tint = Pigment.white.mix(drink.signature, min(1.0, poured * 1.2) * fresh)
-        val mixed = drink.mixture(poured); val light = pose.light; val band = drink.band
-        val eased = min(1.0, drink.share(drink.paints.size - 1, poured) * if ((band?.side ?: 0.0) > 0) 4.0 else 1.4)
-        val spout = (cut.cx - (cut.profile.firstOrNull()?.get(1) ?: 20.0) * .35) / 100
-        // The order is written once here and once in the shader.
-        at = 0
-        put(size.width * q, size.height * q, x * q, y * q, stand.side * q, unit * q, stand.fade * q, pose.time)
-        put(level, cut.halfWidth(row) / 100, cut.roundness(row), cut.cx / 100, cut.foot / 100 - .012, poured, PaintMotion.bloom(pose.gate), pose.tilt, pose.ring)
-        put(spout, pose.streamTop, pose.streamHead, pose.stream, band?.row ?: 0.0, (band?.side ?: 0.0) * max(.001, eased * eased * (3 - 2 * eased)))
-        put(light.sun, light.reach, light.night, light.noon, 1.0)
-        put(mixed); put(band?.color ?: mixed); put(tint); put(pose.streamColor); put(light.sky)
-        for (index in 0 until 6) {
-            val wash = drink.washes.getOrNull(index)
-            if (wash == null) { put(0.0, 0.0, 0.0, 0.0); continue }
-            val grown = 1 - (1 - drink.share(index, poured)).pow(3)
-            put(wash.x, wash.y, wash.radius * grown * (.80 + .20 * pose.gate) * fresh, wash.density)
-        }
-        for (index in 0 until 6) {
-            put(drink.washes.getOrNull(index)?.color ?: Pigment.white)
-        }
-        put(pose.flood); put(drink.drop); put(cut.middle(row) / 100, drink.finish(poured), cut.profile.first()[0] / 100)
-        shader.setFloatUniform("a", a)
+        val q = share.toDouble()
+        frame.set(glass, pose, size.width * q, size.height * q, (stand.center.x - stand.side / 2 + pose.x * size.width) * q, (stand.center.y - stand.side / 2.0) * q,
+            stand.side * q, max(size.width, size.height / 2.164f) * q, stand.fade * q, 1.0)
+        turn = (turn + 1) % waters.size
+        val water = waters[turn]?.takeIf { it.width == frame.wide && it.height == frame.tall }
+            ?: createBitmap(frame.wide, frame.tall, Bitmap.Config.RGBA_F16).also { waters[turn] = it }
+        water.copyPixelsFromBuffer(ShortBuffer.wrap(frame.dyes))
+        shader.setInputBuffer("dyes", BitmapShader(water, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR })
+        shader.setFloatUniform("a", frame.a)
+        shader.setFloatUniform("marked", frame.marks)
+        shader.setFloatUniform("flying", frame.drops)
+        shader.setFloatUniform("fruit", frame.fruit)
+        shader.setFloatUniform("ice", frame.ice)
     }
 }
 
@@ -218,12 +213,13 @@ private class DrinkBrush {
 internal class PaintLift(val up: Float, val speed: Float?)
 
 /**
- * The glass answers to touch: hold to pour, tap to nudge it, and swipe for another where there is one. `turn` takes the
- * direction and how fast the glass was thrown, in page widths a second. The hold gives up as soon as the finger travels, the
- * swipe only begins sideways, and a page underneath still scrolls.
+ * The glass answers to touch: hold to pour, tap to nudge it, draw slowly through the drink to stir it, and swipe for another
+ * where there is one. `turn` takes the direction and how fast the glass was thrown, in page widths a second. The hold gives up
+ * as soon as the finger travels, the swipe only begins sideways, and a page underneath still scrolls.
  */
-internal fun Modifier.paintTouches(stage: PaintStage, turn: ((Double, Double) -> Unit)?, lift: ((PaintLift) -> Unit)? = null, key: Any? = null): Modifier =
-    pointerInput(stage, key, turn != null, lift != null) {
+internal fun Modifier.paintTouches(stage: PaintStage, turn: ((Double, Double) -> Unit)?, lift: ((PaintLift) -> Unit)? = null, key: Any? = null): Modifier = composed {
+    val corner = remember { arrayOf(Offset.Zero) }
+    onGloballyPositioned { corner[0] = it.positionInRoot() }.pointerInput(stage, key, turn != null, lift != null) {
         val give = 12.dp.toPx()
         awaitEachGesture {
             val down = awaitFirstDown()
@@ -245,15 +241,27 @@ internal fun Modifier.paintTouches(stage: PaintStage, turn: ((Double, Double) ->
             val width = max(1f, size.width.toFloat())
             when (kind) {
                 1 -> {
-                    stage.hold()
+                    stage.hold(corner[0].x + down.position.x)
                     try {
                         do {
                             val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
                             change?.consume()
+                            if (change?.pressed == true) stage.aim(corner[0].x + change.position.x)
                         } while (change?.pressed == true)
                     } finally { stage.release() }
                 }
-                2, 3 -> {
+                2, 3 -> if (kind == 2 && stage.beginStir(corner[0] + down.position, tracker.calculateVelocity().x)) {
+                    try {
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            tracker.addPosition(change.uptimeMillis, change.position)
+                            change.consume()
+                            if (!change.pressed) break
+                            val speed = tracker.calculateVelocity()
+                            stage.stir(corner[0] + change.position, Offset(speed.x, speed.y))
+                        }
+                    } finally { stage.endStir() }
+                } else {
                     val start = way; var ended = false
                     if (kind == 2) stage.drag(0.0)
                     try {
@@ -278,6 +286,7 @@ internal fun Modifier.paintTouches(stage: PaintStage, turn: ((Double, Double) ->
             }
         }
     }
+}
 
 private fun kindOf(way: Offset, turns: Boolean, lifts: Boolean) = when {
     turns && abs(way.x) > abs(way.y) * 1.2f -> 2

@@ -20,6 +20,17 @@ import UIKit
     public private(set) var poured = 0.0
     /// The paint going in right now, by index.
     public private(set) var pouring: Int?
+    /// The ice is going in, or the last of the fruit.
+    public private(set) var isIcing = false
+    public private(set) var isGarnishing = false
+    /// None of the ice is in the glass yet.
+    public private(set) var hasIceWaiting = false
+    /// Something is on its way into the glass, and the page says what.
+    public var isBusy: Bool { pouring != nil || isIcing || isGarnishing || isEmptying }
+    /// The last glass is being drunk to make room.
+    public private(set) var isEmptying = false
+    /// What the glass is finished with, cut out of its print.
+    public private(set) var fruit: [CGImage] = []
     /// One glass is sliding out for the next.
     public private(set) var isTurning = false
     /// Someone has poured by hand for long enough to know how.
@@ -31,8 +42,8 @@ import UIKit
     struct Pose {
         /// How far the page's own colour still covers it, after a drop from the card ran over it.
         var flood = 0.0
-        var gate = 0.0, dry = 0.0, tilt = 0.0, ring = 0.0, x = 0.0, time = 2.0
-        var streamTop = 9.0, streamHead = -0.4, stream = 0.0, streamColor = RGB(r: 1, g: 1, b: 1)
+        /// How far the surface tips, and how far across the page the glass stands.
+        var tilt = 0.0, x = 0.0, time = 2.0
         var light = Light.noon
     }
 
@@ -69,21 +80,23 @@ import UIKit
 
     @ObservationIgnored private(set) var pose = Pose()
     @ObservationIgnored private var target = Light.noon
+    /// What is in the glass, and what is on its way there.
+    @ObservationIgnored private(set) var glass: PourGlass?
+    /// Where the print stands on the screen, for a finger.
+    @ObservationIgnored private var print: (corner: CGPoint, side: CGFloat)?
     @ObservationIgnored private var held = false
-    /// How long the finger has been down on this glass, and all told.
-    @ObservationIgnored private var pressed = 0.0
+    /// A hand did this, so it is heard and felt.
+    @ObservationIgnored private var byHand = false
+    @ObservationIgnored private var stirred: CGPoint?
+    /// How long a hand has poured, all told.
     @ObservationIgnored private var practice = 0.0
     /// The page pours by itself as far as `until`.
     @ObservationIgnored private var auto = false
     @ObservationIgnored private var until = 1.0
-    @ObservationIgnored private var rest = 0.0
     @ObservationIgnored private var runs = false
     @ObservationIgnored private var opened = false
-    @ObservationIgnored private var rinsing = false
-    @ObservationIgnored private var rinse = 0.0
     @ObservationIgnored private var dragging = false
     @ObservationIgnored private var grip = 0.0
-    @ObservationIgnored private var streamHead = -0.4
     @ObservationIgnored private var slide = 0.0
     @ObservationIgnored private var sway = 0.0
     @ObservationIgnored private var lean = 0.0
@@ -107,7 +120,6 @@ import UIKit
     private struct Turn {
         var next: PaintDrink
         let direction: Double
-        let dry: Double
         /// Page widths a second.
         var speed: Double
         var progress = 0.0
@@ -116,10 +128,11 @@ import UIKit
 
     /// Far enough over, in page widths, for a glass to be out of sight.
     private static let beyond = 0.96
-    /// The page pours its own drink a little faster than a hand does.
-    private static let byItself = 1.2
+    /// The water of a glass is worked out on this many cells across.
+    @ObservationIgnored private let cells: Int
 
-    public init() {}
+    public convenience init() { self.init(cells: 58) }
+    init(cells: Int) { self.cells = cells }
 
     // MARK: What the pages ask for
 
@@ -133,12 +146,14 @@ import UIKit
         drink = next
         begin(entrance)
         sheet = sheets.first { $0.id == next.id }?.image
+        cutFruit()
         guard sheet == nil else { wake(); return }
         loading = Task {
             let image = await PaintSheet.load(next.id)
             guard !Task.isCancelled, drink?.id == next.id, let image else { return }
             keep(image, for: next.id)
             sheet = image
+            cutFruit()
             wake()
         }
     }
@@ -197,25 +212,57 @@ import UIKit
             return
         }
         warm([next.id])
-        turn = Turn(next: next, direction: direction, dry: pose.dry, speed: max(3.2, min(9, abs(speed))))
+        turn = Turn(next: next, direction: direction, speed: max(3.2, min(9, abs(speed))))
         dragging = false
         isTurning = true
         wake()
     }
 
-    public func hold() {
+    /// A finger down, where it is known.
+    public func hold(at point: CGPoint? = nil) {
         guard turn == nil, sheet != nil else { return }
         opened = true
         held = true
-        pressed = 0
+        byHand = true
         auto = false
+        glass?.hold(at: point.flatMap { place($0) }.map { Double($0.x) })
         wake()
+    }
+
+    /// The bottle goes along with the finger.
+    func aim(at point: CGPoint) {
+        guard held, let x = place(point)?.x else { return }
+        glass?.aim(x)
     }
 
     public func release() {
         held = false
+        glass?.release()
         hush()
     }
+
+    /// Where a point of the screen lies on the print, in sides of it.
+    private func place(_ point: CGPoint) -> CGPoint? {
+        print.map { CGPoint(x: (point.x - $0.corner.x) / $0.side, y: (point.y - $0.corner.y) / $0.side) }
+    }
+
+    func stands(at corner: CGPoint, side: CGFloat) { print = side > 0 ? (corner, side) : nil }
+
+    /// A finger that starts slowly in the drink stirs it. False where it is a swipe.
+    func stir(from point: CGPoint, speed: CGFloat) -> Bool {
+        guard turn == nil, !still, let glass, let at = place(point), glass.holds(at.x, at.y), let print, abs(speed) / print.side < 1.1 else { return false }
+        stirred = at
+        byHand = true
+        return true
+    }
+
+    func stir(to point: CGPoint, velocity: CGPoint) {
+        guard stirred != nil, let at = place(point), let print else { return }
+        glass?.stir(at.x, at.y, velocity.x / print.side, velocity.y / print.side)
+        wake()
+    }
+
+    func endStir() { stirred = nil }
 
     /// The pour is heard and felt from the moment it lands.
     private func run(at height: Double) {
@@ -241,9 +288,8 @@ import UIKit
     /// Finishes the drink at once, for a tap where holding is not possible.
     public func finish() {
         silence()
-        rinsing = false
-        poured = 1
-        pose.dry = 0
+        glass?.full(painted: still)
+        publish()
         isPractised = true
         wake()
     }
@@ -256,24 +302,20 @@ import UIKit
         auto = false
         let next = offset - grip
         sway += (next - pose.x) * 3.2
+        glass?.lurch((next - pose.x) * 0.9)
         pose.x = next
         wake()
     }
 
     func endDrag() { dragging = false; wake() }
 
-    /// A tap on the glass. An empty one takes a drop, which is how a hand finds out that it pours.
+    /// A tap on the glass. An empty one gets its ice, or a drop where it takes none, which is how a hand finds out that it pours.
     public func nudge() {
-        guard poured > 0.001 || still else {
-            guard turn == nil, sheet != nil, !auto else { return }
-            auto = true
-            until = 0.05
-            wake()
-            return
-        }
-        guard !still else { return }
-        sway += 0.55
-        pose.ring = max(pose.ring, 0.7)
+        guard turn == nil, sheet != nil, let glass else { return }
+        byHand = true
+        opened = true
+        if !glass.tap(), !auto { auto = true; until = 0.05 }
+        if poured > 0.001, !still { sway += 0.35 }
         wake()
     }
 
@@ -287,6 +329,7 @@ import UIKit
 
     func appear(still: Bool) {
         self.still = still
+        glass?.isStill = still
         viewers += 1
         wake()
         listen()
@@ -295,6 +338,7 @@ import UIKit
     /// Reduce Motion was switched while the page is up.
     func settle(still: Bool) {
         self.still = still
+        glass?.isStill = still
         if still { lean = 0 } else { listen() }
         wake()
     }
@@ -318,21 +362,41 @@ import UIKit
         pose = Pose()
         pose.light = light
         slide = 0
-        rest = 0
-        rinsing = false
-        pouring = nil
+        byHand = false
+        stirred = nil
+        guard let drink else { return }
+        if glass?.drink.id != drink.id { glass = PourGlass(drink, cells: cells) }
+        glass?.isStill = still
         switch still ? .painted : entrance {
-        case .pencil: poured = 0
-        case .wet: poured = 1; pose.dry = 1
-        case .flooded: poured = 1; pose.dry = 1; pose.flood = 1
-        case .painted: poured = 1; pose.gate = 1
+        case .pencil: glass?.empty()
+        case .wet: glass?.full(painted: false)
+        case .flooded: glass?.full(painted: false); pose.flood = 1
+        case .painted: glass?.full(painted: true)
         }
+        publish()
+    }
+
+    private func cutFruit() {
+        guard let sheet, let drink else { return fruit = [] }
+        fruit = PaintSheet.fruit(sheet, drink.rest)
+    }
+
+    /// What the words on the page follow.
+    private func publish() {
+        guard let glass else { return }
+        if poured != glass.poured { poured = glass.poured }
+        if pouring != glass.pouring { pouring = glass.pouring }
+        if isIcing != glass.isIcing { isIcing = glass.isIcing }
+        if isEmptying != glass.isDrinking { isEmptying = glass.isDrinking }
+        if isGarnishing != glass.isGarnishing { isGarnishing = glass.isGarnishing }
+        let ice = !glass.ice.isEmpty && !glass.ice.contains { $0.isIn }
+        if hasIceWaiting != ice { hasIceWaiting = ice }
     }
 
     private func silence() {
         held = false
         auto = false
-        pouring = nil
+        glass?.release()
         hush()
     }
 
@@ -390,6 +454,33 @@ import UIKit
         #endif
     }
 
+    /// Heard and felt, as long as it was a hand that did it.
+    private func answer(_ glass: PourGlass) {
+        let cues = glass.drain(), height = glass.drink.height(glass.poured)
+        if glass.isLanding { run(at: height) } else if runs, !held || glass.pouring == nil || !glass.stream.isOn { hush() }
+        if runs {
+            sound?.fill(height)
+            #if os(iOS)
+            touch.fill(height)
+            #endif
+        }
+        guard byHand, viewers > 0 else { return }
+        let isHeard = L10n.defaults.object(forKey: MixingSoundPlayer.preferenceKey) as? Bool ?? true
+        if isHeard, sound == nil, !cues.isEmpty { sound = PourSound() }
+        for cue in cues {
+            if isHeard { sound?.answer(cue) }
+            #if os(iOS)
+            switch cue {
+            case .bottle: if held { touch.change() }
+            case .thud: touch.arrive()
+            case .land: touch.change()
+            case .chime: touch.finish()
+            default: break
+            }
+            #endif
+        }
+    }
+
     /// How far the surface is asked to tip.
     var leaning: Double { lean }
 
@@ -407,7 +498,7 @@ import UIKit
 
     /// Moves everything on by `dt`. False once nothing is left to move.
     @discardableResult func step(_ dt: Double) -> Bool {
-        guard let drink, sheet != nil, dt > 0 else { return sheet == nil ? false : true }
+        guard drink != nil, sheet != nil, dt > 0 else { return sheet != nil }
         pose.time += dt
         var moving = false
 
@@ -415,7 +506,6 @@ import UIKit
             turn.speed += dt * 14
             pose.x -= turn.direction * turn.speed * dt
             let t = min(1, abs(pose.x) / Self.beyond)
-            pose.dry = max(pose.dry, turn.dry + (1 - turn.dry) * t)
             pose.tilt += (0.10 * turn.direction * t - pose.tilt) * min(1, dt * 12)
             if t >= 1 { pose.x = -Self.beyond * turn.direction; turn.waited += dt }
             self.turn = turn
@@ -423,7 +513,6 @@ import UIKit
             if turn.waited > 1.5 {
                 self.turn = nil
                 isTurning = false
-                pose.dry = turn.dry
                 return true
             }
             if t >= 1, let image = sheets.first(where: { $0.id == turn.next.id })?.image {
@@ -431,6 +520,7 @@ import UIKit
                 isTurning = false
                 self.drink = turn.next
                 sheet = image
+                cutFruit()
                 begin(.wet)
                 // It comes in as fast as the last one left.
                 pose.x = Self.beyond * turn.direction
@@ -442,75 +532,15 @@ import UIKit
             return true
         }
 
-        if held {
-            pressed += dt
-            moving = true
-            // A full glass is emptied first, and only by someone who means it.
-            if poured >= 1, !rinsing, pressed > 0.2 { rinsing = true; rinse = 0 }
-        }
-        if rinsing {
-            // It goes down as if someone drank it.
-            rinse = min(1, rinse + dt / 0.6)
-            pose.gate = max(0, pose.gate - dt * 4)
-            poured = 1 - rinse * rinse
-            if rinse >= 1 { rinsing = false; poured = 0; pose.dry = 0; pose.gate = 0 }
-            moving = true
-        }
-        if rest > 0 { rest -= dt; moving = true }
-        if held || auto, !rinsing, poured < 1, rest <= 0 {
-            if pose.stream < 0.5 || pose.streamTop > -0.4 { pose.streamTop = -0.8; streamHead = -0.4; pose.stream = 1 }
-            streamHead = min(1.2, streamHead + dt * 4.2)
-            pose.streamHead = streamHead
-            let index = drink.index(at: poured)
-            pose.streamColor = drink.paints[index].color
-            if pouring != index {
-                #if os(iOS)
-                if held { touch.change() }
-                #endif
-                pouring = index
-                sway += 0.10
-            }
-            if streamHead > drink.level(max(poured, 0.0001)) {
-                let start = index == 0 ? 0 : drink.marks[index - 1], end = drink.marks[index]
-                let speed = (end - start) / drink.beats[index] * (auto ? Self.byItself : 1)
-                run(at: drink.height(poured))
-                poured = min(end, poured + dt * speed)
-                pose.ring += (1 - pose.ring) * min(1, dt * 4)
-                if held { practice += dt; if practice > 0.6, !isPractised { isPractised = true } }
-                // One bottle is set down before the next is picked up.
-                if poured >= end - 1e-6, poured < 1 { poured = end; rest = 0.16 }
-            }
-            let height = drink.height(poured)
-            sound?.fill(height)
-            #if os(iOS)
-            if runs { touch.fill(height) }
-            #endif
-            if auto, poured >= until { auto = false }
-            if poured >= 1 {
-                if held {
-                    sound?.chime()
-                    #if os(iOS)
-                    touch.finish()
-                    #endif
-                }
-                silence()
-                pose.ring = 1
-                sway += 0.22
-            }
-            moving = true
-        } else {
-            if pouring != nil, rest <= 0 { pouring = nil }
-            if pose.stream > 0 {
-                pose.streamTop += dt * 4.6
-                if pose.streamTop > 1 { pose.stream = 0; pose.streamTop = 9 }
-                moving = true
-            }
-            pose.ring *= exp(-dt * 1.7)
-            if pose.ring < 0.01 { pose.ring = 0 } else { moving = true }
-        }
-        if poured >= 1, !rinsing {
-            if pose.gate < 1 { pose.gate = min(1, pose.gate + dt / (still ? 0.3 : 1.5)); moving = true }
-            if pose.dry > 0 { pose.dry = max(0, pose.dry - dt / 1.5); moving = true }
+        if let glass {
+            glass.isHandheld = held
+            glass.tilt = pose.tilt
+            if let print { glass.above = min(1.6, max(0.1, print.corner.y / print.side)) }
+            if glass.step(dt, held: held, auto: auto) { moving = true }
+            if auto, glass.poured >= until { auto = false }
+            answer(glass)
+            if held, glass.isLanding { practice += dt; if practice > 0.6, !isPractised { isPractised = true } }
+            publish()
         }
         if pose.flood > 0 { pose.flood = max(0, pose.flood - dt / 0.62); moving = true }
         if !dragging, abs(pose.x) > 0.0005 || abs(slide) > 0.0005 {
@@ -527,7 +557,7 @@ import UIKit
                 #endif
             }
         }
-        if still { sway = 0; pose.tilt = 0; pose.ring = 0 }
+        if still { sway = 0; pose.tilt = 0 }
         let level = still ? 0 : lean
         if abs(level - pose.tilt) > 0.0006 || abs(sway) > 0.004 {
             sway += ((level - pose.tilt) * 62 - sway * 4.6) * dt

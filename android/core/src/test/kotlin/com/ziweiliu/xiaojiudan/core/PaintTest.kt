@@ -11,9 +11,11 @@ class PaintTest {
         .map { File(it, "Kit/Sources/Ink/Resources/Coast") }.first { it.isDirectory }
     private val cuts = PaintCut.load(File(prints, "pour.json").readText())
 
-    private fun drink(id: String) = assertNotNull(PaintDrink.of(catalog.recipe(id)!!, catalog, cuts.getValue(id)))
-    private fun motion(id: String) = PaintMotion { true }.also { it.show(drink(id), PaintMotion.Entrance.Pencil) }
-    private fun PaintMotion.run(seconds: Double) = repeat((seconds * 60).toInt()) { step(1 / 60.0) }
+    private val rests = PaintRest.load(File(prints, "rest.json").readText())
+
+    private fun drink(id: String) = assertNotNull(PaintDrink.of(catalog.recipe(id)!!, catalog, cuts.getValue(id), rests.getValue(id)))
+    private fun motion(id: String) = PaintMotion(cells = 12) { true }.also { it.show(drink(id), PaintMotion.Entrance.Pencil) }
+    private fun PaintMotion.run(seconds: Double) = run { repeat((seconds * 60).toInt()) { if (!step(1 / 60.0)) return@run } }
 
     @Test fun everyDrinkHasACutToFill() {
         for (recipe in catalog.recipes) {
@@ -64,7 +66,7 @@ class PaintTest {
 
     @Test fun turningBringsInAFinishedDrinkAndWaitsForItsPrint() {
         var ready = false
-        val stage = PaintMotion { it == "negroni" || ready }
+        val stage = PaintMotion(cells = 12) { it == "negroni" || ready }
         stage.show(drink("negroni"), PaintMotion.Entrance.Pencil)
         stage.turn(drink("bramble"), 1.0)
         assertTrue(stage.isTurning)
@@ -104,7 +106,7 @@ class PaintTest {
     }
 
     @Test fun reducedMotionShowsTheFinishedDrinkAtOnce() {
-        val stage = PaintMotion { true }.also { it.still = true }
+        val stage = PaintMotion(cells = 12) { true }.also { it.still = true }
         stage.show(drink("negroni"), PaintMotion.Entrance.Pencil)
         assertEquals(1.0, stage.poured)
         stage.turn(drink("bramble"), 1.0)

@@ -48,7 +48,7 @@ class MenuletApplication : Application() {
             val names = recipes.names
             val catalog = recipes.catalog
             CoastArt.index(assets, catalog)
-            PaintShelf.load(read("Coast/pour.json"))
+            PaintShelf.load(read("Coast/pour.json"), read("Coast/rest.json"))
             val tables = names.filter { it.startsWith("locale-") }.associate { name ->
                 name.removePrefix("locale-").removeSuffix(".json") to Json.decodeFromString<MutableMap<String, String>>(read(name))
             }.toMutableMap()

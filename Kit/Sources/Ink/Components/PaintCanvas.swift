@@ -60,7 +60,11 @@ public struct PaintCanvas: View {
     public var body: some View {
         GeometryReader { geometry in
             if Self.paints, !isStatic {
+                let corner = geometry.frame(in: .global).origin
                 PaintFilm(stage: stage, size: geometry.size, center: stand.center, side: stand.side, fade: stand.fade)
+                    .onChange(of: CGRect(x: corner.x + stand.center.x - stand.side / 2, y: corner.y + stand.center.y - stand.side / 2, width: stand.side, height: stand.side), initial: true) { _, print in
+                        stage.stands(at: print.origin, side: print.width)
+                    }
                     .onAppear { stage.appear(still: reduceMotion) }
                     .onDisappear { stage.disappear() }
                     .onChange(of: reduceMotion) { _, still in stage.settle(still: still) }
@@ -100,15 +104,17 @@ private struct PaintFilm: View, Animatable {
 
     var body: some View {
         let _ = stage.frame
-        if let drink = stage.drink, let sheet = stage.sheet, size.width > 0, side > 0 {
+        if let glass = stage.glass, let sheet = stage.sheet, size.width > 0, side > 0 {
             Rectangle().fill(.white)
-                .colorEffect(ShaderLibrary.default.paintDrink(.floatArray(PaintUniforms.make(drink, stage.pose, poured: stage.poured, size: size, center: center, side: side, fade: fade, scale: scale)), .image(Image(decorative: sheet, scale: 1))))
+                .colorEffect(ShaderLibrary.default.paintDrink(
+                    .floatArray(PaintUniforms.make(glass, stage.pose, size: size, center: center, side: side, fade: fade, scale: scale)),
+                    .data(glass.water.pack()), .image(Image(decorative: sheet, scale: 1))))
         }
     }
 }
 
 #if os(iOS)
-/// Hold to pour, swipe for the next glass, tap to touch it. Built on UIKit so a page underneath still scrolls: the hold
+/// Hold to pour, swipe for the next glass, tap to touch it, and draw a finger slowly through the drink to stir it. Built on UIKit so a page underneath still scrolls: the hold
 /// gives up as soon as the finger travels, the swipe only begins sideways, and pushing the sheet up is there only for a page
 /// that has nothing to scroll.
 public struct PaintTouch: UIGestureRecognizerRepresentable {
@@ -127,6 +133,8 @@ public struct PaintTouch: UIGestureRecognizerRepresentable {
 
     public final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var kind = Kind.tap
+        /// This drag began in the drink, and slowly.
+        var isStirring = false
 
         public func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
@@ -170,6 +178,12 @@ public struct PaintTouch: UIGestureRecognizerRepresentable {
             case .ended: lift?(.let(up, speed: speed))
             default: lift?(.let(0, speed: 0))
             }
+        } else if let pan = recognizer as? UIPanGestureRecognizer, context.coordinator.isStirring || pan.state == .began && stirs(pan) {
+            context.coordinator.isStirring = true
+            switch pan.state {
+            case .began, .changed: stage.stir(to: pan.location(in: nil), velocity: pan.velocity(in: nil))
+            default: stage.endStir(); context.coordinator.isStirring = false
+            }
         } else if let pan = recognizer as? UIPanGestureRecognizer {
             let width = max(pan.view?.bounds.width ?? 1, 1), offset = pan.translation(in: pan.view).x / width
             switch pan.state {
@@ -184,11 +198,17 @@ public struct PaintTouch: UIGestureRecognizerRepresentable {
             if recognizer.state == .ended { stage.nudge() }
         } else {
             switch recognizer.state {
-            case .began: stage.hold()
+            case .began: stage.hold(at: recognizer.location(in: nil))
+            case .changed: stage.aim(at: recognizer.location(in: nil))
             case .ended, .cancelled, .failed: stage.release()
             default: break
             }
         }
+    }
+
+    private func stirs(_ pan: UIPanGestureRecognizer) -> Bool {
+        let at = pan.location(in: nil), way = pan.translation(in: nil)
+        return stage.stir(from: CGPoint(x: at.x - way.x, y: at.y - way.y), speed: pan.velocity(in: nil).x)
     }
 }
 #endif
@@ -236,6 +256,40 @@ public struct PaintStroke: View {
                 }
             }
             .accessibilityHidden(true)
+    }
+}
+
+/// A lump of ice, as small as a word.
+public struct IceMark: View {
+    private let kind: Ice
+    @Environment(\.inkTheme) private var theme
+
+    public init(_ kind: Ice) { self.kind = kind }
+
+    public var body: some View {
+        Canvas { context, size in
+            let line = theme.inkSoft, fill = theme.isNight ? Color.white.opacity(0.16) : Color(red: 0.86, green: 0.90, blue: 0.91).opacity(0.7)
+            func lump(_ middle: CGPoint, _ side: CGFloat, _ angle: Double) {
+                var page = context
+                page.translateBy(x: middle.x, y: middle.y)
+                page.rotate(by: .degrees(angle))
+                let shape = kind == .sphere ? Path(ellipseIn: CGRect(x: -side / 2, y: -side / 2, width: side, height: side))
+                    : Path(roundedRect: CGRect(x: -side / 2, y: -side / 2, width: side, height: side), cornerRadius: side * 0.24)
+                page.fill(shape, with: .color(fill))
+                page.stroke(shape, with: .color(line.opacity(0.75)), lineWidth: 0.9)
+                var light = Path()
+                light.move(to: CGPoint(x: -side * 0.22, y: -side * 0.20))
+                light.addLine(to: CGPoint(x: side * 0.12, y: -side * 0.24))
+                page.stroke(light, with: .color(line.opacity(0.45)), style: StrokeStyle(lineWidth: 0.8, lineCap: .round))
+            }
+            let side = min(size.width, size.height)
+            if kind == .crushed {
+                lump(CGPoint(x: side * 0.28, y: side * 0.64), side * 0.42, -14)
+                lump(CGPoint(x: side * 0.72, y: side * 0.70), side * 0.38, 20)
+                lump(CGPoint(x: side * 0.52, y: side * 0.27), side * 0.36, 8)
+            } else { lump(CGPoint(x: side / 2, y: side / 2), side * 0.74, kind == .sphere ? 0 : -12) }
+        }
+        .accessibilityHidden(true)
     }
 }
 

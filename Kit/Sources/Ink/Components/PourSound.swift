@@ -18,24 +18,46 @@ import Foundation
     }
 
     func fill(_ level: Double) { Task { await output.fill(level) } }
-    func chime() { Task { await output.chime() } }
+
+    /// Ice against glass, a dash, a slice of fruit, and the bell at the end.
+    func answer(_ cue: PourGlass.Cue) {
+        let name: String, volume: Double, rate: Double
+        switch cue {
+        case .ice(let strength, let size): name = "ice-\(Int.random(in: 1...5))"; volume = strength; rate = size > 0.1 ? 0.62 : 1.18 - size * 4
+        case .drop: name = "drop"; volume = 0.45; rate = 1
+        case .chime: name = "finish"; volume = 0.55; rate = 1
+        case .bottle, .thud, .land: return
+        }
+        session.request()
+        let turn = generation
+        Task {
+            guard await session.waitForAudio() else { return }
+            await output.strike(name, volume: Float(volume), rate: Float(rate * .random(in: 0.94...1.06)))
+            // Unless a pour goes on, or begins meanwhile, this was the last sound for now.
+            await output.fade(onlyIfSilent: true)
+            guard turn == generation, await output.rest() else { return }
+            session.release()
+        }
+    }
 
     func stop() {
         generation += 1
         let turn = generation
         Task {
             await output.fade()
-            guard turn == generation else { return }
-            await output.rest()
+            guard turn == generation, await output.rest() else { return }
             session.release()
         }
     }
 
     private actor Output {
         private let engine = AVAudioEngine()
-        private let voice = AVAudioPlayerNode(), bell = AVAudioPlayerNode()
+        private let voice = AVAudioPlayerNode()
         private let pitch = AVAudioUnitVarispeed()
-        private var loop: AVAudioPCMBuffer?, ending: AVAudioPCMBuffer?
+        /// A handful of cubes can knock at once.
+        private let cubes = (0..<4).map { _ in (AVAudioPlayerNode(), AVAudioUnitVarispeed()) }, bells = (0..<2).map { _ in (AVAudioPlayerNode(), AVAudioUnitVarispeed()) }
+        private var next = 0
+        private var loop: AVAudioPCMBuffer?, takes: [String: AVAudioPCMBuffer] = [:]
         private var ready = false, sounding = false
         /// Nothing may stop the engine before this: the last drop of a pour, or the bell of a finished one.
         private var quiet = ContinuousClock.now
@@ -44,11 +66,17 @@ import Foundation
             guard !ready else { return }
             ready = true
             loop = Self.read("pour-2").flatMap(Self.seamless)
-            ending = Self.read("finish")
-            engine.attach(voice); engine.attach(pitch); engine.attach(bell)
+            engine.attach(voice); engine.attach(pitch)
             engine.connect(voice, to: pitch, format: loop?.format)
             engine.connect(pitch, to: engine.mainMixerNode, format: loop?.format)
-            engine.connect(bell, to: engine.mainMixerNode, format: ending?.format)
+            for name in ["ice-1", "ice-2", "ice-3", "ice-4", "ice-5", "drop", "finish"] { takes[name] = Self.read(name) }
+            for (group, format) in [(cubes, takes["ice-1"]?.format), (bells, takes["finish"]?.format)] {
+                for (player, speed) in group {
+                    engine.attach(player); engine.attach(speed)
+                    engine.connect(player, to: speed, format: format)
+                    engine.connect(speed, to: engine.mainMixerNode, format: format)
+                }
+            }
         }
 
         func pour(_ level: Double) {
@@ -64,17 +92,24 @@ import Foundation
 
         func fill(_ level: Double) { pitch.rate = Float(0.82 + 0.62 * level * level) }
 
-        func chime() {
+        func strike(_ name: String, volume: Float, rate: Float) {
             prepare()
-            guard let ending, start() else { return }
-            bell.volume = 0.55
-            bell.scheduleBuffer(ending, at: nil)
-            bell.play()
-            quiet = max(quiet, .now + .seconds(Double(ending.frameLength) / ending.format.sampleRate + 0.1))
+            guard let take = takes[name], start() else { return }
+            let group = name.hasPrefix("ice") ? cubes : bells
+            next += 1
+            let (player, speed) = group[next % group.count]
+            player.stop()
+            speed.rate = rate
+            player.volume = volume
+            player.scheduleBuffer(take, at: nil)
+            player.play()
+            quiet = max(quiet, .now + .seconds(Double(take.frameLength) / take.format.sampleRate / Double(rate) + 0.1))
         }
 
-        func fade() async {
+        /// Waits until the last sound has died away; a pour is let down first.
+        func fade(onlyIfSilent: Bool = false) async {
             if sounding {
+                guard !onlyIfSilent else { return }
                 sounding = false
                 quiet = max(quiet, .now + .milliseconds(1_200))
                 for step in 1...6 {
@@ -88,10 +123,13 @@ import Foundation
             while quiet > .now, !sounding { try? await Task.sleep(until: quiet) }
         }
 
-        func rest() {
-            guard !sounding, quiet <= .now, engine.isRunning else { return }
-            bell.stop()
+        /// False while something is still to be heard.
+        func rest() -> Bool {
+            guard !sounding, quiet <= .now else { return false }
+            guard engine.isRunning else { return true }
+            for (player, _) in cubes + bells { player.stop() }
             engine.stop()
+            return true
         }
 
         private func start() -> Bool {

@@ -27,34 +27,41 @@ interface PaintSenses {
     fun start(height: Double) {}
     fun fill(height: Double) {}
     fun stop() {}
-    /** Another bottle. */
+    /** Another bottle, or fruit on the rim. */
     fun change() {}
+    /** Ice against glass: how hard, and how large the lump. */
+    fun ice(strength: Double, size: Double) {}
+    /** A dash, or a slice of something. */
+    fun drop() {}
     fun finish() {}
-    /** The next glass has landed. */
+    /** The next glass has landed, or one great lump of ice. */
     fun arrive() {}
     object None : PaintSenses
 }
 
 /**
- * The glass being painted: how much is poured, how wet the paper is, how the surface sways (iOS `PaintStage`, without its
- * pictures). Nothing moves on its own: [step] answers false once the paint has settled.
+ * The page a glass stands on (iOS `PaintStage`, without its pictures): what a hand asks of it, how the glass slides and sways,
+ * and the hour's light. What happens in the glass is [PourGlass]. Nothing moves on its own: [step] answers false once the
+ * paint has settled. The water of a glass is worked out on `cells` across.
  */
-class PaintMotion(private val senses: PaintSenses = PaintSenses.None, private val isReady: (String) -> Boolean) {
+class PaintMotion(private val senses: PaintSenses = PaintSenses.None, private val cells: Int = 58, private val isReady: (String) -> Boolean) {
     enum class Entrance { Pencil, Wet, Painted, Flooded }
 
     class Pose {
         /** How far the page's own colour still covers it, after a drop from the card ran over it. */
         var flood = 0.0
-        var gate = 0.0; var dry = 0.0; var tilt = 0.0; var ring = 0.0; var x = 0.0; var time = 2.0
-        var streamTop = 9.0; var streamHead = -.4; var stream = 0.0; var streamColor = Pigment.white
+        /** How far the surface tips, and how far across the page the glass stands. */
+        var tilt = 0.0; var x = 0.0; var time = 2.0
         var light = PaintLight.noon
     }
 
     var drink: PaintDrink? = null; private set
+    /** What is in the glass, and what is on its way there. */
+    var glass: PourGlass? = null; private set
     /** 0 is a pencil drawing, 1 a finished drink. */
-    var poured = 0.0; private set
+    val poured get() = glass?.poured ?: 0.0
     /** The paint going in right now, by index. */
-    var pouring: Int? = null; private set
+    val pouring get() = glass?.pouring
     /** Someone has poured by hand for long enough to know how. */
     var isPractised = false; private set
     /** One glass is sliding out for the next. */
@@ -64,24 +71,24 @@ class PaintMotion(private val senses: PaintSenses = PaintSenses.None, private va
     var pose = Pose(); private set
     /** Whether Reduce Motion is on. */
     var still = false
-        set(value) { field = value; if (value) lean = 0.0 }
+        set(value) { field = value; glass?.isStill = value; if (value) lean = 0.0 }
 
-    private class Turn(var next: PaintDrink, val direction: Double, val dry: Double, var speed: Double) { var waited = 0.0 }
+    private class Turn(var next: PaintDrink, val direction: Double, var speed: Double) { var waited = 0.0 }
 
     private var target = PaintLight.noon
+    /** Where the print stands on the page, for a finger: its corner and its side. */
+    private var printX = 0.0; private var printY = 0.0; private var printSide = 0.0
     private var held = false
-    private var pressed = 0.0
+    /** A hand did this, so it is heard and felt. */
+    private var byHand = false
+    private var stirring = false
     private var practice = 0.0
     private var auto = false
     private var until = 1.0
-    private var rest = 0.0
     private var runs = false
     private var opened = false
-    private var rinsing = false
-    private var rinse = 0.0
     private var dragging = false
     private var grip = 0.0
-    private var streamHead = -.4
     private var slide = 0.0
     private var sway = 0.0
     private var lean = 0.0
@@ -115,20 +122,45 @@ class PaintMotion(private val senses: PaintSenses = PaintSenses.None, private va
         if (drink == null || next.id == drink?.id) return
         silence()
         if (still) { show(next, Entrance.Painted); return }
-        turn = Turn(next, direction, pose.dry, abs(speed).coerceIn(3.2, 9.0))
+        turn = Turn(next, direction, abs(speed).coerceIn(3.2, 9.0))
         dragging = false
     }
 
-    fun hold() {
+    /** Where the print stands on the page, in its pixels. */
+    fun stands(x: Double, y: Double, side: Double) { printX = x; printY = y; printSide = side }
+    private fun across(x: Double) = (x - printX) / printSide
+    private fun along(y: Double) = (y - printY) / printSide
+
+    /** A finger down, at `x` of the page where that is known. */
+    fun hold(x: Double? = null) {
         val drink = drink ?: return
         if (turn != null || !isReady(drink.id)) return
-        opened = true; held = true; pressed = 0.0; auto = false
+        opened = true; held = true; byHand = true; auto = false
+        glass?.hold(if (printSide > 0) x?.let(::across) else null)
     }
 
-    fun release() { held = false; hush() }
+    /** The bottle goes along with the finger. */
+    fun aim(x: Double) { if (held && printSide > 0) glass?.aim(across(x)) }
+
+    fun release() { held = false; glass?.release(); hush() }
+
+    /** A finger that starts slowly in the drink stirs it; `speed` is in pixels a second. False where it is a swipe. */
+    fun beginStir(x: Double, y: Double, speed: Double): Boolean {
+        val glass = glass ?: return false
+        if (turn != null || still || printSide <= 0 || !glass.holds(across(x), along(y)) || abs(speed) / printSide >= 1.1) return false
+        stirring = true
+        byHand = true
+        return true
+    }
+
+    fun stir(x: Double, y: Double, speedX: Double, speedY: Double) {
+        if (stirring) glass?.stir(across(x), along(y), speedX / printSide, speedY / printSide)
+    }
+
+    fun endStir() { stirring = false }
 
     /** Finishes the drink at once, for a tap where holding is not possible. */
-    fun finish() { silence(); rinsing = false; poured = 1.0; pose.dry = 0.0; isPractised = true }
+    fun finish() { silence(); glass?.full(painted = still); isPractised = true }
 
     /** The glass follows a finger; `offset` is in page widths. */
     fun drag(offset: Double) {
@@ -138,17 +170,20 @@ class PaintMotion(private val senses: PaintSenses = PaintSenses.None, private va
         auto = false
         val next = offset - grip
         sway += (next - pose.x) * 3.2
+        glass?.lurch((next - pose.x) * .9)
         pose.x = next
     }
 
     fun endDrag() { dragging = false }
 
-    /** A tap on the glass. An empty one takes a drop, which is how a hand finds out that it pours. */
+    /** A tap on the glass. An empty one gets its ice, or a drop where it takes none, which is how a hand finds out that it pours. */
     fun nudge() {
-        if (still) return
-        if (poured > .001) { sway += .55; pose.ring = max(pose.ring, .7); return }
-        if (turn != null || auto || drink?.let { isReady(it.id) } != true) return
-        auto = true; until = .05
+        val glass = glass ?: return
+        if (turn != null || !isReady(glass.drink.id)) return
+        byHand = true
+        opened = true
+        if (!glass.tap() && !auto) { auto = true; until = .05 }
+        if (poured > .001 && !still) sway += .35
     }
 
     fun light(next: PaintLight, atOnce: Boolean): Boolean {
@@ -179,35 +214,63 @@ class PaintMotion(private val senses: PaintSenses = PaintSenses.None, private va
     }
 
     /** The page is out of sight. A drink that was pouring itself goes on once it is back. */
-    fun pause() { held = false; usual = null; lean = 0.0; hush() }
+    fun pause() { release(); usual = null; lean = 0.0 }
 
-    fun silence() { held = false; auto = false; pouring = null; hush() }
+    fun silence() { held = false; auto = false; glass?.release(); hush() }
 
     private fun begin(entrance: Entrance) {
         val light = pose.light
         pose = Pose().also { it.light = light }
-        slide = 0.0; rest = 0.0; rinsing = false; pouring = null; dragging = false
+        slide = 0.0; dragging = false; byHand = false; stirring = false
+        val drink = drink ?: return
+        val glass = glass?.takeIf { it.drink.id == drink.id } ?: PourGlass(drink, cells).also { glass = it }
+        glass.isStill = still
         when (if (still) Entrance.Painted else entrance) {
-            Entrance.Pencil -> poured = 0.0
-            Entrance.Wet -> { poured = 1.0; pose.dry = 1.0 }
-            Entrance.Flooded -> { poured = 1.0; pose.dry = 1.0; pose.flood = 1.0 }
-            Entrance.Painted -> { poured = 1.0; pose.gate = 1.0 }
+            Entrance.Pencil -> glass.empty()
+            Entrance.Wet -> glass.full(painted = false)
+            Entrance.Flooded -> { glass.full(painted = false); pose.flood = 1.0 }
+            Entrance.Painted -> glass.full(painted = true)
         }
     }
 
     private fun hush() { if (runs) { runs = false; senses.stop() } }
 
-    /** Moves everything on by `dt`. False once nothing is left to move. A late frame is taken in short steps, or its springs would run away. */
-    fun step(dt: Double): Boolean {
-        var left = dt; var moving: Boolean
-        do { moving = advance(min(left, STEP)); left -= STEP } while (moving && left > 1e-6)
-        return moving
+    /** Heard and felt, as long as it was a hand that did it. */
+    private fun answer(glass: PourGlass) {
+        val height = glass.drink.height(glass.poured)
+        if (glass.isLanding) { if (held && !runs) { runs = true; senses.start(height) } } else if (runs && (!held || glass.pouring == null || !glass.stream.isOn)) hush()
+        if (runs) senses.fill(height)
+        for (cue in glass.drain()) if (byHand) when (cue) {
+            PourGlass.Cue.Bottle -> if (held) senses.change()
+            is PourGlass.Cue.Ice -> senses.ice(cue.strength, cue.size)
+            PourGlass.Cue.Thud -> senses.arrive()
+            PourGlass.Cue.Drop -> senses.drop()
+            PourGlass.Cue.Land -> senses.change()
+            PourGlass.Cue.Chime -> senses.finish()
+        }
     }
 
-    private fun advance(dt: Double): Boolean {
+    /** Moves everything on by `dt`. False once nothing is left to move. A late frame is taken in short steps, or its springs would run away. */
+    fun step(dt: Double): Boolean {
         val drink = drink ?: return false
         if (!isReady(drink.id) && turn == null) return false
         if (dt <= 0) return true
+        var moving = false
+        val glass = glass
+        if (turn == null && glass != null) {
+            glass.isHandheld = held
+            if (printSide > 0) glass.above = (printY / printSide).coerceIn(.1, 1.6)
+            moving = glass.step(dt, held, auto)
+            if (auto && glass.poured >= until) auto = false
+            answer(glass)
+            if (held && glass.isLanding) { practice += dt; if (practice > .6) isPractised = true }
+        }
+        var left = dt; var slides: Boolean
+        do { slides = advance(min(left, STEP)); left -= STEP } while (slides && left > 1e-6)
+        return moving || slides
+    }
+
+    private fun advance(dt: Double): Boolean {
         pose.time += dt
         var moving = false
 
@@ -215,11 +278,10 @@ class PaintMotion(private val senses: PaintSenses = PaintSenses.None, private va
             turn.speed += dt * 14
             pose.x -= turn.direction * turn.speed * dt
             val t = min(1.0, abs(pose.x) / BEYOND)
-            pose.dry = max(pose.dry, turn.dry + (1 - turn.dry) * t)
             pose.tilt += (.10 * turn.direction * t - pose.tilt) * min(1.0, dt * 12)
             if (t >= 1) { pose.x = -BEYOND * turn.direction; turn.waited += dt }
             // The next print may still be decoding; the empty page waits for it, but not for ever.
-            if (turn.waited > 1.5 && !isReady(turn.next.id)) { this.turn = null; pose.dry = turn.dry; return true }
+            if (turn.waited > 1.5 && !isReady(turn.next.id)) { this.turn = null; return true }
             if (t >= 1 && isReady(turn.next.id)) {
                 this.turn = null
                 this.drink = turn.next
@@ -233,36 +295,6 @@ class PaintMotion(private val senses: PaintSenses = PaintSenses.None, private va
             return true
         }
 
-        if (held) {
-            pressed += dt; moving = true
-            // A full glass is emptied first, and only by someone who means it.
-            if (poured >= 1 && !rinsing && pressed > .2) { rinsing = true; rinse = 0.0 }
-        }
-        if (rinsing) {
-            // It goes down as if someone drank it.
-            rinse = min(1.0, rinse + dt / .6)
-            pose.gate = max(0.0, pose.gate - dt * 4)
-            poured = 1 - rinse * rinse
-            if (rinse >= 1) { rinsing = false; poured = 0.0; pose.dry = 0.0; pose.gate = 0.0 }
-            moving = true
-        }
-        if (rest > 0) { rest -= dt; moving = true }
-        if ((held || auto) && !rinsing && poured < 1 && rest <= 0) {
-            pour(drink, dt); moving = true
-        } else {
-            if (rest <= 0) pouring = null
-            if (pose.stream > 0) {
-                pose.streamTop += dt * 4.6
-                if (pose.streamTop > 1) { pose.stream = 0.0; pose.streamTop = 9.0 }
-                moving = true
-            }
-            pose.ring *= exp(-dt * 1.7)
-            if (pose.ring < .01) pose.ring = 0.0 else moving = true
-        }
-        if (poured >= 1 && !rinsing) {
-            if (pose.gate < 1) { pose.gate = min(1.0, pose.gate + dt / (if (still) .3 else 1.5)); moving = true }
-            if (pose.dry > 0) { pose.dry = max(0.0, pose.dry - dt / 1.5); moving = true }
-        }
         if (pose.flood > 0) { pose.flood = max(0.0, pose.flood - dt / .62); moving = true }
         if (!dragging && (abs(pose.x) > .0005 || abs(slide) > .0005)) {
             // Response 0.42 s, damping 0.84.
@@ -273,7 +305,7 @@ class PaintMotion(private val senses: PaintSenses = PaintSenses.None, private va
             moving = true
             if (landing && abs(pose.x) < .02) { landing = false; senses.arrive() }
         }
-        if (still) { sway = 0.0; pose.tilt = 0.0; pose.ring = 0.0 }
+        if (still) { sway = 0.0; pose.tilt = 0.0 }
         val level = if (still) 0.0 else lean
         if (abs(level - pose.tilt) > .0006 || abs(sway) > .004) {
             sway += ((level - pose.tilt) * 62 - sway * 4.6) * dt
@@ -284,41 +316,9 @@ class PaintMotion(private val senses: PaintSenses = PaintSenses.None, private va
         return moving
     }
 
-    private fun pour(drink: PaintDrink, dt: Double) {
-        if (pose.stream < .5 || pose.streamTop > -.4) { pose.streamTop = -.8; streamHead = -.4; pose.stream = 1.0 }
-        streamHead = min(1.2, streamHead + dt * 4.2)
-        pose.streamHead = streamHead
-        val index = drink.index(poured)
-        pose.streamColor = drink.paints[index].color
-        if (pouring != index) { if (held) senses.change(); pouring = index; sway += .10 }
-        if (streamHead > drink.level(max(poured, .0001))) {
-            val start = if (index == 0) 0.0 else drink.marks[index - 1]; val end = drink.marks[index]
-            // The page pours its own drink a little faster than a hand does.
-            val speed = (end - start) / drink.beats[index] * (if (auto) 1.2 else 1.0)
-            // The pour is heard and felt from the moment it lands.
-            if (held && !runs) { runs = true; senses.start(drink.height(poured)) }
-            poured = min(end, poured + dt * speed)
-            pose.ring += (1 - pose.ring) * min(1.0, dt * 4)
-            if (held) { practice += dt; if (practice > .6) isPractised = true }
-            // One bottle is set down before the next is picked up.
-            if (poured >= end - 1e-6 && poured < 1) { poured = end; rest = .16 }
-        }
-        if (runs) senses.fill(drink.height(poured))
-        if (auto && poured >= until) auto = false
-        if (poured >= 1) {
-            if (held) senses.finish()
-            silence()
-            pose.ring = 1.0
-            sway += .22
-        }
-    }
-
     companion object {
         /** Far enough over, in page widths, for a glass to be out of sight. */
         private const val BEYOND = .96
         private const val STEP = 1 / 60.0
-
-        /** The colour takes from the moment the last drop lands, fast at first and slower as it dries. */
-        fun bloom(gate: Double) = if (gate <= 0) 0.0 else .12 + .88 * (1 - (1 - gate).pow(1.8))
     }
 }

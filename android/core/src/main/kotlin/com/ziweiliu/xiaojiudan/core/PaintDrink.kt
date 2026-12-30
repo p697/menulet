@@ -84,27 +84,29 @@ data class PaintCut(
 }
 
 /** A drink as paint: what goes in, in which colour, and where it ends up in the glass (iOS `PaintDrink`). */
-class PaintDrink private constructor(recipe: Recipe, catalog: Catalog, val cut: PaintCut) {
+class PaintDrink private constructor(recipe: Recipe, catalog: Catalog, val cut: PaintCut, measured: PaintRest?) {
     /** `volume` is in millilitres, or a token amount for a leaf or a pinch. */
-    data class Paint(val item: RecipeItem, val color: Pigment, val volume: Double) {
+    data class Paint(val item: RecipeItem, val color: Pigment, val volume: Double, internal val flow: PourFlow) {
         /** Pours almost without colour, so it leaves a water mark. */
         val isClear get() = color.low > .82
     }
 
-    data class Wash(val x: Double, val y: Double, val radius: Double, val density: Double, val color: Pigment)
+    /** The mark a paint leaves on the sheet, up to where the glass is once it is in. */
+    data class Wash(val mark: Double, val color: Pigment, val strength: Double)
     /** A layer that keeps to itself: the last paint on top, or sunk to the bottom. */
     data class Band(val row: Double, val side: Double, val color: Pigment)
 
     val id: String = recipe.id
     val paints: List<Paint> = recipe.items.filterNot { it.optional }.map {
-        Paint(it, Pigment.of(catalog[it.ingredient]?.color ?: "#EBF2F2"), max(1.2, it.amount.millilitres ?: 0.0))
+        val ingredient = catalog[it.ingredient]
+        Paint(it, Pigment.of(ingredient?.color ?: "#EBF2F2"), max(1.2, it.amount.millilitres ?: 0.0), PourFlow.of(it, ingredient?.kind))
     }
     private val total = paints.sumOf { it.volume }
     /** How full the glass is once each paint is in. */
     val marks: List<Double>
     /** Seconds each paint takes by hand. A dash is over quickly, but not before its name can be read. */
     val beats: List<Double>
-    private val levels = cut.levels()
+    internal val levels = cut.levels()
     val washes: List<Wash>
     /** The colour the drink is known by: its shadow, and the light around it at night. */
     val signature: Pigment
@@ -112,13 +114,31 @@ class PaintDrink private constructor(recipe: Recipe, catalog: Catalog, val cut: 
     val drop: Pigment
     private val finished: Pigment
     val band: Band?
+    val rest: PaintRest = measured ?: PaintRest.of(cut)
+    /** What lies in the glass before the first bottle, and what goes on after the last. */
+    val iceKind: Ice = recipe.ice
+    val garnish: List<Garnish> = recipe.garnish.filterNot { it == Garnish.saltRim || it == Garnish.sugarRim }
+    /** Whole lumps, where the finished picture has them. */
+    internal val ice: List<PourIce> = rest.ice(recipe.ice, cut, levels)
+    val hasIce get() = ice.isNotEmpty()
+    /** Metal, wood or china: what is in it is seen only from above. */
+    val isOpaque get() = rest.isOpaque
+    internal val foams = recipe.look.foam && !rest.isOpaque
+    internal val bubbles = recipe.look.bubbles && !rest.isOpaque
+    /** The picture's own colours from the surface down, as what they take from the light. */
+    internal val rowsTaken = rest.colours.map { PourGlass.depth(it, .92) }
+    /** The bottom layer or the top one is not stirred in. */
+    val isLayered: Boolean
+    /** Which paints lie on top of the ones before. */
+    val floats: List<Boolean>
 
     init {
         var filled = 0.0
         marks = paints.map { filled += it.volume; min(1.0, filled / total) }
         val whole = min(8.0, max(5.0, 3.5 + .8 * paints.size))
         beats = paints.map { max(.55, whole * it.volume / total) }
-        washes = arrange()
+        // Water leaves little more than its edge.
+        washes = paints.mapIndexed { i, paint -> Wash(marks[i], stain(paint), if (paint.isClear) .26 else 1.0) }
         val look = recipe.look.colors.map(Pigment::of)
         signature = look.maxByOrNull { it.high - it.low } ?: Pigment.of("#E2C79A")
         drop = (look.firstOrNull() ?: signature).mix(look.lastOrNull() ?: signature, .4)
@@ -132,42 +152,27 @@ class PaintDrink private constructor(recipe: Recipe, catalog: Catalog, val cut: 
             Band(levels[((levels.size - 1) * (if (floats) 1 - part else part)).toInt()], if (floats) 1.0 else -1.0,
                 if (floats) look.last() else look.first())
         } else null
-    }
-
-    /**
-     * The largest wash leans out to one side, low or high as the drink has it; the rest gather around its edge and leave the
-     * other side of the sheet bare. Every drink has its own arrangement, and always the same one.
-     */
-    private fun arrange(): List<Wash> {
-        val bySize = paints.indices.sortedByDescending { paints[it].volume }
-        val random = PaintRandom(id.fold(7uL) { seed, c -> seed * 31uL + c.code.toULong() })
-        val side = if (random.next() < .5) -1.0 else 1.0
-        val tilt = (random.next() - .5) * .9
-        val way = if (random.next() < .5) -1.0 else 1.0
-        val turns = doubleArrayOf(0.0, .95, -.85, 1.75, 2.5, -1.6)
-        val jitter = paints.map { random.next() to random.next() }
-        return paints.mapIndexed { index, paint ->
-            val rank = bySize.indexOf(index); val part = sqrt(paint.volume / total)
-            val angle = tilt + way * turns[rank % 6] + (jitter[index].first - .5) * .35
-            val out = if (rank == 0) .30 else .27 + .07 * jitter[index].second
-            if (rank < 3 && paint.volume / total >= .05)
-                Wash(cut.cx / 100 + side * cos(angle) * out, .47 + sin(angle) * out * .78,
-                    if (rank == 0) .09 + .15 * part else .035 + .14 * part, if (paint.isClear) -.8 else .85, stain(paint))
-            else {
-                // Three washes at most; a dash or a leaf is a splash further out, beside the glass and never on it.
-                val lean = if (cos(angle) < 0) min(cos(angle), -.72) else max(cos(angle), .72)
-                Wash(cut.cx / 100 + side * lean * .42, .44 + sin(angle) * .34,
-                    if (paint.isClear) 0.0 else .004 + .005 * jitter[index].second, .8, stain(paint))
-            }
+        val last = paints.size - 1; val part = paints[last].volume / total
+        isLayered = band != null || paints[last].flow === PourFlow.syrup && part > .08 && paints.size > 1
+        // Where every one of them is found in the picture at its own height, all of them are layers; else only the last.
+        val rows = rest.colours; val tops = listOf(0.0) + marks
+        val stacked = band != null && paints.indices.all {
+            distance(paints[it].color, rows[((1 - (tops[it] + tops[it + 1]) / 2) * rows.size).toInt().coerceIn(0, rows.size - 1)]) < .8
         }
+        floats = paints.indices.map { it > 0 && !paints[it].flow.drops && (stacked || it == last && (band?.side ?: 0.0) > 0) }
     }
 
-    /** How far the drink has come round to the picture of it. One with a layer to come is itself before that goes in. */
-    fun finish(poured: Double): Double {
-        val whole = if (band == null) 1.0 else max(marks[marks.size - 2], .5)
-        val t = ((poured / whole - .35) / .65).coerceIn(0.0, 1.0)
-        return t * t * (3 - 2 * t)
+    /** What is laid on top is let down gently. */
+    internal fun flow(index: Int) = if (floats[index]) PourFlow.float else paints[index].flow
+    /** The layer going in at this point, or the last one: the row it lies on, and its colour. */
+    internal fun float(poured: Double): Pair<Double, Pigment>? {
+        val i = index(poured)
+        if (!floats[i]) return null
+        return level(marks[i - 1]) to if (i == paints.size - 1) band?.color ?: paints[i].color else paints[i].color
     }
+
+    /** How far the drink has come round to the picture of it. */
+    fun finish(poured: Double) = PourGlass.ease(.35, 1.0, poured)
 
     fun level(poured: Double): Double {
         val at = poured.coerceIn(0.0, 1.0) * (levels.size - 1); val i = min(levels.size - 2, at.toInt())
@@ -192,14 +197,15 @@ class PaintDrink private constructor(recipe: Recipe, catalog: Catalog, val cut: 
     fun mixture(poured: Double): Pigment {
         var r = 0.0; var g = 0.0; var b = 0.0; var sum = 0.0
         paints.forEachIndexed { index, paint ->
-            if (band != null && index == paints.size - 1) return@forEachIndexed
+            if (isLayered && index == paints.size - 1) return@forEachIndexed
             val part = paint.volume * share(index, poured)
-            r += part * ln(max(paint.color.r, .02)); g += part * ln(max(paint.color.g, .02)); b += part * ln(max(paint.color.b, .02))
+            val taken = PourGlass.takes(paint.color, part)
+            r -= taken[0]; g -= taken[1]; b -= taken[2]
             sum += part
         }
         if (sum <= 0) return Pigment.white
         val mixed = Pigment(exp(r / sum), exp(g / sum), exp(b / sum))
-        if (band != null) return mixed
+        if (isLayered) return mixed
         val t = ((poured - .4) / .6).coerceIn(0.0, 1.0)
         return mixed.mix(finished, t * t * (3 - 2 * t) * .75)
     }
@@ -224,8 +230,8 @@ class PaintDrink private constructor(recipe: Recipe, catalog: Catalog, val cut: 
         }
 
         /** `cut` is null for a drink with no print of its own, which still has its strokes. */
-        fun of(recipe: Recipe, catalog: Catalog, cut: PaintCut? = null): PaintDrink? =
-            if (recipe.items.all { it.optional }) null else PaintDrink(recipe, catalog, cut ?: PaintCut.plain)
+        fun of(recipe: Recipe, catalog: Catalog, cut: PaintCut? = null, rest: PaintRest? = null): PaintDrink? =
+            if (recipe.items.all { it.optional }) null else PaintDrink(recipe, catalog, cut ?: PaintCut.plain, rest)
 
         /** Which stroke belongs to each line, leaving out what is optional. */
         fun positions(items: List<RecipeItem>, drink: PaintDrink): Map<Int, Int> {
