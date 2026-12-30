@@ -324,7 +324,7 @@ import com.ziweiliu.xiaojiudan.ui.coast.HouseOrders
                     Box(Modifier.fillMaxSize().then(if (painted) Modifier else Modifier.padding(padding))) {
                         when (route) {
                             "album" -> workflowState.SaveableStateProvider("album") {
-                                AlbumScreen(bundle.catalog, state, model.plus, onBack = { route = "" },
+                                AlbumScreen(bundle.catalog, state, onBack = { route = "" },
                                     onRecipe = ::openRecipe, onVolume = ::openVolume)
                             }
                             "volume" -> workflowState.SaveableStateProvider("volume") {
@@ -411,7 +411,7 @@ import com.ziweiliu.xiaojiudan.ui.coast.HouseOrders
                                 })
                                 "drinkMenus" -> MenusScreen(catalog, state, model, selectedMenu, onCabinet = { switchTab("cabinet") }, onOpen = ::openPoster, onOrder = { orderMenu(it, "") }, onDrink = ::showMenuRecipe, onPaper = { menuPaper = it })
                                 "journal" -> JournalScreen(catalog, state, model, onEntry = ::showJournal, onNew = { log(null, "", true) })
-                                "shelf" -> key(shelf) { ShelfPage(shelf, menu, catalog, state, model.plus, ::openRecipe, onBack = ::leaveChapter,
+                                "shelf" -> key(shelf) { ShelfPage(shelf, menu, catalog, state, ::openRecipe, onBack = ::leaveChapter,
                                     onCabinet = { tab = "cabinet"; route = "ingredients" }, onNextBottle = { route = "nextBottle" }, onSearch = { route = "search" },
                                     onWrite = { selectedRecipe = ""; recipeOrigin = ""; snapshots["history"] = null; route = "editRecipe" }) }
                                 "colours" -> ColourPage(menu, catalog, state, model, remember(state.journal, catalog) { hadCocktails(state, catalog) }, doors = listOf(

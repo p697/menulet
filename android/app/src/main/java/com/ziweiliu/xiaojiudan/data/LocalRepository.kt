@@ -71,12 +71,9 @@ abstract class MenuletDatabase : RoomDatabase() {
     }
 }
 
-/**
- * Room commits a complete immutable snapshot atomically; decoding failures propagate to the UI. `hasPlus` answers the
- * Menulet Plus entitlement from Google Play; it is asked only when a write goes past the free personal recipe allowance.
- */
-class LocalRepository internal constructor(context: Context, private val database: MenuletDatabase, private val hasPlus: suspend () -> Boolean) {
-    constructor(context: Context, hasPlus: suspend () -> Boolean) : this(context, MenuletDatabase.get(context), hasPlus)
+/** Room commits a complete immutable snapshot atomically; decoding failures propagate to the UI. */
+class LocalRepository internal constructor(context: Context, private val database: MenuletDatabase) {
+    constructor(context: Context) : this(context, MenuletDatabase.get(context))
     private val dao = database.stateDao()
     private val photos = File(context.applicationContext.filesDir, "photos")
     private val temporary = File(context.applicationContext.cacheDir, "backups").apply { mkdirs() }
@@ -100,7 +97,7 @@ class LocalRepository internal constructor(context: Context, private val databas
         mutation.withLock {
             val old = load()
             val next = transform(old)
-            requireRecipeAllowance(old, next)
+            if (next === old) return@withLock
             val chunks = encode(next, previous = old)
             currentCoroutineContext().ensureActive()
             commit(old, next, chunks)
@@ -241,7 +238,6 @@ class LocalRepository internal constructor(context: Context, private val databas
                             else -> entry.copy(photo = previous?.photo?.let { "photos/${entry.id}.jpg" }, photoRevision = previous?.photoRevision)
                         }
                         val next = journalWrite(old, record, keeping)
-                        requireRecipeAllowance(old, next)
                         val chunks = encode(next, previous = old) { if (it.id.equals(entry.id, true) && staged != null) staged else photoFile(it) }
                         coroutine.ensureActive()
                         commit(old, next, chunks, staged?.let { listOf(it to photoFile(record)!!) }.orEmpty())
@@ -258,19 +254,13 @@ class LocalRepository internal constructor(context: Context, private val databas
         private val mutation = Mutex()
 
         /**
-         * A journal entry and its optional "keep these tweaks" version are one write, so a version that does not fit
-         * the free allowance keeps the entry out too. The tasting snapshot stays unchanged even though its recipe is
+         * A journal entry and its optional "keep these tweaks" version are one write. The tasting snapshot stays unchanged even though its recipe is
          * saved separately as a new personal version with another identifier.
          */
         internal fun journalWrite(old: AppState, record: JournalEntry, keeping: PersonalRecipeRecord?): AppState {
             val journal = old.copy(journal = old.journal.filterNot { it.id.equals(record.id, true) } + record)
             return keeping?.let { journal.withPersonalRecipe(it, it.recipe.optionalString("cocktailID") ?: it.id) } ?: journal
         }
-    }
-
-    /** Refuses the whole write before anything commits; Google Play is asked only for a write past the free allowance. */
-    private suspend fun requireRecipeAllowance(old: AppState, next: AppState) {
-        if (exceedsFreeRecipeAllowance(old, next) && !hasPlus()) throw PlusRequiredException()
     }
 
     private fun decode(chunks: List<StateChunk>): AppState {

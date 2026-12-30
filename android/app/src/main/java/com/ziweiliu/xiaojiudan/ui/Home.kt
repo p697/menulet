@@ -12,7 +12,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Search
 import com.ziweiliu.xiaojiudan.ui.coast.*
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -28,8 +27,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ziweiliu.xiaojiudan.billing.PlusStore
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -105,12 +102,10 @@ internal class HomeMenu(private val menu: MenuBuilder.Menu, private val catalog:
 /** The lists behind the first page and the card: `tonight`, `favorites`, or one of the collections by name. */
 internal object MenuShelf { const val TONIGHT = "tonight"; const val FAVORITES = "favorites" }
 
-@Composable internal fun ShelfPage(id: String, menu: HomeMenu, catalog: Catalog, state: AppState, plus: PlusStore, onRecipe: (String) -> Unit, onBack: () -> Unit,
+@Composable internal fun ShelfPage(id: String, menu: HomeMenu, catalog: Catalog, state: AppState, onRecipe: (String) -> Unit, onBack: () -> Unit,
     onCabinet: () -> Unit, onNextBottle: () -> Unit, onSearch: () -> Unit, onWrite: () -> Unit) {
     val words = LocalWords.current
-    val plusState by plus.state.collectAsStateWithLifecycle()
     val collection = MenuCollection.entries.firstOrNull { it.name == id }
-    if (collection != null && PlusAccess.locks(collection, plusState.hasPlus)) { LockedShelf(plus, plusState.checkedEntitlements, catalog, onBack); return }
     val ink = LocalInk.current
     val drinks = remember(id, menu, state.favorites) {
         when {
@@ -317,15 +312,6 @@ fun L10n.showsEnglishEcho(english: String, title: String) =
             Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(18.dp), tint = ink.ink)
         }
         HandRule(seed = 53, color = ink.inkFaint)
-    }
-}
-
-/** The alcohol-free collection before Plus: the paywall in place of the page, once Play has said what this account owns. */
-@Composable private fun LockedShelf(plus: PlusStore, checked: Boolean, catalog: Catalog, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        IconButton(onClick = onBack, Modifier.padding(start = 8.dp, top = 4.dp)) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, tr("返回"), tint = LocalInk.current.ink) }
-        if (checked) PlusPaywall(PlusReason.AlcoholFree, plus, catalog, Modifier.weight(1f), onDone = onBack)
-        else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = LocalInk.current.ink, strokeWidth = 2.dp) }
     }
 }
 

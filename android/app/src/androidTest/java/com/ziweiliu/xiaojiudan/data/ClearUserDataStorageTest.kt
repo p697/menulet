@@ -45,7 +45,7 @@ class ClearUserDataStorageTest {
                 if (armed.get() && sql.startsWith("INSERT", true) && "state_chunks" in sql) inserted.set(true)
                 if (sql == "END TRANSACTION" && inserted.get() && armed.compareAndSet(true, false)) cancellation.get()?.cancel()
             }, { command -> command.run() }).build()
-        repository = LocalRepository(context, database) { false }
+        repository = LocalRepository(context, database)
     }
 
     @After fun tearDown() {

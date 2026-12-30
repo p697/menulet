@@ -63,7 +63,7 @@ private val starterPrints = listOf(MenuPosterStyle.dusk, MenuPosterStyle.group, 
 
 /** Upgrade only the *appearance* of pristine samples. Keep stored IDs, text, ingredients and snapshots. */
 internal fun DrinkMenu.onDisplay(): DrinkMenu {
-    if (selectedPosterStyle.isPrint || design != null || isPinned || isArchived) return this
+    if (shownPosterStyle.isPrint || design != null || isPinned || isArchived) return this
     val preset = starterMenus.indexOfFirst { it.id == id && it.initialRevision == DrinkMenu.instant(modifiedAt) }
     if (preset < 0) return this
     val source = listOf(starterMenus[preset], legacyStarters[preset]).firstOrNull {

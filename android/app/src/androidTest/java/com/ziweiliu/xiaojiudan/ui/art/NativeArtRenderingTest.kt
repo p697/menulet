@@ -94,7 +94,7 @@ class NativeArtRenderingTest {
             listOf("zh-Hans", "en").forEach { language ->
                 CompositionLocalProvider(LocalWords provides L10n(language, mapOf("en" to english))) {
                     MenuletTheme("light") {
-                        MenuPosterStyle.entries.forEach { style ->
+                        PaintedStyles.choices.forEach { style ->
                             val pages = rememberMenuPages(base.copy(title = if (language == "en") "Tonight's Menu" else base.title).withPosterStyle(style), realCatalog)
                             SideEffect { prepared[style to language] = pages }
                         }
@@ -104,7 +104,7 @@ class NativeArtRenderingTest {
         }
         compose.waitForIdle()
         compose.runOnIdle {
-            assertEquals(MenuPosterStyle.entries.size * 2, prepared.size)
+            assertEquals(PaintedStyles.choices.size * 2, prepared.size)
             val signatures = mutableSetOf<Int>()
             prepared.forEach { (key, pages) ->
                 val (style, language) = key
@@ -134,7 +134,7 @@ class NativeArtRenderingTest {
                     } finally { image.recycle(); file.delete() }
                 }
             }
-            assertTrue("templates must produce different geometry", signatures.size >= MenuPosterStyle.entries.size)
+            assertTrue("templates must produce different geometry", signatures.size >= PaintedStyles.choices.size)
             File(evidence, "README.txt").writeText("Android instrumentation 原生绘制证据：所有画法的中英文使用生产 MenuRendering 的真实 TextMeasurer、MenuImageExporter 与 CanvasDrawScope。另含17杯型、15容器、22静物、真实分层与可寻址跟调帧。此目录是原生离屏渲染结果；Launcher/交互截屏由主任务单独记录。\n")
         }
     }
