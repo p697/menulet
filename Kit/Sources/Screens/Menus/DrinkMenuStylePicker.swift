@@ -117,6 +117,7 @@ private struct MenuStyleSample: View {
             case .window:
                 let lead = Color(hex: "#17151B")
                 let panes = [["#2A4FC4", "#4A5FC0", "#7B1FA0"], ["#2F86B8", "#F0D78A", "#A8408E"], ["#0E8A7D", "#E9B65A", "#C2185B"], ["#1E6BD6", "#4B47B8", "#5A2FC0"]]
+                context.fill(Path(CGRect(x: 0, y: 0, width: 78, height: 100)), with: .color(lead))
                 for (row, colours) in panes.enumerated() {
                     for (column, hex) in colours.enumerated() {
                         let x = CGFloat(column) * 26, y = 18 + CGFloat(row) * 21, lean = CGFloat((row + column) % 2 == 0 ? 4 : -4)

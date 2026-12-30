@@ -116,9 +116,10 @@ extension PigmentPress {
             page.fill(CGRect(x: 0, y: 0, width: w, height: h))
             for glow in glows { Self.shine(glow, on: page, unit: Double(w)) }
             for cup in cups { Self.stand(cup, on: page, unit: Double(w), white: true) }
-        }), let outline = Self.sketch(w, h, { page in
+        }), var outline = Self.sketch(w, h, { page in
             for cup in cups { Self.stand(cup, on: page, unit: Double(w), white: false) }
         }) else { return nil }
+        Self.settle(&outline, w, h)
         var dice = PigmentDice(seed)
         let big = Self.pieces(coarse, tall, scene, outline, w, h, inside: false, &dice), small = Self.pieces(fine, tall, scene, outline, w, h, inside: true, &dice)
         guard let mask = upload(outline, w, h), let bigAt = upload(big), let bigInk = upload(big.colors, big.across, big.down),
@@ -150,6 +151,25 @@ extension PigmentPress {
             return true
         }
         return drawn ? bytes : nil
+    }
+
+    /// Watercolour frays at the rim, lead does not: even out the edge the strip will follow.
+    private static func settle(_ bytes: inout [UInt8], _ w: Int, _ h: Int) {
+        var from = [UInt8](repeating: 0, count: w * h), to = from
+        for i in 0..<(w * h) { from[i] = bytes[i * 4 + 3] }
+        for step in [1, w, 1, w] {
+            from.withUnsafeBufferPointer { a in
+                to.withUnsafeMutableBufferPointer { b in
+                    for i in 0..<(w * h) {
+                        var sum = 0
+                        for k in -2...2 { sum += Int(a[min(w * h - 1, max(0, i + k * step))]) }
+                        b[i] = UInt8(sum / 5)
+                    }
+                }
+            }
+            swap(&from, &to)
+        }
+        for i in 0..<(w * h) { bytes[i * 4 + 3] = from[i] }
     }
 
     private static func shine(_ glow: Glow, on page: CGContext, unit: Double) {
