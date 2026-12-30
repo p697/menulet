@@ -45,7 +45,7 @@ public final class ColourField {
         let own = Float(seed), w = width, scale = scale, last = field.glazes.count - 1
         let colors = field.glazes.map { [Self.tint($0.rim), Self.tint($0.deep), Self.tint($0.main), Self.tint($0.main), Self.tint($0.light)] }
         // How far inside the edge each glaze ends, over what distance it fades, and how much of what is below it covers.
-        let glazes: [(inset: Float, soft: Float, cover: Float)] = [(-26, 58, 0.42), (-6, 34, 0.62), (12, 40, 0.66), (30, 70, 0.5)]
+        let glazes: [(inset: Float, soft: Float, cover: Float)] = [(-24, 56, 0.55), (-6, 34, 0.66), (14, 40, 0.76), (30, 66, 0.62)]
         let lamps = field.lamps.map { SIMD4(Float($0.midX), Float($0.minY + $0.height * 0.42), Float($0.width * 0.85), Float($0.height * 0.62)) }
         let top = max(0, Int((minY - 110) * scale)), low = min(height - 1, Int((maxY + 110) * scale) + 1)
         guard top <= low else { return }
@@ -75,7 +75,7 @@ public final class ColourField {
                             let u = (X - at.x) / at.z, v = (Y - at.y) / at.w
                             lamp = max(lamp, exp(-(u * u + v * v)))
                         }
-                        let light = smooth(10, 150, inside) * max(0, 0.24 + cloud * 0.45 + lamp * 0.5 + brush * 0.12) * above
+                        let light = smooth(10, 150, inside) * max(0, 0.26 + cloud * 0.36 + lamp * 0.56 + brush * 0.12) * above
                         c += (from[4] + (to[4] - from[4]) * part - c) * min(1, light)
                         paint[y * w + x] = c
                     }
