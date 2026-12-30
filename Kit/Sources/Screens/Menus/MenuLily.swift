@@ -47,27 +47,27 @@ enum LilySheet: PictureSheet {
 
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
         let n = drinks.count, tall = shape.height * 1080, foot = tall - shape.tail * 1080, type = n < 3 ? 56.0 : 47
-        var rows = MenuPigments.Rows(top: shape.head * 1080 + 34, bottom: foot - 16, caption: 0)
+        var rows = MenuPigments.Rows(top: shape.head * 1080 + 26, bottom: foot - 16, caption: 0)
         rows.sides = n == 5 ? [(100, 980), (16, 1064)] : n == 3 ? [(16, 1064)] : [(24, 1056)]
         rows.fill = n < 3 ? 0.8 : 0.92
         rows.tallest = n == 1 ? 1040 : 900
         // A name a little too long for its place is set smaller; a much longer one gets a second line.
-        let name = (rows.wraps(drinks, type: type * (drinks.allSatisfy(\.latin) ? 0.68 : 0.83), margin: 20) ? 2.7 : 1.5) * type
+        let name = (rows.wraps(drinks, type: type * (drinks.allSatisfy(\.latin) ? 0.68 : 0.83), margin: 20) ? 2.6 : 1.36) * type
         // One or two glasses have room to show the whole of their reflection.
-        rows.caption = name + 28 + (n < 3 ? 90 : 0)
+        rows.caption = name + 22 + (n < 3 ? 90 : 0)
         rows.step = { _, column, count in count == 3 ? [-6, 6, -6][column] : count == 2 ? [-6, 6][column] : 0 }
         let places = rows.stand(drinks, cups, mirrored: shape.mirrored)
         let marks = places.map {
-            MenuPigments.mark($0.drink, x: $0.x, y: $0.foot + 14 + name / 2, width: $0.cell - 20, height: name, type: type, color: pale)
+            MenuPigments.mark($0.drink, x: $0.x, y: $0.foot + 12 + name / 2, width: $0.cell - 20, height: name, type: type, color: pale)
         }
         let words = zip(places, drinks).map { place, drink in
             let run = drink.ems * type * 1.06, wide = min(run, place.cell - 30)
-            return CGRect(x: place.x - wide / 2, y: place.foot + 14, width: wide, height: name)
+            return CGRect(x: place.x - wide / 2, y: place.foot + 12, width: wide, height: name)
         }
         let glasses = places.map { place in
             PigmentEasel.Cup(image: cups[place.drink].image, picture: place.picture(cups[place.drink]), body: place.body, color: MenuPigments.voice(drinks[place.drink]))
         }
-        let sheet = PigmentEasel(width: shape.width, tall: shape.height).flatMap { Pond(easel: $0, foot: foot, glasses: glasses, names: words).paint() }
+        let sheet = PigmentEasel(width: shape.width, tall: shape.height).flatMap { Pond(easel: $0, foot: foot, glasses: glasses, names: words, mirrored: shape.mirrored).paint() }
         return MenuPrint(sheet: sheet, marks: marks, plates: places.map { $0.plate(cups[$0.drink]) })
     }
 
@@ -103,9 +103,10 @@ private struct Pond {
     let glasses: [PigmentEasel.Cup]
     /// Where the water has to lie dark and calm, because a name is written there.
     let names: [CGRect]
+    let mirrored: Bool
 
     func paint() -> PigmentPress.Sheet? {
-        guard let scene = PigmentEasel.scene("lily"), let water = easel.draft(cups: [], { ground(scene, on: $0) }),
+        guard let scene = PigmentEasel.scene("lily"), let plain = easel.draft(cups: [], { ground(scene, on: $0) }), let water = easel.draft(cups: [], { ground(scene, evening: true, on: $0) }),
               let mirror = easel.draft(cups: [], { page in for glass in glasses { reflect(glass, on: page) } }) else { return nil }
         for glass in glasses {
             PigmentEasel.silhouette(glass.image, RGB(hex: "#FFF6FA")).map { PigmentEasel.put($0, in: glass.picture, on: easel.page, alpha: 0.34) }
@@ -122,7 +123,7 @@ private struct Pond {
         }) else { return nil }
         let oil = OilPaint(water, on: easel)
         var dice = PigmentDice(3)
-        lap(oil, water, mirror, &dice)
+        lap(oil, plain, water, mirror, &dice)
         deepen(oil, water, mirror, &dice)
         ripple(oil, whole, &dice)
         oil.lay(easel.page)
@@ -137,17 +138,22 @@ private struct Pond {
     private var corners: [(CGRect, CGRect)] {
         guard easel.tall - foot > 150 else { return [] }
         // Words that fill the width push them half out of the page.
-        let out = easel.tall - foot > 330 ? 50.0 : 0
+        let out = easel.tall - foot > 330 ? 130.0 : 46
         return [(CGRect(x: 0, y: 1185, width: 300, height: 255), -74 - out), (CGRect(x: 262, y: 1268, width: 330, height: 172), 850 + out)].map { from, x in
-            (from, CGRect(x: x, y: easel.tall - from.height * 0.9 - 14, width: from.width * 0.9, height: from.height * 0.9))
+            (from, CGRect(x: x, y: easel.tall - from.height * 0.82 - 14, width: from.width * 0.82, height: from.height * 0.82))
         }
     }
     private var blooms: [CGPoint] {
         [(42, 553), (53, 682), (1018, 915), (1040, 1018)].map { CGPoint(x: $0.0, y: $0.1) }.filter { $0.y < nightfall }
-            + zip(corners, [CGPoint(x: 135, y: 143), CGPoint(x: 128, y: 120)]).map { CGPoint(x: $0.1.minX + $1.x * 0.9, y: $0.1.minY + $1.y * 0.9) }
+            + zip(corners, [CGPoint(x: 135, y: 143), CGPoint(x: 128, y: 120)]).map { CGPoint(x: $0.1.minX + $1.x * 0.82, y: $0.1.minY + $1.y * 0.82) }
     }
+    /// Where a spot of the page lies in the scene, which is turned around when the page reads from the right.
+    private func inScene(_ x: Double) -> Double { mirrored ? 1080 - x : x }
 
-    private func ground(_ scene: CGImage, on page: CGContext) {
+    /// The pond as it is by day; and with the evening on it, which is what gets painted.
+    private func ground(_ scene: CGImage, evening: Bool = false, on page: CGContext) {
+        page.saveGState()
+        if mirrored { page.translateBy(x: 1080, y: 0); page.scaleBy(x: -1, y: 1) }
         PigmentEasel.put(scene, in: CGRect(x: 0, y: 0, width: 1080, height: 1440), on: page)
         // The calmest water of the scene goes on for as long as the title needs it.
         var y = nightfall - 20, turned = false
@@ -159,13 +165,19 @@ private struct Pond {
             turned.toggle()
         }
         let night = LilySheet.ground
-        shade(RGB(hex: "#4B50A6"), [(0, 0), (1, 0.22)], from: 420, to: nightfall, on: page)
-        shade(night, [(0, 0), (0.35, 0.62), (0.75, 0.86), (1, 1)], from: nightfall - 30, to: easel.tall - 14, on: page)
-        if !corners.isEmpty {
-            for (from, at) in corners {
-                patch(scene, from, at: at, on: page) { round(RGB(r: 0, g: 0, b: 0), [(0, 1), (0.8, 1), (1, 0)], in: at, on: $0) }
-            }
-            shade(night, [(0, 0), (1, 0.24)], from: nightfall, to: easel.tall, on: page)
+        if evening {
+            shade(RGB(hex: "#4B50A6"), [(0, 0), (1, 0.22)], from: 420, to: nightfall, on: page)
+            shade(night, [(0, 0), (0.35, 0.62), (0.75, 0.86), (1, 1)], from: nightfall - 30, to: easel.tall - 14, on: page)
+        }
+        for (from, at) in corners {
+            patch(scene, from, at: at, on: page) { round(RGB(r: 0, g: 0, b: 0), [(0, 1), (0.8, 1), (1, 0)], in: at, on: $0) }
+        }
+        page.restoreGState()
+        guard evening else { return }
+        if !corners.isEmpty { shade(night, [(0, 0), (1, 0.24)], from: nightfall, to: easel.tall, on: page) }
+        // Under every row the water lies deeper, from bank to bank.
+        for name in names {
+            round(RGB(hex: "#454A9C"), [(0, 0.42), (0.55, 0.28), (1, 0)], in: CGRect(x: name.midX - 460, y: name.minY - 50, width: 920, height: name.height + 100), on: page)
         }
         // Every glass darkens the water it stands in, so its edges come forward.
         for glass in glasses {
@@ -247,32 +259,35 @@ private struct Pond {
     private func piece(_ mirror: PigmentEasel.Draft, _ x: Double, _ y: Double, _ dice: inout PigmentDice) -> Tint? {
         let seen = mirror.color(x + (PigmentEasel.grain(x / 400 + 9, y / 11) - 0.5) * 46, y)
         guard seen.w > 40, dice.next() < seen.w / 255 * 0.92 else { return nil }
-        let color = PigmentEasel.loud(Tint(seen.x, seen.y, seen.z, 0) * (255 / seen.w), 1.2)
+        var color = PigmentEasel.loud(Tint(seen.x, seen.y, seen.z, 0) * (255 / seen.w), 1.2)
+        // The dark line around a glass is lost in the water, or it would lie there like a twig.
+        color += (Self.line - color) * PigmentEasel.smooth(0.3, 0.08, PigmentEasel.light(color)) * 0.7
         return color + (Self.night - color) * PigmentEasel.smooth(foot - 60, foot + 40, y) * 0.62
     }
 
     private enum Pass { case broad, fine, plants }
 
     /// Level strokes over the whole pond, then the leaves and flowers in short ones that follow their drawing.
-    private func lap(_ oil: OilPaint, _ water: PigmentEasel.Draft, _ mirror: PigmentEasel.Draft, _ dice: inout PigmentDice) {
-        let flow = PigmentEasel.flow(water, soft: 1), blooms = blooms, corners = corners.map(\.1), all = CGRect(x: 0, y: 0, width: 1080, height: easel.tall - 22)
-        for (pass, across, down) in [(Pass.broad, 20.0, 8.0), (.fine, 26, 15), (.plants, 7.5, 6.5)] {
+    private func lap(_ oil: OilPaint, _ plain: PigmentEasel.Draft, _ water: PigmentEasel.Draft, _ mirror: PigmentEasel.Draft, _ dice: inout PigmentDice) {
+        let flow = PigmentEasel.flow(plain, soft: 1), blooms = blooms, corners = corners.map(\.1), all = CGRect(x: 0, y: 0, width: 1080, height: easel.tall - 22)
+        for (pass, across, down) in [(Pass.broad, 20.0, 8.0), (.fine, 26, 15), (.plants, 5.4, 4.8)] {
             for (x, y) in spots(all, across, down, &dice) {
                 var color = water.color(x, y)
-                let bloom = blooms.contains { hypot((x - $0.x) / 64, (y - $0.y) / 50) < 1 }
-                guard (bloom || Self.leaf(color)) == (pass == .plants) else { continue }
+                let bloom = blooms.contains { hypot((inScene(x) - $0.x) / 64, (y - $0.y) / 50) < 1 }
+                // Where a glass is mirrored the water is clear of leaves.
+                guard (bloom || (Self.leaf(plain.color(x, y)) && mirror.color(x, y).w < 90)) == (pass == .plants) else { continue }
                 let near = 0.75 + 0.5 * y / easel.tall, dim = 1 - PigmentEasel.smooth(nightfall, easel.tall - 60, y) * 0.8, level = (PigmentEasel.grain(x / 170, y / 90) - 0.5) * 0.24
                 var stroke: OilPaint.Stroke
                 if pass == .plants {
                     // Flowers hold the last of the light.
                     if bloom { color *= 1.14 }
-                    let way = flow.at(x, y), long = bloom ? 5 + dice.next() * 4 : 7 + dice.next() * 7
+                    let way = flow.at(x, y), long = bloom ? 5 + dice.next() * 4 : 6 + dice.next() * 6
                     stroke = .init(x: x, y: y, reach: long, breadth: bloom ? 1.8 + dice.next() : 2.3 + dice.next() * 1.4,
                                    angle: bloom || way.strength > 0.015 ? way.angle : level, color: color, other: color)
                 } else {
                     let fine = pass == .fine
                     // Night water comes right up to the lilies at the foot.
-                    if corners.contains(where: { $0.insetBy(dx: -8, dy: -8).contains(CGPoint(x: x, y: y)) }) { color = water.color(260 + dice.next() * 560, y) }
+                    if corners.contains(where: { $0.insetBy(dx: -8, dy: -8).contains(CGPoint(x: inScene(x), y: y)) }) { color = water.color(260 + dice.next() * 560, y) }
                     var other = water.color(x + (dice.next() - 0.5) * 70, y + (dice.next() - 0.5) * 16)
                     if let piece = piece(mirror, x, y, &dice) {
                         color += (piece - color) * 0.88
@@ -281,8 +296,8 @@ private struct Pond {
                     stroke = .init(x: x, y: y, reach: (fine ? 9 + dice.next() * 13 : 20 + dice.next() * 26) * near,
                                    breadth: (fine ? 1.9 + dice.next() * 1.6 : 5.2 + dice.next() * 4) * near, angle: level, color: color, other: other)
                 }
-                stroke.color = jitter(PigmentEasel.loud(stroke.color, 1.2), 20 * dim, 14 * dim, &dice)
-                stroke.other = jitter(PigmentEasel.loud(stroke.other, 1.2), 24 * dim, 14 * dim, &dice)
+                stroke.color = jitter(PigmentEasel.loud(stroke.color, 1.3), 20 * dim, 14 * dim, &dice)
+                stroke.other = jitter(PigmentEasel.loud(stroke.other, 1.3), 24 * dim, 14 * dim, &dice)
                 stroke.bend = (dice.next() - 0.5) * stroke.breadth * 1.2
                 (stroke.body, stroke.relief) = (0.92, dim)
                 oil.lay(stroke, &dice)
@@ -292,18 +307,20 @@ private struct Pond {
 
     /// The water around every foot catches the light, in broken rings.
     private func ripple(_ oil: OilPaint, _ whole: PigmentEasel.Draft, _ dice: inout PigmentDice) {
-        let tints = ["#FFEBDB", "#F9CBDA", "#D9C9EE"].map { Self.tint($0) }
+        let tints = ["#FFE3DC", "#EFB6D2", "#B9B4EC"].map { Self.tint($0) }
         for glass in glasses {
             let body = glass.body, line = body.maxY - 7, on = stride(from: body.minX, through: body.maxX, by: 3).filter { whole.cup($0, line) > 0.4 }
             let left = on.first ?? body.minX, right = on.last ?? body.maxX, half = max(30, (right - left) / 2), x0 = (left + right) / 2
-            for ring in 0..<(glasses.count < 3 ? 3 : 2) {
-                let a = half * (1.1 + 0.34 * Double(ring)) + 8, b = a * 0.17, y0 = body.maxY - half * 0.11
-                for step in stride(from: 0, to: 2 * Double.pi, by: 13 / a) where dice.next() > 0.22 + 0.26 * Double(ring) {
-                    let turn = step + dice.next() * 0.1, pick = Int(dice.next() * 3)
-                    var stroke = OilPaint.Stroke(x: x0 + a * cos(turn), y: y0 + b * sin(turn), reach: 10 + dice.next() * 12, breadth: 1.7 + dice.next() * 1.5,
-                                                 angle: atan(tan(atan2(b * cos(turn), -a * sin(turn)))) * 0.18,
+            for ring in 0..<3 {
+                let a = half * (1.08 + 0.3 * Double(ring)) + 10, b = a * 0.16, y0 = body.maxY - half * 0.1
+                for step in stride(from: 0, to: 2 * Double.pi, by: 17 / a) {
+                    // Widest and brightest at the two sides, where the water turns; gone in the middle of the outer rings.
+                    let turn = step + dice.next() * 0.1, side = abs(cos(turn)), pick = Int(dice.next() * 3)
+                    guard dice.next() < (ring == 0 ? 0.9 : side * side * (1.1 - 0.3 * Double(ring))) else { continue }
+                    var stroke = OilPaint.Stroke(x: x0 + a * cos(turn), y: y0 + b * sin(turn), reach: 11 + (1 - side) * 16 + dice.next() * 10, breadth: 1.3 + dice.next() * 1.3,
+                                                 angle: atan(tan(atan2(b * cos(turn), -a * sin(turn)))) * 0.08,
                                                  color: jitter(tints[pick], 16, 10, &dice), other: jitter(tints[(pick + 1) % 3], 30, 16, &dice))
-                    stroke.body = 0.85 - 0.22 * Double(ring)
+                    stroke.body = (0.5 + 0.35 * side) * (1 - 0.25 * Double(ring))
                     oil.lay(stroke, &dice)
                 }
             }
@@ -317,12 +334,12 @@ private struct Pond {
             // However pale the drink, it stays darker than the words.
             let full = Tint(glass.color.r, glass.color.g, glass.color.b, 1) * 255, own = full * min(0.55, 0.38 / max(0.01, PigmentEasel.light(full)))
             let half = max(name.width * 0.5, glass.body.width * 0.36)
-            for (x, y) in spots(CGRect(x: name.midX - half, y: name.minY, width: half * 2, height: name.height).insetBy(dx: -130, dy: -30), 17, 6, &dice) {
-                let u = max(0, abs(x - name.midX) - half * 0.9) / 150, v = max(0, abs(y - name.midY) - name.height * 0.36) / (name.height * 0.14 + (y < name.midY ? 34 : 14))
+            for (x, y) in spots(CGRect(x: name.midX - half, y: name.minY, width: half * 2, height: name.height).insetBy(dx: -210, dy: -30), 17, 6, &dice) {
+                let u = max(0, abs(x - name.midX) - half * 0.8) / 230, v = max(0, abs(y - name.midY) - name.height * 0.3) / (name.height * 0.2 + (y < name.midY ? 22 : 18))
                 let near = PigmentEasel.smooth(0, 0.9, 1 - hypot(u, v))
                 guard near > 0.05 else { continue }
                 let under = piece(mirror, x, y, &dice) ?? water.color(x, y), dark = near * (0.74 + dice.next() * 0.2), pick = Int(dice.next() * 3)
-                let fleck = dice.next() < 0.34 ? 0.45 + dice.next() * 0.3 : 0.1, shade = deep[pick] + (own - deep[pick]) * fleck, color = under + (shade - under) * dark
+                let fleck = dice.next() < 0.46 ? 0.5 + dice.next() * 0.4 : 0.12, shade = deep[pick] + (own - deep[pick]) * fleck, color = under + (shade - under) * dark
                 var stroke = OilPaint.Stroke(x: x, y: y, reach: 16 + dice.next() * 26, breadth: 3.6 + dice.next() * 3, angle: (dice.next() - 0.5) * 0.08,
                                              color: jitter(color, 10, 8, &dice), other: jitter(under + (deep[(pick + 1) % 3] - under) * dark, 16, 12, &dice))
                 (stroke.body, stroke.relief) = (min(0.92, near * 1.2), 0.8)
@@ -346,13 +363,13 @@ private struct Pond {
                     // Follow the curve of the glass to the end of the stroke.
                     let ahead = flow.at(x + cos(way.angle) * long * 0.7, y + sin(way.angle) * long * 0.7).angle - way.angle, turn = atan(tan(ahead))
                     stroke.bend = max(-0.35, min(0.35, turn)) * long * 0.6
-                    (stroke.body, stroke.relief) = (body, 0.7)
+                    (stroke.body, stroke.relief) = (body, 0.95)
                     oil.lay(stroke, &dice)
                 }
             }
         }
     }
 
-    private static let night = tint("#2B2A56")
+    private static let night = tint("#2B2A56"), line = tint("#4C3E78")
     private static func tint(_ hex: String) -> Tint { let c = RGB(hex: hex); return Tint(c.r * 255, c.g * 255, c.b * 255, 255) }
 }
