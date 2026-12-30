@@ -16,12 +16,14 @@ enum DotsSheet: PictureSheet {
     nonisolated fileprivate static let leaves = 858.0, frame = 30.0
 
     static func heading(_ credit: MenuCredit) -> PictureHeading {
-        let size = face.size(fitting: credit.title, width: titleWidth, most: 48 * credit.scale, least: 30 * credit.scale)
+        // A word with a hyphen in it goes to the next line whole.
+        let title = credit.title.replacingOccurrences(of: "-", with: "-\u{2060}")
+        let size = face.size(fitting: title, width: titleWidth, most: 48 * credit.scale, least: 30 * credit.scale)
         let small = credit.subtitle.isEmpty ? 0 : face.size(fitting: credit.subtitle, width: titleWidth, most: 18 * credit.scale, least: 15 * credit.scale)
         func tall(_ text: String, _ size: CGFloat) -> CGFloat { text.isEmpty ? 0 : face.extent(of: text, size: size, width: titleWidth).height }
-        return PictureHeading(height: 24 + tall(credit.title, size) + tall(credit.subtitle, small), usual: 112, view: AnyView(
+        return PictureHeading(height: 24 + tall(title, size) + tall(credit.subtitle, small), usual: 112, view: AnyView(
             VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: credit.title).font(face.font(for: credit.title, size: size))
+                Text(verbatim: title).font(face.font(for: title, size: size))
                 if !credit.subtitle.isEmpty { Text(verbatim: credit.subtitle).font(face.font(for: credit.subtitle, size: small)) }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -37,11 +39,13 @@ enum DotsSheet: PictureSheet {
         func stand(_ lines: Double) -> [MenuPigments.Place] {
             self.stand(drinks, cups, top: shape.head * 1080 + 22, bottom: shape.height * 1080 - frame - 18, caption: lines * line + 32, mirrored: shape.mirrored)
         }
-        var lines = 1.45, places = stand(lines)
-        if places.contains(where: { drinks[$0.drink].ems * line * 1.04 > $0.cell - 14 }) { lines = 2.5; places = stand(lines) }
+        // Names a little too long for one line are all set a little smaller; much longer ones get a second line.
+        var lines = 1.45, places = stand(lines), type = line * (places.map { ($0.cell - 14) / (drinks[$0.drink].ems * line * (drinks[$0.drink].latin ? 1.13 : 1.04)) }.min() ?? 1)
+        if type < line * 0.8 { (lines, type) = (2.5, line); places = stand(lines) }
+        type = min(type, line)
         let last = places.last?.row ?? 0
         let marks = places.map {
-            MenuPigments.mark($0.drink, x: $0.x, y: $0.foot + 6 + lines * line / 2, width: $0.cell - 14, height: lines * line, type: line, color: $0.row == last ? cream : ink)
+            MenuPigments.mark($0.drink, x: $0.x, y: $0.foot + 6 + lines * line / 2, width: $0.cell - 14, height: lines * line, type: type, color: $0.row == last ? cream : ink)
         }
         return MenuPrint(sheet: Lawn(drinks, places, cups, marks, shape)?.paint(), marks: marks, plates: places.map { $0.plate(cups[$0.drink]) })
     }
@@ -130,22 +134,27 @@ private struct Lawn {
         dusk = max(shore + 60, first.row == last.row ? last.foot - high * 0.06 : (back.map(\.body.minY).min() ?? 0) - 70)
         deep = dusk + (H - dusk) * 0.32
         func only(_ page: CGContext) { for cup in stand { PigmentEasel.put(cup, on: page) } }
+        let fading = CGColorSpace(name: CGColorSpace.sRGB).flatMap { CGGradient(colorSpace: $0, colorComponents: [0, 0, 0, 1, 0, 0, 0, 0.9, 0, 0, 0, 0], locations: [0, 0.4, 0.96], count: 3) }
         func fallen(_ page: CGContext) {
             for cup in stand {
-                // Three times, a little apart, or a stem would leave no shadow.
+                // Three times, a little apart, or a stem would leave no shadow; and fainter the further it falls.
                 for low in [-7.0, 0, 7] {
                     page.saveGState()
                     page.translateBy(x: cup.body.midX, y: cup.body.maxY - 10 + low)
                     page.concatenate(CGAffineTransform(a: 1, b: 0, c: shape.mirrored ? 0.95 : -0.95, d: 0.30, tx: 0, ty: 0))
                     page.translateBy(x: -cup.body.midX, y: -cup.body.maxY)
+                    page.beginTransparencyLayer(in: cup.body, auxiliaryInfo: nil)
                     PigmentEasel.put(cup, on: page)
+                    page.setBlendMode(.destinationIn)
+                    fading.map { page.drawLinearGradient($0, start: CGPoint(x: 0, y: cup.body.maxY), end: CGPoint(x: 0, y: cup.body.minY), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]) }
+                    page.endTransparencyLayer()
                     page.restoreGState()
                 }
             }
         }
         guard let view = PigmentEasel.scene("dots"),
               let scene = easel.draft(scale: 0.25, cups: [], { PigmentEasel.put(view, in: CGRect(x: 0, y: 0, width: 1080, height: 1440), on: $0) }),
-              let glass = easel.draft(cups: stand, only), let haze = easel.draft(scale: 1 / 26, cups: [], only), let shade = easel.draft(scale: 0.25, cups: [], fallen)
+              let glass = easel.draft(cups: stand, only), let haze = easel.draft(scale: 1 / 26, cups: [], only), let shade = easel.draft(scale: 0.1, cups: [], fallen)
         else { return nil }
         (self.scene, self.glass, self.haze, self.shade, outline) = (scene, glass, haze, shade, glass.silhouette())
         names = marks.map { mark in
@@ -160,7 +169,13 @@ private struct Lawn {
         var x = mirrored ? 1080 - x : x, down: Double
         let rise = 55 * x / 1080, bank = shore - rise, boats = hills + 150
         var sky = false
-        if y < hills {
+        // Beside a title there is nothing but sky; the leaves begin where it ends, bough by bough.
+        let leaves = titled && y < hills + 40 ? DotsSheet.leaves - 34 + 120 * PigmentEasel.grain(4, y / 64) + 40 * (PigmentEasel.grain(x / 24, y / 24) - 0.5) : 0
+        if y < hills, titled, x >= leaves {
+            // However high the sky, leaves keep their size: the boughs go up and down it.
+            let up = (hills - y).truncatingRemainder(dividingBy: 280)
+            down = 150 - (up < 140 ? up : 280 - up)
+        } else if y < hills {
             down = y / hills * 150
         } else if y < boats {
             down = 150 + y - hills
@@ -174,8 +189,7 @@ private struct Lawn {
         } else {
             down = y < deep ? 1000 + 200 * (y - dusk) / (deep - dusk) : 1200 + 240 * (y - deep) / (H - deep)
         }
-        // Beside a title there is nothing but sky; the leaves begin where it ends.
-        if titled, y < hills + 40, x < DotsSheet.leaves + (PigmentEasel.grain(x / 34, y / 34) - 0.5) * 90 {
+        if x < leaves {
             x *= 230 / DotsSheet.leaves
             sky = y < hills
         }
@@ -189,26 +203,28 @@ private struct Lawn {
     private func ground(_ x: Double, _ y: Double, bare: Bool = false) -> (tone: Tone, play: Double) {
         let seen = view(x, y)
         var tone = seen.tone, play = seen.sky ? 0.55 : 1.0
+        // Where a name will stand the dots calm down: full sun on the lawn, deep shade below it, and no shadow across either.
+        var calm = 0.0, night = false
+        for name in names where abs(y - name.box.midY) < name.box.height * 0.26 + 60 {
+            let u = max(0, abs(x - name.box.midX) - name.long / 2) / 150, v = max(0, abs(y - name.box.midY) - name.box.height * 0.26) / 44
+            let k = PigmentEasel.smooth(1, 0.1, hypot(u, v) + (PigmentEasel.grain(x / 40 + 9, y / 22) - 0.5) * 0.5)
+            if k > calm { (calm, night) = (k, name.pale) }
+        }
         let shadow = shade.soft(x, y)
         if shadow.cover > 0.05 {
             // Light that has been through a drink keeps some of its colour.
             let own = shadow.color.lab
-            tone += (Tone(0.40, 0.055 + own.y * 0.5, -0.14 + max(0, own.z) * 0.5) - tone) * PigmentEasel.smooth(0.05, 0.45, shadow.cover) * 0.88
+            tone += (Tone(0.40, 0.055 + own.y * 0.5, -0.14 + max(0, own.z) * 0.5) - tone) * PigmentEasel.smooth(0.05, 0.5, shadow.cover) * 0.88 * (1 - calm)
         }
         let near = haze.soft(x, y)
         if !bare, near.cover > 0.02 {
-            let k = PigmentEasel.smooth(0.02, 0.36, near.cover), pale = PigmentEasel.smooth(0.55, 0.8, near.color.lab.x)
+            let k = PigmentEasel.smooth(0.02, 0.36, near.cover) * (night ? 1 : 1 - calm), pale = PigmentEasel.smooth(0.55, 0.8, near.color.lab.x)
             let dark = Tone(min(tone.x, 0.54), tone.y * 1.1 - 0.025, tone.z * 0.35 - 0.085), light = Tone(max(tone.x, 0.80), tone.y * 0.6, tone.z * 0.6 + 0.03)
             tone += (light + (dark - light) * pale - tone) * k * 0.68
             play *= 1 - 0.35 * k
         }
-        for name in names where abs(y - name.box.midY) < name.box.height * 0.26 + 60 {
-            // Where a name will stand the dots calm down: full sun on the lawn, deep shade below it.
-            let u = max(0, abs(x - name.box.midX) - name.long / 2) / 150, v = max(0, abs(y - name.box.midY) - name.box.height * 0.26) / 44
-            let k = PigmentEasel.smooth(1, 0.1, hypot(u, v) + (PigmentEasel.grain(x / 40 + 9, y / 22) - 0.5) * 0.5) * (name.pale ? 0.86 : 0.74)
-            tone += ((name.pale ? Tone(0.33, 0.035, -0.135) : Tone(0.875, -0.045, 0.155)) - tone) * k
-            play *= 1 - 0.5 * k
-        }
+        tone += ((night ? Tone(0.33, 0.035, -0.135) : Tone(0.89, -0.05, 0.175)) - tone) * calm * (night ? 0.86 : 0.78)
+        play *= 1 - 0.5 * calm
         return (tone, play)
     }
 
@@ -238,19 +254,21 @@ private struct Lawn {
             guard edge < frame else { return }
             let beside = view(min(1080 - inner, max(inner, x)), min(H - inner, max(inner, y))).tone, z = brush.dice.next()
             brush.touch(x, y, 7.2 * (0.8 + brush.dice.next() * 0.35),
-                        edge < 7 || z < 0.45 ? night + [z * 0.1, 0, 0] : z < 0.8 ? [0.42, 0.03, -0.20] : [0.62, -beside.y * 1.4, -beside.z * 1.4])
+                        edge < 7 || z < 0.45 ? night + [z * 0.1, 0, 0] : z < 0.84 ? [0.42, 0.03, -0.20] : [0.60, -beside.y * 1.3, -beside.z * 1.3])
         }
     }
 
     /// The glasses in the finest dots of the page (larger where they stand larger), and a string of beads round each: dark in the sun, pale in the shade.
     private func drinks(_ brush: inout PigmentDots) {
         let all = CGRect(x: 0, y: 0, width: 1080, height: H), size = names.count < 3 ? 1.28 : 1
-        for (gap, r, play) in [(6.6 * size, 4.9 * size, 0.3), (5.2 * size, 2.6 * size, 0.75)] {
+        for (gap, r, play) in [(6.6 * size, 4.9 * size, 0.3), (5.2 * size, 2.6 * size, 0.5)] {
             brush.scatter(all, gap: gap) { brush, x, y in
                 guard outline.holds(x, y) else { return }
                 let c = glass.color(x, y), a = max(1, c.w), cover = c.w / 255
                 var tone = RGB(r: min(1, c.x / a), g: min(1, c.y / a), b: min(1, c.z / a)).lab
-                tone = [tone.x, tone.y * 1.4, tone.z * 1.4]
+                // Pale drinks speak up; clear glass and strong ones have enough.
+                let strength = hypot(tone.y, tone.z), voice = 1.35 + 0.55 * PigmentEasel.smooth(0.025, 0.06, strength) * PigmentEasel.smooth(0.16, 0.08, strength)
+                tone = [tone.x, tone.y * (tone.y < 0 ? voice * 1.35 : voice), tone.z * voice]
                 if cover < 0.95 {
                     let behind = ground(x, y, bare: true).tone, pane = behind + (Tone(0.92, 0, 0.02) - behind) * 0.45
                     tone = pane + (tone - pane) * cover
@@ -259,8 +277,8 @@ private struct Lawn {
             }
         }
         for bead in outline.beads(gap: 5.8 * size) {
-            let around = [(0.0, 0.0), (-24, 0), (24, 0), (0, -24), (0, 24)].reduce(0.0) { $0 + ground(bead.x + $1.0, bead.y + $1.1).tone.x } / 5
-            brush.touch(bead.x, bead.y, 2.8 * size, bead.y > dusk && around < 0.6 ? [0.93, 0, 0.03] : [0.32, 0.04, -0.13])
+            let around = [(0.0, 0.0), (-46, 0), (46, 0), (0, -46), (0, 46)].reduce(0.0) { $0 + ground(bead.x + $1.0, bead.y + $1.1).tone.x } / 5
+            brush.touch(bead.x, bead.y, 2.8 * size, bead.y > deep || (bead.y > dusk && around < 0.6) ? [0.93, 0, 0.03] : [0.32, 0.04, -0.13])
         }
     }
 }

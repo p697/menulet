@@ -108,6 +108,7 @@ public struct PigmentSilhouette {
 
     /// Spots along the outline, no two nearer than `gap`, like beads on a string.
     public func beads(gap: Double) -> [CGPoint] {
+        guard width > 2, height > 2 else { return [] }
         let near = gap * scale, cell = near / 2.squareRoot(), across = Int(Double(width) / cell) + 5
         var taken = [CGPoint?](repeating: nil, count: across * (Int(Double(height) / cell) + 5)), beads: [CGPoint] = []
         for y in 1..<(height - 1) {
