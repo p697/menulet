@@ -141,7 +141,14 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         XCTAssertTrue(menu(1).waitForExistence(timeout: 5))
         // Nothing lies before the first: pulled down, it goes back to the wall.
         menu(1).swipeDown()
-        XCTAssertTrue(app.buttons["menus.create"].wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertTrue(app.buttons["menus.more"].waitForNonExistence(timeout: 5))
+        assertInSight(app.buttons["menus.create"], in: app)
+    }
+
+    /// On the outer screen of iPhone Duo `isHittable` says no of this button, though a touch opens it. Its place is asked instead.
+    @MainActor private func assertInSight(_ element: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.frame.contains(element.frame) && element.frame.maxY <= app.buttons["menus.party"].frame.minY, file: file, line: line)
     }
 
     @MainActor func testCurrentLayoutKeepsTheMenuAndItsPainting() {
@@ -168,7 +175,8 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         let titles = ["海边的午后", "晚餐之后", "无酒精"]
         let menus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.cover.'"))
         XCTAssertTrue(menus.firstMatch.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["几张现成的"].exists && app.buttons["menus.create"].isHittable)
+        XCTAssertTrue(app.staticTexts["几张现成的"].exists)
+        assertInSight(app.buttons["menus.create"], in: app)
         capture(app, "默认酒单_酒单页")
         for (index, id) in ids.enumerated() {
             let title = titles[index]

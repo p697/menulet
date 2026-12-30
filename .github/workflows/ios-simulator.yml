@@ -23,9 +23,11 @@ jobs:
   chosen:
     if: ${{ inputs.tests }}
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 50
+    # One Mac at a time. Three groups at once kept the short checks of every pull request waiting for up to an hour.
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         group: ${{ fromJSON(inputs.tests || '[""]') }}
     env:
