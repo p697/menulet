@@ -162,8 +162,8 @@ extension PigmentPress {
                 to.withUnsafeMutableBufferPointer { b in
                     for i in 0..<(w * h) {
                         var sum = 0
-                        for k in -2...2 { sum += Int(a[min(w * h - 1, max(0, i + k * step))]) }
-                        b[i] = UInt8(sum / 5)
+                        for k in -1...1 { sum += Int(a[min(w * h - 1, max(0, i + k * step))]) }
+                        b[i] = UInt8(sum / 3)
                     }
                 }
             }

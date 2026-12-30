@@ -410,7 +410,7 @@ fragment float4 pigmentLead(Point in [[stage_in]], constant float *a [[buffer(0)
     Pieces big{a[2], int2(a[3], a[4]), bigAt, bigInk}, small{a[5], int2(a[6], a[7]), smallAt, smallInk};
     for (int k = 0; k < 4; k++) {
         float2 p = float2(in.v.x, in.v.y * a[0]) + (float2(k & 1, k >> 1) - .5f) * .5f * a[1];
-        auto cup = [&](float2 d) { return cups.sample(held, (p + d) / float2(1, a[0])).a > .3f; };
+        auto cup = [&](float2 d) { return cups.sample(held, (p + d) / float2(1, a[0])).a > .16f; };
         bool inside = cup(0), edge = cup(float2(rim, 0)) != cup(float2(-rim, 0)) || cup(float2(0, rim)) != cup(float2(0, -rim));
         float2 gap; float3 c = piece(inside ? small : big, p, gap);
         float bar = edge ? 0.f : smoothstep(inside ? 2 * unit : 4 * unit, inside ? 4 * unit : 7 * unit, gap.x);
