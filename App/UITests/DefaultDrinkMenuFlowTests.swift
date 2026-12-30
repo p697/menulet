@@ -168,6 +168,8 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         let titles = ["海边的午后", "晚餐之后", "无酒精"]
         let menus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.cover.'"))
         XCTAssertTrue(menus.firstMatch.waitForExistence(timeout: 15))
+        // On iPhone Duo the month's picture fills the first screen.
+        for _ in 0..<3 where !app.buttons["menus.create"].isHittable { app.swipeUp() }
         XCTAssertTrue(app.staticTexts["几张现成的"].exists && app.buttons["menus.create"].isHittable)
         capture(app, "默认酒单_酒单页")
         for (index, id) in ids.enumerated() {
