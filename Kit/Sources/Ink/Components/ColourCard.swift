@@ -74,12 +74,66 @@ public struct ColourGrid: Equatable, Sendable {
         CGPoint(x: origin.x + (CGFloat(index % columns) + 0.5) * cell, y: origin.y + (CGFloat(index / columns) + 0.5) * cell)
     }
 
-    /// The drop under a finger, or the nearest one along the ragged last row.
-    public func index(at point: CGPoint, count: Int) -> Int? {
-        guard cell > 0, count > 0 else { return nil }
-        let x = Int(((point.x - origin.x) / cell).rounded(.down)), y = Int(((point.y - origin.y) / cell).rounded(.down))
-        guard count > 0, x >= -1, x <= columns, y >= -1, y <= rows else { return nil }
-        return min(count - 1, min(max(y, 0), rows - 1) * columns + min(max(x, 0), columns - 1))
+    /// The drop a finger means: the nearest one that can be chosen. Past the edge it is still the outermost one, until the
+    /// finger is `slack` away and has left the card. The drop already held keeps a little more than its share, so a finger
+    /// resting on a border does not flicker between two.
+    public func drop(at point: CGPoint, holding held: Int? = nil, slack: CGFloat, count: Int, lit: (Int) -> Bool = { _ in true }) -> Int? {
+        guard cell > 0, count > 0, bounds.insetBy(dx: -slack, dy: -slack).contains(point) else { return nil }
+        let middles = bounds.insetBy(dx: cell / 2, dy: cell / 2)
+        let x = min(max(point.x, middles.minX), middles.maxX), y = min(max(point.y, middles.minY), middles.maxY)
+        var best: Int?, nearest = cell * 2.2
+        for index in 0..<count where lit(index) {
+            let center = center(of: index), distance = hypot(center.x - x, center.y - y) - (index == held ? cell * 0.18 : 0)
+            if distance < nearest { (best, nearest) = (index, distance) }
+        }
+        return best
+    }
+
+    public var bounds: CGRect { CGRect(origin: origin, size: CGSize(width: CGFloat(columns) * cell, height: CGFloat(rows) * cell)) }
+
+    /// Where the glass looks while a finger holds a drop: inside that drop, slow around its middle and quick across its rim,
+    /// so the sheet goes from one to the next in soft steps without ever trailing the finger.
+    public func gaze(_ point: CGPoint, on index: Int) -> CGPoint {
+        let center = center(of: index), half = cell / 2
+        func eased(_ away: CGFloat) -> CGFloat {
+            let part = min(max(away / half, -1), 1)
+            return half * part * (0.4 + 0.6 * part * part)
+        }
+        return CGPoint(x: center.x + eased(point.x - center.x), y: center.y + eased(point.y - center.y))
+    }
+
+    /// How many times over its own size the held drop swells: about a fingertip across, however small the card.
+    public var swell: CGFloat { min(2.4, max(0.78, 50 / max(cell, 1) - 1)) }
+
+    /// Where on the page the swollen part stands: a little above the finger, and further in along the edges, so the outermost
+    /// drops open as wide as any other.
+    public func lens(for gaze: CGPoint) -> CGPoint {
+        let room = cell * (1 + swell) / 2, raised = gaze.y - min(12, cell * 0.7)
+        func push(_ gap: CGFloat) -> CGFloat { let gap = max(0, gap); return hypot(gap, room) - gap }
+        func inward(_ at: CGFloat, _ low: CGFloat, _ high: CGFloat) -> CGFloat {
+            high - low < room * 2 ? at : min(high - room, max(low + room, at + push(at - low) - push(high - at)))
+        }
+        return CGPoint(x: inward(gaze.x, bounds.minX, bounds.maxX), y: inward(raised, bounds.minY, bounds.maxY))
+    }
+}
+
+/// The drop a finger has settled on. A fingertip rolls as it leaves the glass; the drop it slips onto in that last instant is
+/// not the one that was meant.
+public struct ColourAim: Equatable, Sendable {
+    public private(set) var index: Int?
+    private var since = 0.0
+    private var before: Int?
+    public init() {}
+
+    public mutating func move(to new: Int?, at time: Double) {
+        guard new != index else { return }
+        before = time - since > 0.15 ? index : nil
+        (index, since) = (new, time)
+    }
+
+    public func released(at time: Double) -> Int? {
+        guard index != nil else { return nil }
+        return time - since < 0.06 ? before ?? index : index
     }
 }
 
@@ -87,6 +141,7 @@ public struct ColourGrid: Equatable, Sendable {
 public struct ColourCard: View {
     /// What a finger is doing to it.
     public struct Touch: Equatable, Sendable {
+        /// Where on the flat sheet the glass looks; see `ColourGrid.gaze`.
         public var point = CGPoint.zero
         public var chosen: Int?
         public init() {}
@@ -96,41 +151,31 @@ public struct ColourCard: View {
             touch.point = CGPoint(x: point.x + shift.x, y: point.y + shift.y)
             return touch
         }
-
-        /// Where a point on the swollen sheet lies on the flat one. The same swelling as in `paintColours`.
-        public func flat(_ position: CGPoint, lift: Double, cell: CGFloat) -> CGPoint {
-            let x = position.x - point.x, y = position.y - point.y, reach = cell * 4.6
-            let near = max(0, 1 - (x * x + y * y) / (reach * reach)), swell = 1 + lift * 1.7 * near * near
-            return CGPoint(x: point.x + x / swell, y: point.y + y / swell)
-        }
     }
 
     private let drops: [ColourDrop]
     private let grid: ColourGrid
     private let touch: Touch
     private let lift, mine, bloom: Double
-    private let clearing: CGRect?
     @Environment(\.inkTheme) private var theme
     @Environment(\.isStaticRender) private var isStatic
     @Environment(\.displayScale) private var scale
 
     /// `lift` 0–1 is how far the sheet has swollen under the finger, `mine` how much only the drinks already had keep their
     /// paint, `bloom` how far the chosen one has run.
-    public init(_ drops: [ColourDrop], grid: ColourGrid, touch: Touch, lift: Double, mine: Double, bloom: Double, clearing: CGRect? = nil) {
+    public init(_ drops: [ColourDrop], grid: ColourGrid, touch: Touch, lift: Double, mine: Double, bloom: Double) {
         self.drops = drops
         self.grid = grid
         self.touch = touch
         self.lift = lift
         self.mine = mine
         self.bloom = bloom
-        self.clearing = clearing
     }
 
     public var body: some View {
         if PaintCanvas.paints, !isStatic, let picture = Self.picture(drops) {
-            Film(picture: picture, count: drops.count, grid: grid, touch: touch, night: theme.isNight, scale: scale,
-                 focus: clearing.map { CGPoint(x: $0.midX, y: $0.midY) } ?? .zero,
-                 lift: lift, mine: mine, bloom: bloom, radius: (clearing?.width ?? 0) * 0.48)
+            Film(picture: picture, count: drops.count, grid: grid, night: theme.isNight, scale: scale,
+                 chosen: touch.chosen, gaze: touch.point, lift: lift, mine: mine, bloom: bloom)
                 .accessibilityHidden(true)
         } else {
             Canvas { context, _ in
@@ -152,15 +197,15 @@ public struct ColourCard: View {
         let picture: CGImage
         let count: Int
         let grid: ColourGrid
-        let touch: Touch
         let night: Bool
         let scale: CGFloat
-        let focus: CGPoint
-        var lift, mine, bloom, radius: Double
+        let chosen: Int?
+        var gaze: CGPoint
+        var lift, mine, bloom: Double
 
-        nonisolated var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>> {
-            get { .init(.init(lift, radius), .init(mine, bloom)) }
-            set { lift = newValue.first.first; radius = newValue.first.second; mine = newValue.second.first; bloom = newValue.second.second }
+        nonisolated var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, CGPoint.AnimatableData>> {
+            get { .init(.init(lift, mine), .init(bloom, gaze.animatableData)) }
+            set { lift = newValue.first.first; mine = newValue.first.second; bloom = newValue.second.first; gaze.animatableData = newValue.second.second }
         }
 
         var body: some View {
@@ -171,9 +216,10 @@ public struct ColourCard: View {
 
         private func uniforms(_ size: CGSize) -> [Float] {
             let sky = PaintStage.Light.daylight(at: Calendar.current.component(.hour, from: .now)).sky
+            let lens = grid.lens(for: gaze)
             let a: [Double] = [size.width, size.height, grid.origin.x, grid.origin.y, grid.cell, Double(grid.columns), Double(count),
-                               touch.point.x, touch.point.y, lift, mine, night ? 1 : 0, scale, Double(touch.chosen ?? -1), bloom,
-                               sky.r, sky.g, sky.b, focus.x, focus.y, radius]
+                               gaze.x, gaze.y, lift, mine, night ? 1 : 0, scale, Double(chosen ?? -1), bloom,
+                               sky.r, sky.g, sky.b, lens.x, lens.y, grid.swell]
             return a.map(Float.init)
         }
     }
