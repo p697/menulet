@@ -2,6 +2,7 @@ name: Probe kit2
 on:
   push:
     branches: [claude/fast-ci]
+    paths: ['probe/kit2']
 permissions:
   contents: read
 defaults:

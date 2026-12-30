@@ -2,8 +2,7 @@ name: Probe flake
 on:
   push:
     branches: [claude/fast-ci]
-    paths: ['Kit/Tests/InkTests/Proof.swift']
-    paths: ['.github/workflows/probe-flake.yml']
+    paths: ['probe/flake']
 permissions:
   contents: read
 defaults:

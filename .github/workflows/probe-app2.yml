@@ -2,6 +2,7 @@ name: Probe app2
 on:
   push:
     branches: [claude/fast-ci]
+    paths: ['probe/app2']
 permissions:
   contents: read
 defaults:
