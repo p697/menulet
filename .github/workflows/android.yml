@@ -12,9 +12,21 @@ concurrency:
   group: android-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # Three machines side by side: lint alone takes three minutes after everything else is done.
   verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: tests
+            tasks: ':core:test :app:testDebugUnitTest'
+          - part: lint
+            tasks: ':app:lintDebug'
+          - part: app
+            tasks: ':app:assembleDebug'
+    name: verify (${{ matrix.part }})
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: android
@@ -30,11 +42,11 @@ jobs:
       - name: Install Android SDK
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"'
       - name: Verify native Android app
-        run: ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --stacktrace
+        run: ./gradlew ${{ matrix.tasks }} --build-cache --stacktrace
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-verification
+          name: android-verification-${{ matrix.part }}
           path: |
             android/core/build/reports/tests/
             android/app/build/reports/

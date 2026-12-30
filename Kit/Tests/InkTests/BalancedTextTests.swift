@@ -52,7 +52,7 @@ struct ChineseLineBreaksTests {
         }
         .frame(width: 200, height: 10)
         .background(.white)
-        let image = try #require(ImageRenderer(content: page).cgImage)
+        let image = try Proof.image(page)
         let context = try #require(CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width,
                                              space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
         context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
