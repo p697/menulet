@@ -213,8 +213,8 @@ public struct CrayonStudy: Sendable {
     public typealias Spot = SIMD2<Double>
     /// The crayons in the box, bright ones only.
     static let box = ["#FFE03A", "#FFBE1C", "#FF8C1A", "#F2551E", "#E0252C", "#B0163C", "#FF7FA8", "#C92C7C", "#7D3FA6", "#472A6B", "#2C6BD9", "#4FB4EE", "#12BDBE",
-                      "#3AA648", "#1F7038", "#B2D235", "#E1E62E", "#E3AC62", "#A65E2A", "#542A1C", "#28232B", "#A9CDEA", "#FFD2B8"].map { RGB(hex: $0) }
-    static let labs = box.map(\.lab), shade = 21
+                      "#3AA648", "#1F7038", "#B2D235", "#E4E33C", "#F0BE7E", "#A65E2A", "#542A1C", "#28232B", "#A9CDEA", "#FFD2B8"].map { RGB(hex: $0) }
+    static let labs = box.map(\.lab), tan = 17, shade = 21
 
     /// The part of the page it was made from, in cells of `step` units.
     let area: CGRect, step: Double, wide: Int, high: Int
@@ -265,7 +265,7 @@ public struct CrayonStudy: Sendable {
         let chroma = hypot(c.y, c.z)
         // Bare glass and ice: white paper, a little blue in the shadows, and black only for what is black.
         if chroma < 0.030 || c.x > 0.55 && chroma < 0.058 && c.y * c.z > -0.0004 || c.x > 0.93 && chroma < 0.06 { return c.x > 0.84 ? -1 : c.x > 0.45 ? Int8(shade) : 20 }
-        let loud = min(0.2, chroma * 1.7 + 0.02) / chroma
+        let loud = min(0.2, c.x > 0.7 ? chroma * 1.5 + 0.01 : chroma * 1.7 + 0.02) / chroma
         (c.y, c.z) = (c.y * loud, c.z * loud)
         var best = 0, least = Double.infinity
         for (i, lab) in labs.enumerated() where i != shade {
@@ -318,7 +318,8 @@ public struct CrayonStudy: Sendable {
                 }
                 at += 1
             }
-            if patch.count < 45, let beside { for cell in patch { crayons[cell] = beside } }
+            // Foam is tan; a little tan in the ice only looks like dirt.
+            if patch.count < (crayons[k] == Self.tan ? 500 : 45), let beside { for cell in patch { crayons[cell] = beside } }
         }
     }
 
@@ -384,7 +385,9 @@ public struct CrayonStudy: Sendable {
                 arms.append(arm)
             }
             let whole = arms[0].reversed() + [k] + arms[1]
-            if whole.count > 10 { paths.append(Self.smooth(whole.map { spot($0 % w, $0 / w) }, 3)) }
+            // Long ones, and short ones that lead somewhere; a short curl is a glint, and glints are left to the paper.
+            let ends = spot(whole[0] % w, whole[0] / w) - spot(whole[whole.count - 1] % w, whole[whole.count - 1] / w)
+            if whole.count > 26 || whole.count > 14 && length(ends) > Double(whole.count) * step * 0.4 { paths.append(Self.smooth(whole.map { spot($0 % w, $0 / w) }, 4)) }
         }
         return paths
     }

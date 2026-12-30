@@ -16,10 +16,12 @@ enum CrayonSheet: PictureSheet {
         let size = face.size(fitting: credit.title, width: 392, most: 68 * credit.scale, least: 28 * credit.scale)
         let tall = face.extent(of: credit.title, size: size, width: 392).height
         let line = credit.subtitle.isEmpty ? 0 : face.extent(of: credit.subtitle, size: 15, width: 392).height
-        return PictureHeading(height: 18 + tall + line, usual: 98, view: AnyView(
+        // Chinese letters keep a little air to their left; without it the title and the line under it start on one edge.
+        let aside = credit.title.unicodeScalars.first?.properties.isIdeographic == true ? size * 0.07 : 0
+        return PictureHeading(height: 18 + tall + max(8, line), usual: 98, view: AnyView(
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: credit.title).font(face.font(for: credit.title, size: size))
-                    .foregroundStyle(stick.map { AnyShapeStyle(ImagePaint(image: Image(decorative: $0, scale: 150 / size))) } ?? AnyShapeStyle(ink.color))
+                    .foregroundStyle(stick.map { AnyShapeStyle(ImagePaint(image: Image(decorative: $0, scale: 150 / size))) } ?? AnyShapeStyle(ink.color)).offset(x: -aside)
                 if !credit.subtitle.isEmpty { Text(verbatim: credit.subtitle).font(face.font(for: credit.subtitle, size: 15)) }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -53,16 +55,17 @@ enum CrayonSheet: PictureSheet {
             left.removeAll { $0 == pick }
             if left.isEmpty { left = Array(patches.indices) }
             let tallest = places.filter { $0.row == place.row }.map(\.height).max() ?? place.height
-            let high = max(place.height, tallest * 0.9) + 34 + table.air * 0.8
-            let half = CGSize(width: min(place.cell * 0.49, high * 0.7), height: high / 2)
-            let scribble = CrayonScribble(middle: .init(place.x, place.foot + 8 - high / 2), half: half)
+            let high = max(place.height, tallest * 0.9) + 10 + table.air * 0.8
+            // Whole on the page, and off the name under it.
+            let half = CGSize(width: min(place.cell * 0.49, high * 0.7, place.x - 34, 1046 - place.x), height: high / 2)
+            let scribble = CrayonScribble(middle: .init(place.x, place.foot - 16 - high / 2), half: half)
             scribble.lay(i, patches[pick], on: &crayon)
             room.take(CGRect(x: scribble.middle.x - half.width, y: scribble.middle.y - half.height, width: half.width * 2, height: high).insetBy(dx: -14, dy: -10), round: true)
             room.take(place.body.insetBy(dx: -8, dy: -8), round: false)
             let wide = min(place.cell, face.extent(of: drinks[place.drink].name, size: table.type).width + 16)
             room.take(CGRect(x: place.x - wide / 2 - 38, y: place.foot, width: wide + 76, height: table.name + 40), round: false)
         }
-        for (i, study) in studies.enumerated() { if let study { crayon.draw(study, ink: ink, bold: 9 + 6 * min(1, places[i].height / 1000), seed: 40 + i) } }
+        for (i, study) in studies.enumerated() { if let study { crayon.draw(study, ink: ink, bold: 9 + 9 * min(1, places[i].height / 1000), seed: 40 + i) } }
         var dice = PigmentDice(91)
         for k in 0..<7 {
             guard let (at, size) = room.next(most: 54, least: 28) else { break }
@@ -110,7 +113,7 @@ private struct CrayonTable {
         var scale = rows.map { row -> Double in (across - gap * Double(row.count)) / widths[row].reduce(0, +) }.min() ?? 1
         // A long name takes room from its neighbours. One line each while they stay large enough to read, two when they do not.
         let long = drinks.map { Double(face.extent(of: $0.name, size: 54).width) / 54 }, most = [84.0, 70, 58][max(0, min(2, drinks.count - 1))]
-        func shares(_ row: Range<Int>, _ type: Double, _ part: Double) -> [Double] { row.map { max(widths[$0] * scale + 18, long[$0] * part * type + 26) } }
+        func shares(_ row: Range<Int>, _ type: Double, _ part: Double) -> [Double] { row.map { max(widths[$0] * scale + 18, long[$0] * part * type + 56) } }
         let one = stride(from: most, through: 40, by: -1).map { ($0, 1.0) }, two = stride(from: 46.0, through: 28, by: -1).map { ($0, 0.62) }
         let (size, part) = (one + two).first { size, part in rows.allSatisfy { shares($0, size, part).reduce(0, +) <= across } } ?? (28, 0.62)
         type = size
@@ -190,7 +193,7 @@ private enum CrayonDoodle: CaseIterable {
         func round(_ from: Double, _ to: Double, _ r: (Double) -> Double) -> [Spot] { stride(from: from, through: to, by: 0.12).map { way($0) * r($0) } }
         switch self {
         case .star: line((0...5).map { k in let t = (Double(k) * 0.8 - 0.5) * .pi; return way(t) }, color, thick)
-        case .squiggle: line(stride(from: 0, through: 8 * .pi, by: 0.25).map { Spot(-1 + $0 / (4 * .pi) + cos($0) * 0.2, sin($0) * 0.42) }, color, thick)
+        case .squiggle: line(stride(from: 0, through: 8 * .pi, by: 0.25).map { Spot(-1 + $0 / (4 * .pi) + cos($0) * 0.2, sin($0) * 0.42) * 0.82 }, color, thick)
         case .heart:
             let edge = stride(from: 0, through: 2 * .pi + 0.2, by: 0.16).map { t -> Spot in
                 let dip: Double = 13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)
@@ -249,7 +252,7 @@ private struct CrayonScribble {
         }
     }
     private func coils(_ dice: inout PigmentDice) -> [[Spot]] {
-        let r = min(54, half.width * 0.3), rows = max(1, Int((half.height * 2 - r) / (r * 1.8)))
+        let r = min(54, half.width * 0.3), rows = max(1, Int(((half.height * 2 - r) / (r * 1.8)).rounded()))
         return (0..<rows).map { row in
             let y = middle.y - half.height + r + (half.height * 2 - 2 * r) * Double(row) / Double(max(1, rows - 1))
             let wide = half.width - r - dice.next() * 26, way = row % 2 == 0 ? 1.0 : -1
