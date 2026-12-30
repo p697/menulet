@@ -36,6 +36,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/release CODE_SIGNING_ALLOWED=NO build
           python3 scripts/ios/audit-release.py .build/release/Build/Products/Release-iphonesimulator/Xiaojiudan.app
       - name: Start the test simulator
+        id: simulator
         run: |
           device=$(xcrun simctl list devices available --json | python3 -c '
           import json, sys
@@ -52,11 +53,10 @@ jobs:
           -only-testing:XiaojiudanUITests/PlusFlowTests -only-testing:XiaojiudanUITests/PlusPurchaseFlowTests
           -parallel-testing-enabled NO
       - name: Verify the main pages, writing a recipe and guided mixing
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
         run: >-
           xcodebuild test-without-building -project Xiaojiudan.xcodeproj -scheme XiaojiudanStoreKit
           -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest' -derivedDataPath .build/catalog-tests
-          -only-testing:XiaojiudanTests/AtelierTests/testEveryCatalogFilmCompilesAndSeeksInMetal
-          -only-testing:XiaojiudanTests/CoastSessionTests
           -only-testing:XiaojiudanUITests/CoastFlowTests/testPaperLessonKeepsTheGlassWhenPaused
           -only-testing:XiaojiudanUITests/StudioFlowTests/testPhoneKeepsOnlyPaperTabs
           -only-testing:XiaojiudanUITests/CoastFlowTests/testCounterReturnsToTheCardAndKeepsTheUnfinishedGlass
@@ -64,10 +64,15 @@ jobs:
           -only-testing:XiaojiudanUITests/MenuInteractionFlowTests/testDraftDiscardAndPasteReplacementStayAtToolbar
           -only-testing:XiaojiudanUITests/GuestMenuFlowTests/testFirstVisitBrowseWatchTryAndReturn
           -parallel-testing-enabled NO
-      - name: Verify Plus catalog and transaction handling on the configured simulator
+      # Apart from the taps and after them: these run inside the app and leave it open, and the next UI test may then be
+      # refused hold of it ("Failed to get background assertion").
+      - name: Verify the films, lessons, Plus catalog and transactions inside the app
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
         run: >-
           xcodebuild test-without-building -project Xiaojiudan.xcodeproj -scheme XiaojiudanStoreKit
           -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest' -derivedDataPath .build/catalog-tests
+          -only-testing:XiaojiudanTests/AtelierTests/testEveryCatalogFilmCompilesAndSeeksInMetal
+          -only-testing:XiaojiudanTests/CoastSessionTests
           -only-testing:XiaojiudanTests/PlusCatalogTests -only-testing:XiaojiudanTests/PlusStoreTests
           -parallel-testing-enabled NO
   online:
