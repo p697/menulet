@@ -36,6 +36,9 @@ public struct PlusPaywallScreen: View {
     @Environment(\.inkTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.isStaticRender) private var isStatic
+    /// The page above the checkout, and the words on it: the pictures take what is left.
+    @State private var page: CGFloat = 0
+    @State private var words: CGFloat = 0
 
     public init(model: Model, actions: Actions, menu: DrinkMenu? = nil, catalog: Catalog = .shared) {
         self.model = model
@@ -55,27 +58,31 @@ public struct PlusPaywallScreen: View {
                 .padding(.top, 14)
                 .accessibilityLabel("Menulet Plus")
                 if !typeSize.isAccessibilitySize { pictures.padding(.top, 18) }
-                Text(verbatim: model.purchased ? L10n.tr("谢谢你，添上这一页。") : L10n.tr("再添几种画法"))
-                    .font(InkFont.title(32))
-                    .foregroundStyle(theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 24)
-                    .accessibilityAddTraits(.isHeader)
-                Text(verbatim: PlusAccess.paintings.map(\.name).joined(separator: L10n.listSeparator))
-                    .font(InkFont.body(17)).foregroundStyle(theme.accent)
-                    .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
-                    .padding(.top, 10)
-                Text(model.purchased ? L10n.tr("全部画法都能用了。") : L10n.tr("你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。"))
-                    .font(InkFont.body(16)).foregroundStyle(theme.inkSoft).lineSpacing(4)
-                    .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
-                    .frame(maxWidth: 360)
-                    .padding(.top, 10).padding(.bottom, 22)
+                VStack(spacing: 0) {
+                    Text(verbatim: model.purchased ? L10n.tr("谢谢你，添上这一页。") : L10n.tr("再添几种画法"))
+                        .font(InkFont.title(32))
+                        .foregroundStyle(theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 24)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(verbatim: PlusAccess.paintings.map(\.name).joined(separator: L10n.listSeparator))
+                        .font(InkFont.body(17)).foregroundStyle(theme.accent)
+                        .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
+                        .padding(.top, 10)
+                    Text(model.purchased ? L10n.tr("全部画法都能用了。") : L10n.tr("你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。"))
+                        .font(InkFont.body(16)).foregroundStyle(theme.inkSoft).lineSpacing(4)
+                        .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
+                        .frame(maxWidth: 360)
+                        .padding(.top, 10).padding(.bottom, 22)
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { words = $0 }
                 if isStatic { checkout }
             }
             .padding(.horizontal, 28)
             .frame(maxWidth: .infinity)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { page = $0 }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !isStatic { checkout.padding(.horizontal, 24).background(PaperBackground()) }
         }
@@ -84,17 +91,19 @@ public struct PlusPaywallScreen: View {
 
     /// The menu in front, two other styles behind it.
     private var pictures: some View {
+        // A low sheet, as on iPad, still shows every word under them.
+        let width = page > 0 && words > 0 ? min(176, max(104, (page - words - 54) / 1.5)) : 176, scale = width / 176
         let front = shown, others = PlusAccess.paintings.filter { $0 != front.selectedPosterStyle }.prefix(2)
         return ZStack {
             ForEach(Array(others.enumerated()), id: \.element) { place, style in
                 MenuPicture(menu: painted(front, style), catalog: catalog, small: true)
-                    .frame(width: 132)
+                    .frame(width: 132 * scale)
                     // Drawn as one picture with a clear border, so its edges stay smooth once it is tilted.
                     .padding(12).drawingGroup().padding(-12)
                     .rotationEffect(.degrees(place == 0 ? -7 : 7))
-                    .offset(x: place == 0 ? -92 : 92, y: 16)
+                    .offset(x: (place == 0 ? -92 : 92) * scale, y: 16 * scale)
             }
-            MenuPicture(menu: front, catalog: catalog, small: true).frame(width: 176)
+            MenuPicture(menu: front, catalog: catalog, small: true).frame(width: width)
         }
         .frame(maxWidth: .infinity)
         .accessibilityHidden(true)
