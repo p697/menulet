@@ -30,8 +30,12 @@ final class MenuPosterStyleFlowTests: XCTestCase {
                                "-route", "xiaojiudan://tab/drinkMenus"]
         app.launch()
         app.openPrint()
-        XCTAssertTrue(app.buttons["menus.more"].wait(for: \.isHittable, toEqual: true, timeout: 15))
-        // Seeded as a plain list, the print of the menus made before there were paintings.
+        // New menus are painted, so this one is first put back to a plain list.
+        app.buttons["menus.more"].tap(); app.buttons["menus.edit"].tap()
+        XCTAssertTrue(app.buttons["menu.design"].waitForExistence(timeout: 8)); app.buttons["menu.design"].tap()
+        app.choosePainting("list")
+        app.buttons["menu.design-done"].tap()
+        XCTAssertTrue(app.buttons["返回"].waitForExistence(timeout: 5)); app.buttons["返回"].tap()
         let style = app.buttons["menus.painting"]
         XCTAssertTrue(style.wait(for: \.isHittable, toEqual: true, timeout: 8))
         let original = style.value as? String
