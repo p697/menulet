@@ -5445,5 +5445,7 @@
   "倒过 {0} 种|one": "{0} drink versato",
   "倒过 {0} 种|other": "{0} drink versati",
   "今晚调了 {0} 杯|one": "{0} drink preparato stasera",
-  "今晚调了 {0} 杯|other": "{0} drink preparati stasera"
+  "今晚调了 {0} 杯|other": "{0} drink preparati stasera",
+  "今天这杯": "Il bicchiere di oggi",
+  "每天一只空杯，点开把它倒满。": "Un bicchiere vuoto ogni giorno. Tocca per riempirlo."
 }

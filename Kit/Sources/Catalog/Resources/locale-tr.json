@@ -5445,5 +5445,7 @@
   "倒过 {0} 种|one": "{0} içki dolduruldu",
   "倒过 {0} 种|other": "{0} içki dolduruldu",
   "今晚调了 {0} 杯|one": "Bu akşam {0} içki hazırlandı",
-  "今晚调了 {0} 杯|other": "Bu akşam {0} içki hazırlandı"
+  "今晚调了 {0} 杯|other": "Bu akşam {0} içki hazırlandı",
+  "今天这杯": "Bugünün kadehi",
+  "每天一只空杯，点开把它倒满。": "Her gün boş bir kadeh. Doldurmak için dokun."
 }

@@ -5445,5 +5445,7 @@
   "倒过 {0} 种|one": "{0} Drink eingeschenkt",
   "倒过 {0} 种|other": "{0} Drinks eingeschenkt",
   "今晚调了 {0} 杯|one": "Heute Abend {0} Drink gemixt",
-  "今晚调了 {0} 杯|other": "Heute Abend {0} Drinks gemixt"
+  "今晚调了 {0} 杯|other": "Heute Abend {0} Drinks gemixt",
+  "今天这杯": "Das Glas des Tages",
+  "每天一只空杯，点开把它倒满。": "Jeden Tag ein leeres Glas. Tippe, um es zu füllen."
 }

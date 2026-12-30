@@ -122,12 +122,11 @@ struct PartyContainer: View {
                             case .ordering:
                                 if night.orders.isEmpty {
                                     Button(L10n.tr("编辑酒单")) { book.night?.stage = .menu }.font(InkFont.item(17)).accessibilityIdentifier("party.edit")
-                                } else {
-                                    Button(L10n.tr("都点好了")) { book.night?.stage = .bar }.font(InkFont.item(17)).accessibilityIdentifier("party.done")
                                 }
                             case .bar:
                                 Button(L10n.tr("编辑酒单")) { book.night?.stage = .menu }.font(InkFont.item(17)).accessibilityIdentifier("party.edit")
-                            case .closing: EmptyView()
+                            case .closing:
+                                Button(L10n.tr("再点一杯")) { book.night?.stage = .ordering }.font(InkFont.item(17)).accessibilityIdentifier("party.again")
                             }
                         }
                     }

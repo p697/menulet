@@ -5444,5 +5444,7 @@
   "倒过 {0} 种|one": "{0} drink poured",
   "倒过 {0} 种|other": "{0} drinks poured",
   "今晚调了 {0} 杯|one": "{0} drink made tonight",
-  "今晚调了 {0} 杯|other": "{0} drinks made tonight"
+  "今晚调了 {0} 杯|other": "{0} drinks made tonight",
+  "今天这杯": "Today’s glass",
+  "每天一只空杯，点开把它倒满。": "An empty glass every day. Tap to fill it."
 }

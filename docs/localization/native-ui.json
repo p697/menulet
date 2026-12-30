@@ -2157,7 +2157,9 @@
     "倒过 {0} 种|one": "{0} drink poured",
     "倒过 {0} 种|other": "{0} drinks poured",
     "今晚调了 {0} 杯|one": "{0} drink made tonight",
-    "今晚调了 {0} 杯|other": "{0} drinks made tonight"
+    "今晚调了 {0} 杯|other": "{0} drinks made tonight",
+    "今天这杯": "Today’s glass",
+    "每天一只空杯，点开把它倒满。": "An empty glass every day. Tap to fill it."
   },
   "zh-Hant": {
     "搜索": "搜尋",
@@ -4177,7 +4179,9 @@
     "都点好了": "都點好了",
     "喝过 {0} 种|other": "喝過 {0} 種",
     "倒过 {0} 种|other": "倒過 {0} 種",
-    "今晚调了 {0} 杯|other": "今晚調了 {0} 杯"
+    "今晚调了 {0} 杯|other": "今晚調了 {0} 杯",
+    "今天这杯": "今天這杯",
+    "每天一只空杯，点开把它倒满。": "每天一只空杯，點開把它倒滿。"
   },
   "ja": {
     "搜索": "検索",
@@ -6197,7 +6201,9 @@
     "都点好了": "全員決まりました",
     "喝过 {0} 种|other": "{0}種類を飲みました",
     "倒过 {0} 种|other": "{0}種類を注ぎました",
-    "今晚调了 {0} 杯|other": "今夜は{0}杯作りました"
+    "今晚调了 {0} 杯|other": "今夜は{0}杯作りました",
+    "今天这杯": "今日の一杯",
+    "每天一只空杯，点开把它倒满。": "毎日、空のグラスがひとつ。タップして注ぎましょう。"
   },
   "ko": {
     "搜索": "검색",
@@ -8217,7 +8223,9 @@
     "都点好了": "모두 골랐어요",
     "喝过 {0} 种|other": "{0}가지를 마셨어요",
     "倒过 {0} 种|other": "{0}가지를 따랐어요",
-    "今晚调了 {0} 杯|other": "오늘 밤 {0}잔을 만들었어요"
+    "今晚调了 {0} 杯|other": "오늘 밤 {0}잔을 만들었어요",
+    "今天这杯": "오늘의 한 잔",
+    "每天一只空杯，点开把它倒满。": "매일 빈 잔 하나. 눌러서 채워 보세요."
   },
   "de": {
     "搜索": "Suchen",
@@ -10272,7 +10280,9 @@
     "倒过 {0} 种|one": "{0} Drink eingeschenkt",
     "倒过 {0} 种|other": "{0} Drinks eingeschenkt",
     "今晚调了 {0} 杯|one": "Heute Abend {0} Drink gemixt",
-    "今晚调了 {0} 杯|other": "Heute Abend {0} Drinks gemixt"
+    "今晚调了 {0} 杯|other": "Heute Abend {0} Drinks gemixt",
+    "今天这杯": "Das Glas des Tages",
+    "每天一只空杯，点开把它倒满。": "Jeden Tag ein leeres Glas. Tippe, um es zu füllen."
   },
   "es": {
     "搜索": "Buscar",
@@ -12327,7 +12337,9 @@
     "倒过 {0} 种|one": "{0} cóctel servido",
     "倒过 {0} 种|other": "{0} cócteles servidos",
     "今晚调了 {0} 杯|one": "{0} cóctel preparado esta noche",
-    "今晚调了 {0} 杯|other": "{0} cócteles preparados esta noche"
+    "今晚调了 {0} 杯|other": "{0} cócteles preparados esta noche",
+    "今天这杯": "La copa de hoy",
+    "每天一只空杯，点开把它倒满。": "Una copa vacía cada día. Toca para llenarla."
   },
   "tr": {
     "搜索": "Ara",
@@ -14383,7 +14395,9 @@
     "倒过 {0} 种|one": "{0} içki dolduruldu",
     "倒过 {0} 种|other": "{0} içki dolduruldu",
     "今晚调了 {0} 杯|one": "Bu akşam {0} içki hazırlandı",
-    "今晚调了 {0} 杯|other": "Bu akşam {0} içki hazırlandı"
+    "今晚调了 {0} 杯|other": "Bu akşam {0} içki hazırlandı",
+    "今天这杯": "Bugünün kadehi",
+    "每天一只空杯，点开把它倒满。": "Her gün boş bir kadeh. Doldurmak için dokun."
   },
   "fr-FR": {
     "搜索": "Rechercher",
@@ -16438,7 +16452,9 @@
     "倒过 {0} 种|one": "{0} cocktail servi",
     "倒过 {0} 种|other": "{0} cocktails servis",
     "今晚调了 {0} 杯|one": "{0} cocktail préparé ce soir",
-    "今晚调了 {0} 杯|other": "{0} cocktails préparés ce soir"
+    "今晚调了 {0} 杯|other": "{0} cocktails préparés ce soir",
+    "今天这杯": "Le verre du jour",
+    "每天一只空杯，点开把它倒满。": "Un verre vide chaque jour. Touchez pour le remplir."
   },
   "pt-BR": {
     "搜索": "Buscar",
@@ -18493,7 +18509,9 @@
     "倒过 {0} 种|one": "{0} drinque servido",
     "倒过 {0} 种|other": "{0} drinques servidos",
     "今晚调了 {0} 杯|one": "{0} drinque preparado hoje",
-    "今晚调了 {0} 杯|other": "{0} drinques preparados hoje"
+    "今晚调了 {0} 杯|other": "{0} drinques preparados hoje",
+    "今天这杯": "A taça de hoje",
+    "每天一只空杯，点开把它倒满。": "Uma taça vazia por dia. Toque para encher."
   },
   "ru-RU": {
     "搜索": "Поиск",
@@ -20588,7 +20606,9 @@
     "今晚调了 {0} 杯|one": "За вечер приготовлен {0} коктейль",
     "今晚调了 {0} 杯|few": "За вечер приготовлено {0} коктейля",
     "今晚调了 {0} 杯|many": "За вечер приготовлено {0} коктейлей",
-    "今晚调了 {0} 杯|other": "За вечер приготовлено {0} коктейля"
+    "今晚调了 {0} 杯|other": "За вечер приготовлено {0} коктейля",
+    "今天这杯": "Бокал дня",
+    "每天一只空杯，点开把它倒满。": "Каждый день пустой бокал. Нажмите, чтобы наполнить."
   },
   "uk-UA": {
     "搜索": "Пошук",
@@ -22681,7 +22701,9 @@
     "今晚调了 {0} 杯|one": "За вечір приготовано {0} коктейль",
     "今晚调了 {0} 杯|few": "За вечір приготовано {0} коктейлі",
     "今晚调了 {0} 杯|many": "За вечір приготовано {0} коктейлів",
-    "今晚调了 {0} 杯|other": "За вечір приготовано {0} коктейлю"
+    "今晚调了 {0} 杯|other": "За вечір приготовано {0} коктейлю",
+    "今天这杯": "Келих дня",
+    "每天一只空杯，点开把它倒满。": "Щодня порожній келих. Торкніться, щоб наповнити."
   },
   "vi-VN": {
     "搜索": "Tìm kiếm",
@@ -24702,7 +24724,9 @@
     "都点好了": "Mọi người đã gọi xong",
     "喝过 {0} 种|other": "Đã uống {0} loại",
     "倒过 {0} 种|other": "Đã rót {0} loại",
-    "今晚调了 {0} 杯|other": "Tối nay đã pha {0} ly"
+    "今晚调了 {0} 杯|other": "Tối nay đã pha {0} ly",
+    "今天这杯": "Ly hôm nay",
+    "每天一只空杯，点开把它倒满。": "Mỗi ngày một ly trống. Chạm để rót đầy."
   },
   "th-TH": {
     "搜索": "ค้นหา",
@@ -26722,7 +26746,9 @@
     "都点好了": "สั่งครบแล้ว",
     "喝过 {0} 种|other": "ดื่มไป {0} ชนิด",
     "倒过 {0} 种|other": "รินไป {0} ชนิด",
-    "今晚调了 {0} 杯|other": "คืนนี้ผสมไป {0} แก้ว"
+    "今晚调了 {0} 杯|other": "คืนนี้ผสมไป {0} แก้ว",
+    "今天这杯": "แก้ววันนี้",
+    "每天一只空杯，点开把它倒满。": "แก้วเปล่าวันละใบ แตะเพื่อรินให้เต็ม"
   },
   "hi-IN": {
     "搜索": "खोजें",
@@ -28777,7 +28803,9 @@
     "倒过 {0} 种|one": "{0} ड्रिंक भरा",
     "倒过 {0} 种|other": "{0} ड्रिंक भरे",
     "今晚调了 {0} 杯|one": "आज शाम {0} ड्रिंक बनाया",
-    "今晚调了 {0} 杯|other": "आज शाम {0} ड्रिंक बनाए"
+    "今晚调了 {0} 杯|other": "आज शाम {0} ड्रिंक बनाए",
+    "今天这杯": "आज का गिलास",
+    "每天一只空杯，点开把它倒满。": "हर दिन एक खाली गिलास। भरने के लिए टैप करें।"
   },
   "es-419": {
     "搜索": "Buscar",
@@ -30832,7 +30860,9 @@
     "倒过 {0} 种|one": "{0} coctel servido",
     "倒过 {0} 种|other": "{0} cocteles servidos",
     "今晚调了 {0} 杯|one": "{0} coctel preparado esta noche",
-    "今晚调了 {0} 杯|other": "{0} cocteles preparados esta noche"
+    "今晚调了 {0} 杯|other": "{0} cocteles preparados esta noche",
+    "今天这杯": "La copa de hoy",
+    "每天一只空杯，点开把它倒满。": "Una copa vacía cada día. Toca para llenarla."
   },
   "it-IT": {
     "搜索": "Cerca",
@@ -32887,7 +32917,9 @@
     "倒过 {0} 种|one": "{0} drink versato",
     "倒过 {0} 种|other": "{0} drink versati",
     "今晚调了 {0} 杯|one": "{0} drink preparato stasera",
-    "今晚调了 {0} 杯|other": "{0} drink preparati stasera"
+    "今晚调了 {0} 杯|other": "{0} drink preparati stasera",
+    "今天这杯": "Il bicchiere di oggi",
+    "每天一只空杯，点开把它倒满。": "Un bicchiere vuoto ogni giorno. Tocca per riempirlo."
   },
   "pt-PT": {
     "搜索": "Pesquisar",
@@ -34945,7 +34977,9 @@
     "倒过 {0} 种|one": "{0} cocktail servido",
     "倒过 {0} 种|other": "{0} cocktails servidos",
     "今晚调了 {0} 杯|one": "{0} cocktail preparado esta noite",
-    "今晚调了 {0} 杯|other": "{0} cocktails preparados esta noite"
+    "今晚调了 {0} 杯|other": "{0} cocktails preparados esta noite",
+    "今天这杯": "O copo de hoje",
+    "每天一只空杯，点开把它倒满。": "Um copo vazio por dia. Toque para encher."
   },
   "ar": {
     "搜索": "بحث",
@@ -37132,6 +37166,8 @@
     "今晚调了 {0} 杯|two": "حُضّر مشروبان ({0}) الليلة",
     "今晚调了 {0} 杯|few": "حُضّرت {0} مشروبات الليلة",
     "今晚调了 {0} 杯|many": "حُضّر {0} مشروبًا الليلة",
-    "今晚调了 {0} 杯|other": "حُضّر {0} مشروب الليلة"
+    "今晚调了 {0} 杯|other": "حُضّر {0} مشروب الليلة",
+    "今天这杯": "كأس اليوم",
+    "每天一只空杯，点开把它倒满。": "كأس فارغة كل يوم. المس لملئها."
   }
 }

@@ -187,23 +187,28 @@ private struct PartyMenuPage: View {
             }
             .frame(height: 104)
             .id(place == nil)
-            InkScroll(.horizontal) {
-                HStack(spacing: 22) {
-                    ForEach(DrinkMenu.PosterStyle.paintings, id: \.self) { style in
-                        let chosen = night.menu.selectedPosterStyle == style
-                        Button { withAnimation(reduced ? nil : .easeInOut(duration: 0.28)) { night.menu.selectedPosterStyle = style } } label: {
-                            Text(verbatim: style.name).font(InkFont.body(17)).foregroundStyle(chosen ? theme.ink : theme.inkSoft)
-                                .overlay(alignment: .bottom) { if chosen { PaintStroke(RGB(hex: "#AE4028"), seed: 57).frame(height: 5).offset(y: 6) } }
-                                .frame(minHeight: 44).contentShape(.rect)
-                        }
-                        .buttonStyle(.plain).accessibilityAddTraits(chosen ? .isSelected : []).accessibilityIdentifier("party.style.\(style.rawValue)")
-                    }
-                }
-                .padding(.horizontal, 21)
+            ScrollViewReader { row in
+                InkScroll(.horizontal) { styles }
+                    .onAppear { row.scrollTo(night.menu.selectedPosterStyle, anchor: .center) }
             }
             .padding(.top, 4)
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private var styles: some View {
+        HStack(spacing: 22) {
+            ForEach(DrinkMenu.PosterStyle.paintings, id: \.self) { style in
+                let chosen = night.menu.selectedPosterStyle == style
+                Button { withAnimation(reduced ? nil : .easeInOut(duration: 0.28)) { night.menu.selectedPosterStyle = style } } label: {
+                    Text(verbatim: style.name).font(InkFont.body(17)).foregroundStyle(chosen ? theme.ink : theme.inkSoft)
+                        .overlay(alignment: .bottom) { if chosen { PaintStroke(RGB(hex: "#AE4028"), seed: 57).frame(height: 5).offset(y: 6) } }
+                        .frame(minHeight: 44).contentShape(.rect)
+                }
+                .buttonStyle(.plain).accessibilityAddTraits(chosen ? .isSelected : []).accessibilityIdentifier("party.style.\(style.rawValue)")
+            }
+        }
+        .padding(.horizontal, 21)
     }
 
     private var hint: String {
@@ -288,10 +293,6 @@ private struct PartyOrderPage: View {
                         if !isOpenSpread {
                             Text(verbatim: night.menu.displayTitle).font(InkFont.display(29)).accessibilityAddTraits(.isHeader).accessibilityIdentifier("party.menu")
                         }
-                        TextField(L10n.tr("怎么称呼你"), text: $name).font(InkFont.body(19)).focused($writing).submitLabel(.done)
-                            .textContentType(.nickname).autocorrectionDisabled()
-                            .frame(minHeight: 50).overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.35)).frame(height: 0.8) }
-                            .padding(.top, 8).padding(.bottom, 6).accessibilityIdentifier("party.name")
                         ForEach(night.menu.drinks) { drink in
                             let chosen = choice == drink.id
                             Button { choice = drink.id; writing = false } label: {
@@ -307,6 +308,11 @@ private struct PartyOrderPage: View {
                     .padding(.horizontal, 21).padding(.top, 10).padding(.bottom, 20)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                // Beside the button, where the keyboard never covers the drink that was picked.
+                TextField(L10n.tr("怎么称呼你"), text: $name).font(InkFont.body(19)).focused($writing).submitLabel(.done)
+                    .textContentType(.nickname).autocorrectionDisabled()
+                    .frame(minHeight: 48).overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.35)).frame(height: 0.8) }
+                    .frame(maxWidth: 420).padding(.horizontal, 21).padding(.bottom, 6).accessibilityIdentifier("party.name")
                 PartyButton(title: L10n.tr("就要这杯"), id: "party.confirm", enabled: choice != nil) {
                     guard let drink = night.menu.drinks.first(where: { $0.id == choice }) else { return }
                     night.order(drink, for: name)
@@ -319,6 +325,13 @@ private struct PartyOrderPage: View {
             MenuPicture(menu: night.menu, catalog: catalog).padding(28).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .sensoryFeedback(.selection, trigger: choice)
+        .inkToolbar {
+            ToolbarItem(placement: .automatic) {
+                if !night.orders.isEmpty {
+                    Button(L10n.tr("都点好了")) { night.stage = .bar }.font(InkFont.item(17)).accessibilityIdentifier("party.done")
+                }
+            }
+        }
     }
 
     private func thanks(_ order: PartyNight.Order, _ drink: DrinkMenu.Drink) -> some View {
@@ -358,7 +371,10 @@ private struct PartyBarPage: View {
                 InkScroll {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(verbatim: L10n.count("{0} 杯", night.orders.count)).font(InkFont.display(29)).accessibilityAddTraits(.isHeader).accessibilityIdentifier("party.count")
-                        Text(L10n.tr("一样的放一起，淡的先调")).font(InkFont.body(16)).foregroundStyle(theme.inkSoft).padding(.top, 3).padding(.bottom, 8)
+                        if rounds.count > 1 {
+                            Text(L10n.tr("一样的放一起，淡的先调")).font(InkFont.body(16)).foregroundStyle(theme.inkSoft).padding(.top, 3)
+                        }
+                        Color.clear.frame(height: 8)
                         ForEach(rounds) { round in row(round) }
                         HStack(spacing: 26) {
                             word(L10n.tr("再点一杯"), "party.more") { night.stage = .ordering }
@@ -437,22 +453,26 @@ private struct PartyClosingPage: View {
 
     var body: some View {
         let bottles = bottles
-        VStack(spacing: 0) {
-            InkScroll {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: L10n.count("今晚调了 {0} 杯", night.served(in: catalog).reduce(0) { $0 + $1.count })).font(InkFont.display(29))
-                        .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader).accessibilityIdentifier("party.total")
-                    Text(bottles.isEmpty ? L10n.tr("收好，留个纪念。") : L10n.tr("哪瓶见底了，点一下。没有就直接收好。"))
-                        .font(InkFont.body(17)).foregroundStyle(theme.inkSoft).fixedSize(horizontal: false, vertical: true).padding(.top, 5).padding(.bottom, 20)
-                    PanGrid(ingredients: bottles, pointed: nil, isWet: { !empty.contains($0.id) }) { bottle in
-                        if empty.remove(bottle.id) == nil { empty.insert(bottle.id) }
+        PaperSpread {
+            VStack(spacing: 0) {
+                InkScroll {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(verbatim: L10n.count("今晚调了 {0} 杯", night.served(in: catalog).reduce(0) { $0 + $1.count })).font(InkFont.display(29))
+                            .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader).accessibilityIdentifier("party.total")
+                        Text(bottles.isEmpty ? L10n.tr("收好，留个纪念。") : L10n.tr("哪瓶见底了，点一下。没有就直接收好。"))
+                            .font(InkFont.body(17)).foregroundStyle(theme.inkSoft).fixedSize(horizontal: false, vertical: true).padding(.top, 5).padding(.bottom, 20)
+                        PanGrid(ingredients: bottles, pointed: nil, isWet: { !empty.contains($0.id) }) { bottle in
+                            if empty.remove(bottle.id) == nil { empty.insert(bottle.id) }
+                        }
+                        .padding(.horizontal, -14)
                     }
-                    .padding(.horizontal, -14)
+                    .frame(maxWidth: 640).frame(maxWidth: .infinity)
+                    .padding(.horizontal, 21).padding(.top, 14).padding(.bottom, 20)
                 }
-                .frame(maxWidth: 640).frame(maxWidth: .infinity)
-                .padding(.horizontal, 21).padding(.top, 14).padding(.bottom, 20)
+                PartyButton(title: L10n.tr("收好"), id: "party.keep") { keep(empty) }
             }
-            PartyButton(title: L10n.tr("收好"), id: "party.keep") { keep(empty) }
+        } facing: {
+            MenuPicture(menu: night.menu, catalog: catalog).padding(28).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }

@@ -72,7 +72,9 @@ public struct YearScreen: View {
     let catalog: Catalog
     let turn: (Int) -> Void
     let open: (MonthPage) -> Void
+    @State private var width: CGFloat = 0
     @Environment(\.inkTheme) private var theme
+    @Environment(\.isOpenSpread) private var isOpenSpread
     @Environment(\.dynamicTypeSize) private var typeSize
 
     /// `pages` are the year's months by number.
@@ -81,27 +83,52 @@ public struct YearScreen: View {
     }
 
     public var body: some View {
-        InkScroll {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .firstTextBaseline, spacing: 18) {
-                    ForEach(years, id: \.self) { other in
-                        Button { turn(other) } label: {
-                            Text(verbatim: L10n.date(Day(year: other, month: 1, day: 1).date, template: "y"))
-                                .font(other == year ? InkFont.display(29) : InkFont.body(19)).foregroundStyle(other == year ? theme.ink : theme.inkSoft)
-                                .frame(minHeight: 44).contentShape(.rect)
-                        }
-                        .buttonStyle(.plain).disabled(other == year).accessibilityIdentifier("year.\(other)")
-                    }
+        // Open, half the year lies on each page and no window is folded.
+        PaperSpread {
+            InkScroll {
+                VStack(alignment: .leading, spacing: 18) {
+                    heading
+                    windows(isOpenSpread ? 1...6 : 1...12)
                 }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: typeSize.isAccessibilitySize ? 2 : 3), spacing: 18) {
-                    ForEach(1...12, id: \.self) { month in cell(month) }
-                }
+                .frame(maxWidth: 1080).frame(maxWidth: .infinity)
+                .padding(.horizontal, 21).padding(.top, 8).padding(.bottom, 40)
             }
-            .frame(maxWidth: 760).frame(maxWidth: .infinity)
-            .padding(.horizontal, 21).padding(.top, 8).padding(.bottom, 40)
+        } facing: {
+            InkScroll {
+                VStack(alignment: .leading, spacing: 18) {
+                    heading.hidden()
+                    windows(7...12)
+                }
+                .padding(.horizontal, 21).padding(.top, 8).padding(.bottom, 40)
+            }
         }
-        .background(PaperBackground())
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .foregroundStyle(theme.ink)
+    }
+
+    private var heading: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 18) {
+            ForEach(years, id: \.self) { other in
+                Button { turn(other) } label: {
+                    Text(verbatim: L10n.date(Day(year: other, month: 1, day: 1).date, template: "y"))
+                        .font(other == year ? InkFont.display(29) : InkFont.body(19)).foregroundStyle(other == year ? theme.ink : theme.inkSoft)
+                        .frame(minHeight: 44).contentShape(.rect)
+                }
+                .buttonStyle(.plain).disabled(other == year).accessibilityIdentifier("year.\(other)")
+            }
+        }
+    }
+
+    /// Wide enough and the whole year is seen at once.
+    private var columns: Int {
+        if typeSize.isAccessibilitySize { return 2 }
+        return isOpenSpread || width < 640 ? 3 : width < 1000 ? 4 : 6
+    }
+
+    private func windows(_ months: ClosedRange<Int>) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: columns), spacing: 18) {
+            ForEach(months, id: \.self) { month in cell(month) }
+        }
     }
 
     private func cell(_ month: Int) -> some View {
