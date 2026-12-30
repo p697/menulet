@@ -3,7 +3,7 @@ name: iOS Simulator
 # runs on main after a merge; the checks of a pull request build the same app and tests without starting a simulator.
 on:
   push:
-    branches: [main, claude/fast-ci]
+    branches: [main]
     paths: ['App/**', 'Kit/**', 'Config/**', 'project.yml', 'scripts/validate-design.py', 'scripts/animation/compile_scores.py', 'scripts/ios/**', 'scripts/ci/**', 'scripts/tests/**', '.github/workflows/ios-*.yml']
   workflow_dispatch:
 permissions:
