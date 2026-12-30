@@ -178,14 +178,13 @@ struct MenuDeck: View {
         .scaleEffect(showingExport && !reduced ? 0.78 : 1)
         .rotationEffect(.degrees(showingExport && !reduced ? -3 : 0))
         .animation(reduced ? nil : .smooth(duration: 0.36), value: showingExport)
-        .highPriorityGesture(DragGesture(minimumDistance: 22).onEnded { motion in
-            let displacement = motion.translation
+        .onPageSwipe(pullsBack: portion == 0 && page == 0 && menus.first?.id == menu.id) { displacement in
             if abs(displacement.width) > max(42, abs(displacement.height) * 1.3) {
                 repaint(forward: (displacement.width < 0) == (direction == .leftToRight))
             } else if abs(displacement.height) > max(55, abs(displacement.width) * 1.3) {
                 turn(forward: displacement.height < 0)
             }
-        })
+        }
         .clipped()
     }
 
