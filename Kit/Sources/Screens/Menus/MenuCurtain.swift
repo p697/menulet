@@ -179,8 +179,8 @@ private struct Glass {
         height = MenuPigments.stature(drink.glass) / cut.body
         width = height * cut.aspect
     }
-    /// Half of what has to stand on its own colour: all of a tumbler, and most of the foot of a stem.
-    var stand: Double { width * cup.stance / 2 * (cup.stance < 0.7 ? 0.8 : 1) }
+    /// Half of what has to stand on its own colour: most of the foot.
+    var stand: Double { width * cup.stance / 2 * 0.82 }
 }
 
 /// Where everything hangs and stands. The glasses go up and down in turn, so each can be wider than its hanging and reach
@@ -193,7 +193,7 @@ private struct Rail {
     private var n: Int { glasses.count }
     private let page = 1080.0
     /// The largest a name is set; the least one that is easy to read on a phone.
-    private var most: Double { [206, 206, 140, 108, 92, 78, 70][min(n, 6)] }
+    private var most: Double { [206, 206, 156, 120, 104, 92, 80][min(n, 6)] }
     private let least = 37.0
 
     init(_ glasses: [Glass], runs: [[(length: Double, breadth: Double)]], top: Double, floor: Double, mirrored: Bool) {
@@ -233,15 +233,15 @@ private struct Rail {
                 while scale > 120 {
                     defer { scale *= 0.97 }
                     // Even with every name at its largest this would be no better, and smaller glasses less so.
-                    guard log(scale) + 0.45 * log(most) - (rise < 150 ? 0.22 * (1 - rise / 150) : 0) > best else { break }
+                    guard log(scale) + (n == 2 ? 0.55 : 0.51) * log(most) - (rise < 150 ? 0.22 * (1 - rise / 150) : 0) > best else { break }
                     guard glasses.indices.allSatisfy({ feet[$0] - glasses[$0].height * scale > top + 70 }), let axes = axes(feet, scale) else { continue }
                     let edges = edges(axes, scale), centres = glasses.indices.map { (edges[$0] + edges[$0 + 1]) / 2 }
                     let found = glasses.indices.map { largest($0, centres[$0], edges[$0 + 1] - edges[$0], axes, feet, scale) }
-                    let smallest = found.map(\.type).min() ?? 1, even = min(most, smallest / 0.78), types = found.map { min($0.type, even) }
+                    let smallest = found.map(\.type).min() ?? 1, even = min(most, smallest / 0.86), types = found.map { min($0.type, even) }
                     let aside = zip(axes, centres).reduce(0) { $0 + abs($1.0 - $1.1) } / page
                     // A name that runs down in one line is the finer one.
                     let broken = found.count { $0.line > 0 }
-                    let worth = log(scale) + 0.3 * log(types.reduce(0, +) / Double(n)) + 0.15 * log(smallest) - 0.5 * aside - 0.06 * Double(broken)
+                    let worth = log(scale) + (n == 2 ? 0.4 : 0.36) * log(types.reduce(0, +) / Double(n)) + 0.15 * log(smallest) - 0.5 * aside - 0.06 * Double(broken)
                         - (rise < 150 ? 0.22 * (1 - rise / 150) : 0) - max(0, least - smallest) * 0.1
                     guard worth > best else { continue }
                     best = worth
@@ -360,7 +360,7 @@ private struct Dye {
             for (cost, card) in wishes[taken.count] {
                 let clash = taken.enumerated().reduce(0.0) { all, other in
                     let far = length(ups[other.element] - ups[card]), beside = other.offset == taken.count - 1
-                    return all + max(0, (beside ? 0.13 : 0.06) - far) * (beside ? 5 : 4) + (other.element == card ? 1 : 0)
+                    return all + max(0, (beside ? 0.1 : 0.06) - far) * (beside ? 5 : 4) + (other.element == card ? 1 : 0)
                 }
                 pick(taken + [card], sum + cost + clash)
             }
