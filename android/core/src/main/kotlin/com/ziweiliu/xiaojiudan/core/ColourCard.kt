@@ -50,44 +50,49 @@ data class ColourGrid(val columns: Int, val rows: Int, val cell: Float, val x: F
     fun centerX(index: Int) = x + (index % columns + .5f) * cell
     fun centerY(index: Int) = y + (index / columns + .5f) * cell
 
-    /** The drop under a finger, or the nearest one along the ragged last row. */
-    fun index(px: Float, py: Float, count: Int): Int? {
-        val column = floor((px - x) / cell).toInt(); val row = floor((py - y) / cell).toInt()
-        if (count <= 0 || column !in -1..columns || row !in -1..rows) return null
-        return min(count - 1, row.coerceIn(0, rows - 1) * columns + column.coerceIn(0, columns - 1))
-    }
-
-    /** An unlit ring has no destination. Give a nearby lit drop a small touch allowance. */
-    fun nearest(px: Float, py: Float, drops: List<ColourDrop>, filtered: Boolean, inset: Float): Int? {
-        if (cell <= 0 || px < x - inset || py < y - inset ||
-            px > x + columns * cell + inset || py > y + rows * cell + inset) return null
-        val at = index(px, py, drops.size) ?: return null
-        if (!filtered) return at.takeIf { hypot(px - centerX(at), py - centerY(at)) <= cell + inset }
-        if (drops[at].had) return at
-        var distance = cell * 1.35f
-        var closest: Int? = null
-        for (row in -1..1) for (column in -1..1) {
-            val i = at + row * columns + column
-            if (i !in drops.indices || !drops[i].had) continue
-            val delta = hypot(px - centerX(i), py - centerY(i))
-            if (delta < distance) { distance = delta; closest = i }
+    /**
+     * The drop a finger means: the nearest one that can be chosen. Past the edge it is still the outermost one, until the
+     * finger is `slack` away and has left the card, or `over` above and below, where the title and the tabs are the
+     * way to give up. The drop already held keeps a little more than its share, so a finger resting on a border does not
+     * flicker between two.
+     */
+    fun drop(px: Float, py: Float, count: Int, slack: Float, over: Float = slack, held: Int? = null, lit: (Int) -> Boolean = { true }): Int? {
+        val right = x + columns * cell; val bottom = y + rows * cell
+        if (cell <= 0 || count <= 0 || px < x - slack || px > right + slack || py < y - over || py > bottom + over) return null
+        val atX = px.coerceIn(x + cell / 2, right - cell / 2); val atY = py.coerceIn(y + cell / 2, bottom - cell / 2)
+        var best: Int? = null
+        var nearest = cell * 2.2f
+        for (index in 0 until count) {
+            if (!lit(index)) continue
+            val distance = hypot(centerX(index) - atX, centerY(index) - atY) - if (index == held) cell * .18f else 0f
+            if (distance < nearest) { best = index; nearest = distance }
         }
-        return closest
+        return best
     }
 
-    data class Focus(val x: Float, val y: Float, val side: Float) {
-        val radius: Float get() = side * .51f
+    /**
+     * Where the glass looks while a finger holds a drop: inside that drop, slow around its middle and quick across its rim,
+     * so the sheet goes from one to the next in soft steps without ever trailing the finger.
+     */
+    fun gaze(px: Float, py: Float, index: Int): Pair<Float, Float> {
+        val half = cell / 2
+        fun eased(away: Float) = (away / half).coerceIn(-1f, 1f).let { half * it * (.4f + .6f * it * it) }
+        return centerX(index) + eased(px - centerX(index)) to centerY(index) + eased(py - centerY(index))
     }
 
-    /** The print and the opening in the pigment must share a centre, including at the edges. */
-    fun focus(px: Float, py: Float, density: Float): Focus {
-        val width = cell * columns
-        val height = cell * rows
-        val gap = min(32 * density, height * .08f)
-        val side = minOf(220 * density, width * .54f, height * .5f - gap)
-        val left = (px - side / 2).coerceIn(x, x + width - side)
-        val top = if (py - y >= side + gap) py - gap - side else py + gap
-        return Focus(left + side / 2, top.coerceIn(y, y + height - side) + side / 2, side)
+    /** How many times over its own size the held drop swells: about a fingertip across, however small the card. */
+    fun swell(density: Float) = (50 * density / max(cell, 1f) - 1).coerceIn(.78f, 2.4f)
+
+    /**
+     * Where on the page the swollen part stands: a little above the finger, and further in along the edges, so the outermost
+     * drops open as wide as any other.
+     */
+    fun lens(gazeX: Float, gazeY: Float, density: Float): Pair<Float, Float> {
+        val room = cell * (1 + swell(density)) / 2
+        fun push(gap: Float) = max(0f, gap).let { hypot(it, room) - it }
+        fun inward(at: Float, low: Float, high: Float) = if (high - low < room * 2) at
+            else (at + push(at - low) - push(high - at)).coerceIn(low + room, high - room)
+        return inward(gazeX, x, x + columns * cell) to inward(gazeY - min(12 * density, cell * .7f), y, y + rows * cell)
     }
 
     companion object {
@@ -100,12 +105,23 @@ data class ColourGrid(val columns: Int, val rows: Int, val cell: Float, val x: F
             val rows = (count + columns - 1) / columns
             return ColourGrid(columns, rows, cell, left + (width - columns * cell) / 2, top + max(0f, height - rows * cell) / 2)
         }
-
-        /** Where a point on the swollen sheet lies on the flat one. The same swelling as in the card's shader. */
-        fun flat(px: Float, py: Float, touchX: Float, touchY: Float, lift: Float, cell: Float): Pair<Float, Float> {
-            val dx = px - touchX; val dy = py - touchY; val reach = cell * 4.6f
-            val near = max(0f, 1 - (dx * dx + dy * dy) / (reach * reach)); val swell = 1 + lift * .78f * near * near
-            return touchX + dx / swell to touchY + dy / swell
-        }
     }
+}
+
+/**
+ * The drop a finger has settled on. A fingertip rolls as it leaves the glass; the drop it slips onto in that last instant is
+ * not the one that was meant.
+ */
+class ColourAim {
+    var index: Int? = null; private set
+    private var since = 0L
+    private var before: Int? = null
+
+    fun move(to: Int?, millis: Long) {
+        if (to == index) return
+        before = index.takeIf { millis - since > 150 }
+        index = to; since = millis
+    }
+
+    fun released(millis: Long): Int? = index?.let { if (millis - since < 60) before ?: it else it }
 }

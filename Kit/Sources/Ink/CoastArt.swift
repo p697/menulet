@@ -83,6 +83,15 @@ public struct CoastArt: View {
         return image
     }
 
+    /// Decodes a print away from the page, so showing it costs a moving finger nothing.
+    public static func warm(_ name: String) async {
+        guard cache.object(forKey: name as NSString) == nil else { return }
+        let image = await Task.detached(priority: .userInitiated) {
+            file(name).flatMap { CGImageSourceCreateImageAtIndex($0, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) }
+        }.value
+        if let image { keep(image, as: name) }
+    }
+
     private static func keep(_ image: CGImage, as entry: String) {
         cache.setObject(image, forKey: entry as NSString, cost: image.bytesPerRow * image.height)
     }
