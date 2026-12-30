@@ -86,16 +86,17 @@ final class CoastFlowTests: XCTestCase {
         tap(app, "serve")
     }
 
-    @MainActor func testCounterReturnsToTheCardAndKeepsTheUnfinishedGlass() {
+    @MainActor func testCounterReturnsToTodayAndKeepsTheUnfinishedGlass() {
         let app = launch()
         open(app)
-        let card = app.buttons["colours.all"]
-        XCTAssertFalse(card.isHittable)
+        // It was opened from the empty glass on the first page, and closing it goes back there.
+        let glass = app.buttons["home.counter"]
+        XCTAssertFalse(glass.isHittable)
         tap(app, "item.lemon_juice")
         let total = app.staticTexts["bar.total"]
         XCTAssertTrue(total.waitForExistence(timeout: 5))
         tap(app, "close")
-        XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 8))
+        XCTAssertTrue(glass.wait(for: \.isHittable, toEqual: true, timeout: 8))
         open(app)
         XCTAssertTrue(app.buttons["bar.contents"].label.contains("柠檬汁"), app.buttons["bar.contents"].label)
         tap(app, "close")
