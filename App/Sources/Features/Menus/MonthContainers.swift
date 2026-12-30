@@ -18,12 +18,14 @@ struct MonthContainer: View {
     @Environment(\.openRecipe) private var openRecipe
     @State private var sharing = false
     @State private var rendering = false
+    @Environment(\.isOpenSpread) private var isOpenSpread
 
     var body: some View {
         let page = model.month(year, month), today = Day()
         MonthScreen(page: page, catalog: model.catalog, isCurrent: today.year == year && today.month == month) { openRecipe($0.id) }
             .modifier(MenuPrintExport(menu: page.painted.isEmpty ? nil : page.painting(in: model.catalog), exporting: $rendering, showingExports: $sharing))
-            .barName(L10n.date(page.first.date, template: "LLLL"))
+            // Open, the month is lettered on the picture beside the list, and the bar's own name would stand on the fold.
+            .barName(isOpenSpread && !page.painted.isEmpty ? "" : L10n.date(page.first.date, template: "LLLL"))
             .paperBack()
             .toolbarBackground(.hidden, for: .navigationBar)
             .inkToolbar {
