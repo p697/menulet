@@ -12,17 +12,7 @@ final class MenuPosterStyleFlowTests: XCTestCase {
         app.buttons["menu.design"].tap()
         XCTAssertTrue(app.buttons["menu.panel.style"].waitForExistence(timeout: 10))
         app.buttons["menu.panel.style"].tap()
-        for style in ["dusk", "group", "swatch", "poem", "cut", "light", "window", "lily", "dots", "woodcut", "engraving", "crayon", "memphis", "signature", "signatureList", "handwritten", "gilded", "cellar", "list"] {
-            let button = app.buttons["menu.style." + style]
-            // A flick can run past the one looked for; a short drag moves about one print at a time.
-            let row = app.scrollViews["menu.appearance"]
-            for _ in 0..<8 where !button.isHittable {
-                row.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.4))
-                    .press(forDuration: 0.05, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.4)), withVelocity: .slow, thenHoldForDuration: 0.2)
-            }
-            XCTAssertTrue(button.isHittable); button.tap()
-            XCTAssertTrue(button.isSelected)
-        }
+        for style in ["group", "swatch", "window", "lily", "woodcut", "memphis", "field", "tower", "shape", "ledger", "curtain", "list"] { app.choosePainting(style) }
         let paper = app.buttons["牛皮纸"]
         for _ in 0..<5 where !paper.isHittable { app.scrollViews["menu.design-inspector"].swipeUp() }
         XCTAssertTrue(paper.isHittable); paper.tap()
@@ -39,18 +29,7 @@ final class MenuPosterStyleFlowTests: XCTestCase {
                                "-route", "xiaojiudan://tab/drinkMenus"]
         app.launch()
         XCTAssertTrue(app.buttons["menus.more"].wait(for: \.isHittable, toEqual: true, timeout: 15))
-        app.buttons["menus.more"].tap(); app.buttons["menus.edit"].tap()
-        XCTAssertTrue(app.buttons["menu.design"].waitForExistence(timeout: 8)); app.buttons["menu.design"].tap()
-        let old = app.buttons["menu.style.signature"], row = app.scrollViews["menu.appearance"]
-        XCTAssertTrue(row.waitForExistence(timeout: 8))
-        for _ in 0..<18 where !old.isHittable {
-            row.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.4))
-                .press(forDuration: 0.05, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.4)), withVelocity: .slow, thenHoldForDuration: 0.2)
-        }
-        XCTAssertTrue(old.isHittable); old.tap()
-        app.buttons["menu.design-done"].tap()
-        XCTAssertTrue(app.buttons["返回"].waitForExistence(timeout: 5)); app.buttons["返回"].tap()
-
+        // Seeded as a plain list, the print of the menus made before there were paintings.
         let style = app.buttons["menus.painting"]
         XCTAssertTrue(style.wait(for: \.isHittable, toEqual: true, timeout: 8))
         let original = style.value as? String

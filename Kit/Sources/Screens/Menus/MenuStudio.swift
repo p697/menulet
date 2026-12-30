@@ -31,9 +31,12 @@ public struct MenuStudio: View {
     @State private var page = 0
     @State private var selectedSticker: UUID?
     @State private var selectedDrink: UUID?
+    /// The style the menu was printed in when it was opened.
+    @State private var arrived: DrinkMenu.PosterStyle
 
     public init(menu: Binding<DrinkMenu>, catalog: Catalog, designing: Binding<Bool>, actions: Actions) {
         _draft = menu; self.catalog = catalog; _designing = designing; self.actions = actions
+        _arrived = State(initialValue: menu.wrappedValue.selectedPosterStyle)
     }
     private enum Section: CaseIterable {
         case style, layout, copy, stickers
@@ -249,7 +252,7 @@ public struct MenuStudio: View {
 
     private var styleControls: some View {
         VStack(alignment: .leading, spacing: 10) {
-            DrinkMenuStylePicker(menu: $draft, compact: true)
+            DrinkMenuStylePicker(menu: $draft, compact: true, older: olderStyles)
             // A painting on its own sheet has no paper to choose. The row keeps its place, so the panel doesn't jump.
             HStack(spacing: 8) {
                 Text(L10n.tr("纸张")).font(InkFont.caption(14)).foregroundStyle(theme.inkSoft)
@@ -261,6 +264,11 @@ public struct MenuStudio: View {
             .disabled(draft.selectedPosterStyle.isPicture)
             .accessibilityHidden(draft.selectedPosterStyle.isPicture)
         }
+    }
+
+    /// The older templates are no longer offered. A menu that came in one can go back to it for as long as it is being edited.
+    private var olderStyles: [DrinkMenu.PosterStyle] {
+        arrived == .list || DrinkMenu.PosterStyle.paintings.contains(arrived) ? [.list] : [.list, arrived]
     }
 
     private var arrangesRows: Bool { draft.selectedPosterStyle == .signatureList }
