@@ -59,6 +59,8 @@ private val starterMenus = listOf(
 )
 /** Every initial copy predates user edits; the offsets keep the curated order without pinning samples above the user's own menus. */
 private val StarterMenu.initialRevision: Instant get() = Instant.ofEpochSecond((3 - starterMenus.indexOf(this)).toLong())
+/** A sample as it was seeded: it belongs to no evening of the reader's. */
+internal val DrinkMenu.isUneditedStarter: Boolean get() = starterMenus.any { it.id == id && it.initialRevision == DrinkMenu.instant(modifiedAt) }
 private val starterPrints = listOf(MenuPosterStyle.dusk, MenuPosterStyle.group, MenuPosterStyle.swatch)
 
 /** Upgrade only the *appearance* of pristine samples. Keep stored IDs, text, ingredients and snapshots. */
@@ -243,7 +245,7 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
 @Composable private fun menuCaption(menu: DrinkMenu): String {
     val words = LocalWords.current
     val count = if (menu.isDraft) words.tr("草稿") else words.tr("酒款：{0}", menu.drinks.size)
-    if (starterMenus.any { it.id == menu.id && it.initialRevision == DrinkMenu.instant(menu.modifiedAt) }) return count
+    if (menu.isUneditedStarter) return count
     val day = DrinkMenu.instant(menu.date ?: menu.modifiedAt).atZone(java.time.ZoneId.systemDefault())
         .format(java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(words.locale, "MMMd"), words.locale))
     return "$count · $day"

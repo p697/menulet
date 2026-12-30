@@ -80,8 +80,10 @@ class LocalRepository internal constructor(context: Context, private val databas
     private val editorDrafts = File(context.applicationContext.noBackupFilesDir, "recipe-editor-drafts")
     private val followDrafts = File(context.applicationContext.noBackupFilesDir, "follow-drafts")
     private val navigationSnapshots = File(context.applicationContext.noBackupFilesDir, "navigation-snapshots")
-    private val resetPreferences = listOf("recipe-search-history", "party_planning", "menulet_analytics", "coast_bar")
+    private val resetPreferences = listOf("recipe-search-history", "party_planning", "menulet_analytics", "coast_bar", LocalNotes.FILE)
         .map { context.applicationContext.getSharedPreferences(it, Context.MODE_PRIVATE) }
+    /** What this phone keeps beside the records. It is cleared with them and never enters a backup file. */
+    val notes by lazy { LocalNotes(PreferencesNoteStore(context.applicationContext)) }
     private val bundledParents by lazy {
         context.applicationContext.assets.open("ingredients.json").bufferedReader().use { reader ->
             StorageJson.format.parseToJsonElement(reader.readText()).jsonArray.mapNotNull { value ->
@@ -135,6 +137,7 @@ class LocalRepository internal constructor(context: Context, private val databas
                 commit(old, next, chunks)
                 NavigationSnapshotFile.clearAll(navigationSnapshots)
                 for (preferences in resetPreferences) if (!preferences.edit().clear().commit()) throw IOException("Could not remove local user preferences")
+                notes.reload()
                 for (directory in listOf(photos, editorDrafts, followDrafts)) {
                     if (directory.exists() && !directory.deleteRecursively()) throw IOException("Could not remove local user files")
                 }
