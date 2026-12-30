@@ -12,12 +12,18 @@ private actor ScanGate {
 
 @MainActor
 struct ScanTaskTests {
+    /// Waits for what is expected, however slow the machine; a fixed pause fails on a busy one.
+    private func wait(until happened: () -> Bool) async throws {
+        let limit = ContinuousClock.now + .seconds(30)
+        while !happened(), .now < limit { try await Task.sleep(for: .milliseconds(5)) }
+    }
+
     @Test func timeoutDoesNotWaitForUncooperativeOperation() async throws {
         let task = ScanTask<Int>(), gate = ScanGate()
         var replies: [Result<Int, Error>] = []
         task.start(timeout: .milliseconds(50), operation: { await gate.wait() }) { replies.append($0) }
         while !(await gate.waiting) { await Task.yield() }
-        try await Task.sleep(for: .milliseconds(150))
+        try await wait(until: { !replies.isEmpty })
         #expect(replies.count == 1)
         if case .failure(let error) = replies.first { #expect(error is ScanTask<Int>.Failure) }
         else { Issue.record("Expected timeout") }
@@ -33,6 +39,8 @@ struct ScanTaskTests {
         while !(await gate.waiting) { await Task.yield() }
         task.start(timeout: .seconds(1), operation: { 2 }) { if case .success(let v) = $0 { replies.append(v) } }
         await gate.resume(1)
+        try await wait(until: { !replies.isEmpty })
+        // Past the first run's deadline, which must not answer either.
         try await Task.sleep(for: .milliseconds(150))
         #expect(replies == [2])
     }
@@ -56,6 +64,8 @@ struct ScanTaskTests {
             else { Issue.record("Expected network error") }
             count += 1
         }
+        try await wait(until: { count > 0 })
+        // Past the deadline, which must not answer a second time.
         try await Task.sleep(for: .milliseconds(150))
         #expect(count == 1)
     }
