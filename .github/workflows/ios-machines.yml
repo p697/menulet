@@ -1,8 +1,6 @@
 # GitHub is short of Macs with Xcode 27. This asks again until the iOS checks of a commit have one; see scripts/ci/requeue.py.
 name: iOS Machines
 on:
-  pull_request:
-    paths: ['App/**', 'Kit/**', 'Config/**', 'project.yml', 'scripts/validate-design.py', 'scripts/animation/compile_scores.py', 'scripts/ios/**', 'scripts/ci/**', 'scripts/tests/**', '.github/workflows/ios-*.yml']
   push:
     branches: [main]
     paths: ['App/**', 'Kit/**', 'Config/**', 'project.yml', 'scripts/validate-design.py', 'scripts/animation/compile_scores.py', 'scripts/ios/**', 'scripts/ci/**', 'scripts/tests/**', '.github/workflows/ios-*.yml']
@@ -15,15 +13,12 @@ concurrency:
 jobs:
   requeue:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    # A pull request from a fork may not restart anything.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
       - name: Find a machine for every iOS check
         env:
           GH_TOKEN: ${{ github.token }}
-          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          COMMIT: ${{ github.sha }}
         run: >-
-          python3 -u scripts/ci/requeue.py "$GITHUB_REPOSITORY" "$COMMIT" ios-kit.yml ios-build.yml
-          ${{ github.event_name == 'push' && 'ios-simulator.yml' || '' }}
+          python3 -u scripts/ci/requeue.py "$GITHUB_REPOSITORY" "$COMMIT" ios-kit.yml ios-build.yml ios-simulator.yml
