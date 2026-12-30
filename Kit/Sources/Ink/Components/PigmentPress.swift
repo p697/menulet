@@ -418,7 +418,7 @@ extension RGB {
     /// OKLab: lightness, green to red, blue to yellow.
     public var lab: SIMD3<Double> {
         let (r, g, b) = (Self.linear(r), Self.linear(g), Self.linear(b))
-        let l = cbrt(0.4122 * r + 0.5363 * g + 0.0815 * b), m = cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = cbrt(0.0883 * r + 0.2817 * g + 0.63 * b)
+        let l = cbrt(0.4122 * r + 0.5363 * g + 0.0515 * b), m = cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = cbrt(0.0883 * r + 0.2817 * g + 0.63 * b)
         return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]
     }
 
