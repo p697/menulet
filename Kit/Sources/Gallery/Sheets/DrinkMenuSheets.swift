@@ -103,7 +103,7 @@ enum DrinkMenuSheets {
         }
         + GallerySheet.bilingual("menus-wall-new") { Phone(height: 1100) { wall(MonthPage(year: 2026, month: 12), starters, evening: 3) } }
         + GallerySheet.bilingual("menus-month") {
-            Phone(height: 1500) { MonthScreen(page: month, catalog: Sample.catalog, isCurrent: true) { _ in } }
+            Phone(height: 1500) { MonthScreen(page: month, catalog: Sample.catalog, isCurrent: true, repaint: { _ in }) { _ in } }
         }
         + PartyNight.Stage.allCases.flatMap { stage in
             GallerySheet.bilingual("party-\(stage.rawValue)") { Phone(height: 852) { party(stage) } }

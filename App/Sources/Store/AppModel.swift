@@ -364,6 +364,16 @@ final class AppModel {
         L10n.defaults.set(data, forKey: Self.pickKey)
     }
 
+    private static var monthStyles: [String: String] { L10n.defaults.dictionary(forKey: LocalUserData.monthStylesKey) as? [String: String] ?? [:] }
+
+    func repaint(_ month: MonthPage, _ style: DrinkMenu.PosterStyle) {
+        guard let index = months.firstIndex(where: { $0.id == month.id }) else { return }
+        var styles = Self.monthStyles
+        styles[String(month.id)] = style == .window ? nil : style.rawValue
+        L10n.defaults.set(styles, forKey: LocalUserData.monthStylesKey)
+        months[index].style = style
+    }
+
     static let pickKey = "today.pick.v1"
     private static func keptPick() -> DailyPick? {
         L10n.defaults.data(forKey: pickKey).flatMap { try? JSONDecoder().decode(DailyPick.self, from: $0) }
@@ -676,7 +686,13 @@ final class AppModel {
             marks[day] = DayMark(day: day, title: log.title, recipe: recipe, colors: recipe?.look.colors ?? marks[day]?.colors ?? ["#C98B45"], isDrunk: true)
         }
         update(\.days, to: marks)
-        update(\.months, to: MonthPage.pages(of: all))
+        let styles = Self.monthStyles
+        update(\.months, to: MonthPage.pages(of: all).map { page in
+            guard let style = styles[String(page.id)].flatMap(DrinkMenu.PosterStyle.init) else { return page }
+            var page = page
+            page.style = style
+            return page
+        })
     }
 
     /// A glass was filled by hand: it is the day's, until another one is.

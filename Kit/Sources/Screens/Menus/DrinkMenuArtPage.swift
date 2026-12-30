@@ -30,22 +30,22 @@ public struct DrinkMenuArtPage: View {
         let drinks = pages.indices.contains(page) ? pages[page] : []
         let entries = drinks.map { MenuEntry($0, in: menu, catalog: catalog) }
         let paper = menu.selectedPaper
-        // A window is its own sheet: lead all round, whatever paper it hangs on.
-        let leaded = menu.selectedPosterStyle == .window && !entries.isEmpty
-        let theme = leaded ? DrinkMenu.Paper.chalkboard.theme : paper.theme
+        // Some paintings bring their own sheet, whatever paper the menu has: a window is lead all round.
+        let own = entries.isEmpty ? nil : menu.selectedPosterStyle.ownGround
+        let theme = own.map { ($0.night ? DrinkMenu.Paper.chalkboard : .ivory).theme } ?? paper.theme
         Group {
             if menu.selectedPosterStyle.isPainting && !entries.isEmpty {
                 MenuPainting(menu: menu, entries: entries)
                     .overlay(alignment: .bottomTrailing) {
                         MenuImprint(page: page, count: pages.count)
-                            .padding(.bottom, leaded ? 13 : 20).padding(.horizontal, 26)
+                            .padding(.bottom, own == nil ? 20 : 13).padding(.horizontal, 26)
                     }
             } else {
                 traditional(entries: entries, drinks: drinks, pages: pages.count)
             }
         }
         .foregroundStyle(theme.ink)
-        .background { if leaded { WindowSign.lead } else { MenuPaper(paper: paper).environment(\.inkTheme, theme) } }
+        .background { if let own { own.color.color } else { MenuPaper(paper: paper).environment(\.inkTheme, theme) } }
         .overlay {
             if !hidesStickers {
                 MenuStickerLayer(stickers: menu.artworkStickers(in: catalog).filter { $0.page == page })
@@ -82,7 +82,7 @@ public struct DrinkMenuArtPage: View {
                                                 .first { ![.rosemary, .cinnamon].contains($0) }
                                                 .flatMap { ProduceIllustration.Kind(rawValue: $0.rawValue) }
                                         })
-                    case .dusk, .swatch, .group, .poem, .cut, .light, .window: EmptyView()
+                    case .dusk, .swatch, .group, .poem, .cut, .light, .window, .lily, .dots, .woodcut, .engraving, .crayon, .memphis: EmptyView()
                     case .list:
                         var portion = menu
                         let _ = portion.drinks = drinks

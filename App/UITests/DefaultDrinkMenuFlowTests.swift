@@ -28,7 +28,7 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
 
     @MainActor func testEditingRightAfterASwipeKeepsThatPainting() {
         let app = launch()
-        app.buttons["menus.painting"].tap()
+        app.choosePainting("group")
         app.buttons["menus.more"].tap()
         app.buttons["menus.edit"].tap()
         XCTAssertTrue(app.buttons["menu.design"].waitForExistence(timeout: 5))
@@ -53,9 +53,13 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         print.swipeUp()
         let dinner = app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D102"]
         XCTAssertTrue(dinner.waitForExistence(timeout: 5))
-        for name in ["诗笺", "剪影", "长影", "彩窗", "晚霞", "合影", "试色"] {
-            for _ in 0..<7 where style.value as? String != name { style.tap(); RunLoop.current.run(until: .now + 0.4) }
+        for (id, name) in [("poem", "诗笺"), ("cut", "剪影"), ("light", "长影"), ("window", "彩窗"), ("lily", "睡莲"), ("dots", "点彩"),
+                           ("woodcut", "木刻"), ("engraving", "铜版"), ("crayon", "蜡笔"), ("memphis", "孟菲斯"), ("dusk", "晚霞"), ("group", "合影"),
+                           ("swatch", "试色")] {
+            app.choosePainting(id)
             assertValue(style, name)
+            // Long enough for the paint to be made and to dry.
+            RunLoop.current.run(until: .now + 1.5)
             capture(app, "酒单_" + name)
         }
         app.buttons["menus.share"].tap()
@@ -77,7 +81,7 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         let app = launch(extra: ["-seed-two-recipes"])
         let style = app.buttons["menus.painting"]
         XCTAssertTrue(style.waitForExistence(timeout: 5))
-        for _ in 0..<7 where style.value as? String != "彩窗" { style.tap(); RunLoop.current.run(until: .now + 0.4) }
+        app.choosePainting("window")
         assertValue(style, "彩窗")
         XCTAssertTrue(app.buttons["menus.drink.mojito"].waitForExistence(timeout: 8))
         capture(app, "彩窗_原来的酒")
@@ -124,7 +128,7 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         func menu(_ number: Int) -> XCUIElement { app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D10\(number)"] }
         menu(1).swipeUp()
         XCTAssertTrue(menu(2).waitForExistence(timeout: 5))
-        app.buttons["menus.painting"].tap()
+        app.choosePainting("group")
         // Long enough for the choice to be kept.
         RunLoop.current.run(until: .now + 1.6)
         menu(2).swipeUp()
@@ -139,7 +143,7 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         let app = launch()
         let style = app.buttons["menus.painting"]
         let drawing = app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"]
-        style.tap()
+        app.choosePainting("group")
         // The simulator host controls the fold. Record the current position without changing it.
         assertValue(style, "合影")
         capture(app, "酒单_当前布局_\(XCUIDevice.shared.orientation.rawValue)")

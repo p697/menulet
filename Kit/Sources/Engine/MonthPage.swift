@@ -10,6 +10,8 @@ public struct MonthPage: Hashable, Sendable, Identifiable {
     public let year: Int, month: Int
     /// Earliest first.
     public let glasses: [DayMark]
+    /// How the month is painted.
+    public var style = DrinkMenu.PosterStyle.window
 
     public init(year: Int, month: Int, glasses: [DayMark] = []) { (self.year, self.month, self.glasses) = (year, month, glasses) }
 
@@ -41,11 +43,11 @@ public struct MonthPage: Hashable, Sendable, Identifiable {
 
     private var panes: Int { Self.panes }
 
-    /// The month as a page of stained glass. The same drinks always give the same document, so its paint is made once.
+    /// The month as one picture, stained glass unless another was chosen. The same drinks always give the same document, so its paint is made once.
     public func painting(in catalog: Catalog) -> DrinkMenu {
         var menu = DrinkMenu(id: Self.name("month-\(id)"), title: L10n.date(first.date, template: "LLLL"), now: first.date)
         if L10n.isChinese || ["ja", "ko"].contains(L10n.language) { menu.subtitle = Self.english.monthSymbols[month - 1] }
-        menu.selectedPosterStyle = .window
+        menu.selectedPosterStyle = style
         for glass in painted {
             guard let recipe = glass.recipe, menu.add(recipe, catalog: catalog) else { continue }
             menu.drinks[menu.drinks.count - 1].id = Self.name("glass-" + recipe.id)

@@ -44,7 +44,7 @@ struct XiaojiudanApp: App {
                 L10n.defaults.removeObject(forKey: CoastPassport.key)
             }
             L10n.defaults.set(value(after: "-app-language") ?? "zh-Hans", forKey: L10n.preferenceKey)
-            for key in ["hasPouredADrink", "hasColouredADay", AppModel.pickKey] { L10n.defaults.removeObject(forKey: key) }
+            for key in ["hasPouredADrink", "hasColouredADay", AppModel.pickKey, LocalUserData.monthStylesKey] { L10n.defaults.removeObject(forKey: key) }
             // The gathering is kept outside the in-memory store: the last test's drinks would be missing from the next picker.
             UserDefaults.standard.removeObject(forKey: LocalUserData.partyDraftKey)
             if !arguments.contains("-keep-evening") { L10n.defaults.removeObject(forKey: PartyBook.key) }
