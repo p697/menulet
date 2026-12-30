@@ -2,24 +2,30 @@ package com.ziweiliu.xiaojiudan.ui.paint
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -28,10 +34,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.ziweiliu.xiaojiudan.core.Ice
 import com.ziweiliu.xiaojiudan.core.PaintDrink
 import com.ziweiliu.xiaojiudan.core.PaintRandom
 import com.ziweiliu.xiaojiudan.core.Pigment
@@ -128,12 +138,47 @@ private fun strokeShape(seed: ULong, size: Size, density: Float): Path {
     PaintStroke(drink.paints[index].color, index + drink.id.length, modifier.fillMaxWidth(share.coerceIn(.045f, 1f)).height(11.dp)) { left(index) }
 }
 
-/** The whole recipe as one line of paint, each ingredient as wide as its part. */
+/** The whole recipe as one line: its ice, its paints, each as wide as its part, and what goes on last. */
 @Composable internal fun PaintBar(stage: PaintStage, drink: PaintDrink, modifier: Modifier = Modifier) {
     val left = paintLeft(stage, drink)
-    Row(modifier.fillMaxWidth().height(11.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        drink.paints.forEachIndexed { index, paint ->
-            PaintStroke(paint.color, index + drink.id.length, Modifier.weight(max(paint.volume, 3.0).toFloat()).fillMaxHeight()) { left(index) }
+    val here = stage.drink?.id == drink.id
+    val full by remember(stage) { derivedStateOf { stage.poured >= 1 } }
+    val ice = animateFloatAsState(if (!here || full || stage.hasIceWaiting) 1f else .3f, tween(300), label = "ice")
+    val fruit = animateFloatAsState(if (stage.isGarnishing) .3f else 1f, tween(300), label = "fruit")
+    Row(modifier.fillMaxWidth().height(20.dp).clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (drink.hasIce) IceMark(drink.iceKind, Modifier.size(19.dp).graphicsLayer { alpha = ice.value })
+        Row(Modifier.weight(1f).height(11.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            drink.paints.forEachIndexed { index, paint ->
+                PaintStroke(paint.color, index + drink.id.length, Modifier.weight(max(paint.volume, 3.0).toFloat()).fillMaxHeight()) { left(index) }
+            }
+        }
+        if (here && stage.fruit.isNotEmpty()) Row(Modifier.graphicsLayer { alpha = fruit.value }, horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+            stage.fruit.forEach { piece ->
+                val k = min(22f / piece.width, 20f / piece.height)
+                Image(piece, null, Modifier.size((piece.width * k).dp, (piece.height * k).dp), filterQuality = FilterQuality.High)
+            }
         }
     }
+}
+
+/** The ice of a drink, small enough for a line of text (iOS `IceMark`). */
+@Composable private fun IceMark(kind: Ice, modifier: Modifier) {
+    val ink = LocalInk.current
+    Spacer(modifier.drawBehind {
+        val line = ink.inkSoft; val fill = if (ink.night) Color.White.copy(alpha = .16f) else Color(.86f, .90f, .91f, .7f)
+        fun lump(x: Float, y: Float, side: Float, angle: Float) = translate(x, y) {
+            rotate(angle, Offset.Zero) {
+                val corner = Offset(-side / 2, -side / 2); val round = CornerRadius(if (kind == Ice.sphere) side / 2 else side * .24f)
+                drawRoundRect(fill, corner, Size(side, side), round)
+                drawRoundRect(line.copy(alpha = .75f), corner, Size(side, side), round, Stroke(.9f * density))
+                drawLine(line.copy(alpha = .45f), Offset(-side * .22f, -side * .20f), Offset(side * .12f, -side * .24f), .8f * density, StrokeCap.Round)
+            }
+        }
+        val side = size.minDimension
+        if (kind == Ice.crushed) {
+            lump(side * .28f, side * .64f, side * .42f, -14f)
+            lump(side * .72f, side * .70f, side * .38f, 20f)
+            lump(side * .52f, side * .27f, side * .36f, 8f)
+        } else lump(side / 2, side / 2, side * .74f, if (kind == Ice.sphere) 0f else -12f)
+    })
 }

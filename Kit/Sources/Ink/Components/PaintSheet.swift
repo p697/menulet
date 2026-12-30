@@ -100,6 +100,28 @@ enum PaintSheet {
         return page.makeImage()
     }
 
+    /// The fruit of a drink, lifted off its sheet for a line of text.
+    static func fruit(_ sheet: CGImage, _ rest: PaintRest) -> [CGImage] {
+        rest.fruit.compactMap { box in
+            let wide = box[2] - box[0], tall = box[3] - box[1], k = 66 / max(wide, tall), size = (Int(wide * k), Int(tall * k))
+            func pixels(_ x: Int, _ y: Int, _ side: Int) -> CGContext? {
+                let from = CGRect(x: Double(x) + box[0] * Double(side), y: Double(y) + box[1] * Double(side), width: wide * Double(side), height: tall * Double(side))
+                guard size.0 > 0, size.1 > 0, let part = sheet.cropping(to: from), let space = CGColorSpace(name: CGColorSpace.sRGB),
+                      let page = CGContext(data: nil, width: size.0, height: size.1, bitsPerComponent: 8, bytesPerRow: size.0 * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+                page.interpolationQuality = .high
+                page.draw(part, in: CGRect(x: 0, y: 0, width: size.0, height: size.1))
+                return page
+            }
+            guard let art = pixels(0, 0, side), let cut = pixels(side, 0, half), let out = art.data?.assumingMemoryBound(to: UInt8.self), let mask = cut.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+            for n in 0..<size.0 * size.1 {
+                let isAbove = box[1] + Double(n / size.0) / k < rest.rim[1], solid = Int(rest.isOpaque && isAbove ? max(mask[n * 4], mask[n * 4 + 2]) : mask[n * 4 + 2])
+                for e in 0..<3 { out[n * 4 + e] = UInt8(Int(out[n * 4 + e]) * solid / 255) }
+                out[n * 4 + 3] = UInt8(solid)
+            }
+            return art.makeImage()
+        }
+    }
+
     /// Four octaves of soft noise that tile without a seam.
     private static let noise: [UInt8] = {
         var seed = 11

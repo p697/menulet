@@ -45,7 +45,7 @@ import Testing
     }
 
     private func stage(_ id: String) async throws -> PaintStage {
-        let stage = PaintStage()
+        let stage = PaintStage(cells: 12)
         stage.show(try drink(id), entrance: .pencil)
         for _ in 0..<400 where stage.sheet == nil { try await Task.sleep(for: .milliseconds(20)) }
         _ = try #require(stage.sheet)
@@ -53,7 +53,7 @@ import Testing
     }
 
     private func run(_ stage: PaintStage, seconds: Double) {
-        for _ in 0..<Int(seconds * 60) { stage.step(1 / 60) }
+        for _ in 0..<Int(seconds * 60) where !stage.step(1 / 60) { return }
     }
 
     @Test func holdingPoursAndLettingGoWaits() async throws {

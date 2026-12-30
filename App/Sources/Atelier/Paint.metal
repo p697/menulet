@@ -1,6 +1,7 @@
-// A drink painted into its own pencil drawing. The page holds paper, washes left by each ingredient, the coloured
-// shadow of the glass, pencil, paint, and the light of the hour. Swift counterpart: PaintCanvas in Ink.
-// Parameters arrive as one float array; the order is written once in PaintUniforms (Swift) and once here.
+// A drink painted into its own pencil drawing. The page holds paper, the marks each ingredient leaves on it, the coloured
+// shadow of the glass, pencil, ice, paint and fruit, and the light of the hour. Swift counterpart: PaintCanvas in Ink.
+// Parameters arrive as one float array; the order is written once in PaintUniforms (Swift) and once here. The colour in the
+// drink comes as a grid of its own, from PourWater.
 #include <metal_stdlib>
 #include <SwiftUI/SwiftUI_Metal.h>
 using namespace metal;
@@ -33,28 +34,85 @@ struct Sheet {
         return float(image.sample(soft, float2(2.f / 3 + u.x / 3, .5f + u.y * .5f)).b);
     }
 };
+
+// The colour in the drink, as what it takes from the light: three numbers to a cell, 8192 to a whole.
+struct Dye {
+    device const ushort *cell; int2 size; float4 grid;
+    float3 at(int2 n) const { const int k = (clamp(n.y, 0, size.y - 1) * size.x + clamp(n.x, 0, size.x - 1)) * 3; return float3(cell[k], cell[k + 1], cell[k + 2]) / 8192; }
+    float3 read(float2 i) const {
+        const float2 u = (i - grid.xy) / grid.zw * float2(size) - .5f, f = fract(u);
+        const int2 n = int2(floor(u));
+        return mix(mix(at(n), at(n + int2(1, 0)), f.x), mix(at(n + int2(0, 1)), at(n + 1), f.x), f.y);
+    }
+};
+
+// A lump of ice: a cube with round edges, clear at its skin and white at its heart, with the far edges showing through.
+struct Lump {
+    float half_, round, rough, seed;
+    float box(float3 p) const {
+        const float3 w = sin(p.yzx / half_ * 2.1f + seed) * sin(p.zxy / half_ * 1.7f + seed * 2);
+        p *= 1 + mix(.030f, .13f, rough) * w;
+        const float3 a = abs(p) - half_ + round;
+        return length(max(a, 0.f)) + min(max(a.x, max(a.y, a.z)), 0.f) - round;
+    }
+    float3 normal(float3 p) const {
+        const float2 e = float2(half_ * .03f, 0);
+        return normalize(float3(box(p + e.xyy) - box(p - e.xyy), box(p + e.yxy) - box(p - e.yxy), box(p + e.yyx) - box(p - e.yyx)));
+    }
+    // How near a point is to an edge of the cube, 1 on it.
+    float edge(float3 p) const { p = abs(p) / half_; return max(min(p.x, p.y), min(max(p.x, p.y), p.z)); }
+};
+
+// One of the ellipses a round glass is made of: how far a point is from its line, outside positive, in sides.
+float ring(float2 q, float2 r) { const float d = length(q / r); return (d - 1) * d / max(length(q / (r * r)), .001f); }
+float froth(float2 p, float n, thread float &rim) {
+    const float2 q = p * n, c = floor(q);
+    float m = 9;
+    for (int y = -1; y < 2; y++) {
+        for (int x = -1; x < 2; x++) {
+            const float2 g = c + float2(x, y), h = float2(hash(g), hash(g + 7.7f));
+            m = min(m, length(q - g - h * .8f - .1f) - (.22f + .34f * hash(g + 3.1f)));
+        }
+    }
+    rim = exp(-pow(m / .085f, 2));
+    return smoothstep(.05f, -.05f, m);
+}
+float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
 }
 
-[[ stitchable ]] half4 paintDrink(float2 position, half4 color, device const float *a, int count, texture2d<half> image) {
+[[ stitchable ]] half4 paintDrink(float2 position, half4 color, device const float *a, int count, device const void *dyes, int bytes, texture2d<half> image) {
     using namespace paint;
-    if (count < 92) { return color; }
+    if (count < 672) { return color; }
     const paint::Sheet sheet{image};
     const float2 origin = float2(a[2], a[3]);
     const float side = a[4], unit = a[5], fade = a[6], time = a[7];
-    const float level = a[8], halfWidth = max(a[9], .001f), round = a[10], axis = a[11], foot = a[12];
-    const float poured = a[13], gate = a[14], tilt = a[15], ring = a[16];
-    const float streamX = a[17], streamTop = a[18], streamHead = a[19], streamOn = a[20], bandY = a[21], band = a[22];
-    const float sun = a[23], reach = a[24], night = a[25], noon = a[26], scale = a[27];
-    const float3 mixed = float3(a[28], a[29], a[30]), bandColor = float3(a[31], a[32], a[33]);
-    const float3 tint = float3(a[34], a[35], a[36]), streamColor = float3(a[37], a[38], a[39]), sky = float3(a[40], a[41], a[42]);
-    device const float *wash = a + 43;       // 6 x (x, y, radius, density), density below zero for water
-    device const float *washColor = a + 67;  // 6 x rgb
-    const float flood = a[85];                // the drop that ran over the page, and its colour
-    const float3 dropColor = float3(a[86], a[87], a[88]);
-    const float middle = a[89], finish = a[90], brim = a[91]; // of the surface, how near the drink is to its picture, and where it ends: 92 in all
+    const float level = a[8], halfWidth = max(a[9], .001f), oval = a[10], axis = a[11], foot = a[12];
+    const float poured = a[13], gate = a[14], tilt = a[15], scale = a[16];
+    const float sun = a[17], reach = a[18], night = a[19], noon = a[20];
+    const float3 sky = float3(a[21], a[22], a[23]), tint = float3(a[24], a[25], a[26]);
+    const float flood = a[27];                // the drop that ran over the page, and its colour
+    const float3 dropColor = float3(a[28], a[29], a[30]);
+    const float middle = a[31], finish = a[32], brim = a[33], loose = a[34]; // of the surface, how near the drink is to its picture, where it ends, how much still moves
+    const float foam = a[35], fizz = a[36], wash = a[37], damp = a[38], wet = a[39];
+    const float4 rim = float4(a[40], a[41], max(a[42], .001f), max(a[43], .001f));
+    const bool opaque = a[44] > .5f, crust = a[45] > .5f;
+    const float2 last = float2(a[46], a[47]);  // where the colour takes first
+    const float4 bottom = float4(a[48], a[49], max(a[50], .001f), max(a[51], .001f)); // the bow the drink ends in: x, y, half width, half height
+    const int marks = int(a[52]), lumps = int(a[53]), pieces = int(a[54]), specks = int(a[55]);
+    const float tip = a[56], bowl = a[57];     // from how far above it is seen; the widest half of the glass
+    device const float *stream = a + 58;       // x, top, head, how open; width, thick; side x, y0, y1, on; rgb
+    const float4 grid = float4(a[72], a[73], a[74], a[75]);
+    const Dye dye{(device const ushort *)dyes, int2(a[76], a[77]), grid};
+    device const float *rows = a + 80;         // 16 x rgb, from the surface down
+    const float3 lid = float3(a[128], a[129], a[130]);
+    device const float *wave = a + 132;        // 64
+    device const float *marked = a + 196;      // 12 x (up to where, rgb, strength)
+    device const float *flying = a + 256;      // 16 x (x, y, radius, flat, rgb)
+    device const float *fruit = a + 368;       // 4 x (box, across, up, turn, there)
+    device const float *ice = a + 400;         // 16 x (x, y, height, half, round, seed, rough, shown, three axes)
 
-    const float2 p = position / unit;
-    const float2 i = (position - origin) / side;
+    const float2 p = position / unit, i = (position - origin) / side;
+    const float within = inside(i), pixel = 1 / (side * scale);
     const float g1 = sheet.cloud(i * 4.2f + 3), g2 = sheet.cloud(i * 15);
     const float fine = hash(floor(position * scale));
     const float fibre = grain(p * float2(420, 300)) * .6f + grain(p * float2(190, 240) + 9) * .4f;
@@ -63,66 +121,75 @@ struct Sheet {
     col *= mix(float3(1), tint, .035f + .035f * smoothstep(.2f, 1.9f, p.y));
     const float3 clean = col;
 
-    // Once the drink is whole the print comes up entire, its own hand-laid washes included, and the ones left by the pour
-    // dry pale beneath it. Its paper is white, and the last of its shade is let go toward the edges.
-    const float2 rim2 = min(i, 1 - i);
-    const float3 whole = mix(float3(1), min(sheet.art(i) * 1.012f, 1.f), smoothstep(0.f, .05f, min(rim2.x, rim2.y)));
-    // Colour takes where the last drop landed and spreads from there.
-    const float s = smoothstep(-.09f, .09f, gate * 1.30f - g1 * .50f - .42f * smoothstep(0.f, .62f, length(i - float2(streamX, level))) - .09f);
-    const float dried = s;
-    const float drawn = smoothstep(.05f, .24f, 1 - min(whole.r, min(whole.g, whole.b))) * dried;
+    // The surface tips and ripples; in the finished picture the painted one goes along with it.
+    const float inner = within > .5f ? sheet.wall(i) : -1.f;
+    const float2 mouth = i - rim.xy;
+    const float lip = ring(mouth, rim.zw), arc = sqrt(max(0.f, 1 - pow(mouth.x / rim.z, 2)));
+    float2 j = i;
+    j.y -= tilt * (i.x - middle) * (1 - smoothstep(level, level + .30f, i.y)) * smoothstep(0.f, .004f, inner) * step(.999f, gate);
+    const float2 edge = min(i, 1 - i);
+    const float3 whole = mix(float3(1), min(sheet.art(j) * 1.012f, 1.f), smoothstep(0.f, .05f, min(edge.x, edge.y)) * within);
 
-    // Each ingredient leaves its own wash on the sheet, as large as its share of the glass.
-    for (int k = 0; k < 6; k++) {
-        const float4 w = float4(wash[k * 4], wash[k * 4 + 1], wash[k * 4 + 2], wash[k * 4 + 3]);
-        if (w.z < .002f) { continue; }
-        const float2 q = i - w.xy;
-        // One slow wander for the whole shape and a finer one for the tide line it dries to.
-        const float roam = sheet.cloud(i * 2.3f + float(k) * 13.7f) - .5f, curl = sheet.cloud(i * 7.5f + float(k) * 5.1f) - .5f;
-        // A splash is a small round thing; only a wash has room to wander.
-        const float free = min(1.f, w.z / .13f);
-        const bool fleck = w.z < .03f;
-        const float d = length(q * float2(1, 1.10)) + (roam * .36f + curl * .10f + (g2 - .5f) * .05f) * free
-            + (fleck ? (sheet.cloud(i * 34 + float(k) * 3.7f) - .5f) * w.z * 1.7f : 0.f) - w.z;
-        // Wet in places, dry in others: the same edge is lost here and found there.
-        const float wetness = smoothstep(.38f, .66f, sheet.cloud(i * 1.9f + float(k) * 7.3f + 20));
-        const float soft = min(mix(.022f, .13f, wetness), w.z * (fleck ? .16f : .75f)), m = 1 - smoothstep(-soft, fleck ? .0008f : .003f, d);
-        // A fleck dries with a hard rim all the way round, as the ones on the print do.
-        const float tide = fleck ? exp(-pow((d + .0012f) / .0011f, 2)) * .8f
-            : exp(-pow(min(d + .006f, 0.f) / .0075f, 2)) * step(d, .003f) * (1 - .85f * wetness) * smoothstep(.44f, .62f, sheet.cloud(i * 3.1f + float(k) * 9.1f + 50));
-        const float second = exp(-pow((d + .035f + curl * .10f) / .006f, 2)) * (1 - wetness) * .25f * free;
-        // Where it stayed wettest a second wave of water pushed the colour back, in the largest wash only.
-        const float drop = length((q - w.z * float2(-.30, .34)) * float2(.8, 1.3)) + roam * .30f + curl * .16f - w.z * .46f;
-        const float edgeless = smoothstep(.35f, .62f, sheet.cloud(i * 2.7f + 31)), large = smoothstep(.16f, .24f, w.z);
-        const float back = (1 - smoothstep(-.10f, .02f, drop)) * .30f * large, bloom = exp(-pow(drop / .006f, 2)) * .16f * edgeless * large;
-        const float settle = .55f + .9f * (sheet.cloud(i * 3.7f + float(k) * 3) - .35f) + .22f * smoothstep(-.25f, .25f, q.y);
-        const bool water = w.w < 0;
-        const float3 own = max(float3(washColor[k * 3], washColor[k * 3 + 1], washColor[k * 3 + 2]), .02f);
-        // Water carries only so much: a dark spirit spreads out as pale as any other, and never reads as a stain.
-        const float thinned = fleck ? 1.f : min(1.f, .62f / max(-log(dot(own, float3(.3, .59, .11))), .01f));
-        float den = m * (water ? .07f : max(settle, .12f) * .38f * (1 - back) + bloom) + (tide + second) * (water ? .20f : fleck ? .30f : .20f) * (fleck ? 1.f : 1 - .9f * dried);
-        den *= (1 + tooth * .42f) * mix(1.f, fleck ? .8f : .22f, dried);
-        col *= pow(own, max(den, 0.f) * abs(w.w) * thinned);
+    // What is laid on last. It stands before the glass, so the glass behind it is drawn from its other side.
+    const float3 cut = within > .5f ? sheet.cut(i) : float3(0, 0, 0);
+    float laid = 0;
+    for (int k = 0; k < pieces; k++) { laid = max(laid, step(fruit[k * 8], i.x) * step(i.x, fruit[k * 8 + 2]) * step(fruit[k * 8 + 1], i.y) * step(i.y, fruit[k * 8 + 3])); }
+    const float crusted = crust ? 1 - smoothstep(.016f, .024f, abs(lip)) * 1.f : 0.f;
+    const float gar = cut.b * laid * (1 - crusted);
+    const float2 other = float2(2 * axis - i.x, i.y);
+    const bool mirrored = gar > .02f && inside(other) > .5f;
+    const float2 bare = mirrored ? other : i;
+    const float3 kept = mirrored ? sheet.cut(bare) : cut;
+    // Heaped ice and leaves over the mouth are no part of the glass.
+    const float heap = step(i.y, rim.y) * smoothstep(.004f, .010f, lip) * (1 - crusted);
+    float obj = kept.r * (1 - heap);
+    if (mirrored) { obj *= 1 - smoothstep(.02f, .10f, kept.b * laid); }
+
+    // Once the drink is whole the print comes up entire, its own hand-laid washes included.
+    // Colour takes where the last thing landed and spreads from there.
+    const float s = smoothstep(-.09f, .09f, gate * 1.34f - g1 * .50f - .46f * smoothstep(0.f, .62f, length(i - last)) - .09f);
+
+    // The marks on the sheet are the print's own. They creep out from the glass in the order the drink went in.
+    if (within > .5f && wash > .001f) {
+        const float2 from = abs(i - float2(axis, (rim.y + foot) * .5f)) - float2(bowl * .82f, (foot - rim.y) * .5f - .10f);
+        const float order = clamp((length(max(from, 0.f)) + min(max(from.x, from.y), 0.f)) / .27f + (g1 - .5f) * .55f + (sheet.cloud(i * 2.1f + 40) - .5f) * .5f, .02f, 1.02f) + (g2 - .5f) * .05f;
+        const float front = wash * 1.12f, away = 1 - max(cut.r, smoothstep(.02f, .3f, cut.b)), on = smoothstep(order, order + .045f, front) * away;
+        const float3 taken = -log(max(whole, .02f));
+        float d = max(taken.r, max(taken.g, taken.b));
+        d = min(d, .16f + (d - .16f) * .45f);
+        float3 own = float3(.3); float strength = 0, sum = 0;
+        for (int k = 0; k < marks; k++) {
+            const float start = k == 0 ? -.3f : marked[k * 5 - 5], end = k == marks - 1 ? 1.4f : marked[k * 5];
+            const float w = smoothstep(start - .08f, start + .08f, order) * (1 - smoothstep(end - .08f, end + .08f, order));
+            const float3 c = -log(max(float3(marked[k * 5 + 1], marked[k * 5 + 2], marked[k * 5 + 3]), .02f));
+            own += w * c / max(max(c.r, max(c.g, c.b)), .05f); strength += w * marked[k * 5 + 4]; sum += w;
+        }
+        own = (own - .3f) / max(sum, .01f); strength /= max(sum, .01f);
+        const float tide = exp(-pow((front - order - .03f) / .022f, 2)) * damp * .9f * smoothstep(.01f, .04f, d);
+        const float3 fresh = exp(-own * (d * strength * (2.5f + .9f * (g1 - .5f)) + tide * .05f) * (1 + tooth * .5f));
+        // Dry, they are the print's.
+        const float3 mark = mix(float3(1), mix(whole, fresh, damp), on);
+        col *= mix(float3(1), mark, away * (1 - s));
     }
-
     // Light through the glass: the shadow carries the colour of the drink.
     const float along = (foot - .012f - i.y) / .20f;
     if (along > -.12f && along < .95f) {
-        const float b = .005f + .055f * max(along, 0.f);
-        const float2 s = float2(i.x - sun * reach * along + (g2 - .5f) * .022f, foot - along);
+        const float b = .005f + .065f * max(along, 0.f);
+        const float2 c = float2(i.x - sun * reach * along + (g2 - .5f) * .022f, foot - along);
         float2 cast = 0;
-        for (int k = 0; k < 6; k++) {
-            const float t = float(k) * 1.047f;
-            const float2 q = s + b * float2(cos(t), sin(t));
-            if (inside(q) > .5f) { const float3 m = sheet.cut(q); cast += float2(m.r, step(.5f, m.g) * step(level, q.y)) / 6; }
+        for (int k = 0; k < 8; k++) {
+            const float t = float(k) * 2.399f;
+            const float2 q = c + b * sqrt((float(k) + .5f) / 8) * float2(cos(t), sin(t));
+            if (inside(q) > .5f) { const float3 m = sheet.cut(q); const float gone = m.r * (1 - m.b); cast += float2(gone, smoothstep(.49f, .53f, m.g) * gone * smoothstep(level - .01f, level + .01f, q.y)) / 8; }
         }
-        const float f = (1 - smoothstep(0.f, .85f, along)) * (1 - noon * .35f);
+        const float f = (1 - smoothstep(.05f, .88f, along)) * (1 - noon * .35f);
         const float3 shade = mix(float3(.80, .81, .83), float3(1), .18f + .25f * g1);
         // Even a black coffee lets the warmth of the sheet through its shadow.
         const float weight = min(1.f, .60f / max(-log(dot(tint, float3(.3, .59, .11))), .01f));
-        const float3 stain = mix(float3(1), pow(tint, float3(.72f * weight)), .82f);
-        float3 t = mix(float3(1), shade, cast.x * .62f);
-        t = mix(t, stain, cast.y * step(.01f, poured) * .86f);
+        const float core = exp(-pow((c.x - axis) / (halfWidth * .42f + .02f), 2));
+        const float3 stain = mix(float3(1), thin(tint, .66f * weight * (1 - .40f * core)), .84f);
+        float3 t = mix(float3(1), shade, cast.x * .64f);
+        t = mix(t, stain, cast.y * wet * .84f);
         col *= mix(float3(1), t, f);
     }
     // The drop from the card draws back off the page and into its glass.
@@ -133,85 +200,220 @@ struct Sheet {
         const float wetness = grain(p * 3.1f + 8) * .7f + grain(p * 8 + 2) * .3f;
         col = mix(col, clean * pow(max(dropColor, .02f), (.35f + .8f * wetness) * .5f), m * smoothstep(0.f, .25f, flood));
     }
-    // What stands in front of the washes hides them; only the empty glass lets a little through.
-    col = mix(col, clean, drawn * .88f);
-    // The glass stands on the sheet: washes and its own shadow pass behind it.
-    if (inside(i) > .5f) { col = mix(col, clean, sheet.cut(i).r * .86f); }
+    // What stands in front of the shadow hides it; only the glass lets a little through.
+    col = mix(col, clean, smoothstep(.05f, .24f, 1 - min(whole.r, min(whole.g, whole.b))) * s * .88f);
+    col = mix(col, clean, max(obj, gar * s) * .86f);
     const float contact = length((i - float2(axis + sun * .03f, foot - .012f)) * float2(1, 3.6));
-    col *= 1 - .17f * exp(-contact * contact * 26) * (.6f + .8f * g2) * (1 - .6f * dried);
+    col *= 1 - .17f * exp(-contact * contact * 26) * (.6f + .8f * g2) * (1 - .6f * s);
     const float3 ground = col;
 
-    // The glass.
-    if (inside(i) > .5f) {
-        const float3 m0 = sheet.cut(i);
-        const float obj = m0.r, gar = m0.b, inner = sheet.wall(i), pixel = 1 / (side * scale);
-        // The wall is where the paint stops. Along it the paint is a little shy in places, and only ever on the inside.
-        const float shy = .0030f * smoothstep(.42f, .74f, sheet.cloud(i * 7 + 60)) + .0010f * g2, held = inner - shy;
-        const float room = smoothstep(-pixel * .5f, pixel * 1.5f, inner), liq = room * smoothstep(-pixel, max(.0014f, pixel), held);
-        const float deep = 1 - smoothstep(level, level + .30f, i.y);
-        float2 j = i;
-        j.y -= tilt * (i.x - middle) * deep * liq;
-        j.x += .0022f * sin(i.y * 38 + time * 1.1f) * liq * gate * ring;
-        const float3 img = sheet.art(j);
-        const float lum = dot(sheet.art(i), float3(.3, .59, .11)), soften = max(sheet.blur(i), .02f);
-        // Only a drawn line is pencilled; the pale edge of a wash on the print is not one.
-        // In the liquid that leaves the edges of its ice: the unevenness of the paint there would grey the whole glass.
-        const float within = smoothstep(.002f, .010f, inner) * (1 - gar);
-        const float line = clamp((soften - lum - .05f * within) * 6, 0.f, 1.f) * smoothstep(.04f, .13f, 1 - lum) * (1 - .30f * within), detail = pow(clamp(lum / soften, .2f, 1.7f), .75f);
-        const float3 plain = sheet.art(i);
-        const float vivid = max(plain.r, max(plain.g, plain.b)) - min(plain.r, min(plain.g, plain.b));
-        // The surface is the rim seen again lower down: an ellipse from wall to wall, level once the glass is still.
-        const float x = (i.x - middle) / halfWidth, bow = sqrt(max(0.f, 1 - x * x)), e = round * halfWidth * bow;
-        const float lev = level + tilt * (i.x - middle), nn = (g2 - .5f) * .004f * bow;
-        const float front = lev + e, back = lev - e, wet = step(.0005f, poured);
+    const bool settled = gate >= .9999f && loose < .0005f;
+    if (settled) {
+        col = ground * whole;
+    } else {
+        // The empty glass is a pencil drawing: its walls, its mouth and its foot, and nothing of what it will hold.
+        const float room = smoothstep(.0035f, .0095f, mirrored ? sheet.wall(bare) : inner);
+        const float base = smoothstep(-.007f, -.002f, ring(i - bottom.xy, bottom.zw)) * step(bottom.y, i.y);
+        const float over = step(i.y, rim.y + rim.w * arc) * step(abs(mouth.x), rim.z);
+        const float lines = max(max(1 - max(room, opaque ? over * smoothstep(-.006f, -.010f, lip) : 0.f), 1 - smoothstep(.0035f, .0075f, abs(lip))), max(base, crusted));
+        const float3 plain = sheet.art(bare);
+        const float lum = dot(plain, float3(.3, .59, .11)), soften = max(sheet.blur(bare), .02f), vivid = max(plain.r, max(plain.g, plain.b)) - min(plain.r, min(plain.g, plain.b));
+        const float line = clamp((soften - lum) * 6, 0.f, 1.f) * smoothstep(.04f, .13f, 1 - lum) * (1 - .72f * smoothstep(.15f, .40f, vivid)) * lines;
+        // Where fruit hides both sides of the mouth it is drawn on from what is known of it.
+        const float drawn = max(line, (mirrored && kept.b > .1f ? .5f : .16f) * exp(-pow(lip / .0016f, 2)) * (.55f + .9f * g1) * within);
+        const float3 pencil = mix(float3(1), float3(.17, .21, .20), drawn * .80f * max(obj, step(abs(lip), .006f)));
+
+        // The surface is the mouth seen again lower down: an ellipse from wall to wall, level once the glass is still.
+        const float shy = .0030f * smoothstep(.42f, .74f, sheet.cloud(i * 7 + 60)) + .0010f * g2;
+        const float held = opaque ? -lip - .008f : inner - shy;
+        const float liq = (opaque ? smoothstep(-pixel, pixel * 1.5f, -lip - .006f) : smoothstep(-pixel * .5f, pixel * 1.5f, inner)) * smoothstep(-pixel, max(.0014f, pixel), held) * within;
+        const float x = (i.x - middle) / halfWidth, bow = sqrt(max(0.f, 1 - x * x)), e = oval * halfWidth * bow;
+        const float wn = clamp(x * .5f + .5f, 0.f, 1.f) * 63; const int w0 = min(int(wn), 62);
+        const float ripple = mix(wave[w0], wave[w0 + 1], wn - float(w0)) * bow;
+        const float lev = level + ripple + tilt * (i.x - middle), nn = (g2 - .5f) * .004f * bow;
+        const float head = foam * (.86f + .28f * sheet.cloud(float2(i.x * 9, 3))) * smoothstep(0.f, .5f, bow + .35f), crown = lev - head;
+        const float front = lev + e, back = crown - e, frothy = step(.001f, foam);
         const float cover = smoothstep(-.0016f, .0016f, i.y + nn * .45f - back) * wet;
-        const float body = smoothstep(-.0022f, .0022f, i.y + nn * .22f - front);
-        // A layer meets the rest in the same bow as the surface. What floats has the surface to itself from its first drop.
-        const float apart = (bandY + e - i.y) * sign(band) + (g1 - .5f) * .07f + (g2 - .5f) * .03f;
-        const float layer = max(smoothstep(-.02f, .02f, apart), (1 - body) * step(0.f, band));
-        const float3 mm = mix(mixed, bandColor, abs(band) * layer);
+        const float body = smoothstep(-.0022f, .0022f, i.y + nn * .22f - front - (sheet.cloud(i * 38) - .5f) * .010f * step(.004f, foam)), face = smoothstep(-.002f, .002f, i.y - (crown + e));
+        const float ready = finish * smoothstep(0.f, .35f, gate);
+
+        // The ice, from the back of the glass to the front: how it shades what is behind it, how thin it makes the drink, its own
+        // light and dark, and what of it is dry.
+        float3 lump = float3(1); float bareIce = 1, dry = 0;
+        const float2 look = i + float2(ripple * .6f * cos(i.y * 60), 0) * body * liq;
+        if (inner > -.03f || i.y < rim.y + rim.w || opaque) {
+            const float ca = sqrt(1 - tip * tip);
+            for (int k = 0; k < lumps; k++) {
+                device const float *c = ice + k * 17;
+                const float2 q = look - float2(c[0], c[1]);
+                const float h = c[3];
+                if (dot(q, q) > h * h * 3.4f) { continue; }
+                const Lump shape{h, c[4], c[6], c[5]};
+                const float3x3 m = float3x3(float3(c[8], c[9], c[10]), float3(c[11], c[12], c[13]), float3(c[14], c[15], c[16]));
+                const float3 ro = float3(q, h * 2) * m, rd = float3(0, 0, -1) * m;
+                float t = 0, near = 9; float3 at = ro;
+                for (int n = 0; n < 22; n++) {
+                    at = ro + rd * t;
+                    const float d = shape.box(at);
+                    near = min(near, d);
+                    if (d < h * .003f || t > h * 4) { break; }
+                    t += d * .92f;
+                }
+                const float cov = (1 - smoothstep(-.1f * pixel, pixel * 1.3f, near)) * c[7];
+                if (cov < .004f) { continue; }
+                const float3 nf = shape.normal(at), nv = m * nf, side3 = abs(nf);
+                float3 in = refract(rd, nf, 1 / 1.31f);
+                if (dot(in, in) < .1f) { in = rd; }
+                float r = h * .05f; float3 far = at;
+                for (int n = 0; n < 14; n++) { far = at + in * r; const float d = -shape.box(far); if (d < h * .006f || r > h * 4) { break; } r += d * .95f; }
+                const float2 uv = (side3.x > side3.y && side3.x > side3.z ? at.yz : side3.y > side3.z ? at.xz : at.xy) / h;
+                const float n1 = sheet.cloud(uv * 2.3f + c[5] * 3.1f), n2 = sheet.cloud(uv * 8 + c[5]);
+                const float lit = dot(nv, normalize(float3(-.42, -.78, .46))), turned = 1 - clamp(nv.z, 0.f, 1.f);
+                float tone = mix(.64f, .985f, smoothstep(-.40f, .70f, lit)) - (n1 - .47f) * .26f - (n2 - .5f) * .10f;
+                const float3 heart = (at + far) * .5f / h;
+                const float core = exp(-dot(heart, heart) * 1.5f) * (1 - .55f * turned);
+                tone = mix(tone, 1.f, core * smoothstep(.22f, .62f, n1 + .25f * (n2 - .4f)) * .80f);
+                const float hidden = smoothstep(.84f, .93f, shape.edge(far)) * smoothstep(.34f, .60f, sheet.cloud(uv * 1.6f + c[5] * 5) + .08f) * (1 - turned);
+                const float crest = smoothstep(.80f, .93f, shape.edge(at));
+                tone -= hidden * .085f;
+                tone = mix(tone, 1.f, crest * smoothstep(-.1f, .5f, lit) * .7f * smoothstep(.30f, .55f, n2 + .10f)) - crest * (1 - smoothstep(-.4f, .1f, lit)) * .06f;
+                // A pencil line round it, lost here and found there.
+                tone -= smoothstep(.62f, .90f, turned) * smoothstep(.30f, .56f, sheet.cloud(uv * 3 + c[5] * 7) + .10f) * .26f;
+                tone = clamp(tone, .30f, 1.f);
+                const float3 there = m * at;
+                const float above = smoothstep(-.0012f, .0012f, (wet > .5f ? lev : 9.f) - (c[2] + there.y * ca - there.z * tip) + (g2 - .5f) * .003f);
+                float clear = mix(.86f, .40f, smoothstep(-.35f, .75f, lit)) + (n1 - .47f) * .55f + (n2 - .5f) * .22f;
+                clear = mix(clear, .34f, core * .55f * smoothstep(.25f, .6f, n1 + .1f));
+                clear = mix(clear, .26f, crest * smoothstep(-.2f, .5f, lit) * smoothstep(.32f, .56f, n2 + .08f) * .8f);
+                clear = clamp(mix(clear, .98f, smoothstep(.55f, .95f, turned) * .75f * (1 - crest * .4f)) + hidden * .10f, .2f, 1.f);
+                lump = mix(lump, float3(mix(1.f, tone, .30f), clear, tone), cov);
+                bareIce *= 1 - cov;
+                dry = mix(dry, above, cov);
+            }
+        }
+
         // Paint in water: thin here, gathered there, and never one flat tone.
-        const float load = .80f + .62f * (g1 - .28f) + .26f * (g2 - .5f) + .22f * smoothstep(lev, lev + .34f, i.y);
-        float3 w = pow(max(mm, .02f), clamp(load, .55f, 1.35f)) * mix(1.f, detail, .8f) * (1 + tooth * .20f);
-        w = mix(w, mm, (1 - body) * .55f);
-        // The nearer it is to being this drink, the more of the picture's own paint shows, its lights and its dark edge included.
-        // Where a layer is still to come it keeps to itself, and the painted surface rides down to wherever this one stands.
-        const float own = finish * (1 - (1 - abs(band)) * step(.0005f, abs(band)) * max(layer, smoothstep(-.17f, -.05f, apart)));
-        const float2 lid = float2(j.x, j.y - level + brim);
-        w = mix(w, pow(max(w, .004f), 1 - own) * pow(max(img, .004f), own), body * own);
-        w = mix(w, sheet.art(lid), (1 - body) * own * own);
-        w *= 1 - .20f * exp(-abs(i.y + nn * .22f - front) / .0036f) - .13f * exp(-abs(i.y + nn * .45f - back) / .0034f);
+        const float2 warp = float2(sheet.cloud(i * 9 + time * .02f) - .5f, sheet.cloud(i * 9 + 17 - time * .02f) - .5f) * .018f;
+        const float3 takes = max(dye.read(i + warp), 0.f);
+        const float3 gx = dye.read(i + warp + float2(.006f, 0)) - dye.read(i + warp - float2(.006f, 0)), gy = dye.read(i + warp + float2(0, .006f)) - dye.read(i + warp - float2(0, .006f));
+        const float seam = min(length(float2(length(gx), length(gy))) * .55f, 1.f);
+        const float3 mm = exp(-takes);
+        const float load = .80f + .62f * (g1 - .28f) + .26f * (g2 - .5f) + .22f * smoothstep(lev, lev + .34f, i.y) + seam * .30f;
+        float3 w = thin(max(mm, .02f), clamp(load, .55f, 1.5f)) * (1 + tooth * .20f);
+        w = mix(w, thin(mm, .62f), (1 - body) * .75f);
+        // The nearer it is to being this drink, the more of the picture's own colour is in it.
+        const float row = clamp((i.y - brim) / max(bottom.y - brim, .01f), 0.f, 1.f) * 15; const int r0 = min(int(row), 14);
+        const float3 tone = mix(float3(rows[r0 * 3], rows[r0 * 3 + 1], rows[r0 * 3 + 2]), float3(rows[r0 * 3 + 3], rows[r0 * 3 + 4], rows[r0 * 3 + 5]), row - float(r0));
+        const float3 taken = -log(max(tone, .02f)) * .92f;
+        const float3 pic = thin(tone, .84f + .55f * (g1 - .28f) + .30f * (g2 - .5f)) * exp(-clamp(takes - taken, -.8f, .8f) * .85f * body * smoothstep(0.f, .5f, loose));
+        w = mix(w, thin(w, 1 - finish) * thin(pic, finish), body);
+        const float3 top = thin(lid, .80f + .5f * (g1 - .28f) + .25f * (g2 - .5f));
+        w = mix(w, top, (1 - body) * max(finish * finish * .8f, ready) * (1 - frothy));
+        w = mix(w, w * (1.06f + .5f * (x * .12f - (i.y - lev) / max(e, .004f) * .10f)), (1 - body) * (1 - ready));
+        w *= 1 - .20f * exp(-abs(i.y + nn * .22f - front) / .0036f) * (1 - .6f * frothy) - .13f * exp(-abs(i.y + nn * .45f - back) / .0034f);
         // It dries darker along the wall, more where it stood wettest, and the round of the glass turns away from the light.
         const float gathered = exp(-pow((held - .0030f) / .0030f, 2)) * (.10f + .34f * smoothstep(.34f, .62f, sheet.cloud(i * 5.3f + 17)));
-        w = mix(w, w * w, ((.30f * (1 - smoothstep(0.f, .030f, held))) * body + gathered * (.35f + .65f * body)) * (1 - .8f * own));
-        const float rr = length(float2(i.x - streamX, (i.y - lev) / max(round, .05f)));
-        w *= 1 + (1 - body) * ring * .22f * sin(rr * 120 - time * 16) * exp(-rr * 11);
-        const float3 pencil = mix(float3(1), float3(.17, .21, .20), line * .80f * (1 - .72f * smoothstep(.15f, .40f, vivid)));
-        const float here = max(cover, s);
-        const float3 inGlass = mix(pencil, mix(w * mix(float3(1), pencil, .55f * (1 - own)), img, s), here);
-        // Glass, stem and garnish stay pencil until the drink is whole.
-        const float3 c = mix(mix(pencil, img, s), inGlass, liq * (1 - gar * (1 - here)));
-        const float opaque = max(gar * s * .96f, liq * here * .72f);
-        col = mix(col, clean, opaque * obj);
-        col *= mix(float3(1), c, obj);
-        // The cut has done its work: what is left to see is the drawing itself, rim and leaf whole.
-        col = mix(col, ground * whole, dried * mix(1.f, s, obj));
-    }
+        w = mix(w, w * w, ((.30f * (1 - smoothstep(0.f, .030f, held))) * body + gathered * (.35f + .65f * body)) * (1 - .5f * finish));
+        if (fizz > .003f) {
+            float up = 0;
+            for (int k = 0; k < 2; k++) {
+                const float n = k == 0 ? 46 : 78;
+                float2 q = float2(i.x * n, i.y * n * .55f + time * (k == 0 ? 2.1f : 2.9f));
+                q.x += .25f * sin(q.y * 1.7f + float(k));
+                const float2 c = floor(q);
+                if (hash(c + float(k) * 9) > 1 - .34f * fizz) {
+                    const float2 f = (fract(q) - .5f - float2(hash(c + 2) - .5f, hash(c + 5) - .5f) * .45f) * float2(1, 1 / .55f);
+                    const float r = .10f + .14f * hash(c + 1), d = length(f);
+                    up += exp(-pow((d - r) / .05f, 2)) * (.55f + .45f * smoothstep(.2f, -.3f, f.x + f.y)) + .25f * smoothstep(r, 0.f, d) * smoothstep(.1f, -.2f, f.x + f.y);
+                }
+            }
+            w = mix(w, min(float3(1), w * 1.5f + .34f), clamp(up, 0.f, 1.f) * body * .62f);
+        }
+        // Ice takes the place of drink, so there it is paler, and shows its own light and dark.
+        const float dip = 1 - dry;
+        float3 iced = thin(w, lump.g) * lump.r;
+        iced = mix(iced, iced * (1 - (1 - lump.b) * float3(.95, .8, .68) * .26f), 1 - smoothstep(.2f, 1.3f, dot(takes, float3(.33))));
+        w = mix(w, iced, max(body, dip * (1 - frothy)));
+        if (foam > .001f) {
+            float r1, r3;
+            const float f1 = froth(i + float2(0, ripple), 52, r1); froth(i * 1.03f + .3f, 125, r3);
+            const float some = smoothstep(.52f, .70f, sheet.cloud(i * 22));
+            const float3 cream = mix(float3(.995, .965, .94), thin(mm, .45f), .16f + .30f * smoothstep(.3f, .75f, sheet.cloud(i * 13 + 4)));
+            float3 fo = cream * (1 - r1 * .13f * some - r3 * .035f + f1 * .02f) * (1 - .16f * exp(-pow((i.y - front) / .0035f, 2)));
+            fo = mix(fo, cream * (1 - .12f * exp(-abs(i.y - (crown + e)) / .003f)), 1 - face);
+            w = mix(w, fo, (1 - body) * .93f);
+        }
 
-    // The pour, one loaded brush stroke.
-    // It leaves the bottle broad and thins as it falls.
-    const float fall = smoothstep(-.4f, level, i.y);
-    const float run = grain(float2(i.y * 9 - time * 5, 1)), sw = mix(.0074f, .0026f, fall) * (.78f + .48f * run);
-    const float xs = streamX + .0045f * sin(i.y * 13 - time * 7) * (1 - smoothstep(level - .5f, level, i.y)) * .6f;
-    const float ends = smoothstep(streamTop, streamTop + .10f, i.y) * (1 - smoothstep(streamHead - .05f, streamHead, i.y));
-    // Into copper or clay it goes over the rim and is not seen again.
-    const float shut = inside(i) > .5f && sheet.wall(i) < -.055f ? 1 - smoothstep(brim - .030f, brim - .004f, i.y) : 1.f;
-    const float dx = abs(i.x - xs), body = sw * (.35f + .65f * ends), on = step(.001f, ends) * step(i.y, level + .004f) * streamOn * shut;
-    // Pigment, not glass: thin in places, darker where it dries at the edge, and the edge itself unsteady.
-    const float bleed = (grain(float2(i.x * 260, i.y * 70 - time * 24)) - .5f) * .0016f;
-    const float thick = .62f + .55f * grain(float2(i.x * 120, i.y * 11 - time * 9)) + .30f * smoothstep(body * .45f, body, dx);
-    const float3 sc = pow(max(mix(float3(1), streamColor, .94f), .02f), thick) * (1 + tooth * .16f);
-    col = mix(col, clean * sc, on * (1 - smoothstep(body - .0010f, body + .0012f, dx + bleed)) * .96f);
+        // Dry ice is bare paper and pencil. Behind copper or clay it is out of sight.
+        const float seen = opaque ? 1 - smoothstep(-.004f, 0.f, i.y - rim.y - rim.w * arc * .94f) * step(abs(mouth.x), rim.z * 1.04f) : 1.f;
+        const float keep = mix(1.f, smoothstep(-.0045f, -.001f, inner), opaque ? 0.f : smoothstep(rim.y + .02f, rim.y + .05f, i.y)) * seen;
+        // What stands out of a drink takes the light of the drink, not the cold of the paper.
+        const float near = keep * wet * (1 - smoothstep(0.f, .25f, level - i.y));
+        float3 dryIce = 1 - (1 - max(lump.b, .40f)) * mix(float3(1.02, .82, .68) * mix(.95f, .62f, wet), float3(.42, .40, .38), near) * keep;
+        dryIce = mix(dryIce, dryIce * thin(max(mm, .06f), .26f), (1 - bareIce) * near);
+        const float here = liq * cover;
+        const float under = here * max(body, dip * (1 - frothy)), lost = here * (1 - body) * frothy * face * .80f;
+        float3 g = mix(float3(1), w, here);
+        g = mix(g, mix(float3(1), thin(mm, .35f), .16f), here * (1 - body) * (1 - bareIce) * mix(.97f * dry, .36f, frothy));
+        g *= 1 - .22f * exp(-pow((dry - .5f) / .28f, 2)) * here * (1 - body) * (1 - bareIce) * (1 - frothy);
+        col = mix(col, clean, here * .72f * (1 - (1 - bareIce) * (1 - under) * (1 - lost)));
+        col *= mix(g, g * pencil, .55f * here + 1 - here);
+        col *= mix(float3(1), dryIce, (1 - under) * (1 - lost));
+
+        // The pour, one loaded brush stroke. It leaves the bottle broad and thins as it falls.
+        if (stream[3] > .001f) {
+            const float sx = stream[0], t0 = stream[1], hd = stream[2], thick = stream[5];
+            const float3 ink = float3(stream[10], stream[11], stream[12]);
+            const float fall = smoothstep(-.5f, level, i.y), run = grain(float2(i.y * mix(9.f, 2.f, thick) - time * mix(5.f, 1.6f, thick), 1));
+            const float sw = stream[4] * mix(1.f, .36f, fall) * (1 + thick * .5f * exp(-pow((i.y - hd) / .02f, 2))) * (1 + (.48f * run - .22f) * (1 - .75f * thick)) * stream[3];
+            const float xs = sx + .0038f * sin(i.y * 13 - time * 7) * (1 - smoothstep(level - .5f, level, i.y)) * (1 - .6f * thick);
+            const float ends = smoothstep(t0, t0 + .09f, i.y) * (1 - smoothstep(hd - .012f, hd, i.y)), dx = abs(i.x - xs), bd = max(sw * (.30f + .70f * ends), pixel * .7f);
+            // Pigment, not glass: thin in places, darker where it dries at the edge, and the edge itself unsteady.
+            const float bleed = (grain(float2(i.x * 260, i.y * 70 - time * 24)) - .5f) * .0016f;
+            const float body2 = .62f + .55f * grain(float2(i.x * 120, i.y * 11 - time * 9)) + .30f * smoothstep(bd * .45f, bd, dx);
+            float3 sc = thin(max(mix(float3(1), ink, .94f), .02f), body2) * (1 + tooth * .16f);
+            sc = mix(sc, min(float3(1), sc * 1.35f + .1f), thick * .55f * exp(-pow(dx / (bd * .35f), 2)) * step(i.x, xs));
+            // Into copper or clay it goes over the rim and is not seen again.
+            col = mix(col, clean * sc * mix(1.f, pencil.g, step(rim.y, i.y) * .8f), step(.001f, ends) * (1 - smoothstep(bd - .0010f, bd + .0012f, dx + bleed)) * .96f * seen);
+            const float dv = i.y - hd, plume = exp(-pow((i.x - xs) / (stream[4] * (.7f + max(dv, 0.f) * 22)), 2)) * exp(-max(dv, 0.f) / .035f) * step(0.f, dv) * step(hd, level + .03f) * step(level - .03f, hd);
+            col = mix(col, clean * thin(ink, .75f), plume * .55f * here);
+            // Off a cube it runs down the side.
+            if (stream[9] > .5f && i.y > stream[7] && i.y < stream[8]) {
+                const float k = (i.y - stream[7]) / max(stream[8] - stream[7], .001f), xx = mix(xs, stream[6], smoothstep(0.f, .62f, k)), ww = stream[4] * .42f * (.7f + .6f * grain(float2(i.y * 60 - time * 9, 4)));
+                col = mix(col, clean * thin(ink, .8f), (1 - smoothstep(ww - .001f, ww + .0014f, abs(i.x - xx) * mix(.55f, 1.f, k))) * stream[3] * .85f * seen);
+            }
+        }
+        for (int k = 0; k < specks; k++) {
+            device const float *d = flying + k * 7;
+            float2 q = i - float2(d[0], d[1]);
+            q.y *= q.y < 0 ? d[3] : 1.f;
+            const float r = length(q);
+            if (r > d[2] * 2) { continue; }
+            const float m = 1 - smoothstep(d[2] - .0009f, d[2] + .0009f, r + (sheet.cloud(i * 40 + float(k)) - .5f) * d[2] * .3f);
+            col = mix(col, clean * thin(max(float3(d[4], d[5], d[6]), .02f), .8f + .6f * smoothstep(d[2] * .5f, d[2], r)), m * .95f * seen);
+        }
+
+        // The picture comes up, last of all over what may still move.
+        // At the wall the picture's own edge stays, or what is stirred would end in a line of its own.
+        const float moving = loose * liq * cover * (1 - gar) * mix(1.f, smoothstep(-.002f, .022f, held), s);
+        col = mix(col, ground * whole, s * mix(1.f, s, cut.r) * (1 - moving) * within);
+        // Fruit comes whole, straight off the print.
+        for (int k = 0; k < pieces; k++) {
+            device const float *f = fruit + k * 8;
+            if (f[7] <= .001f) { continue; }
+            const float2 m = float2(f[0] + f[2], f[1] + f[3]) * .5f, q = i - m - float2(f[4], f[5]);
+            const float cs = cos(f[6]), sn = sin(f[6]);
+            const float2 u = float2(cs * q.x + sn * q.y, cs * q.y - sn * q.x) + m;
+            if (u.x < f[0] || u.y < f[1] || u.x > f[2] || u.y > f[3]) { continue; }
+            const float3 piece = sheet.cut(u);
+            // Metal and clay hide the drink but not what stands over the rim, which there belongs to the fruit.
+            const float2 above = u - rim.xy;
+            const float solid = smoothstep(.30f, .62f, max(piece.b, opaque ? piece.r * step(above.y, -rim.w * sqrt(max(0.f, 1 - pow(above.x / rim.z, 2)))) : 0.f)) * f[7] * (crust ? smoothstep(.016f, .024f, abs(ring(u - rim.xy, rim.zw))) : 1.f)
+                // What hangs into the drink is not clean enough to fall with the rest.
+                * (1 - smoothstep(.002f, .006f, sheet.wall(u)) * smoothstep(-.006f, 0.f, u.y - level + oval * halfWidth));
+            col = mix(col, clean * min(sheet.art(u) * 1.012f, 1.f), solid);
+        }
+    }
 
     // The light of the hour.
     const float drift = (sheet.cloud(p * 2.6f + float2(time * .03f, 0)) - .5f) * .10f;

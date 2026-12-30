@@ -1,5 +1,6 @@
 import Catalog
 import Foundation
+import simd
 
 /// A drink as paint: what goes in, in which colour, and where it ends up in the glass.
 public struct PaintDrink: Identifiable, Sendable {
@@ -10,9 +11,11 @@ public struct PaintDrink: Identifiable, Sendable {
         public let volume: Double
         /// Pours almost without colour, so it leaves a water mark.
         public var isClear: Bool { min(color.r, color.g, color.b) > 0.82 }
+        let flow: PourFlow
     }
 
-    struct Wash { let x, y, radius, density: Double; let color: RGB }
+    /// The mark a paint leaves on the sheet, up to where the glass is once it is in.
+    struct Wash { let mark: Double; let color: RGB; let strength: Double }
     /// A layer that keeps to itself: the last paint on top, or sunk to the bottom.
     struct Band { let row: Double; let side: Double; let color: RGB }
 
@@ -31,6 +34,20 @@ public struct PaintDrink: Identifiable, Sendable {
     let drop: RGB
     private let finished: RGB
     let band: Band?
+    let rest: PaintRest
+    /// What lies in the glass before the first bottle, and what goes on after the last.
+    public let iceKind: Ice
+    public let garnish: [Garnish]
+    public var hasIce: Bool { !ice.isEmpty }
+    /// Whole lumps, where the finished picture has them.
+    let ice: [PourIce]
+    let foams, bubbles: Bool
+    /// The picture's own colours from the surface down, as what they take from the light.
+    let rowsTaken: [SIMD3<Double>]
+    /// The bottom layer or the top one is not stirred in.
+    let isLayered: Bool
+    /// Which paints lie on top of the ones before.
+    let floats: [Bool]
 
     @MainActor private static var mixed: [String: PaintDrink] = [:]
 
@@ -63,7 +80,8 @@ public struct PaintDrink: Identifiable, Sendable {
 
     private init?(_ recipe: Recipe, catalog: Catalog, cut: PaintCut) {
         let paints = recipe.items.filter { !$0.optional }.map { item in
-            Paint(item: item, color: RGB(hex: catalog[item.ingredient]?.color ?? "#EBF2F2"), volume: max(1.2, item.amount.millilitres ?? 0))
+            let ingredient = catalog[item.ingredient]
+            return Paint(item: item, color: RGB(hex: ingredient?.color ?? "#EBF2F2"), volume: max(1.2, item.amount.millilitres ?? 0), flow: PourFlow.of(item, kind: ingredient?.kind))
         }
         guard !paints.isEmpty else { return nil }
         self.id = recipe.id
@@ -75,31 +93,8 @@ public struct PaintDrink: Identifiable, Sendable {
         let whole = min(8, max(5, 3.5 + 0.8 * Double(paints.count)))
         beats = paints.map { max(0.55, whole * $0.volume / total) }
         levels = cut.levels()
-        let bySize = paints.indices.sorted { paints[$0].volume > paints[$1].volume }
-        // The largest wash leans out to one side, low or high as the drink has it; the rest gather around its edge and
-        // leave the other side of the sheet bare. Every drink has its own arrangement, and always the same one.
-        var seed = recipe.id.unicodeScalars.reduce(UInt64(7)) { ($0 &* 31) &+ UInt64($1.value) }
-        func random() -> Double {
-            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return Double(seed >> 40) / Double(1 << 24)
-        }
-        let side = random() < 0.5 ? -1.0 : 1.0, tilt = (random() - 0.5) * 0.9, way = random() < 0.5 ? -1.0 : 1.0
-        let turns = [0, 0.95, -0.85, 1.75, 2.5, -1.6]
-        let jitter = paints.map { _ in (random(), random()) }
-        washes = paints.enumerated().map { index, paint in
-            let rank = bySize.firstIndex(of: index) ?? 0, part = (paint.volume / total).squareRoot()
-            let angle = tilt + way * turns[rank % 6] + (jitter[index].0 - 0.5) * 0.35
-            let out = rank == 0 ? 0.30 : 0.27 + 0.07 * jitter[index].1
-            // Three washes at most, and only of what there is enough of; a dash or a leaf is a splash further out.
-            guard rank < 3, paint.volume / total >= 0.05 else {
-                // Beside the glass, never on it: behind a clear stem it would shine through.
-                let lean = cos(angle) < 0 ? min(cos(angle), -0.72) : max(cos(angle), 0.72)
-                return Wash(x: cut.cx / 100 + side * lean * 0.42, y: 0.44 + sin(angle) * 0.34,
-                            radius: paint.isClear ? 0 : 0.004 + 0.005 * jitter[index].1, density: 0.8, color: Self.stain(paint))
-            }
-            return Wash(x: cut.cx / 100 + side * cos(angle) * out, y: 0.47 + sin(angle) * out * 0.78,
-                        radius: rank == 0 ? 0.09 + 0.15 * part : 0.035 + 0.14 * part, density: paint.isClear ? -0.8 : 0.85, color: Self.stain(paint))
-        }
+        // Water leaves little more than its edge.
+        washes = zip(paints, marks).map { Wash(mark: $1, color: Self.stain($0), strength: $0.isClear ? 0.26 : 1) }
         let look = recipe.look.colors.map(RGB.init(hex:))
         func chroma(_ c: RGB) -> Double { max(c.r, c.g, c.b) - min(c.r, c.g, c.b) }
         signature = look.max { chroma($0) < chroma($1) } ?? RGB(hex: "#E2C79A")
@@ -114,6 +109,34 @@ public struct PaintDrink: Identifiable, Sendable {
             let row = levels[Int(Double(levels.count - 1) * (floats ? 1 - part : part))]
             band = Band(row: row, side: floats ? 1 : -1, color: floats ? high : low)
         } else { band = nil }
+        let part = paints[paints.count - 1].volume / total
+        isLayered = band != nil || paints[paints.count - 1].flow == .syrup && part > 0.08 && paints.count > 1
+        let rest = PaintRest.all[recipe.id] ?? PaintRest(cut)
+        self.rest = rest
+        iceKind = recipe.ice
+        garnish = recipe.garnish.filter { $0 != .saltRim && $0 != .sugarRim }
+        foams = recipe.look.foam && !rest.isOpaque
+        bubbles = recipe.look.bubbles && !rest.isOpaque
+        rowsTaken = rest.colours.map { PourGlass.depth($0) * 0.92 }
+        ice = rest.ice(recipe.ice, cut: cut, levels: levels)
+        // Where every one of them is found in the picture at its own height, all of them are layers; else only the last.
+        let rows = rest.colours, tops = [0] + marks
+        func apart(_ a: RGB, _ b: RGB) -> Double { abs(a.r - b.r) + abs(a.g - b.g) + abs(a.b - b.b) }
+        let stacked = band != nil && paints.indices.allSatisfy { apart(paints[$0].color, rows[min(rows.count - 1, max(0, Int((1 - (tops[$0] + tops[$0 + 1]) / 2) * Double(rows.count))))]) < 0.8 }
+        let last = paints.count - 1, side = band?.side ?? 0, ownFlow = paints.map(\.flow)
+        floats = paints.indices.map { $0 > 0 && !ownFlow[$0].drops && (stacked || $0 == last && side > 0) }
+    }
+
+    var rim: (x: Double, y: Double, rx: Double, ry: Double) { (rest.rim[0], rest.rim[1], rest.rim[2], rest.rim[3]) }
+    /// Metal, wood or china: what is in it is seen only from above.
+    var isOpaque: Bool { rest.isOpaque }
+    /// What is laid on top is let down gently.
+    func flow(of index: Int) -> PourFlow { floats[index] ? .float : paints[index].flow }
+    /// The layer going in at this point, or the last one, and the row it lies on.
+    func float(at poured: Double) -> (row: Double, color: RGB)? {
+        let i = index(at: poured)
+        guard floats[i] else { return nil }
+        return (level(marks[i - 1]), i == paints.count - 1 ? band?.color ?? paints[i].color : paints[i].color)
     }
 
     /// What a paint leaves on the sheet. Thinned with water a black coffee is not grey but the warm brown it was all along,
@@ -131,9 +154,9 @@ public struct PaintDrink: Identifiable, Sendable {
         return RGB(r: c.r * 0.9 + 0.1, g: c.g * 0.9 + 0.1, b: c.b * 0.9 + 0.1).mix(RGB(r: brown[0], g: brown[1], b: brown[2]), dark)
     }
 
-    /// How far the drink has come round to the picture of it. One with a layer to come is itself before that goes in.
+    /// How far the drink has come round to the picture of it.
     func finish(_ poured: Double) -> Double {
-        let t = min(1, max(0, (poured / (band == nil ? 1 : max(marks[marks.count - 2], 0.5)) - 0.35) / 0.65))
+        let t = min(1, max(0, (poured - 0.35) / 0.65))
         return t * t * (3 - 2 * t)
     }
 
@@ -160,15 +183,15 @@ public struct PaintDrink: Identifiable, Sendable {
 
     /// What is in the glass so far, stirred, coming round to the finished drink as the last of it goes in.
     func mixture(_ poured: Double) -> RGB {
-        var r = 0.0, g = 0.0, b = 0.0, sum = 0.0
-        for (index, paint) in paints.enumerated() where band == nil || index < paints.count - 1 {
+        var taken = SIMD3<Double>(), sum = 0.0
+        for (index, paint) in paints.enumerated() where !isLayered || index < paints.count - 1 {
             let part = paint.volume * share(of: index, poured: poured)
-            r += part * log(max(paint.color.r, 0.02)); g += part * log(max(paint.color.g, 0.02)); b += part * log(max(paint.color.b, 0.02))
+            taken += PourGlass.takes(paint.color) * part
             sum += part
         }
         guard sum > 0 else { return RGB(r: 1, g: 1, b: 1) }
-        let mixed = RGB(r: exp(r / sum), g: exp(g / sum), b: exp(b / sum))
-        guard band == nil else { return mixed }
+        let mixed = RGB(r: exp(-taken.x / sum), g: exp(-taken.y / sum), b: exp(-taken.z / sum))
+        guard !isLayered else { return mixed }
         let t = min(1, max(0, (poured - 0.4) / 0.6))
         return mixed.mix(finished, t * t * (3 - 2 * t) * 0.75)
     }

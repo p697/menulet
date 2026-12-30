@@ -10,9 +10,10 @@ import Testing
 /// The drink stays in its glass: `Paint.metal` itself draws every print while it fills, and what it paints is measured
 /// against the wall traced from the picture.
 ///
-///     POUR_PROOF=<dir> [POUR_ONLY=negroni,adonis] [POUR_LIGHT=lamp] swift test --package-path Kit --filter PourTests
+///     POUR_PROOF=<dir> [POUR_ONLY=negroni,adonis] [POUR_LIGHT=lamp] [POUR_TILE=200] [POUR_MOMENTS=1,4,8] \
+    ///         swift test -c release -Xswiftc -enable-testing --package-path Kit --filter PourTests
 ///
-/// also writes sheets of every drink a quarter, half, three quarters and nearly full beside its print, and pour.csv.
+/// also writes sheets of every drink from the pencil drawing to its print, one to a row, and pour.csv.
 @MainActor struct PourTests {
     static let marks = [0.25, 0.5, 0.75, 0.95]
 
@@ -46,8 +47,9 @@ import Testing
         guard let folder else { return }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try report.write(to: folder.appending(path: "pour.csv"), atomically: true, encoding: .utf8)
-        for (n, start) in stride(from: 0, to: tiles.count, by: 100).enumerated() {
-            try PourPress.sheet(Array(tiles[start..<min(tiles.count, start + 100)]), names: recipes.dropFirst(start / 5).prefix(20).map(\.id),
+        let each = PourPress.moments.count, page = max(1, 4_000_000 / PourPress.tile / PourPress.tile / each) * each
+        for (n, start) in stride(from: 0, to: tiles.count, by: page).enumerated() {
+            try PourPress.sheet(Array(tiles[start..<min(tiles.count, start + page)]), names: recipes.dropFirst(start / each).prefix(page / each).map(\.id),
                                 to: folder.appending(path: String(format: "sheet%02d.png", n)))
         }
     }
@@ -67,12 +69,13 @@ import Testing
 struct PourFit: Sendable {
     var area = 0, spill = 0, left = 0.0, right = 0.0, uneven = 0.0, tilt = 0.0
 
-    init(_ wall: [Float], empty: [Float], full: [Float], level: Double, cut: PaintCut) {
+    init(_ wall: [Float], empty: [Float], full: [Float], level: Double, cut: PaintCut, rest: PaintRest) {
         let side = PourPress.side, size = Double(side)
         func isPainted(_ x: Int, _ y: Int) -> Bool { empty[y * side + x] - full[y * side + x] > 0.10 }
-        guard wall.contains(where: { $0 > 0 }) else {
-            // Metal, wood and china hide the drink.
-            for y in 0..<side { for x in 0..<side where isPainted(x, y) { area += 1; spill += 1 } }
+        guard !rest.isOpaque, wall.contains(where: { $0 > 0 }) else {
+            // Metal, wood and china hide the drink, all but what is seen through the mouth.
+            let rim = rest.rim.map { $0 * size }
+            for y in 0..<side { for x in 0..<side where isPainted(x, y) { area += 1; if hypot((Double(x) - rim[0]) / rim[2], (Double(y) - rim[1]) / rim[3]) > 1.1 { spill += 1 } } }
             return
         }
         for y in 0..<side { for x in 0..<side where isPainted(x, y) { area += 1; if wall[y * side + x] * Float(size) < -1 { spill += 1 } } }
@@ -100,27 +103,33 @@ struct PourFit: Sendable {
 /// Runs the app's own shader outside the app.
 final class PourPress: @unchecked Sendable {
     static let side = 360
+    /// Half the width of a proof in pixels, and which of its ten moments are wanted.
+    static let tile = ProcessInfo.processInfo.environment["POUR_TILE"].flatMap { Int($0) } ?? 200
+    static let moments = ProcessInfo.processInfo.environment["POUR_MOMENTS"].map { $0.split(separator: ",").compactMap { Int($0) } } ?? Array(0..<10)
     private let device: MTLDevice, queue: MTLCommandQueue, pipeline: MTLComputePipelineState
 
     /// What the shader is told for each picture of one drink.
     struct Job: Sendable {
-        let id: String, glass: Glassware, cut: PaintCut, levels: [Double], empty: [Float], plain: [[Float]], pictures: [[Float]]
+        let id: String, glass: Glassware, cut: PaintCut, rest: PaintRest, levels: [Double], empty: Frame, plain: [Frame], pictures: [Frame]
 
         @MainActor init(_ drink: PaintDrink, glass: Glassware, marks: [Double], light: PaintStage.Light?) {
             id = drink.id
             self.glass = glass
             cut = drink.cut
+            rest = drink.rest
             levels = marks.map(drink.level)
             empty = PourPress.plain(drink, 0)
             plain = marks.map { PourPress.plain(drink, $0) }
-            pictures = light.map { light in (marks + [1]).map { PourPress.uniforms(drink, $0, side: 200, light: light, scale: 2) } } ?? []
+            pictures = light.map { PourPress.scenes(drink, light: $0) } ?? []
         }
     }
+    /// One frame as the shader gets it: its numbers, and the colour in the water.
+    struct Frame: Sendable { var a: [Float], dye: Data }
     struct Print: @unchecked Sendable { let fits: [PourFit], pictures: [CGImage] }
 
     func print(_ job: Job) async throws -> Print {
         let image = await PaintSheet.load(job.id), sheet = try texture(#require(image)), wall = try #require(Self.wall(job.id)), empty = try draw(job.empty, sheet)
-        return Print(fits: try zip(job.plain, job.levels).map { PourFit(wall, empty: empty, full: try draw($0, sheet), level: $1, cut: job.cut) },
+        return Print(fits: try zip(job.plain, job.levels).map { PourFit(wall, empty: empty, full: try draw($0, sheet), level: $1, cut: job.cut, rest: job.rest) },
                      pictures: try job.pictures.map { try picture($0, sheet) })
     }
 
@@ -130,9 +139,9 @@ final class PourPress: @unchecked Sendable {
         let source = try String(contentsOf: file, encoding: .utf8).replacingOccurrences(of: "#include <SwiftUI/SwiftUI_Metal.h>", with: "")
             .replacingOccurrences(of: "[[ stitchable ]] ", with: "") + """
 
-            kernel void press(device const float *a [[buffer(0)]], constant int &count [[buffer(1)]], constant float &scale [[buffer(2)]],
+            kernel void press(device const float *a [[buffer(0)]], constant int &count [[buffer(1)]], constant float &scale [[buffer(2)]], device const void *dye [[buffer(3)]],
                               texture2d<half> image [[texture(0)]], texture2d<half, access::write> page [[texture(1)]], uint2 at [[thread_position_in_grid]]) {
-                page.write(paintDrink((float2(at) + .5f) / scale, half4(1), a, count, image), at);
+                page.write(paintDrink((float2(at) + .5f) / scale, half4(1), a, count, dye, 0, image), at);
             }
             """
         let library = try device.makeLibrary(source: source, options: nil)
@@ -170,14 +179,16 @@ final class PourPress: @unchecked Sendable {
         return texture
     }
 
-    private func run(_ a: [Float], _ sheet: MTLTexture, width: Int, height: Int, scale: Float) throws -> [UInt8] {
+    private func run(_ frame: Frame, _ sheet: MTLTexture, width: Int, height: Int, scale: Float) throws -> [UInt8] {
         let shape = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: width, height: height, mipmapped: false)
         shape.usage = .shaderWrite
         shape.storageMode = .shared
         let page = try #require(device.makeTexture(descriptor: shape)), commands = try #require(queue.makeCommandBuffer()), pass = try #require(commands.makeComputeCommandEncoder())
-        var count = Int32(a.count), scale = scale
+        var count = Int32(frame.a.count), scale = scale
+        let dye = try #require(frame.dye.withUnsafeBytes { device.makeBuffer(bytes: $0.baseAddress!, length: $0.count) })
         pass.setComputePipelineState(pipeline)
-        pass.setBytes(a, length: a.count * 4, index: 0)
+        pass.setBytes(frame.a, length: frame.a.count * 4, index: 0)
+        pass.setBuffer(dye, offset: 0, index: 3)
         pass.setBytes(&count, length: 4, index: 1)
         pass.setBytes(&scale, length: 4, index: 2)
         pass.setTexture(sheet, index: 0)
@@ -191,33 +202,58 @@ final class PourPress: @unchecked Sendable {
         return bytes
     }
 
-    @MainActor private static func uniforms(_ drink: PaintDrink, _ poured: Double, side: CGFloat, light: PaintStage.Light, scale: CGFloat) -> [Float] {
+    @MainActor static func frame(_ glass: PourGlass, side: CGFloat, light: PaintStage.Light, scale: CGFloat) -> Frame {
         var pose = PaintStage.Pose()
         pose.light = light
-        if poured >= 1 { pose.gate = 1 }
-        return PaintUniforms.make(drink, pose, poured: poured, size: CGSize(width: side, height: side), center: CGPoint(x: side / 2, y: side / 2), side: side, fade: side * 3, scale: scale)
+        return Frame(a: PaintUniforms.make(glass, pose, size: CGSize(width: side, height: side), center: CGPoint(x: side / 2, y: side / 2), side: side, fade: side * 3, scale: scale), dye: glass.water.pack())
     }
 
-    /// Ink in place of the drink, and no washes: only where the paint goes is left to see.
-    @MainActor private static func plain(_ drink: PaintDrink, _ poured: Double) -> [Float] {
-        var a = uniforms(drink, poured, side: CGFloat(side), light: .noon, scale: 1)
-        for at in 28..<34 { a[at] = 0.02 }
-        for at in 34..<37 { a[at] = 1 }
-        for wash in 0..<6 { a[43 + wash * 4 + 2] = 0 }
-        a[22] = 0
-        a[90] = 0
-        return a
+    /// The pour as a hand makes it: the ice, five moments of the filling, the fruit, and the picture.
+    @MainActor static func scenes(_ drink: PaintDrink, light: PaintStage.Light) -> [Frame] {
+        let glass = PourGlass(drink)
+        var frames: [Frame] = []
+        func shoot() { frames.append(frame(glass, side: CGFloat(tile), light: light, scale: 2)) }
+        func run(_ most: Double, until: () -> Bool = { false }) {
+            var t = 0.0
+            while t < most, !until() { _ = glass.step(1 / 60, held: true, auto: false); _ = glass.drain(); t += 1 / 60 }
+        }
+        shoot()
+        glass.isHandheld = true
+        glass.hold(at: nil)
+        run(0.55); shoot()
+        run(4) { glass.poured > 0.001 }; run(0.1); shoot()
+        for mark in [0.25, 0.5, 0.75, 0.95] { run(6) { glass.poured >= mark }; shoot() }
+        run(4) { glass.poured >= 1 && (glass.fruit.isEmpty || glass.fruit.last!.up < -0.02 && glass.fruit.last!.up > -0.2) }; shoot()
+        glass.release()
+        func rest(_ most: Double) { var t = 0.0; while t < most { _ = glass.step(1 / 60, held: false, auto: false); t += 1 / 60 } }
+        rest(0.75); shoot()
+        rest(6); shoot()
+        return moments.map { frames[$0] }
+    }
+
+    /// Ink in place of the drink, no ice and no marks: only where the paint goes is left to see.
+    @MainActor private static func plain(_ drink: PaintDrink, _ poured: Double) -> Frame {
+        let glass = PourGlass(drink)
+        glass.water.fill(SIMD3(repeating: 3.9))
+        var frame = frame(glass, side: CGFloat(side), light: .noon, scale: 1)
+        let level = drink.level(max(poured, 0.0001)), row = level * 100
+        frame.a[8] = Float(level); frame.a[9] = Float(drink.cut.halfWidth(at: row) / 100); frame.a[10] = Float(drink.cut.roundness(at: row)); frame.a[31] = Float(drink.cut.middle(at: row) / 100)
+        frame.a[13] = Float(poured)
+        frame.a[39] = poured > 0 ? 1 : 0
+        frame.a[53] = 0
+        for at in 24..<27 { frame.a[at] = 1 }
+        return frame
     }
 
     /// The lightness of a plate alone on its sheet.
-    private func draw(_ a: [Float], _ sheet: MTLTexture) throws -> [Float] {
+    private func draw(_ a: Frame, _ sheet: MTLTexture) throws -> [Float] {
         let bytes = try run(a, sheet, width: Self.side, height: Self.side, scale: 1)
         return (0..<Self.side * Self.side).map { (0.3 * Float(bytes[$0 * 4]) + 0.59 * Float(bytes[$0 * 4 + 1]) + 0.11 * Float(bytes[$0 * 4 + 2])) / 255 }
     }
 
     /// As it stands on the page, washes and all.
-    private func picture(_ a: [Float], _ sheet: MTLTexture) throws -> CGImage {
-        let wide = 400, bytes = try run(a, sheet, width: wide, height: wide, scale: 2)
+    private func picture(_ a: Frame, _ sheet: MTLTexture) throws -> CGImage {
+        let wide = Self.tile * 2, bytes = try run(a, sheet, width: wide, height: wide, scale: 2)
         let page = try #require(CGContext(data: nil, width: wide, height: wide, bitsPerComponent: 8, bytesPerRow: wide * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                           bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
         bytes.withUnsafeBytes { page.data!.copyMemory(from: $0.baseAddress!, byteCount: bytes.count) }
@@ -225,7 +261,7 @@ final class PourPress: @unchecked Sendable {
     }
 
     static func sheet(_ tiles: [CGImage], names: [String], to url: URL) throws {
-        let side = 200, columns = 10, rows = (tiles.count + columns - 1) / columns, label = 14
+        let side = tile, columns = max(1, 20 / moments.count) * moments.count, rows = (tiles.count + columns - 1) / columns, label = 14
         let page = try #require(CGContext(data: nil, width: columns * side, height: rows * (side + label), bitsPerComponent: 8, bytesPerRow: 0,
                                           space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
         page.setFillColor(.white)
@@ -236,7 +272,8 @@ final class PourPress: @unchecked Sendable {
         }
         for (n, name) in names.enumerated() {
             let text = NSAttributedString(string: name, attributes: [kCTFontAttributeName as NSAttributedString.Key: CTFontCreateWithName("Helvetica" as CFString, 11, nil)])
-            page.textPosition = CGPoint(x: n % 2 * side * 5 + 4, y: page.height - (n / 2 + 1) * (side + label) + 3)
+            let n = n * moments.count
+            page.textPosition = CGPoint(x: n % columns * side + 4, y: page.height - (n / columns + 1) * (side + label) + 3)
             CTLineDraw(CTLineCreateWithAttributedString(text), page)
         }
         let file = try #require(CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil))

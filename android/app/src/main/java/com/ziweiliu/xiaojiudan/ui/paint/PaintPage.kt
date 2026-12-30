@@ -88,10 +88,15 @@ internal object RecipeStand {
     }
 }
 
-/** What is going into the glass, counted as it falls. */
+/** What is going into the glass, counted as it falls: the ice first, then each bottle, and the fruit last. */
 @Composable internal fun PourLabel(stage: PaintStage, catalog: Catalog, modifier: Modifier = Modifier) {
-    val index = stage.pouring ?: return
     val drink = stage.drink ?: return
+    val index = stage.pouring ?: run {
+        val words = LocalWords.current
+        val name = if (stage.isIcing) words.label(drink.iceKind) else if (stage.isGarnishing) drink.garnish.joinToString(words.listSeparator, transform = words::label) else return
+        Text(name, modifier, style = LocalInkType.current.item(18f), color = LocalInk.current.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        return
+    }
     val item = drink.paints.getOrNull(index)?.item ?: return
     val words = LocalWords.current
     val type = LocalInkType.current

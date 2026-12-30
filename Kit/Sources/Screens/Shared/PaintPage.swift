@@ -107,26 +107,43 @@ struct PaintMeasure: View {
     }
 }
 
-/// The whole recipe as one line of paint, each ingredient as wide as its part.
+/// The whole recipe as one line: its ice, its paints, each as wide as its part, and what goes on last.
 struct PaintBar: View {
     let stage: PaintStage
     let drink: PaintDrink
 
     var body: some View {
-        let poured = stage.drink?.id == drink.id ? stage.poured : 1
-        GeometryReader { row in
-            let gap: CGFloat = 4, total = drink.paints.reduce(0) { $0 + max($1.volume, 3) }
-            let room = row.size.width - gap * CGFloat(drink.paints.count - 1)
-            HStack(spacing: gap) {
-                ForEach(Array(drink.paints.enumerated()), id: \.offset) { index, paint in
-                    PaintStroke(paint.color, seed: index + drink.id.count, left: poured < 1 ? 1 - drink.share(of: index, poured: poured) : 1)
-                        .frame(width: max(2, room * max(paint.volume, 3) / total))
+        let isShown = stage.drink?.id == drink.id, poured = isShown ? stage.poured : 1
+        HStack(spacing: 6) {
+            if drink.hasIce {
+                IceMark(drink.iceKind).frame(width: 19, height: 19)
+                    .opacity(!isShown || poured >= 1 || stage.hasIceWaiting ? 1 : 0.3)
+            }
+            GeometryReader { row in
+                let gap: CGFloat = 4, total = drink.paints.reduce(0) { $0 + max($1.volume, 3) }
+                let room = row.size.width - gap * CGFloat(drink.paints.count - 1)
+                HStack(spacing: gap) {
+                    ForEach(Array(drink.paints.enumerated()), id: \.offset) { index, paint in
+                        PaintStroke(paint.color, seed: index + drink.id.count, left: poured < 1 ? 1 - drink.share(of: index, poured: poured) : 1)
+                            .frame(width: max(2, room * max(paint.volume, 3) / total))
+                    }
                 }
+            }
+            .frame(height: 11)
+            if isShown {
+                HStack(spacing: 3) {
+                    ForEach(Array(stage.fruit.enumerated()), id: \.offset) { _, piece in
+                        Image(decorative: piece, scale: 3).resizable().scaledToFit().frame(maxWidth: 22, maxHeight: 20)
+                    }
+                }
+                .fixedSize().opacity(stage.isGarnishing ? 0.3 : 1)
             }
         }
         // A glass that is full puts the paint back on the brushes.
         .animation(.easeOut(duration: 0.5), value: poured >= 1)
-        .frame(height: 11)
+        .animation(.easeOut(duration: 0.3), value: stage.hasIceWaiting)
+        .animation(.easeOut(duration: 0.3), value: stage.isGarnishing)
+        .frame(height: 20)
         .accessibilityHidden(true)
     }
 }

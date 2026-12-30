@@ -8,6 +8,7 @@ import android.media.AudioTrack
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.media.SoundPool
 import com.ziweiliu.xiaojiudan.ui.art.mixing.MixingSoundPlayer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +21,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import kotlin.random.Random
 
 /** The sound of filling a glass: a recorded pour whose pitch climbs with the level, as it does in the kitchen. */
 internal class PourSound(private val context: Context, private val scope: CoroutineScope) {
@@ -37,7 +39,7 @@ internal class PourSound(private val context: Context, private val scope: Corout
     fun start(height: Double) {
         level = height
         if (!isWanted) return
-        task?.cancel(); drop()
+        task?.cancel(); quiet()
         task = scope.launch {
             val recording = loop ?: withContext(Dispatchers.IO) { runCatching { seamless(read("Sounds/Mixing/pour-2.m4a")) }.getOrNull() } ?: return@launch
             loop = recording
@@ -68,24 +70,40 @@ internal class PourSound(private val context: Context, private val scope: Corout
         }
     }
 
+    /** Reads the short sounds ahead of the first touch. */
+    fun prepare() { if (isWanted) Strikes.of(context) }
+    /** Ice against glass, lower the larger it is. */
+    fun ice(strength: Double, size: Double) = strike("Mixing/ice-${Random.nextInt(1, 6)}", strength, if (size > .1) .62 else 1.18 - size * 4)
+    /** A dash, or a slice of fruit. */
+    fun drop() = strike("Coast/drop", .45, 1.0)
     /** The bell of a finished one. */
-    fun chime() {
-        if (!isWanted) return
-        scope.launch {
-            val ending = withContext(Dispatchers.IO) { runCatching { read("Sounds/Coast/finish.m4a") }.getOrNull() } ?: return@launch
-            val bell = runCatching { track(ending).apply { setVolume(.55f); play() } }.getOrNull() ?: return@launch
-            delay(ending.samples.size / ending.channels * 1000L / ending.rate + 100)
-            runCatching { bell.release() }
+    fun chime() = strike("Coast/finish", .55, 1.0)
+
+    private fun strike(name: String, volume: Double, rate: Double) {
+        if (isWanted) Strikes.of(context).play(name, volume.toFloat(), (rate * Random.nextDouble(.94, 1.06)).toFloat())
+    }
+
+    /** One set of short sounds for every glass there is. */
+    private class Strikes(context: Context) {
+        private val pool = SoundPool.Builder().setMaxStreams(5).setAudioAttributes(attributes).build()
+        private val takes = ((1..5).map { "Mixing/ice-$it" } + listOf("Coast/drop", "Coast/finish")).associateWith { name ->
+            runCatching { context.assets.openFd("Sounds/$name.m4a").use { pool.load(it, 1) } }.getOrDefault(0)
+        }
+
+        fun play(name: String, volume: Float, rate: Float) { takes[name]?.takeIf { it != 0 }?.let { pool.play(it, volume, volume, if (name.startsWith("Coast")) 1 else 0, 0, rate) } }
+
+        companion object {
+            @Volatile private var only: Strikes? = null
+            fun of(context: Context): Strikes = only ?: Strikes(context.applicationContext).also { only = it }
         }
     }
 
-    private fun drop() { voice?.let { runCatching { it.release() } }; voice = null }
+    private fun quiet() { voice?.let { runCatching { it.release() } }; voice = null }
 
     private fun track(recording: Recording): AudioTrack {
         val bytes = recording.samples.size * 2
         return AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            .setAudioAttributes(attributes)
             .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(recording.rate)
                 .setChannelMask(if (recording.channels == 1) AudioFormat.CHANNEL_OUT_MONO else AudioFormat.CHANNEL_OUT_STEREO).build())
             .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(bytes).build()
@@ -136,5 +154,10 @@ internal class PourSound(private val context: Context, private val scope: Corout
                 .roundToInt().coerceIn(-32768, 32767).toShort()
         }
         return Recording(part, whole.rate, n)
+    }
+
+    private companion object {
+        val attributes: AudioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
     }
 }

@@ -7,33 +7,39 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
 import com.ziweiliu.xiaojiudan.core.Catalog
 import com.ziweiliu.xiaojiudan.core.PaintCut
 import com.ziweiliu.xiaojiudan.core.PaintDrink
+import com.ziweiliu.xiaojiudan.core.PaintRest
 import com.ziweiliu.xiaojiudan.core.Recipe
 import com.ziweiliu.xiaojiudan.ui.coast.CoastArt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /** The drinks as paint, mixed once and shared by every page that asks. */
 internal object PaintShelf {
     @Volatile private var cuts: Map<String, PaintCut> = emptyMap()
+    @Volatile private var rests: Map<String, PaintRest> = emptyMap()
     private val mixed = HashMap<String, PaintDrink>()
 
-    /** Read once by the shared catalog loader, off the main thread. */
-    fun load(json: String) { cuts = PaintCut.load(json) }
+    /** Read once by the shared catalog loader, off the main thread: `pour.json` and `rest.json`. */
+    fun load(cut: String, rest: String) { cuts = PaintCut.load(cut); rests = PaintRest.load(rest) }
 
     /** An edited recipe has no print, so its id never answers for another. Main thread. */
     fun of(recipe: Recipe, catalog: Catalog): PaintDrink? {
         if (CoastArt.original(recipe) == null) return null
-        return mixed[recipe.id] ?: cuts[recipe.id]?.let { PaintDrink.of(recipe, catalog, it) }?.also { mixed[recipe.id] = it }
+        return mixed[recipe.id] ?: cuts[recipe.id]?.let { PaintDrink.of(recipe, catalog, it, rests[recipe.id]) }?.also { mixed[recipe.id] = it }
     }
 
     /** Where the drink ends in its print, for the prints by lamplight. */
     fun silhouette(id: String) = cuts[id]
+    fun rest(id: String) = rests[id]
     fun surface(id: String) = cuts[id]?.profile?.firstOrNull()
 
     /** Whether a print can stand on the first page, without mixing it. */
@@ -48,7 +54,10 @@ internal object PaintSheet {
     private const val SIDE = 864
     private const val HALF = 432
 
-    suspend fun load(context: Context, path: String, id: String): Bitmap? = withContext(Dispatchers.Default) {
+    /** The sheet, and the fruit of the drink lifted off it for a line of text. */
+    class Picture(val sheet: Bitmap, val fruit: List<ImageBitmap>)
+
+    suspend fun load(context: Context, path: String, id: String): Picture? = withContext(Dispatchers.Default) {
         runCatching {
             fun open(name: String) = context.assets.open(name).use(BitmapFactory::decodeStream)
             val art = open(path) ?: return@runCatching null
@@ -79,8 +88,27 @@ internal object PaintSheet {
             val grain = noise
             for (i in pixels.indices) pixels[i] = 0xFF shl 24 or (pixels[i] shl 16) or (grain[i].toInt() and 255)
             page.setPixels(pixels, 0, HALF, SIDE, HALF, HALF, HALF)
-            page
+            Picture(page, PaintShelf.rest(id)?.let { fruit(page, it) }.orEmpty())
         }.getOrNull()
+    }
+
+    private fun fruit(sheet: Bitmap, rest: PaintRest): List<ImageBitmap> = rest.fruit.mapNotNull { box ->
+        val wide = box[2] - box[0]; val tall = box[3] - box[1]; val k = 66 / max(wide, tall); val width = (wide * k).toInt(); val height = (tall * k).toInt()
+        if (width <= 0 || height <= 0) return@mapNotNull null
+        fun part(x: Int, side: Int): IntArray {
+            val piece = createBitmap(width, height)
+            fun at(v: Double) = (v * side).roundToInt()
+            Canvas(piece).drawBitmap(sheet, Rect(x + at(box[0]), at(box[1]), x + at(box[2]), at(box[3])), Rect(0, 0, width, height), Paint(Paint.FILTER_BITMAP_FLAG))
+            return IntArray(width * height).also { piece.getPixels(it, 0, width, 0, 0, width, height); piece.recycle() }
+        }
+        val art = part(0, SIDE); val cut = part(SIDE, HALF)
+        for (n in art.indices) {
+            // Metal and clay hide the drink but not what stands over the rim, which there belongs to the fruit.
+            val isAbove = box[1] + n / width / k < rest.rim[1]; val leaf = cut[n] and 255
+            val solid = if (rest.isOpaque && isAbove) max(leaf, cut[n] shr 16 and 255) else leaf
+            art[n] = (solid shl 24) or (art[n] and 0xFFFFFF)
+        }
+        Bitmap.createBitmap(art, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()
     }
 
     private fun run(from: IntArray, to: IntArray, line: Int, next: Int) {

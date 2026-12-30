@@ -38,6 +38,12 @@ import XCTest
 
         glass.press(forDuration: 14)
         capture("poured")
+
+        // Drawn slowly through a full glass the finger stirs; the drink stays where it is.
+        let from = glass.coordinate(withNormalizedOffset: CGVector(dx: 0.42, dy: 0.6)), to = glass.coordinate(withNormalizedOffset: CGVector(dx: 0.60, dy: 0.62))
+        from.press(forDuration: 0.02, thenDragTo: to, withVelocity: 60, thenHoldForDuration: 0.1)
+        capture("stirred")
+        XCTAssertEqual(recipe.label, first)
     }
 
     func testSwipingTurnsToAnotherDrinkAndPushingItUpOpensTheRecipe() {

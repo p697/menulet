@@ -282,7 +282,7 @@ public struct RecipeDetailScreen: View {
                 ZStack(alignment: .topLeading) {
                     Text(verbatim: recipe.tagline).font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
                         .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
-                        .opacity(stage.pouring == nil ? 1 : 0)
+                        .opacity(stage.isBusy ? 0 : 1)
                     PourLabel(stage: stage).transition(.identity)
                 }
                 .transaction { $0.animation = nil }

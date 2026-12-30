@@ -136,7 +136,7 @@ import kotlin.math.max
             })
         val hidden = leaving || stage.isTurning
         val shown = animateFloatAsState(if (hidden) 0f else 1f, tween(if (motion) 240 else 0), label = "words")
-        val name = animateFloatAsState(if (stage.pouring == null) 1f else .12f, tween(if (motion) 300 else 0), label = "name")
+        val name = animateFloatAsState(if (stage.isBusy) .12f else 1f, tween(if (motion) 300 else 0), label = "name")
         val tools = animateFloatAsState(if (leaving) 0f else 1f, tween(if (motion) 240 else 0), label = "actions")
         fun clear() = (1 - pushed.value * 2.2f).coerceIn(0f, 1f)
         Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
@@ -206,7 +206,7 @@ import kotlin.math.max
             .clickable(role = Role.Button, onClick = counter).padding(vertical = 12.dp),
             style = type.item(17f), color = ink.ink, maxLines = 1)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            if (stage.pouring != null) PourLabel(stage, catalog)
+            if (stage.isBusy) PourLabel(stage, catalog)
             else if (PaintStage.paints && rememberMotionAllowed()) Text(tr(if (partial) "按住，接着倒" else "按住，倒酒"),
                 style = type.body(16f), color = ink.lamplit, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -218,7 +218,7 @@ import kotlin.math.max
 
 /** The drink's own words, which give way to what is going into the glass while it pours. */
 @Composable internal fun PouringWords(stage: PaintStage, catalog: Catalog, resting: @Composable (Modifier) -> Unit) {
-    val rest = animateFloatAsState(if (stage.pouring == null) 1f else 0f, tween(200), label = "pouring")
+    val rest = animateFloatAsState(if (stage.isBusy) 0f else 1f, tween(200), label = "pouring")
     Box(contentAlignment = Alignment.BottomStart) {
         resting(Modifier.graphicsLayer { alpha = rest.value })
         PourLabel(stage, catalog)

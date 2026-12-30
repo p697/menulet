@@ -51,8 +51,8 @@ struct DrinkFront: View {
                 // The pour falls through the name, which steps back for it.
                 // The old name leaves with its glass and the new one comes up on its own; the two never cross.
                 title(recipe).id(recipe.id).transition(.identity)
-                    .opacity(hidden ? 0 : (stage.pouring == nil ? 1 : 0.12) * clear)
-                    .animation(.easeInOut(duration: reduceMotion ? 0 : 0.3), value: stage.pouring == nil)
+                    .opacity(hidden ? 0 : (stage.isBusy ? 0.12 : 1) * clear)
+                    .animation(.easeInOut(duration: reduceMotion ? 0 : 0.3), value: stage.isBusy)
                 Spacer(minLength: 0)
                 words(recipe).id(recipe.id).transition(.identity).opacity(hidden ? 0 : clear)
                 Spacer().frame(height: 4)
@@ -168,7 +168,7 @@ private struct PourHint: View {
         let more = stage.poured > 0.001 && stage.poured < 0.999
         return Text(more ? L10n.tr("按住，接着倒") : L10n.tr("按住，倒酒"))
             .font(InkFont.body(16)).foregroundStyle(theme.lamplit)
-            .opacity(stage.pouring == nil ? 1 : 0)
+            .opacity(stage.isBusy ? 0 : 1)
             .accessibilityIdentifier(hasPoured ? "home.line" : "home.hint")
     }
 }
@@ -213,7 +213,7 @@ private struct PaintTitle: View {
     }
 }
 
-/// What is going into the glass, counted as it falls.
+/// What is going into the glass, counted as it falls: the ice first, then each bottle, and the fruit last.
 struct PourLabel: View {
     let stage: PaintStage
     @Environment(\.inkTheme) private var theme
@@ -229,6 +229,9 @@ struct PourLabel: View {
                     .font(InkFont.body(17)).foregroundStyle(theme.lamplit).monospacedDigit()
             }
             .lineLimit(1)
+        } else if let drink = stage.drink, stage.isIcing || stage.isGarnishing {
+            Text(verbatim: stage.isIcing ? drink.iceKind.name : drink.garnish.map(\.name).joined(separator: L10n.listSeparator))
+                .font(InkFont.item(18)).lineLimit(1).minimumScaleFactor(0.7)
         }
     }
 }
