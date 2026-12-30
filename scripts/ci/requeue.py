@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 
-WAIT = 45           # Seconds a job may stand in line before it is put back.
+WAIT = 20           # Seconds a job may stand in line: a free machine is given within five, or not for minutes.
 MOST = 20           # Times one run is put back.
 LONGEST = 25 * 60   # Seconds before giving up altogether.
 UNSEEN = 90         # Seconds for the runs of a commit to appear.

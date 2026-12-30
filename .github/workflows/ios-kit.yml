@@ -1,0 +1,32 @@
+# One job to a file: a run that finds no free Mac can then be asked for again without disturbing the others.
+name: iOS Kit
+on:
+  pull_request:
+    paths: ['App/**', 'Kit/**', 'Config/**', 'project.yml', 'scripts/validate-design.py', 'scripts/animation/compile_scores.py', 'scripts/ios/**', 'scripts/ci/**', 'scripts/tests/**', '.github/workflows/ios-*.yml']
+  push:
+    branches: [main]
+    paths: ['App/**', 'Kit/**', 'Config/**', 'project.yml', 'scripts/validate-design.py', 'scripts/animation/compile_scores.py', 'scripts/ios/**', 'scripts/ci/**', 'scripts/tests/**', '.github/workflows/ios-*.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-kit-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  kit:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check design conventions
+        run: python3 scripts/validate-design.py
+      - name: Verify recipe choreography
+        run: python3 scripts/animation/compile_scores.py --check
+      - name: Verify release audit and the checks' own scripts
+        run: |
+          python3 -m unittest discover -s scripts/tests -p test_release_audit.py
+          python3 -m unittest discover -s scripts/tests -p test_ci.py
+      - name: Test the shared code
+        run: swift test --package-path Kit
