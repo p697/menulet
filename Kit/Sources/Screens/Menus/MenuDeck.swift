@@ -12,7 +12,7 @@ struct MenuNameFrames: PreferenceKey {
     }
 }
 
-/// A sheet to leaf through. Between the six paintings a swipe is the choice itself: it settles, then it is kept.
+/// A sheet to leaf through. Between the paintings a swipe is the choice itself: it settles, then it is kept.
 /// A menu printed in an older style only previews them, and keeps its print until the reader says otherwise.
 struct MenuDeck: View {
     let latest: [DrinkMenu]

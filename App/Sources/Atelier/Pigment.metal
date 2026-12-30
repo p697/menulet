@@ -389,3 +389,34 @@ fragment float4 pigmentRoom(Point in [[stage_in]], constant Room &a [[buffer(0)]
     c *= 1 - (1 - S.sample(held, in.v + d).rgb) * (1 + v3 * .05f + v1 * .10f) * fade;
     return film(c / max(paper, .01f));
 }
+
+// MARK: 彩窗. Two loose grids of points: large pieces for the wall, small ones inside a glass, and lead wherever two meet.
+
+struct Pieces { float gap; int2 size; Tex at, ink; };
+/// The nearest piece to `p` and how much further the next one is.
+static float3 piece(Pieces g, float2 p, thread float2 &gap) {
+    int2 here = int2(floor(p / g.gap)) + 1, best = 0; float a = 1e9f, b = 1e9f;
+    for (int v = -1; v <= 1; v++) { for (int u = -1; u <= 1; u++) {
+        int2 cell = clamp(here + int2(u, v), int2(0), g.size - 1);
+        float e = distance(p, g.at.read(uint2(cell)).xy);
+        if (e < a) { b = a; a = e; best = cell; } else if (e < b) { b = e; }
+    } }
+    gap = float2(b - a, g.gap);
+    return g.ink.read(uint2(best)).rgb;
+}
+fragment float4 pigmentLead(Point in [[stage_in]], constant float *a [[buffer(0)]], Tex cups [[texture(0)]],
+                            Tex bigAt [[texture(1)]], Tex bigInk [[texture(2)]], Tex smallAt [[texture(3)]], Tex smallInk [[texture(4)]]) {
+    const float unit = 1 / 1080.f, rim = 4.2f * unit; float3 sum = 0;
+    Pieces big{a[2], int2(a[3], a[4]), bigAt, bigInk}, small{a[5], int2(a[6], a[7]), smallAt, smallInk};
+    for (int k = 0; k < 4; k++) {
+        float2 p = float2(in.v.x, in.v.y * a[0]) + (float2(k & 1, k >> 1) - .5f) * .5f * a[1];
+        auto cup = [&](float2 d) { return cups.sample(held, (p + d) / float2(1, a[0])).a > .14f; };
+        bool inside = cup(0), edge = cup(float2(rim, 0)) != cup(float2(-rim, 0)) || cup(float2(0, rim)) != cup(float2(0, -rim));
+        float2 gap; float3 c = piece(inside ? small : big, p, gap);
+        float bar = edge ? 0.f : smoothstep(inside ? 2 * unit : 4 * unit, inside ? 4 * unit : 7 * unit, gap.x);
+        float2 q = p * 1080;
+        c = c * (.82f + .3f * vn(q / 34) + .1f * vn(q / 5)) + clamp(gap.x / gap.y, 0.f, 1.f) * .077f;
+        sum += mix(float3(24, 22, 26) / 255, clamp(c, 0.f, 1.f), bar);
+    }
+    return float4(sum / 4, 1);
+}

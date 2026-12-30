@@ -4,10 +4,10 @@ import XCTest
 final class DefaultDrinkMenuFlowTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
-    @MainActor private func launch(language: String = "zh-Hans") -> XCUIApplication {
+    @MainActor private func launch(language: String = "zh-Hans", extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-skip-onboarding", "-seed-default-menus", "-app-language", language,
-                               "-route", "xiaojiudan://tab/drinkMenus"]
+                               "-route", "xiaojiudan://tab/drinkMenus"] + extra
         app.launch()
         // The leading painting opens directly. Its shelf still carries all documents and management actions.
         let cover = app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"]
@@ -56,8 +56,8 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         print.swipeUp()
         let dinner = app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D102"]
         XCTAssertTrue(dinner.waitForExistence(timeout: 5))
-        for name in ["诗笺", "剪影", "长影", "晚霞", "合影", "试色"] {
-            for _ in 0..<6 where style.value as? String != name { style.tap(); RunLoop.current.run(until: .now + 0.4) }
+        for name in ["诗笺", "剪影", "长影", "彩窗", "晚霞", "合影", "试色"] {
+            for _ in 0..<7 where style.value as? String != name { style.tap(); RunLoop.current.run(until: .now + 0.4) }
             assertValue(style, name)
             capture(app, "酒单_" + name)
         }
@@ -73,6 +73,53 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         app.buttons["menu.design"].tap()
         XCTAssertTrue(app.buttons["menu.style.swatch"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["menu.style.swatch"].isSelected)
+    }
+
+    /// The window is cut from the pictures of its drinks. Swap one for a drink of the reader's own, retitle it, and it is still the same window.
+    @MainActor func testAWindowTakesAnotherDrinkAndANewTitle() {
+        let app = launch(extra: ["-seed-two-recipes"])
+        let style = app.buttons["menus.painting"]
+        XCTAssertTrue(style.waitForExistence(timeout: 5))
+        for _ in 0..<7 where style.value as? String != "彩窗" { style.tap(); RunLoop.current.run(until: .now + 0.4) }
+        assertValue(style, "彩窗")
+        XCTAssertTrue(app.buttons["menus.drink.mojito"].waitForExistence(timeout: 8))
+        capture(app, "彩窗_原来的酒")
+        app.buttons["menus.more"].tap()
+        app.buttons["menus.edit"].tap()
+        XCTAssertTrue(app.buttons["menu.drinks"].waitForExistence(timeout: 5))
+        app.buttons["menu.drinks"].tap()
+        let mojito = app.buttons["menu.drink.mojito"]
+        XCTAssertTrue(mojito.waitForExistence(timeout: 5))
+        mojito.swipeLeft()
+        app.buttons["删除"].firstMatch.tap()
+        XCTAssertTrue(mojito.waitForNonExistence(timeout: 5))
+        app.buttons["menu.add-drinks"].tap()
+        XCTAssertTrue(app.buttons["特调"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["特调"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["menu.pick.dry_martini"].waitForNonExistence(timeout: 5))
+        let own = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menu.pick.'")).firstMatch
+        XCTAssertTrue(own.waitForExistence(timeout: 5))
+        let id = own.identifier.replacingOccurrences(of: "menu.pick.", with: "")
+        own.tap()
+        app.buttons["menu.confirm-drinks"].tap()
+        XCTAssertTrue(app.buttons["menu.rename"].waitForExistence(timeout: 5))
+        app.buttons["menu.rename"].tap()
+        let title = app.textFields["menu.title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        app.buttons["清空"].firstMatch.tap()
+        title.tap(); title.typeText("Friday Home Bar")
+        app.buttons["menu.metadata-done"].tap()
+        XCTAssertTrue(app.buttons["menu.metadata-done"].waitForNonExistence(timeout: 5))
+        app.buttons["返回"].firstMatch.tap()
+        XCTAssertTrue(style.waitForExistence(timeout: 5))
+        assertValue(style, "彩窗")
+        XCTAssertTrue(app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"].label.contains("Friday Home Bar"))
+        XCTAssertFalse(app.buttons["menus.drink.mojito"].exists)
+        XCTAssertTrue(app.buttons["menus.drink.\(id)"].waitForExistence(timeout: 8))
+        capture(app, "彩窗_换酒改名后")
+        app.buttons["menus.share"].tap()
+        XCTAssertTrue(app.buttons["menu.save-image"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["menu.save-image"].isEnabled)
     }
 
     @MainActor func testChoosingAPaintingLeavesTheMenusInTheirPlaces() {

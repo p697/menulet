@@ -43,9 +43,13 @@ struct AtelierGlass: View {
     }
 
     static func proof(_ spec: DrinkSpec, width: Int = 360) async -> Image? {
-        guard let scene = AtelierUniforms(proof: spec),
-              let image = await AtelierPress.shared.image(scene, width: width) else { return nil }
-        return Image(decorative: image, scale: 1)
+        await still(spec, width: width).map { Image(decorative: $0, scale: 1) }
+    }
+
+    /// The same still as plain pixels, for a menu page that is painted from it.
+    static func still(_ spec: DrinkSpec, width: Int) async -> CGImage? {
+        guard let scene = AtelierUniforms(proof: spec) else { return nil }
+        return await AtelierPress.shared.image(scene, width: width)
     }
 
     /// Glass and ice options use small stills on the same paper as the live counter.

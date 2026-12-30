@@ -33,15 +33,15 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
 
     /// The printed menu's template. Menus saved in a retired template open in the nearest one.
     public enum PosterStyle: String, Codable, CaseIterable, Sendable {
-        case dusk, group, swatch, poem, cut, light
+        case dusk, group, swatch, poem, cut, light, window
         case signature, signatureList, handwritten, gilded, cellar, list
 
-        public static let paintings: [Self] = [.dusk, .group, .swatch, .poem, .cut, .light]
+        public static let paintings: [Self] = [.dusk, .group, .swatch, .poem, .cut, .light, .window]
         public var isPainting: Bool { Self.paintings.contains(self) }
 
         public func adjacentPainting(forward: Bool) -> Self {
             let deck = Self.paintings
-            guard let index = deck.firstIndex(of: self) else { return forward ? .dusk : .light }
+            guard let index = deck.firstIndex(of: self) else { return forward ? .dusk : deck[deck.count - 1] }
             return deck[(index + (forward ? 1 : deck.count - 1)) % deck.count]
         }
 
@@ -56,6 +56,7 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
             case .poem: L10n.tr("诗笺")
             case .cut: L10n.tr("剪影")
             case .light: L10n.tr("长影")
+            case .window: L10n.tr("彩窗")
             case .signature: L10n.tr("招牌")
             case .signatureList: L10n.tr("招牌·列表")
             case .handwritten: L10n.tr("手写双栏")

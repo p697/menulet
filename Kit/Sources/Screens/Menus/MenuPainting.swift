@@ -20,10 +20,12 @@ struct MenuPainting: View {
     /// The paint of one page, laid out to dry before the page is needed.
     static func dry(_ menu: DrinkMenu, _ drinks: [DrinkMenu.Drink], catalog: Catalog, mirrored: Bool, press: MenuPress) async {
         let style = menu.selectedPosterStyle
-        guard [.dusk, .swatch, .light, .group].contains(style) else { return }
+        guard [.dusk, .swatch, .light, .group, .window].contains(style) else { return }
         let groups = groups(drinks.map { MenuEntry($0, in: menu, catalog: catalog) }, style)
-        for group in groups where !Task.isCancelled {
-            let scene = MenuCompositionScene(entries: group, style: style, paper: menu.selectedPaper, credit: nil)
+        for (index, group) in groups.enumerated() where !Task.isCancelled {
+            // Only the window carries its title inside the paint.
+            let credit = style == .window && index == 0 ? MenuCredit(menu) : nil
+            let scene = MenuCompositionScene(entries: group, style: style, paper: menu.selectedPaper, credit: credit)
             _ = await MenuPigments.printed(scene.order(mirrored: mirrored, press: press.joining(groups.count)))
         }
     }
@@ -34,7 +36,7 @@ struct MenuPainting: View {
         let groups = groups
         let style = menu.selectedPosterStyle
         let credit = MenuCredit(menu)
-        let inline = style == .group || ((style == .cut || style == .poem) && credit?.compact == true)
+        let inline = style == .group || style == .window || ((style == .cut || style == .poem) && credit?.compact == true)
         VStack(alignment: .leading, spacing: 0) {
             if style == .light, let credit {
                 credit.block(size: 32).padding(.horizontal, 26).padding(.top, 23)
@@ -43,7 +45,7 @@ struct MenuPainting: View {
                 let signed = style == .poem ? index == groups.count - 1 : index == 0
                 MenuCompositionScene(entries: groups[index], style: style, paper: menu.selectedPaper, credit: signed && inline ? credit : nil)
                     .environment(\.menuPress, press.joining(groups.count))
-                    .frame(width: 440, height: style == .group ? nil : style.paintedHeight)
+                    .frame(width: 440, height: style == .group || style == .window ? nil : style.paintedHeight)
                     .clipShape(PaintedArea(beside: press.spare * 440))
             }
             if !inline, style != .light, let credit {
@@ -57,7 +59,7 @@ struct MenuPainting: View {
             // Print every requested line outside the image. Extremely long names also get
             // full-size text here, so the layout never drops a name to make the art fit.
             ForEach(entries) { entry in
-                if typography.strength || typography.measures || entry.note != nil || entry.needsKey {
+                if typography.strength || typography.measures || entry.note != nil || (style == .window ? entry.overrunsPlate : entry.needsKey) {
                     key(entry)
                 }
             }
@@ -72,7 +74,7 @@ struct MenuPainting: View {
                     .padding(.horizontal, 26).padding(.top, 20)
             }
         }
-        .padding(.bottom, 54)
+        .padding(.bottom, style == .window ? 47 : 54)
         .frame(width: 440, alignment: .leading)
     }
 
@@ -101,13 +103,15 @@ struct MenuPainting: View {
 extension DrinkMenu.PosterStyle {
     /// The part of a painted page that holds paint, for a page 440 wide.
     var paintedHeight: Double {
-        switch self { case .light: 708; case .group: 625; default: 744 }
+        switch self { case .light: 708; case .group: 625; case .window: 587; default: 744 }
     }
 }
 
 extension MenuEntry {
     var upright: Bool { name.unicodeScalars.allSatisfy { $0.properties.isIdeographic } }
     var needsKey: Bool { name.count > (upright ? 8 : 19) }
+    /// Two lines on a plate hold more than a line on a wash.
+    var overrunsPlate: Bool { name.count > (upright ? 14 : 34) }
     var pigment: RGB { ink(wash) }
 
     /// Expand the undertone of transparent drinks; don't leave holes in a pale menu.
@@ -149,20 +153,21 @@ struct MenuCompositionScene: View {
             case .light: shadows
             case .group: gathering
             case .cut: cutPaper
+            case .window: window
             default: EmptyView()
             }
         }
     }
 
-    @ViewBuilder func title(_ entry: MenuEntry, size: CGFloat, upright: Bool = false, lines: Int = 2) -> some View {
+    @ViewBuilder func title(_ entry: MenuEntry, size: CGFloat, upright: Bool = false, lines: Int = 2,
+                              font: Font? = nil, alignment: TextAlignment = .leading) -> some View {
         let vertical = upright && entry.upright && !entry.needsKey
         let name = vertical ? entry.name.map(String.init).joined(separator: "\n") : entry.name
         let text = Text(verbatim: name)
-            .font(InkFont.isLatin ? .custom(InkFont.serif, fixedSize: size * type.scale * 1.11)
-                                  : InkFont.menuTitle(size * type.scale))
+            .font(font ?? (InkFont.isLatin ? .custom(InkFont.serif, fixedSize: size * type.scale * 1.11) : InkFont.menuTitle(size * type.scale)))
             .lineLimit(vertical ? max(1, entry.name.count) : lines)
             .minimumScaleFactor(0.54)
-            .multilineTextAlignment(vertical ? .center : .leading)
+            .multilineTextAlignment(vertical ? .center : alignment)
             .contentShape(.rect)
             .anchorPreference(key: MenuNameFrames.self, value: .bounds) { [entry.id: $0] }
             .accessibilityLabel(entry.name)
@@ -180,12 +185,13 @@ struct MenuCompositionScene: View {
 
     /// A sheet of paint with something printed on it. Coordinates come in page widths and always run from the left.
     func painting(@ViewBuilder over: @escaping (MenuPrint) -> some View) -> some View {
-        PigmentPage(order: order(mirrored: mirrored, press: press), over: over).frame(width: 440, height: style.paintedHeight)
+        PigmentPage(order: order(mirrored: mirrored, press: press), over: over).frame(width: 440, height: height)
     }
 
     func order(mirrored: Bool, press: MenuPress) -> MenuPigments.Order {
         let chairs = style == .group ? seats.map { $0.applying(.init(scaleX: 1 / 440, y: 1 / 440)) } : []
-        return MenuPigments.Order(style, entries, height: style.paintedHeight / 440, chairs: chairs, mirrored: mirrored, press: press, paper: paper)
+        return MenuPigments.Order(style, entries, height: height / 440, chairs: chairs, mirrored: mirrored, press: press, paper: paper,
+                                  head: (sign?.foot ?? 9) / 440)
     }
 
     /// Lay the neighbouring sheets out to dry, so leafing through them never waits.

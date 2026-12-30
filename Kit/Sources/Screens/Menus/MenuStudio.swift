@@ -250,12 +250,16 @@ public struct MenuStudio: View {
     private var styleControls: some View {
         VStack(alignment: .leading, spacing: 10) {
             DrinkMenuStylePicker(menu: $draft, compact: true)
+            // Glass and lead have no paper to choose. The row keeps its place, so the panel doesn't jump.
             HStack(spacing: 8) {
                 Text(L10n.tr("纸张")).font(InkFont.caption(14)).foregroundStyle(theme.inkSoft)
                 ForEach(DrinkMenu.Paper.allCases, id: \.self) { paper in
                     StudioChoice(title: paper.name, selected: draft.selectedPaper == paper, swatch: paper.theme.paper) { draft.selectedPaper = paper }
                 }
             }
+            .opacity(draft.selectedPosterStyle == .window ? 0 : 1)
+            .disabled(draft.selectedPosterStyle == .window)
+            .accessibilityHidden(draft.selectedPosterStyle == .window)
         }
     }
 

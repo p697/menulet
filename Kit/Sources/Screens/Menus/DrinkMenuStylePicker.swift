@@ -114,6 +114,22 @@ private struct MenuStyleSample: View {
                     var p = Path(); p.move(to: .init(x:x,y:36)); p.addLine(to:.init(x:x+17,y:90))
                     context.stroke(p, with:.color(accent.opacity(0.26)),lineWidth:10)
                 }
+            case .window:
+                let lead = Color(hex: "#17151B")
+                let panes = [["#2A4FC4", "#4A5FC0", "#7B1FA0"], ["#2F86B8", "#F0D78A", "#A8408E"], ["#0E8A7D", "#E9B65A", "#C2185B"], ["#1E6BD6", "#4B47B8", "#5A2FC0"]]
+                for (row, colours) in panes.enumerated() {
+                    for (column, hex) in colours.enumerated() {
+                        let x = CGFloat(column) * 26, y = 18 + CGFloat(row) * 21, lean = CGFloat((row + column) % 2 == 0 ? 4 : -4)
+                        var pane = Path()
+                        pane.addLines([CGPoint(x: x, y: y), CGPoint(x: x + 26, y: y + lean), CGPoint(x: x + 26 + lean, y: y + 21), CGPoint(x: x + lean, y: y + 21 - lean)])
+                        pane.closeSubpath()
+                        context.fill(pane, with: .color(Color(hex: hex))); context.stroke(pane, with: .color(lead), lineWidth: 1.8)
+                    }
+                }
+                glass(39, 36, 2.1, Color(hex: "#D8402C"))
+                context.fill(Path(CGRect(x: 0, y: 0, width: 78, height: 18)), with: .color(lead)); centred(39, 10, 40, Color(hex: "#FFE9B0"), 3)
+                context.fill(Path(CGRect(x: 22, y: 75, width: 34, height: 10)), with: .color(lead)); centred(39, 80, 22, Color(hex: "#FFE9B0"), 2)
+                context.stroke(Path(CGRect(x: 0, y: 0, width: 78, height: 100)), with: .color(lead), lineWidth: 6)
             case .signature:
                 centred(39, 29, 36, ink, 1.6)
                 for (x, y, hex) in [(CGFloat(20), CGFloat(34), "#E8A27A"), (58, 34, "#E4D693"),
