@@ -53,7 +53,7 @@ public struct DrinkMenuStylePicker: View {
     }
 }
 
-private struct MenuStyleSample: View {
+struct MenuStyleSample: View {
     let style: DrinkMenu.PosterStyle
     let paper: DrinkMenu.Paper
     private var palette: InkTheme { paper.theme }
@@ -136,7 +136,8 @@ private struct MenuStyleSample: View {
                 context.fill(Path(CGRect(x: 0, y: 0, width: 78, height: 18)), with: .color(lead)); centred(39, 10, 40, Color(hex: "#FFE9B0"), 3)
                 context.fill(Path(CGRect(x: 22, y: 75, width: 34, height: 10)), with: .color(lead)); centred(39, 80, 22, Color(hex: "#FFE9B0"), 2)
                 context.stroke(Path(CGRect(x: 0, y: 0, width: 78, height: 100)), with: .color(lead), lineWidth: 6)
-            case .lily, .dots, .woodcut, .engraving, .crayon, .memphis:
+            case .lily, .dots, .woodcut, .engraving, .crayon, .memphis,
+                 .tower, .mobile, .impasto, .field, .shape, .ledger, .night, .curtain:
                 style.painter?.thumbnail(PictureThumbnail(context: context))
             case .signature:
                 centred(39, 29, 36, ink, 1.6)

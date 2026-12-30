@@ -82,7 +82,7 @@ public struct DrinkMenuArtPage: View {
                                                 .first { ![.rosemary, .cinnamon].contains($0) }
                                                 .flatMap { ProduceIllustration.Kind(rawValue: $0.rawValue) }
                                         })
-                    case .dusk, .swatch, .group, .poem, .cut, .light, .window, .lily, .dots, .woodcut, .engraving, .crayon, .memphis: EmptyView()
+                    case .dusk, .swatch, .group, .poem, .cut, .light, .window, .lily, .dots, .woodcut, .engraving, .crayon, .memphis, .tower, .mobile, .impasto, .field, .shape, .ledger, .night, .curtain: EmptyView()
                     case .list:
                         var portion = menu
                         let _ = portion.drinks = drinks

@@ -6,11 +6,11 @@ public extension DrinkMenu.PosterStyle {
     var capacity: Int {
         switch self {
         case .dusk, .swatch, .poem: 7
-        case .group, .cut, .light, .window, .lily, .dots, .woodcut, .crayon, .memphis: 6
+        case .group, .cut, .light, .window, .lily, .dots, .woodcut, .crayon, .memphis, .tower, .mobile, .impasto, .field, .shape, .curtain: 6
         case .signature: 5
         case .signatureList: 4
         case .handwritten: 8
-        case .gilded, .engraving: 9
+        case .gilded, .engraving, .ledger, .night: 9
         case .cellar: 6
         case .list: 8
         }
