@@ -10,6 +10,7 @@ struct DrinkFront: View {
     let deck: [Recipe]
     let catalog: Catalog
     let stage: PaintStage
+    var today: TodayPage?
     /// The glass is on its way to its recipe page; the words have already left.
     var leaving = false
     var facing = false
@@ -24,13 +25,25 @@ struct DrinkFront: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Room kept for the name above the glass and for the words below it.
-    static func head(large: Bool) -> CGFloat { large ? 156 : 98 }
-    static func foot(large: Bool) -> CGFloat { large ? 146 : 79 }
+    /// The colour on its way from the glass to its day.
+    @State private var bead: Bead?
+    @State private var landed = false
+    @State private var size = CGSize.zero
+    /// Said once, under the first drink that gave a day its colour.
+    @AppStorage("hasColouredADay", store: L10n.defaults) private var hasColoured = false
+    @State private var isTelling = false
 
-    static func area(on page: PaintFrame, large: Bool) -> CGRect {
-        let floor = page.bend.map { $0.lowerBound - 14 } ?? (page.size.height - foot(large: large) - 6)
-        return CGRect(x: 0, y: head(large: large), width: page.size.width, height: max(120, floor - head(large: large)))
+    private struct Bead: Equatable { let color: String; var arrives = false }
+
+    /// Room kept for the day and the name above the glass, and for the words and the month below it.
+    static func head(large: Bool, day: Bool = false) -> CGFloat { (large ? 156 : 98) + (day ? dayLine : 0) }
+    static func foot(large: Bool, day: Bool = false) -> CGFloat { (large ? 146 : 79) + (day ? tale(large: large) + MonthStrip.height : 0) }
+    private static let dayLine: CGFloat = 22
+    private static func tale(large: Bool) -> CGFloat { large ? 64 : 48 }
+
+    static func area(on page: PaintFrame, large: Bool, day: Bool = false) -> CGRect {
+        let floor = page.bend.map { $0.lowerBound - 14 } ?? (page.size.height - foot(large: large, day: day) - 6), head = head(large: large, day: day)
+        return CGRect(x: 0, y: head, width: page.size.width, height: max(120, floor - head))
     }
 
     /// The column of an upright name.
@@ -48,22 +61,33 @@ struct DrinkFront: View {
         if let recipe {
             let hidden = leaving || stage.isTurning, clear = max(0, 1 - pushed * 2.2)
             VStack(alignment: .leading, spacing: 0) {
+                if let today {
+                    dayLine(today, recipe).opacity(leaving ? 0 : (stage.isBusy ? 0.12 : 1) * clear)
+                        .animation(.easeInOut(duration: reduceMotion ? 0 : 0.3), value: stage.isBusy)
+                }
                 // The pour falls through the name, which steps back for it.
                 // The old name leaves with its glass and the new one comes up on its own; the two never cross.
                 title(recipe).id(recipe.id).transition(.identity)
                     .opacity(hidden ? 0 : (stage.isBusy ? 0.12 : 1) * clear)
                     .animation(.easeInOut(duration: reduceMotion ? 0 : 0.3), value: stage.isBusy)
                 Spacer(minLength: 0)
+                if let today { tale(today, recipe).id(recipe.id).transition(.identity).opacity(hidden ? 0 : clear) }
                 words(recipe).id(recipe.id).transition(.identity).opacity(hidden ? 0 : clear)
                 Spacer().frame(height: 4)
                 actions(recipe).opacity(leaving ? 0 : clear)
+                if let today {
+                    MonthStrip(page: today, viewing: viewing, landed: landed, choose: look, back: { goBack(today) }).opacity(leaving ? 0 : clear)
+                }
             }
             .animation(.easeOut(duration: reduceMotion ? 0 : 0.24), value: hidden)
             .padding(.top, facing ? 18 : 6).padding(.bottom, 7)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .foregroundStyle(theme.ink)
             .background { touch(recipe) }
+            .overlay { flight }
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
             .onChange(of: stage.isPractised) { _, practised in if practised { hasPoured = true } }
+            .onChange(of: stage.fills) { _, _ in filled(recipe) }
         }
     }
 
@@ -85,6 +109,7 @@ struct DrinkFront: View {
 
     private func step(by count: Int, speed: Double = 0) {
         guard deck.count > 1 else { return }
+        DrinkDeck.shared.viewing = nil
         let from = stage.heading.flatMap { drink in deck.firstIndex { $0.id == drink.id } } ?? (count > 0 ? -1 : 0), next = (from + count + deck.count) % deck.count
         guard let drink = PaintDrink.of(deck[next], catalog: catalog) else { return }
         stage.turn(to: drink, direction: Double(count), speed: speed)
@@ -112,22 +137,122 @@ struct DrinkFront: View {
         }
     }
 
+    // MARK: The day
+
+    private var viewing: Day? { DrinkDeck.shared.viewing }
+
+    /// Which day this glass belongs to, and the way back to today's.
+    private func dayLine(_ today: TodayPage, _ recipe: Recipe) -> some View {
+        HStack(spacing: 12) {
+            if let viewing, let mark = today.marks[viewing] {
+                Text(verbatim: today.date(viewing) + L10n.clauseSeparator + (mark.isDrunk ? L10n.tr("喝过") : L10n.tr("倒过")))
+            } else if recipe.id == today.pick?.id {
+                Text(L10n.tr("{0}，今天这杯", today.date(today.day)))
+            }
+            if viewing != nil || recipe.id != today.pick?.id {
+                Button { goBack(today) } label: {
+                    Text(L10n.tr("回到今天")).foregroundStyle(theme.accent).contentShape(.rect.inset(by: -12))
+                }
+                .buttonStyle(.plain).accessibilityIdentifier("home.today")
+            }
+        }
+        .font(InkFont.body(15)).foregroundStyle(theme.inkSoft).lineLimit(1).minimumScaleFactor(0.6)
+        .frame(height: Self.dayLine, alignment: .leading)
+    }
+
+    /// Why it is today's while the glass is empty, and something about the drink once it is full.
+    private func tale(_ today: TodayPage, _ recipe: Recipe) -> some View {
+        let full = stage.poured >= 0.999, empty = stage.poured <= 0.001
+        let text = isTelling ? L10n.tr("今天的颜色，留在{0}里了", L10n.date(today.day.date, template: "LLLL"))
+            : full ? TodayPage.brief(recipe) : recipe.id == today.pick?.id && viewing == nil ? today.reason ?? recipe.tagline : recipe.tagline
+        return BalancedText(text, alignment: .center) { $0.font(InkFont.body(15.5)) }
+            .lineSpacing(3).lineLimit(2).minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity).frame(height: Self.tale(large: typeSize.isAccessibilitySize) - 8).padding(.bottom, 8)
+            .opacity(stage.isBusy || !(full || empty) ? 0 : 1)
+            .animation(.easeOut(duration: reduceMotion ? 0 : 0.35), value: stage.isBusy)
+            .animation(.easeOut(duration: reduceMotion ? 0 : 0.35), value: text)
+            .allowsHitTesting(false)
+            .accessibilityIdentifier("home.tale")
+    }
+
+    private func look(_ mark: DayMark) {
+        guard let recipe = mark.recipe, let drink = PaintDrink.of(recipe, catalog: catalog) else {
+            // A drink of the reader's own has no print to stand here; its page has it.
+            if let recipe = mark.recipe { open(recipe) }
+            return
+        }
+        isTelling = false
+        DrinkDeck.shared.viewing = mark.day
+        stage.show(drink, entrance: .painted)
+    }
+
+    private func goBack(_ today: TodayPage) {
+        DrinkDeck.shared.viewing = nil
+        guard let drink = today.pick.flatMap({ PaintDrink.of($0, catalog: catalog) }) else { return }
+        DrinkDeck.shared.follow([])
+        stage.show(drink, entrance: today.isOpen ? .waiting : .painted)
+    }
+
+    /// The day takes the drink's colour.
+    private func filled(_ recipe: Recipe) {
+        guard let today, let drink = stage.drink, drink.id == recipe.id else { return }
+        let isFirst = today.isOpen
+        DrinkDeck.shared.viewing = nil
+        today.actions.pour(recipe)
+        guard isFirst else { return }
+        if !hasColoured {
+            hasColoured = true
+            isTelling = true
+            Task { try? await Task.sleep(for: .seconds(4)); isTelling = false }
+        }
+        guard !reduceMotion, let color = recipe.look.colors.first else { return }
+        bead = Bead(color: color)
+        withAnimation(.timingCurve(0.5, 0.05, 0.55, 1, duration: 0.95)) { bead?.arrives = true } completion: {
+            bead = nil
+            landed = true
+            Task { try? await Task.sleep(for: .milliseconds(260)); landed = false }
+        }
+    }
+
+    /// The drop, from the middle of the glass to its place in the row.
+    @ViewBuilder private var flight: some View {
+        if let bead, let today {
+            let label: CGFloat = 60, room = max(1, size.width - label), count = CGFloat(today.day.wholeMonth.count)
+            let x = label + room * (CGFloat(today.day.day) - 0.5) / count
+            Circle().fill(RGB(hex: bead.color).color)
+                .frame(width: 24, height: 24)
+                .scaleEffect(bead.arrives ? 0.32 : 1)
+                .position(x: bead.arrives ? x : size.width / 2, y: bead.arrives ? size.height - 7 - MonthStrip.height / 2 : size.height * 0.5)
+                .allowsHitTesting(false).accessibilityHidden(true)
+        }
+    }
+
     private func words(_ recipe: Recipe) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            if typeSize.isAccessibilitySize { middle }
-            if let drink = PaintDrink.of(recipe, catalog: catalog) { PaintBar(stage: stage, drink: drink) }
+            if typeSize.isAccessibilitySize { middle(recipe) }
+            if let drink = PaintDrink.of(recipe, catalog: catalog) { PaintBar(stage: stage, drink: drink).allowsHitTesting(false) }
         }
-        .allowsHitTesting(false)
     }
 
     /// What to do with the glass, or what is going into it. Both take the same place, so nothing on the page moves and no
     /// word lies on the glass.
-    private var middle: some View {
-        ZStack {
-            PourHint(stage: stage, hasPoured: hasPoured)
-            PourLabel(stage: stage)
+    @ViewBuilder private func middle(_ recipe: Recipe) -> some View {
+        let mark = today.flatMap { $0.marks[$0.day] }
+        if let today, stage.poured >= 0.999, !stage.isBusy, viewing == nil, mark?.recipe?.id == recipe.id || today.drunk.contains(recipe.id) {
+            let had = today.drunk.contains(recipe.id)
+            Button { if had { today.actions.open(recipe) } else { today.actions.drink(recipe) } } label: {
+                Text(had ? L10n.tr("喝过了") : L10n.tr("真喝了一杯？")).font(InkFont.item(17)).foregroundStyle(theme.accent)
+                    .frame(minHeight: 44).contentShape(.rect)
+            }
+            .buttonStyle(.plain).sensoryFeedback(.success, trigger: had) { _, now in now }
+            .accessibilityIdentifier(had ? "home.had" : "home.sip")
+        } else {
+            ZStack {
+                PourHint(stage: stage, hasPoured: hasPoured, isTodays: today != nil && recipe.id == today?.pick?.id && today?.isOpen == true)
+                PourLabel(stage: stage)
+            }
+            .allowsHitTesting(false)
         }
-        .allowsHitTesting(false)
     }
 
     private func actions(_ recipe: Recipe) -> some View {
@@ -140,7 +265,7 @@ struct DrinkFront: View {
             }
             Spacer(minLength: 0)
             if !typeSize.isAccessibilitySize {
-                middle
+                middle(recipe)
                 Spacer(minLength: 0)
             }
             Button { open(recipe) } label: {
@@ -162,11 +287,12 @@ struct DrinkFront: View {
 private struct PourHint: View {
     let stage: PaintStage
     let hasPoured: Bool
+    var isTodays = false
     @Environment(\.inkTheme) private var theme
 
     var body: some View {
         let more = stage.poured > 0.001 && stage.poured < 0.999
-        return Text(more ? L10n.tr("按住，接着倒") : L10n.tr("按住，倒酒"))
+        return Text(more ? L10n.tr("按住，接着倒") : isTodays ? L10n.tr("按住，倒今天这杯") : L10n.tr("按住，倒酒"))
             .font(InkFont.body(16)).foregroundStyle(theme.lamplit)
             .opacity(stage.isBusy ? 0 : 1)
             .accessibilityIdentifier(hasPoured ? "home.line" : "home.hint")

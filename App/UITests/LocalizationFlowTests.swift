@@ -16,11 +16,12 @@ final class LocalizationFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["settings.close"].waitForNonExistence(timeout: 5))
         app.openColours()
         app.setLight("mine")
-        XCTAssertTrue(app.buttons["colours.all"].label.contains("Tasted"))
-        app.openChapter(.cabinet)
-        XCTAssertTrue(app.staticTexts["Gin"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["colours.mine"].label.contains("Tasted"))
+        app.openShelf()
+        XCTAssertEqual(app.buttons["pan.gin"].label, "Gin")
+        XCTAssertTrue(app.buttons["pan.gin"].isSelected)
         let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "英文酒柜_切换语言保留库存"; screenshot.lifetime = .keepAlways; add(screenshot)
+        screenshot.name = "英文酒架_切换语言保留库存"; screenshot.lifetime = .keepAlways; add(screenshot)
     }
 
     @MainActor func testEnglishRecipeAndMeasures() {

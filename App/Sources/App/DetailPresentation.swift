@@ -92,11 +92,6 @@ struct FlowPresentations: ViewModifier {
             .fullScreenCover(item: followBinding(tablet: false), onDismiss: router.coverDismissed) { target in
                 followContent(target).inkZoomDestination(target.source)
             }
-            .sheet(isPresented: binding(\.isAddingIngredients, inactive: false), onDismiss: router.ingredientsDismissed) {
-                AddIngredientsContainer()
-                    .environment(\.inkTheme, theme)
-                    .localizedInterface()
-            }
     }
 
     /// A page sheet respects iPad window controls when the app is resized; iPhone stays immersive.

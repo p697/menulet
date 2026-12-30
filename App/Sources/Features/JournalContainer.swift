@@ -218,7 +218,7 @@ struct SettingsContainer: View {
     }
 
     private func restoreRows(_ counts: DataImport.Counts) -> [DataRestoreScreen.Row] {
-        [.init(id: "cabinet", title: L10n.tr("酒柜材料"), count: counts.cabinet),
+        [.init(id: "cabinet", title: L10n.tr("酒架材料"), count: counts.cabinet),
          .init(id: "ingredients", title: L10n.tr("自建材料"), count: counts.ingredients),
          .init(id: "shopping", title: L10n.tr("购物清单"), count: counts.shopping),
          .init(id: "favorites", title: L10n.tr("收藏"), count: counts.favorites),
@@ -314,7 +314,7 @@ struct PrivacyNote: View {
 
     static var paragraphs: [String] { [
         L10n.tr("小酒单无需注册。我们使用 PostHog 统计基本功能的使用情况，详情见隐私政策。"),
-        L10n.tr("你的酒柜、购物清单、收藏和酒记只保存在这台设备上；如果你登录了 iCloud，它们会通过你自己的 iCloud 账户在你的设备之间同步，我们无法读取。"),
+        L10n.tr("你的酒架、购物清单、收藏和酒记只保存在这台设备上；如果你登录了 iCloud，它们会通过你自己的 iCloud 账户在你的设备之间同步，我们无法读取。"),
         L10n.tr("识别照片会压缩并移除元数据，经加密连接交由第三方云端 AI 服务处理。小酒单服务器不保存照片和识别结果；技术记录与服务商保留规则见完整隐私政策。"),
         L10n.tr("酒记里的照片只保存在你的设备和你的 iCloud 中。删除记录或在设置里清空数据，相应内容会一并删除。"),
         Market.drinkingAge.map { L10n.count("未满 {0} 岁请不要使用小酒单 · 酒后请不要开车", $0) }

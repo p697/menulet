@@ -24,7 +24,7 @@ struct Chapters: View {
     private var pages: some View {
         // Each stack mounts on its first visit and keeps its place after that.
         ZStack {
-            ForEach([AppTab.menu, .cabinet, .drinkMenus, .journal], id: \.self) { chapter in
+            ForEach([AppTab.menu, .drinkMenus, .journal], id: \.self) { chapter in
                 let selected = router.tab == chapter
                 if selected || visited.contains(chapter) {
                     TabPane(tab: chapter, searchQuery: $searchQuery)
@@ -152,7 +152,6 @@ struct TabPane: View {
             switch tab {
             case .menu: MenuContainer()
             case .counter: Color.clear
-            case .cabinet: CabinetContainer().chapterReturn(from: .cabinet).facingDailyDrink()
             case .drinkMenus: DrinkMenusContainer().paperNavigation(.menus)
             case .journal: JournalContainer().chapterReturn(from: .journal)
             }

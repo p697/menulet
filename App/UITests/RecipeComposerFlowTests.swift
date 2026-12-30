@@ -82,10 +82,10 @@ final class RecipeComposerFlowTests: XCTestCase {
         app.buttons["recipe.add-ingredient"].tap()
         XCTAssertTrue(app.staticTexts["最近选过"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["recipe.ingredient.gin"].exists)
-        app.buttons["我的酒柜"].tap()
+        app.buttons["我的酒架"].tap()
         XCTAssertTrue(app.buttons["recipe.ingredient.gin"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["recipe.ingredient.absinthe"].exists)
-        capture(app, "选择材料_我的酒柜")
+        capture(app, "选择材料_我的酒架")
     }
 
     @MainActor func testSearchFromCategoryCanFindOtherKindsAndCreateMissingMaterial() {

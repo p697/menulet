@@ -5,7 +5,7 @@
 - `ingredients.json`：材料库（字段定义见 `Kit/Sources/Catalog/Ingredient.swift`）
 - `products.json`：商品/品牌库，用于拍照识瓶（同上文件里的 `Product`）
 - `recipes-*.json`：配方，按主题分文件（字段定义见 `Kit/Sources/Catalog/Recipe.swift`）
-- `famous.json`：约 40 款美国人叫得出名字的经典，只写酒款 id，按知名度从高到低排（`Catalog.famous`），不改配方本身。酒单和「今晚能调」在同一档里先排它们，酒柜还调不出一杯时的「今天推荐」只在它们里面轮换
+- `famous.json`：约 40 款美国人叫得出名字的经典，只写酒款 id，按知名度从高到低排（`Catalog.famous`），不改配方本身。酒单和色谱的「家里能调」在同一档里先排它们，酒架还调不出一杯时，每天那杯先从它们里面挑
 
 改完先跑 `python3 -I scripts/validate-catalog.py`，必须 0 error。
 

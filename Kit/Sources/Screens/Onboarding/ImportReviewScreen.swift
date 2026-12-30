@@ -2,7 +2,7 @@ import Catalog
 import Ink
 import SwiftUI
 
-/// "搬来我的酒柜": a cabinet kept in another app, read off its screenshots or a pasted list, for the user to confirm
+/// "搬来我的酒架": a cabinet kept in another app, read off its screenshots or a pasted list, for the user to confirm
 /// before it is circled. Everything is read on the phone. Present it in a `NavigationStack`, which carries the close button.
 public struct ImportReviewScreen: View {
     public enum Stage: Sendable {
@@ -94,12 +94,12 @@ public struct ImportReviewScreen: View {
     private var start: some View {
         InkScroll {
             VStack(alignment: .leading, spacing: 0) {
-                PageHeader(L10n.tr("搬来我的酒柜"), english: "Bring your bar") {
-                    Text(verbatim: L10n.tr("在原来的 App 里截下酒柜，选进来，一样样认出来给你过目。"))
+                PageHeader(L10n.tr("搬来我的酒架"), english: "Bring your bar") {
+                    Text(verbatim: L10n.tr("在原来的 App 里截下酒架，选进来，一样样认出来给你过目。"))
                 }
                 shelf.padding(.top, 34)
                 VStack(alignment: .leading, spacing: 4) {
-                    tip(1, L10n.tr("截「我的酒柜」那一页，不用截配方。"))
+                    tip(1, L10n.tr("截「我的酒架」那一页，不用截配方。"))
                     tip(2, L10n.tr("一页放不下就往下滚，接着截，最多 10 张，重复的会合并。"))
                     tip(3, L10n.tr("记在备忘录里的清单，拷贝了直接粘贴。"))
                 }
@@ -181,7 +181,7 @@ public struct ImportReviewScreen: View {
                     CountText("读到 {0} 样", count: candidates.count, numberFont: InkFont.hand(52), numberColor: theme.accent)
                         .font(InkFont.display())
                 } subtitle: {
-                    Text(verbatim: L10n.tr("认错的点一下划掉，其余的放进酒柜。"))
+                    Text(verbatim: L10n.tr("认错的点一下划掉，其余的放进酒架。"))
                 }
                 HandRule(seed: 88, color: theme.ink.opacity(0.7))
                     .padding(.top, 22)
@@ -197,7 +197,7 @@ public struct ImportReviewScreen: View {
         }
         .inkBottomBar {
             Button { actions.confirm(chosen) } label: {
-                Text(chosen.isEmpty ? L10n.tr("都不放了") : L10n.count("放进酒柜 {0} 样", chosen.count))
+                Text(chosen.isEmpty ? L10n.tr("都不放了") : L10n.count("放进酒架 {0} 样", chosen.count))
                     .contentTransition(.numericText(value: Double(chosen.count)))
                     .frame(maxWidth: .infinity)
             }

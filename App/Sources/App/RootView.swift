@@ -128,9 +128,9 @@ struct RootView: View {
             #endif
             router.followFromLink(recipeID: id, initialStep: step)
         } else if let name = AppLink.tabName(in: url) {
-            // 今晚能调 is a page of 酒单, linked by name like a tab.
-            if name == "tonight" {
-                router.show(.menu, at: .tonight)
+            // The shelf is part of the colour card, linked by name like a tab. What can be made tonight is read there too.
+            if name == "cabinet" || name == "tonight" {
+                router.openShelf()
             } else if name == "search" {
                 router.show(.menu, at: .find)
             } else if let tab = AppTab(rawValue: name) {
@@ -156,9 +156,7 @@ struct TabStack<Content: View>: View {
                     switch route {
                     case .collection(let id, let source): MenuCollectionContainer(collectionID: id).facingDailyDrink().paperBack().inkZoomDestination(source)
                     case .colours: ColourContainer().facingDailyDrink().toolbarVisibility(.hidden, for: .navigationBar)
-                    case .tonight: TonightContainer().facingDailyDrink().paperBack()
                     case .find: SearchContainer(query: $searchQuery).facingDailyDrink()
-                    case .nextBottle: NextBottleContainer().facingDailyDrink().paperBack()
                     case .drinkMenu(let id, let ingredients, let guests, let source):
                         DrinkMenuContainer(id: id, startsWithIngredients: ingredients, startsWithGuests: guests).inkZoomDestination(source)
                     }

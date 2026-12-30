@@ -17,8 +17,8 @@ final class DrinkMenuFlowTests: XCTestCase {
         let app = app()
         app.buttons["menus.list-create"].tap()
         app.buttons["从原料开始"].tap()
-        XCTAssertTrue(app.buttons["加入酒柜原料"].waitForExistence(timeout: 5))
-        app.buttons["加入酒柜原料"].tap()
+        XCTAssertTrue(app.buttons["加入酒架原料"].waitForExistence(timeout: 5))
+        app.buttons["加入酒架原料"].tap()
         capture(app, "酒单_独立原料选择")
         app.buttons["下一步"].firstMatch.tap()
         let gin = app.buttons["menu.pick.gin_tonic"]

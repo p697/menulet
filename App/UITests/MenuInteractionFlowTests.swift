@@ -50,7 +50,7 @@ final class MenuInteractionFlowTests: XCTestCase {
         capture(app, "酒单列表_末尾新建入口")
         app.buttons["menus.create"].tap()
         app.buttons["menus.create-ingredients"].tap()
-        XCTAssertTrue(app.buttons["加入酒柜原料"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["加入酒架原料"].waitForExistence(timeout: 8))
     }
 
     @MainActor func testRowAndToolbarDeletionCanCancelAndReopen() {
@@ -112,18 +112,10 @@ final class MenuInteractionFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["menu.new-special"].waitForExistence(timeout: 8))
     }
 
-    @MainActor func testClearingCabinetAndAllDataCanBeCancelled() {
+    @MainActor func testClearingAllDataCanBeCancelled() {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-seed-menus", "-route", "xiaojiudan://tab/cabinet"]
+        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-seed-menus"]
         app.launch()
-        XCTAssertTrue(app.buttons["添加材料"].waitForExistence(timeout: 15))
-        app.buttons["添加材料"].tap()
-        XCTAssertTrue(app.buttons["清空重来"].waitForExistence(timeout: 5))
-        app.buttons["清空重来"].tap(); app.buttons["清空酒柜"].tap()
-        XCTAssertTrue(app.staticTexts["清空酒柜？"].waitForExistence(timeout: 5))
-        capture(app, "清空酒柜_底部操作锚点")
-        dismissPopover(app)
-        app.buttons["sheet.close"].tap()
         app.openSettings()
         let reset = app.buttons["清空所有数据"]
         for _ in 0..<5 where !reset.isHittable { app.swipeUp() }

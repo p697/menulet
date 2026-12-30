@@ -37,19 +37,6 @@ enum OnboardingSheets {
                 Phone { PickerPreview(model: OnboardingSample.cabinetModel, selection: OnboardingSample.cabinet) }
             },
             GallerySheet("picker-ax") { Phone { PickerPreview().dynamicTypeSize(.accessibility3) } },
-            GallerySheet("scan-review") { Phone { ScanReviewPreview(candidates: OnboardingSample.candidates) } },
-            GallerySheet("scan-rejected") {
-                Phone { ScanReviewPreview(candidates: OnboardingSample.candidates, removed: ["london_dry_gin", "sweet_vermouth", "triple_sec"]) }
-            },
-            GallerySheet("scan-owned") { Phone { ScanReviewPreview(candidates: OnboardingSample.owned) } },
-            GallerySheet("scan-six") { Phone { ScanReviewPreview(candidates: OnboardingSample.sixBottles) } },
-            GallerySheet("scan-all-removed") {
-                Phone { ScanReviewPreview(candidates: OnboardingSample.sixBottles, removed: Set(OnboardingSample.sixBottles.map(\.id))) }
-            },
-            GallerySheet("scan-long") { Phone { ScanReviewPreview(candidates: OnboardingSample.longCandidates) } },
-            GallerySheet("scan-scanning") { Phone { ScanReviewPreview(candidates: [], isScanning: true) } },
-            GallerySheet("scan-empty") { Phone { ScanReviewPreview(candidates: []) } },
-            GallerySheet("scan-photo-se") { Phone(height: 667) { ScanReviewPreview(candidates: [], isScanning: true, photo: OnboardingSample.photo) } },
             GallerySheet("custom-blank") { Phone { CustomIngredientPreview(name: "") } },
             GallerySheet("custom-ingredient") { Phone { CustomIngredientPreview(name: "桂花金酒") } },
             GallerySheet("custom-twin") { Phone { CustomIngredientPreview(name: "金酒") } },
@@ -57,16 +44,6 @@ enum OnboardingSheets {
             // Two-character terms tie; the one at the end names the thing.
             GallerySheet("custom-syrup") { Phone { CustomIngredientPreview(name: "自制咖啡糖浆") } },
         ]
-        // The photo in the viewfinder while it is read; the cloud's bottles, sure, unsure, of no known kind and already
-        // at home; a service failure with retry; a completed reading with no bottles.
-        + GallerySheet.bilingual("scan-photo") { Phone { ScanReviewPreview(candidates: [], isScanning: true, photo: OnboardingSample.photo) } }
-        + GallerySheet.bilingual("scan-cloud") { Phone { ScanReviewPreview(candidates: OnboardingSample.cloud) } }
-        + GallerySheet.bilingual("scan-failed") {
-            Phone {
-                ScanReviewPreview(candidates: [], note: L10n.tr("识别服务暂时不可用，请稍后重试。"), canRetry: true)
-            }
-        }
-        + GallerySheet.bilingual("scan-empty-cloud") { Phone { ScanReviewPreview(candidates: [], canRetry: true) } }
         // A first cabinet: quick-start sets with what each would add; then one set circled, the others counting on from it.
         + GallerySheet.bilingual("picker-start") { Phone { PickerPreview(model: OnboardingSample.model(eastAsia: false, starting: true), selection: []) } }
         + GallerySheet.bilingual("picker-start-picked") {
@@ -111,68 +88,20 @@ enum OnboardingSample {
 
     static var cabinetModel: IngredientPickerScreen.Model {
         let catalog = Catalog(ingredients: Array(Sample.catalog.ingredients.values) + [homemade], products: [], recipes: [])
-        return .init(title: "添加到酒柜",
-                     groups: PickerGroup.defaultGroups(catalog: catalog, eastAsia: true), catalog: catalog, confirmTitle: "放进酒柜")
+        return .init(title: "添加到酒架",
+                     groups: PickerGroup.defaultGroups(catalog: catalog, eastAsia: true), catalog: catalog, confirmTitle: "放进酒架")
     }
 
     /// The picker as the app opens it, with one market's shelves. Make it while the sheet's language is set.
     static func model(eastAsia: Bool, starting: Bool = false) -> IngredientPickerScreen.Model {
-        .init(title: L10n.tr("添加到酒柜"),
+        .init(title: L10n.tr("添加到酒架"),
               groups: PickerGroup.defaultGroups(catalog: Sample.catalog, eastAsia: eastAsia), catalog: Sample.catalog,
-              confirmTitle: L10n.tr("放进酒柜"), emptyConfirmTitle: starting ? nil : L10n.tr("清空酒柜"),
+              confirmTitle: L10n.tr("放进酒架"), emptyConfirmTitle: starting ? nil : L10n.tr("清空酒架"),
               presets: starting ? PickerPreset.defaults(catalog: Sample.catalog, eastAsia: eastAsia) : [])
     }
 
     /// A first American cabinet: a few bottles, fresh limes, the usual mixers.
     static let american: Set<IngredientID> = ["vodka", "bourbon", "tequila", "triple_sec", "lime", "simple_syrup", "soda_water", "ginger_beer"]
-
-    static var candidates: [ScanCandidate] {
-        let catalog = Sample.catalog
-        return [
-            ScanCandidate(ingredient: catalog["london_dry_gin"]!, brand: "孟买蓝宝石", evidence: "BOMBAY SAPPHIRE · LONDON DRY", alreadyOwned: false),
-            ScanCandidate(ingredient: catalog["sweet_vermouth"]!, brand: "马天尼红威末", evidence: "MARTINI ROSSO", alreadyOwned: false),
-            ScanCandidate(ingredient: catalog["triple_sec"]!, brand: "君度", evidence: "COINTREAU", alreadyOwned: false),
-            ScanCandidate(ingredient: catalog["campari"]!, brand: "金巴利", evidence: "CAMPARI · MILANO", alreadyOwned: true),
-        ]
-    }
-
-    /// Six compact results, including the long localized names returned by cloud recognition.
-    static var sixBottles: [ScanCandidate] {
-        let bottles: [(IngredientID, String)] = [
-            ("irish_whiskey", "Jameson 尊美醇 爱尔兰威士忌"),
-            ("white_rum", "Havana Club 哈瓦纳俱乐部 3年白朗姆"),
-            ("blanco_tequila", "Olmeca 奥美加 银龙舌兰"),
-            ("london_dry_gin", "Tanqueray 添加利 伦敦干金酒"),
-            ("triple_sec", "Cointreau 君度 橙味利口酒"),
-            ("campari", "Campari 金巴利")
-        ]
-        return bottles.map { id, brand in
-            ScanCandidate(ingredient: Sample.catalog[id], brand: brand, evidence: "Original label text", alreadyOwned: false)
-        }
-    }
-
-    /// Every bottle in the photo is already at home.
-    static var owned: [ScanCandidate] {
-        let catalog = Sample.catalog
-        return [
-            ScanCandidate(ingredient: catalog["campari"]!, brand: "金巴利", evidence: "CAMPARI · MILANO", alreadyOwned: true),
-            ScanCandidate(ingredient: catalog["gin"]!, brand: "孟买蓝宝石", evidence: "BOMBAY SAPPHIRE", alreadyOwned: true),
-        ]
-    }
-
-    /// What the cloud reads off one photo: a sure bottle, an unsure one, one of no kind the catalog knows, one at home.
-    static var cloud: [ScanCandidate] {
-        let catalog = Sample.catalog
-        return [
-            ScanCandidate(id: "cloud-0", ingredient: catalog["triple_sec"], brand: "Cointreau", evidence: "COINTREAU L'UNIQUE 40%",
-                          alreadyOwned: false),
-            ScanCandidate(id: "cloud-1", ingredient: catalog["sweet_vermouth"], brand: "Martini Rosso", evidence: "MARTINI · RIS…",
-                          alreadyOwned: false, needsReview: true),
-            ScanCandidate(id: "cloud-2", ingredient: nil, brand: "Bittermens Xocolatl Mole", evidence: "BITTERMENS XOCOLATL MOLE BITTERS",
-                          alreadyOwned: false, needsReview: true),
-            ScanCandidate(id: "cloud-3", ingredient: catalog["campari"], brand: "Campari", evidence: "CAMPARI · MILANO", alreadyOwned: true),
-        ]
-    }
 
     /// Another app's cabinet as read: a bottle by brand, one only as far as its kind, one at home, fruit, a vermouth.
     static var imported: [ScanCandidate] {
@@ -240,16 +169,8 @@ enum OnboardingSample {
     static var longModel: IngredientPickerScreen.Model {
         let catalog = Catalog(ingredients: Array(Sample.catalog.ingredients.values) + longNames, products: [], recipes: [])
         let shelf = PickerGroup(title: "基酒", english: "Spirits", items: longNames + ["gin", "vodka"].compactMap { catalog[$0] })
-        return .init(title: "添加到酒柜", groups: [shelf], catalog: catalog,
-                     confirmTitle: "放进酒柜")
-    }
-
-    static var longCandidates: [ScanCandidate] {
-        [
-            ScanCandidate(ingredient: longNames[0], brand: "亨利爵士限量版金酒", evidence: "HENDRICK'S · MIDSUMMER SOLSTICE · LIMITED RELEASE",
-                          alreadyOwned: false),
-            ScanCandidate(ingredient: Sample.catalog["sweet_vermouth"]!, brand: "马天尼红威末", evidence: "MARTINI ROSSO", alreadyOwned: false),
-        ]
+        return .init(title: "添加到酒架", groups: [shelf], catalog: catalog,
+                     confirmTitle: "放进酒架")
     }
 }
 
@@ -266,23 +187,6 @@ struct PickerPreview: View {
             actions: .init(done: {}, takePhoto: {}, choosePhoto: {}, custom: { _ in }, cancel: {},
                            reportMissing: { _ in }, importBar: {}, importList: { _ in }),
             initialQuery: query
-        )
-    }
-}
-
-struct ScanReviewPreview: View {
-    let candidates: [ScanCandidate]
-    var isScanning = false
-    var photo: Image?
-    var note: String?
-    var canRetry = false
-    var removed: Set<ScanCandidate.ID> = []
-
-    var body: some View {
-        ScanReviewScreen(
-            model: .init(candidates: candidates, isScanning: isScanning, photo: photo, note: note, canRetry: canRetry),
-            actions: .init(confirm: { _ in }, retake: {}, addManually: {}, cancel: {}),
-            removed: removed
         )
     }
 }

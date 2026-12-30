@@ -40,10 +40,10 @@ enum Marketing {
     }
 
     private static func copy(for name: String) -> (en: String, zh: String)? {
-        if name.hasSuffix("1-menu") { return ("A little menu.\nMade for your bar.", "一张小酒单\n从你家的酒柜开始") }
+        if name.hasSuffix("1-menu") { return ("A little menu.\nMade for your bar.", "一张小酒单\n从你家的酒架开始") }
         if name.hasSuffix("2-recipe") { return ("Find your next\nfavorite drink.", "下一杯喜欢的\n就在这里") }
         if name.hasSuffix("3-cabinet") { return ("Your bottles,\nall in one place.", "家里有哪些酒\n一眼就知道") }
-        if name.hasSuffix("4-tonight") { return ("See what you\ncan make tonight.", "今晚能调什么\n酒柜替你回答") }
+        if name.hasSuffix("4-tonight") { return ("See what you\ncan make tonight.", "今晚能调什么\n酒架替你回答") }
         if name.hasSuffix("5-journal") { return ("A good drink\nis worth remembering.", "喜欢的这一杯\n值得记下来") }
         if name.hasSuffix("6-follow") { return ("One step\nat a time.", "跟着调\n一步一步来") }
         return nil

@@ -91,7 +91,7 @@ import Testing
     @Test func choosingAMenuNamePoursAgainAndHonoursReducedMotion() async throws {
         let stage = try await stage("negroni")
         let selected = try drink("negroni")
-        stage.pourItself()
+        stage.pourFromMenu(selected, reduceMotion: false)
         run(stage, seconds: 12)
         #expect(stage.poured == 1)
         stage.pourFromMenu(selected, reduceMotion: false)
@@ -101,6 +101,29 @@ import Testing
         stage.pourFromMenu(selected, reduceMotion: true)
         #expect(stage.poured == 1)
         #expect(stage.pouring == nil)
+    }
+
+    @Test func onlyAGlassFilledByHandCounts() async throws {
+        let stage = try await stage("negroni")
+        #expect(stage.fills == 0)
+        // Full on arrival, or poured by the page: nobody did that.
+        stage.pourFromMenu(try drink("negroni"), reduceMotion: false)
+        run(stage, seconds: 16)
+        #expect(stage.poured == 1 && stage.fills == 0)
+        stage.show(try drink("bramble"), entrance: .waiting)
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(stage.poured == 0)
+        stage.finish()
+        #expect(stage.fills == 1)
+        stage.finish()
+        #expect(stage.fills == 1)
+    }
+
+    @Test func aWaitingGlassIsEmptyWithReducedMotionToo() async throws {
+        let stage = PaintStage()
+        stage.appear(still: true)
+        stage.show(try drink("negroni"), entrance: .waiting)
+        #expect(stage.poured == 0)
     }
 
     @Test func turningBringsInAFinishedDrink() async throws {

@@ -1,3 +1,4 @@
+import Engine
 import Foundation
 
 /// What the home-screen widget needs, written by the app into the shared App Group container.
@@ -8,9 +9,13 @@ struct TonightSnapshot: Codable, Equatable {
     var swapCount: Int?
     var cabinetCount: Int
     var updatedAt: Date
+    /// The drink of each day from the day this was written; nil in snapshots written before it was kept.
+    var picks: [DailyPick]?
+    /// What was poured on the day this was written.
+    var poured: String?
 
     static let appGroup = "group.com.ziweiliu.xiaojiudan"
-    static let empty = TonightSnapshot(readyIDs: [], swapCount: 0, cabinetCount: 0, updatedAt: .distantPast)
+    static let empty = TonightSnapshot(readyIDs: [], swapCount: 0, cabinetCount: 0, updatedAt: .distantPast, picks: nil, poured: nil)
 
     private static var url: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?.appendingPathComponent("tonight.json")

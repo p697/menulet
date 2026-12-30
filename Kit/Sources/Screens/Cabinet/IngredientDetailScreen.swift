@@ -25,36 +25,25 @@ public struct IngredientDetailScreen: View {
         public var ingredient: Ingredient
         /// Every drink that calls for it (at any level of specificity), summarised for the current cabinet.
         public var usedIn: [DrinkSummary]
-        /// Already on the shopping list.
-        public var isOnList: Bool
         public var catalog: Catalog
 
-        public init(entry: CabinetEntry?, coveredBy: Ingredient? = nil, ingredient: Ingredient, usedIn: [DrinkSummary],
-                    isOnList: Bool, catalog: Catalog) {
+        public init(entry: CabinetEntry?, coveredBy: Ingredient? = nil, ingredient: Ingredient, usedIn: [DrinkSummary], catalog: Catalog) {
             self.entry = entry
             self.coveredBy = coveredBy
             self.ingredient = ingredient
             self.usedIn = usedIn
-            self.isOnList = isOnList
             self.catalog = catalog
         }
     }
 
     public struct Actions {
-        /// Flip the owned bottle's "running low" mark.
-        public var toggleRunningLow: () -> Void
-        /// Put it on the list; `reason` is the note shown under it, e.g. "为了尼格罗尼" or "快用完了".
-        public var addToShoppingList: (Ingredient, _ reason: String?) -> Void
-        /// Take it out of the cabinet. Already confirmed by the user.
+        /// Take it off the shelf. Already confirmed by the user.
         public var remove: () -> Void
-        /// "我已经有了": put it in the cabinet.
+        /// Put it on the shelf.
         public var add: () -> Void
         public var openRecipe: (Recipe) -> Void
 
-        public init(toggleRunningLow: @escaping () -> Void, addToShoppingList: @escaping (Ingredient, _ reason: String?) -> Void,
-                    remove: @escaping () -> Void, add: @escaping () -> Void, openRecipe: @escaping (Recipe) -> Void) {
-            self.toggleRunningLow = toggleRunningLow
-            self.addToShoppingList = addToShoppingList
+        public init(remove: @escaping () -> Void, add: @escaping () -> Void, openRecipe: @escaping (Recipe) -> Void) {
             self.remove = remove
             self.add = add
             self.openRecipe = openRecipe
@@ -79,7 +68,7 @@ public struct IngredientDetailScreen: View {
 
     private var ingredient: Ingredient { model.ingredient }
 
-    /// Not at home in any form: the page's job is to help buy it.
+    /// Not at home in any form: the foot of the page offers to put it on the shelf.
     private var isMissing: Bool { model.entry == nil && model.coveredBy == nil }
 
     public var body: some View {
@@ -89,24 +78,18 @@ public struct IngredientDetailScreen: View {
                 hero
                 titleBlock.padding(.top, 10)
                 FactStrip(facts).padding(.top, 22)
-                if let entry = model.entry {
-                    runningLowControls(entry).padding(.top, 14)
-                } else if let cover = model.coveredBy {
+                if model.entry == nil, let cover = model.coveredBy {
                     covered(by: cover).padding(.top, 14)
                 }
                 usedIn(groups).padding(.top, isMissing ? 30 : 22)
-                if model.entry != nil {
-                    removeButton.padding(.top, 30)
-                } else if model.coveredBy != nil {
-                    alsoStock.padding(.top, 30)
-                }
+                if model.entry != nil { removeButton.padding(.top, 30) }
                 Color.clear.frame(height: isMissing ? 16 : 40)
             }
             .padding(.horizontal, 24)
         }
         .background(PaperBackground())
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if isMissing { addBar(groups) }
+            if isMissing { addBar }
         }
     }
 
@@ -145,12 +128,12 @@ public struct IngredientDetailScreen: View {
         }
     }
 
-    /// Ownership only; running low has its own switch, and a covering bottle its own line, below.
+    /// Ownership only; a covering bottle has its own line below.
     @ViewBuilder private var status: some View {
         if model.entry != nil {
             HStack(spacing: 6) {
                 HandCheck(color: theme.inkSoft).frame(width: 14, height: 14)
-                Text(L10n.tr("在酒柜里"))
+                Text(L10n.tr("在酒架上"))
             }
             .font(InkFont.item(16))
             .foregroundStyle(theme.inkSoft)
@@ -171,44 +154,6 @@ public struct IngredientDetailScreen: View {
             .init(L10n.tr("哪里买"), ingredient.whereToBuy)
         }
         return [.init(L10n.tr("酒精度"), ingredient.strengthText(in: model.catalog)), .init(L10n.tr("归类"), family), last]
-    }
-
-    /// Running low → straight onto the shopping list, so restocking is never forgotten.
-    /// The list action drops under the switch at accessibility sizes.
-    private func runningLowControls(_ entry: CabinetEntry) -> some View {
-        let stacked = typeSize.isAccessibilitySize
-        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
-                             : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
-        return layout {
-            Button(action: actions.toggleRunningLow) {
-                HStack(spacing: 10) {
-                    TickCircle(isOn: entry.isRunningLow, tint: theme.accent)
-                    Text(L10n.tr("快用完了"))
-                        .font(InkFont.item(16))
-                        .foregroundStyle(entry.isRunningLow ? theme.accent : theme.ink)
-                }
-                .frame(minHeight: 44)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .animation(Animation.ink(.easeOut(duration: 0.35), reduceMotion: reduceMotion), value: entry.isRunningLow)
-            .accessibilityAddTraits(.isToggle)
-            .accessibilityValue(entry.isRunningLow ? L10n.tr("已勾选") : L10n.tr("未勾选"))
-            .accessibilityHint(L10n.tr("标记后可以顺手加进购物清单"))
-            if !stacked { Spacer(minLength: 0) }
-            if entry.isRunningLow {
-                if model.isOnList {
-                    OnListMark()
-                } else {
-                    Button { actions.addToShoppingList(ingredient, ShoppingReason.runningLow.stored) } label: {
-                        Label(L10n.tr("加到购物清单"), systemImage: "cart.badge.plus").labelStyle(InkLabelStyle())
-                    }
-                    .buttonStyle(.inkQuiet)
-                    // The quiet button pads its text by 12; line that up with the edge.
-                    .padding(stacked ? .leading : .trailing, -12)
-                }
-            }
-        }
     }
 
     /// Something at home already does this one's job (London dry gin for "金酒").
@@ -281,7 +226,7 @@ public struct IngredientDetailScreen: View {
 
     private var removeButton: some View {
         Button { confirmingRemoval = true } label: {
-            Label(L10n.tr("从酒柜拿走"), systemImage: "minus.circle")
+            Label(L10n.tr("从酒架拿走"), systemImage: "minus.circle")
                 .labelStyle(InkLabelStyle())
                 .foregroundStyle(theme.inkSoft)
         }
@@ -296,40 +241,12 @@ public struct IngredientDetailScreen: View {
         }
     }
 
-    /// Covered already, so only a quiet way to stock this exact one too.
-    @ViewBuilder private var alsoStock: some View {
-        Group {
-            if model.isOnList {
-                OnListMark()
-            } else {
-                Button { actions.addToShoppingList(ingredient, nil) } label: {
-                    Label(L10n.tr("也想备一份"), systemImage: "cart.badge.plus").labelStyle(InkLabelStyle())
-                }
-                .buttonStyle(.inkQuiet)
-            }
+    /// Not at home in any form: one tap puts it on the shelf.
+    private var addBar: some View {
+        Button(action: actions.add) {
+            Text(model.ingredient.kind.isBottle ? L10n.tr("放进酒架") : L10n.tr("其实有")).frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity)
-    }
-
-    /// Not at home in any form: put it on the list (most likely), or say you have it after all.
-    /// Side by side when both fit, stacked full width when they do not.
-    private func addBar(_ groups: [DrinkGroup]) -> some View {
-        let unlocks = groups.first { $0.kind == .unlocked }?.drinks.map(\.recipe) ?? []
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                addToList(unlocks)
-                Button(L10n.tr("我已经有了"), action: actions.add)
-                    .buttonStyle(.inkSecondary)
-                    .fixedSize()
-            }
-            VStack(spacing: 10) {
-                addToList(unlocks)
-                Button(action: actions.add) {
-                    Text(L10n.tr("我已经有了")).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.inkSecondary)
-            }
-        }
+        .buttonStyle(.ink)
         .padding(.horizontal, 24)
         .padding(.top, 18)
         .padding(.bottom, 8)
@@ -342,18 +259,7 @@ public struct IngredientDetailScreen: View {
                 }
                 .ignoresSafeArea()
         }
-    }
-
-    @ViewBuilder private func addToList(_ unlocks: [Recipe]) -> some View {
-        if model.isOnList {
-            OnListMark().frame(maxWidth: .infinity)
-        } else {
-            Button { actions.addToShoppingList(ingredient, ShoppingReason.unlocking(unlocks)) } label: {
-                Label(L10n.tr("加入购物清单"), systemImage: "cart.badge.plus").labelStyle(InkLabelStyle())
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.ink)
-        }
+        .accessibilityIdentifier("ingredient.shelve")
     }
 }
 

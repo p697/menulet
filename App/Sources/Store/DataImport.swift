@@ -31,15 +31,16 @@ enum DataImport {
                                    shopping: archive.shoppingList.count, favorites: archive.favorites.count,
                                    recipes: archive.personalRecipes.count, preferences: archive.preferredVersions.count,
                                    journal: archive.journal.count, photos: photos.count, menus: archive.drinkMenus?.count ?? 0,
-                                   defaultMenuDeletions: archive.deletedDefaultMenuIDs?.count ?? 0) }
+                                   defaultMenuDeletions: archive.deletedDefaultMenuIDs?.count ?? 0,
+                                   pours: archive.pours?.count ?? 0) }
         func photoURL(_ id: UUID) -> URL { folder.appending(path: id.uuidString + ".photo") }
         func thumbnailURL(_ id: UUID) -> URL { folder.appending(path: id.uuidString + ".thumb") }
         func discard() { try? FileManager.default.removeItem(at: folder) }
     }
 
     struct Counts: Sendable, Equatable {
-        var cabinet = 0, ingredients = 0, shopping = 0, favorites = 0, recipes = 0, preferences = 0, journal = 0, photos = 0, menus = 0, defaultMenuDeletions = 0
-        var total: Int { cabinet + ingredients + shopping + favorites + recipes + preferences + journal + menus + defaultMenuDeletions }
+        var cabinet = 0, ingredients = 0, shopping = 0, favorites = 0, recipes = 0, preferences = 0, journal = 0, photos = 0, menus = 0, defaultMenuDeletions = 0, pours = 0
+        var total: Int { cabinet + ingredients + shopping + favorites + recipes + preferences + journal + menus + defaultMenuDeletions + pours }
     }
 
     @concurrent
@@ -113,6 +114,7 @@ enum DataImport {
     private static func validate(_ archive: DataExport.Archive) throws -> (recipes: [String: Data], snapshots: [UUID: Data]) {
         let total = archive.cabinet.count + archive.customIngredients.count + archive.shoppingList.count + archive.favorites.count
             + archive.personalRecipes.count + archive.preferredVersions.count + archive.journal.count + (archive.drinkMenus?.count ?? 0)
+            + (archive.pours?.count ?? 0)
         guard total <= 20_000 else { throw Failure.tooLarge }
         func identifier(_ value: String) -> Bool { !value.isEmpty && value.utf8.count <= 256 && !value.contains("\0") }
         func unique<T: Hashable>(_ values: [T]) -> Bool { Set(values).count == values.count }
@@ -131,6 +133,8 @@ enum DataImport {
                   && $0.note.utf8.count <= 100_000 && (0...5).contains($0.rating) && $0.tags.count <= 100
                   && $0.tags.allSatisfy { $0.utf8.count <= 2_000 } && ($0.storedTags?.count ?? 0) <= 100
                   && ($0.storedTags?.allSatisfy { $0.utf8.count <= 2_000 } ?? true) }) else { throw Failure.invalid }
+        guard (archive.pours ?? []).allSatisfy({ $0.day.utf8.count <= 16 && identifier($0.recipe) && $0.title.utf8.count <= 2_000
+            && $0.colors.count <= 8 && $0.colors.allSatisfy { $0.utf8.count <= 16 } }) else { throw Failure.invalid }
         // Avoid parent cycles: the matcher walks ingredient ancestry when deciding what a bottle can make.
         let parents = Dictionary(uniqueKeysWithValues: archive.customIngredients.compactMap { row in row.parent.map { (row.id, $0) } })
         try validateParents(parents)

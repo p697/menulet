@@ -16,7 +16,7 @@ struct MenuContainer: View {
             if isOpenSpread {
                 ColourContainer()
             } else {
-                MenuScreen(model: model.menuPage, isAway: router.detailTarget?.inline == false, counter: { router.openBar() },
+                MenuScreen(model: model.menuPage, today: model.todayPage(router), isAway: router.detailTarget?.inline == false, counter: { router.openBar() },
                            hand: router.detailsInline ? nil : { recipe in
                     // The glass is already where the recipe page has it, so the page is simply there.
                     var cut = Transaction()
@@ -34,42 +34,58 @@ struct MenuContainer: View {
     }
 }
 
-/// Every drink by its colour, and the way to the rest of the app.
+extension AppModel {
+    /// The first page's day. Reading it follows the picks, the pours and the journal.
+    func todayPage(_ router: Router) -> TodayPage {
+        let day = picks.first?.day ?? Day(), pick = picks.first
+        var actions = TodayPage.Actions()
+        actions.pour = { [weak self] in self?.pour($0) }
+        actions.drink = { [weak self] recipe in
+            guard self?.drink(recipe) == true else { return }
+            InkFeedback.added()
+        }
+        actions.open = { [weak self] recipe in
+            guard let entry = self?.drunkToday(recipe) else { return }
+            router.log(recipeID: entry.recipeID, editing: entry.id)
+        }
+        let drunk = logs.prefix { Day($0.date) >= day }.filter { Day($0.date) == day }.compactMap { $0.recordedRecipe(in: catalog)?.id }
+        return TodayPage(day: day, pick: pick.flatMap { catalog.recipe($0.recipe) }, reason: pick?.reason.text(in: catalog), marks: days, drunk: Set(drunk), actions: actions)
+    }
+}
+
+/// Every drink by its colour, with the shelf under it.
 struct ColourContainer: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @Environment(\.openRecipe) private var openRecipe
 
+    @State private var scan: ShelfScan?
+    @State private var door: ShelfFlow.Door?
     @State private var removing: CabinetEntry?
-    @State private var draft: TonightContainer.MenuDraft?
     @State private var printError: String?
 
     var body: some View {
-        let supply = ColourPantry(ready: model.menu.colourReady, favorites: model.favoriteRecipes,
-                                  pantry: model.pantry, next: model.suggestions.first)
-        ColourScreen(model: model.menuPage, had: model.hadCocktails, supply: supply, actions: actions)
+        @Bindable var router = router
+        ColourScreen(model: model.menuPage, had: model.hadCocktails, supply: model.colourPantry, photo: scan?.shown,
+                     shelving: $router.isShelfOpen, picking: $router.isPickingDrinks, actions: actions)
             .paperNavigation(.colours)
-            .confirmBottleRemoval($removing)
-            .createFromShelf($draft)
+            .modifier(ShelfFlow(scan: $scan, door: $door, removing: $removing))
             .menuSaveError($printError)
     }
 
     private var actions: ColourScreen.Actions {
         var actions = ColourScreen.Actions()
         actions.find = { router.push(.find, in: .menu) }
-        actions.tonight = { router.push(.tonight, in: .menu) }
-        actions.alcoholFree = { router.push(.collection(MenuCollection.alcoholFree.id), in: .menu) }
         actions.counter = { router.openBar() }
         actions.journal = { router.selectTab(.journal) }
-        actions.compose = {
-            guard !model.menu.colourReady.isEmpty else { return }
-            draft = TonightContainer.MenuDraft(choices: model.menu.colourReady, catalog: model.catalog, pantry: model.pantry)
-        }
         actions.full = { printError = L10n.tr("一份酒单最多收录 100 款酒。") }
         actions.printSelection = { recipes, fromShelf in
-            var menu = fromShelf
-                ? TonightContainer.MenuDraft(choices: [], catalog: model.catalog, pantry: model.pantry).menu
-                : DrinkMenu(title: L10n.tr("新建酒单"))
+            var menu = DrinkMenu(title: fromShelf ? L10n.tr("今晚的酒单") : L10n.tr("新建酒单"))
+            if fromShelf {
+                menu.usesIngredients = true
+                let available = model.pantry.owned.union(model.pantry.includesStaples ? Pantry.staples : [])
+                menu.ingredients = available.sorted().compactMap { model.catalog[$0] }
+            }
             menu.selectedPosterStyle = .dusk
             for recipe in recipes { menu.add(recipe, catalog: model.catalog) }
             do {
@@ -81,8 +97,7 @@ struct ColourContainer: View {
                 return false
             }
         }
-        actions.toggle = { ingredient in model.togglePan(ingredient, confirm: { removing = $0 }) }
-        actions.cabinet = { router.selectTab(.cabinet) }
+        actions.shelf = ShelfActions(model, scan: $scan, door: $door, removing: $removing)
         actions.settings = router.showSettings
         actions.open = { openRecipe($0.id) }
         if router.detailTarget?.inline == true { actions.replaceDetail = { router.selectDetail(.recipe($0.id)) } }
@@ -97,6 +112,12 @@ struct ColourContainer: View {
     }
 }
 
+extension AppModel {
+    var colourPantry: ColourPantry {
+        ColourPantry(ready: menu.colourReady, favorites: favoriteRecipes, pantry: pantry, next: suggestions.first)
+    }
+}
+
 /// Opened on iPhone Duo, whatever is browsed in 酒谱 keeps to the left page, with the drink of the day beside it.
 private struct FacingDailyDrink: ViewModifier {
     @Environment(Router.self) private var router
@@ -107,7 +128,7 @@ private struct FacingDailyDrink: ViewModifier {
         PaperSpread {
             content
         } facing: {
-            DailyPlate(model: model.menuPage, counter: { router.openBar() }) { openRecipe($0.id) }
+            DailyPlate(model: model.menuPage, today: model.todayPage(router), counter: { router.openBar() }) { openRecipe($0.id) }
         }
     }
 }
@@ -121,6 +142,7 @@ struct SearchContainer: View {
     @AppStorage(LocalUserData.recentSearchesKey, store: L10n.defaults) private var recentSearches = "[]"
     @Environment(AppModel.self) private var model
     @Environment(\.openRecipe) private var openRecipe
+    @Environment(Router.self) private var router
     @Binding var query: String
     @FocusState private var searchFocused: Bool
     @State private var letter: Feedback.Letter?
@@ -137,7 +159,8 @@ struct SearchContainer: View {
                 }.frame(minHeight: 44).accessibilityIdentifier("search.close")
             }.padding(.horizontal, 18).padding(.vertical, 8).font(InkFont.body(16))
             SearchScreen(model: model.menuPage, query: $query, recentSearches: $recentSearches,
-                         isEditing: searchFocused, reportMissing: { letter = Feedback.missing($0) },
+                         isEditing: searchFocused, lights: ColourLight.matches(model.menuPage, had: model.hadCocktails, supply: model.colourPantry).mapValues(\.count),
+                         showLight: { router.showCard() }, reportMissing: { letter = Feedback.missing($0) },
                          endEditing: { searchFocused = false }) { recipe in openRecipe(recipe.id) }
         }
         .background(PaperBackground()).foregroundStyle(theme.ink)

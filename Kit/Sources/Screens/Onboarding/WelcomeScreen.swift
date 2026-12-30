@@ -14,8 +14,6 @@ public struct WelcomeScreen: View {
 
     /// The legal drinking age where the reader lives; nil when the region is unknown, so the copy names no age.
     let drinkingAge: Int?
-    /// How many drinks the app knows, said in round hundreds ("400+").
-    let drinkCount: Int
     let actions: Actions
     @State private var appeared = false
     @Environment(\.inkTheme) private var theme
@@ -25,9 +23,8 @@ public struct WelcomeScreen: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
 
-    public init(drinkingAge: Int? = Market.drinkingAge, drinkCount: Int = Catalog.shared.drinks.count, actions: Actions) {
+    public init(drinkingAge: Int? = Market.drinkingAge, actions: Actions) {
         self.drinkingAge = drinkingAge
-        self.drinkCount = drinkCount
         self.actions = actions
     }
 
@@ -99,15 +96,14 @@ public struct WelcomeScreen: View {
                     .multilineTextAlignment(.center)
                     .accessibilityHidden(true)
             }
-            facts.padding(.top, 4)
         }
     }
 
-    private static let tagline = "A little menu for the bar at home"
+    private static let tagline = "An empty glass, every day"
 
     /// Instrument Serif evens out its own lines, so the translation's line break is only kept for other scripts.
     @ViewBuilder private var title: some View {
-        let text = L10n.tr("家里有什么酒\n今晚就调什么")
+        let text = L10n.tr("每天一只空杯\n按住，把它倒满")
         Group {
             if InkFont.isLatin {
                 BalancedText(text.replacingOccurrences(of: "\n", with: " "), alignment: .center, evenLines: true) { titleStyle($0) }
@@ -124,31 +120,6 @@ public struct WelcomeScreen: View {
             .lineSpacing(InkFont.isLatin ? 0 : 8)
             .multilineTextAlignment(.center)
             .foregroundStyle(theme.ink)
-    }
-
-    /// Free to start; the optional lifetime purchase is described where its features are used.
-    private var facts: some View {
-        let free = L10n.tr("免费开始")
-        let items = [L10n.count("{0} 多款酒", drinkCount / 100 * 100), free, L10n.tr("不用订阅"), L10n.tr("不用注册")]
-        let line = { (item: String) in Text(verbatim: item).font(InkFont.caption(14)).foregroundStyle(theme.inkSoft) }
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 0) {
-                ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                    if index > 0 { line(" · ") }
-                    if item == free {
-                        line(item).background(alignment: .bottom) {
-                            HandUnderline(color: theme.ink.opacity(0.55), seed: 23).offset(y: 6)
-                        }
-                    } else {
-                        line(item)
-                    }
-                }
-            }
-            .fixedSize()
-            line(items.joined(separator: " · ")).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(items.joined(separator: L10n.clauseSeparator))
     }
 }
 
