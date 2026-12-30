@@ -16,6 +16,14 @@ enum CloudBottleScanner {
     private static let logger = Logger(subsystem: "com.ziweiliu.xiaojiudan", category: "CloudRecognition")
 
     static func recognize(_ image: CGImage, progress: @Sendable (Stage) async -> Void = { _ in }) async throws -> CloudRecognition {
+        #if DEBUG
+        // A simulator cannot attest, so a UI test brings the service's answer along.
+        if ProcessInfo.processInfo.arguments.contains("-ui-testing"), let raw = ProcessInfo.processInfo.environment["MENULET_UI_SCAN_RESULT"] {
+            await progress(.recognizing)
+            try await Task.sleep(for: .seconds(1))
+            return try JSONDecoder().decode(CloudRecognition.self, from: Data(raw.utf8))
+        }
+        #endif
         guard let endpoint else { throw URLError(.unsupportedURL) }
         try Task.checkCancellation()
         let started = ContinuousClock.now

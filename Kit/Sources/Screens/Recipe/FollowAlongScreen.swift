@@ -21,18 +21,15 @@ public struct FollowAlongScreen: View {
         public var servings: Int
         public var lines: [LineMatch]
         public var catalog: Catalog
-        /// Ingredients already on the shopping list (so their cart turns into a tick).
-        public var onShoppingList: Set<IngredientID>
 
         public init(recipe: Recipe, strength: Strength, servings: Int, lines: [LineMatch], catalog: Catalog,
-                    onShoppingList: Set<IngredientID> = [], openedRecipe: Recipe? = nil) {
+                    openedRecipe: Recipe? = nil) {
             self.recipe = recipe
             self.openedRecipe = openedRecipe
             self.strength = strength
             self.servings = servings
             self.lines = lines
             self.catalog = catalog
-            self.onShoppingList = onShoppingList
         }
     }
 
@@ -42,15 +39,16 @@ public struct FollowAlongScreen: View {
         /// poured in, in order).
         public var finish: ([TasteFix.Remedy]) -> Void
         /// Puts a missing ingredient on the shopping list. Without it the prep list has no cart buttons.
-        public var addToShoppingList: ((Ingredient) -> Void)?
+        /// Puts a missing ingredient on the shelf.
+        public var shelve: ((Ingredient) -> Void)?
         /// "这次换一下": opens `MeasureSheet` for this drink. Without it the prep list offers no change.
         public var adjust: (() -> Void)?
 
-        public init(close: @escaping () -> Void, finish: @escaping ([TasteFix.Remedy]) -> Void, addToShoppingList: ((Ingredient) -> Void)? = nil,
+        public init(close: @escaping () -> Void, finish: @escaping ([TasteFix.Remedy]) -> Void, shelve: ((Ingredient) -> Void)? = nil,
                     adjust: (() -> Void)? = nil) {
             self.close = close
             self.finish = finish
-            self.addToShoppingList = addToShoppingList
+            self.shelve = shelve
             self.adjust = adjust
         }
     }
@@ -243,7 +241,7 @@ public struct FollowAlongScreen: View {
         case nil:
             NoStepsPage(recipe: model.recipe)
         case .prep:
-            PrepPage(model: model, plan: plan, add: actions.addToShoppingList, adjust: actions.adjust,
+            PrepPage(model: model, plan: plan, add: actions.shelve, adjust: actions.adjust,
                      demonstration: demonstration, watch: { showingDemonstration = true })
         case .done:
             DonePage(recipe: plan.servedRecipe, servings: model.servings, strength: model.strength, swaps: plan.swaps,
@@ -395,8 +393,6 @@ private struct PrepPage: View {
     @State private var strokeRoom: CGFloat = 345
 
     private var recipe: Recipe { plan.servedRecipe }
-    /// Rows keep a column for cart buttons when any line has one, so every amount ends on the same edge.
-    private var showsCart: Bool { add != nil && plan.measures.contains { $0.status.blocksMaking } }
 
     var body: some View {
         InkScroll {
@@ -456,7 +452,7 @@ private struct PrepPage: View {
                     let paint = paints.flatMap { paints in
                         marks[measure.id].map {
                             PaintMeasure(stage: nil, drink: paints, index: $0, share: paints.paints[$0].volume / fullest,
-                                         room: strokeRoom - 28 - (showsCart ? ShoppingListButton.column + 10 : 0))
+                                         room: strokeRoom - 28)
                         }
                     }
                     MeasureRow(measure: measure, servings: model.servings, onStep: false, paint: paint) { cart(for: measure) }
@@ -499,15 +495,16 @@ private struct PrepPage: View {
     private var counts: String { L10n.tr("{0} 杯 · {1} 步", model.servings, plan.steps.count) }
 
     @ViewBuilder private func cart(for measure: Measure) -> some View {
-        if showsCart {
-            if measure.status == .missing, let add, let ingredient = model.catalog[measure.ingredient] {
-                ShoppingListButton(ingredient: ingredient, isOnList: model.onShoppingList.contains(measure.ingredient), compact: true, add: add)
-                    // Its finger room overhangs the line, so the stroke below keeps its place.
-                    .frame(height: 22)
-                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
-            } else {
-                Color.clear.frame(width: ShoppingListButton.column, height: 1)
+        if measure.status == .missing, let add, let ingredient = model.catalog[measure.ingredient] {
+            Button { add(ingredient) } label: {
+                Text(ingredient.kind.isBottle ? L10n.tr("放进酒架") : L10n.tr("其实有")).font(InkFont.body(15)).foregroundStyle(theme.accent)
+                    .frame(minHeight: 44).contentShape(.rect)
             }
+            .buttonStyle(.plain)
+            // Its finger room overhangs the line, so the stroke below keeps its place.
+            .frame(height: 22)
+            .accessibilityLabel(L10n.tr("放进酒架") + L10n.listSeparator + ingredient.name)
+            .accessibilityIdentifier("follow.shelve." + ingredient.id.rawValue)
         }
     }
 

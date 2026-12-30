@@ -100,10 +100,10 @@ public struct PartyPrepNote: View {
             if plan.iceKG > 0 { checkRow("ice", title: L10n.tr("冰块"), amount: HostingText.ice(plan), accent: true) }
             let stocked = plan.ingredients.filter { !$0.shouldBuy }
             if !stocked.isEmpty {
-                MenuSectionHeader(L10n.tr("酒柜"), english: "From the cabinet")
+                MenuSectionHeader(L10n.tr("酒架"), english: "From the cabinet")
                 ForEach(stocked) { line in ingredient(line) }
             }
-            note(L10n.tr("数量是估算，已给水果多留 20%。酒柜只记有无，不推测剩余量。"))
+            note(L10n.tr("数量是估算，已给水果多留 20%。酒架只记有无，不推测剩余量。"))
             if plan.ingredients.contains(where: \.substituted) { note(L10n.tr("替代材料请先核对原配方。")) }
             MenuSectionHeader(L10n.tr("前一天"), english: "The day before")
             checkRow("prepare", title: L10n.tr("准备干净容器、杯子和冰。"))

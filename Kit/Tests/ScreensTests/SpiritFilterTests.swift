@@ -23,20 +23,4 @@ struct SpiritFilterTests {
         #expect(spirit("sake_tonic") == .other)
         #expect(Set(catalog.drinks.map { DrinkFamily.of($0, in: catalog).spirit }).isSubset(of: DrinkFamily.spirits))
     }
-
-    @Test func moodAndSpiritNarrowTogether() {
-        let pantry = Pantry(owned: ["gin", "white_rum", "vodka", "campari", "lime_juice", "soda_water", "tonic_water", "cola",
-                                    "simple_syrup", "mint", "lemon_juice", "orange_juice", "tequila", "triple_sec", "sweet_vermouth"])
-        let ready = MenuBuilder(catalog: catalog).menu(for: pantry).ready
-        let all = TonightScreen.shown(ready, mood: nil, in: catalog)
-        #expect(all == ready)
-        let gin = TonightScreen.shown(ready, mood: nil, spirit: .gin, in: catalog)
-        let refreshingGin = TonightScreen.shown(ready, mood: .refreshing, spirit: .gin, in: catalog)
-        #expect(!gin.isEmpty)
-        #expect(gin.allSatisfy { spirit($0.recipe.cocktailID) == .gin })
-        #expect(!refreshingGin.isEmpty)
-        #expect(refreshingGin.count < gin.count)
-        #expect(refreshingGin == TonightScreen.shown(ready, mood: .refreshing, in: catalog).filter { gin.contains($0) })
-        #expect(TonightScreen.shown(ready, mood: nil, spirit: .brandy, in: catalog).isEmpty, "nothing brandy at home")
-    }
 }

@@ -2,12 +2,7 @@ import XCTest
 
 /// Use the printed navigation and the same menus a reader would.
 extension XCUIApplication {
-    /// A place with its own door on the colour card. The raw value ends the door's identifier.
-    enum Chapter: String {
-        case journal, drinkMenus, cabinet
-        case tonight
-        case alcoholFree = "alcohol-free"
-    }
+    enum Chapter: String { case journal, drinkMenus }
 
     /// The colour card, from the glass, a chapter or a page pushed over either. A full-screen recipe is closed first by
     /// the test itself.
@@ -48,8 +43,33 @@ extension XCUIApplication {
         XCTAssertTrue(textFields["ink.search"].waitForNonExistence(timeout: 5), file: file, line: line)
     }
 
+    /// 酒架, under the card in the light of what is at home.
+    @MainActor func openShelf(file: StaticString = #filePath, line: UInt = #line) {
+        openColours(file: file, line: line)
+        setLight("ready", file: file, line: line)
+        let shelf = buttons["colours.shelf"].firstMatch
+        XCTAssertTrue(shelf.wait(for: \.isHittable, toEqual: true, timeout: 8), file: file, line: line)
+        shelf.tap()
+        XCTAssertTrue(buttons["pan.done"].waitForExistence(timeout: 8), file: file, line: line)
+    }
+
+    /// 朋友要来, on the collection for a crowd.
+    @MainActor func openParty(file: StaticString = #filePath, line: UInt = #line) {
+        openSearch(file: file, line: line)
+        let crowd = buttons.matching(NSPredicate(format: "label BEGINSWITH '朋友来了'")).firstMatch
+        for _ in 0..<8 where !crowd.isHittable { swipeUp() }
+        XCTAssertTrue(crowd.isHittable, file: file, line: line)
+        crowd.tap()
+        XCTAssertTrue(buttons["朋友要来"].waitForExistence(timeout: 5), file: file, line: line)
+        buttons["朋友要来"].tap()
+    }
+
+    /// An empty glass, from the first page.
     @MainActor func openCounter(file: StaticString = #filePath, line: UInt = #line) {
-        go("counter", file: file, line: line)
+        backToGlass(file: file, line: line)
+        let empty = buttons.matching(identifier: "home.counter").firstMatch
+        XCTAssertTrue(empty.wait(for: \.isHittable, toEqual: true, timeout: 8), file: file, line: line)
+        empty.tap()
         XCTAssertTrue(buttons["bar.close"].waitForExistence(timeout: 8), file: file, line: line)
     }
 
@@ -75,24 +95,27 @@ extension XCUIApplication {
 
     @MainActor private func go(_ name: String, file: StaticString, line: UInt) {
         openColours(file: file, line: line)
-        if name != "search" && name != "drinkMenus" {
-            let more = buttons["colours.more"].firstMatch
-            XCTAssertTrue(more.wait(for: \.isHittable, toEqual: true, timeout: 5), file: file, line: line)
-            more.tap()
-        }
+        // The journal stands under the drinks that have been had.
+        if name == "journal" { setLight("mine", file: file, line: line) }
         let door = buttons["colours." + name].firstMatch
         XCTAssertTrue(door.wait(for: \.isHittable, toEqual: true, timeout: 5), file: file, line: line)
         door.tap()
     }
 
-    @MainActor func setLight(_ name: String) {
-        let button = buttons["colours.all"].firstMatch
-        XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 5))
-        button.tap()
-        let item = buttons["colours." + name].firstMatch
-        XCTAssertTrue(item.waitForExistence(timeout: 5))
-        item.tap()
-        XCTAssertTrue(item.waitForNonExistence(timeout: 5))
+    /// 全部 and 家里能调 are on the card; the rarer lights are turned on from 找酒.
+    @MainActor func setLight(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let word = buttons["colours." + name].firstMatch
+        if !word.exists {
+            if name == "ready" { buttons["colours.all"].firstMatch.tap() } else {
+                openSearch(file: file, line: line)
+                let light = buttons["light." + name].firstMatch
+                XCTAssertTrue(light.wait(for: \.isHittable, toEqual: true, timeout: 5), file: file, line: line)
+                light.tap()
+            }
+        }
+        XCTAssertTrue(word.wait(for: \.isHittable, toEqual: true, timeout: 8), file: file, line: line)
+        if !word.isSelected { word.tap() }
+        XCTAssertTrue(word.wait(for: \.isSelected, toEqual: true, timeout: 5), file: file, line: line)
     }
 
     // Geometry alone can select a keyboard button as the results change.

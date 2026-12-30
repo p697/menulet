@@ -30,12 +30,12 @@ import UIKit
         app.buttons["detail.close"].tap()
         app.openColours()
         keep("03-colours")
-        XCTAssertFalse(app.buttons["colours.cabinet"].isHittable)
         app.setLight("ready")
+        app.buttons["colours.shelf"].tap()
         let done = app.buttons["pan.done"]
         XCTAssertTrue(done.waitForExistence(timeout: 5))
         keep("04-ready")
-        let marked = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'pan.' AND identifier != 'pan.next' AND identifier != 'pan.done'")).firstMatch
+        let marked = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'pan.' AND identifier != 'pan.next' AND identifier != 'pan.done' AND identifier != 'pan.ice'")).firstMatch
         XCTAssertTrue(marked.isHittable)
         let initial = marked.isSelected
         marked.tap()
@@ -43,7 +43,7 @@ import UIKit
         marked.tap()
         XCTAssertTrue(marked.wait(for: \.isSelected, toEqual: initial, timeout: 5))
         done.tap()
-        app.setLight("showAll")
+        app.setLight("all")
         app.buttons["colours.drinkMenus"].tap()
         XCTAssertTrue(app.buttons["chapter.back"].waitForExistence(timeout: 8))
         keep("05-menu")
@@ -58,10 +58,12 @@ import UIKit
 
     func testPickDropsForAPrintAndRemoveOneBeforeSaving() {
         let app = launch()
-        app.openColours()
-        let pick = app.buttons["colours.pick"]
-        XCTAssertTrue(pick.waitForExistence(timeout: 6))
-        pick.tap()
+        app.openChapter(.drinkMenus)
+        let create = app.buttons.matching(NSPredicate(format: "identifier IN {'menus.create', 'menus.list-create'}")).firstMatch
+        XCTAssertTrue(create.waitForExistence(timeout: 6))
+        create.tap()
+        XCTAssertTrue(app.buttons["menus.create-colours"].waitForExistence(timeout: 5))
+        app.buttons["menus.create-colours"].tap()
         let print = app.buttons["colours.print-selection"]
         XCTAssertTrue(print.waitForExistence(timeout: 5))
         XCTAssertFalse(print.isEnabled)

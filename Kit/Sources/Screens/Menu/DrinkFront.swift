@@ -165,8 +165,8 @@ struct DrinkFront: View {
         let full = stage.poured >= 0.999, empty = stage.poured <= 0.001
         let text = isTelling ? L10n.tr("今天的颜色，留在{0}里了", L10n.date(today.day.date, template: "LLLL"))
             : full ? TodayPage.brief(recipe) : recipe.id == today.pick?.id && viewing == nil ? today.reason ?? recipe.tagline : recipe.tagline
-        return Text(verbatim: text).font(InkFont.body(15.5)).lineSpacing(3)
-            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+        return BalancedText(text, alignment: .center) { $0.font(InkFont.body(15.5)) }
+            .lineSpacing(3).lineLimit(2).minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity).frame(height: Self.tale(large: typeSize.isAccessibilitySize) - 8).padding(.bottom, 8)
             .opacity(stage.isBusy || !(full || empty) ? 0 : 1)
             .animation(.easeOut(duration: reduceMotion ? 0 : 0.35), value: stage.isBusy)

@@ -1,0 +1,463 @@
+import Catalog
+import Engine
+import Ink
+import SwiftUI
+
+/// A photo of the shelf at home, from the shutter to the last bottle named.
+public struct ShelfPhoto {
+    public enum Stage: Equatable {
+        /// What is happening to the picture, in words.
+        case reading(String)
+        case failed(String, canRetry: Bool)
+        case found
+    }
+
+    /// A bottle the picture did not settle: what its label said, and the best guess there is.
+    public struct Question: Identifiable, Equatable {
+        public let id: String
+        public let label: String
+        public let guess: Ingredient?
+
+        public init(id: String, label: String, guess: Ingredient?) {
+            self.id = id
+            self.label = label
+            self.guess = guess
+        }
+    }
+
+    public var id: UUID
+    public var stage: Stage
+    public var picture: Image?
+    /// Bottles this picture put on the shelf, then those that already stood there.
+    public var fresh: [Ingredient]
+    public var known: [Ingredient]
+    public var question: Question?
+
+    public init(id: UUID, stage: Stage, picture: Image? = nil, fresh: [Ingredient] = [], known: [Ingredient] = [], question: Question? = nil) {
+        self.id = id
+        self.stage = stage
+        self.picture = picture
+        self.fresh = fresh
+        self.known = known
+        self.question = question
+    }
+}
+
+/// What the shelf asks the app to do.
+public struct ShelfActions {
+    /// Puts one on the shelf, or takes it off.
+    public var toggle: (Ingredient) -> Void = { _ in }
+    /// Everyday things that go in together.
+    public var stock: ([IngredientID]) -> Void = { _ in }
+    /// Nil where there is no camera.
+    public var takePhoto: (() -> Void)?
+    public var choosePhoto: () -> Void = {}
+    /// A list or a screenshot from another app.
+    public var bringList: () -> Void = {}
+    /// Something the paintbox has no pan for.
+    public var custom: (String) -> Void = { _ in }
+    public var retryPhoto: () -> Void = {}
+    public var closePhoto: () -> Void = {}
+    /// An answer to the photo's question: this one, or nil for none of them.
+    public var answer: (Ingredient?) -> Void = { _ in }
+    /// Looks the unsettled bottle up by hand.
+    public var identify: () -> Void = {}
+    public init() {}
+}
+
+/// How the shelf is divided, by where each thing stands at home.
+enum ShelfPart: CaseIterable {
+    case spirit, liqueur, wine, mixer, kitchen
+
+    static func of(_ kind: IngredientKind) -> Self {
+        switch kind {
+        case .spirit: .spirit
+        case .liqueur, .bitters: .liqueur
+        case .wine: .wine
+        case .juice, .soda, .tea: .mixer
+        case .syrup, .dairy, .fruit, .herb, .pantry: .kitchen
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .spirit: L10n.tr("基酒")
+        case .liqueur: L10n.tr("利口酒")
+        case .wine: L10n.tr("葡萄酒")
+        case .mixer: L10n.tr("果汁气泡")
+        case .kitchen: L10n.tr("厨房")
+        }
+    }
+}
+
+/// 酒架: the one place for what is at home. Every ingredient is a pan of paint, wet when it is there and dry when it is not;
+/// nothing is counted, dated or rated. The card above lights up as pans do.
+struct PaintShelf: View {
+    let ingredients: [Ingredient]
+    let supply: ColourPantry
+    let suggested: Ingredient?
+    let photo: ShelfPhoto?
+    let actions: ShelfActions
+    let close: () -> Void
+
+    @State private var part = ShelfPart.spirit
+    @State private var searching = false
+    @State private var query = ""
+    @State private var pointed: IngredientID?
+    @State private var choosingPhoto = false
+    /// Pans of the photo that have had their turn to light up.
+    @State private var lit: Set<IngredientID> = []
+    @State private var gained = 0
+    @FocusState private var writing: Bool
+    @Environment(\.inkTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    private var isReading: Bool { if case .reading = photo?.stage { true } else { false } }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            if let photo {
+                switch photo.stage {
+                case .reading(let words): PhotoReading(picture: photo.picture, words: words)
+                case .failed(let words, let canRetry): failure(words, canRetry: canRetry)
+                case .found: found(photo)
+                }
+            } else {
+                parts
+                pans
+                foot
+            }
+        }
+        .buttonStyle(.plain).foregroundStyle(theme.ink)
+        .frame(maxWidth: 820).frame(maxWidth: .infinity)
+        .background(PaperBackground())
+        .onChange(of: supply.ready.count) { before, now in gain(now - before) }
+        .task(id: gained) {
+            guard gained != 0 else { return }
+            try? await Task.sleep(for: .seconds(1.8))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.3)) { gained = 0 }
+        }
+        .task(id: photo?.id) { lit = [] }
+        .sensoryFeedback(.selection, trigger: lit.count) { before, now in now > before }
+    }
+
+    private func gain(_ more: Int) {
+        guard more != 0 else { return }
+        withAnimation(reduced ? nil : .easeOut(duration: 0.2)) { gained = more }
+    }
+
+    // MARK: Header
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 9) {
+            Text(L10n.tr("酒架")).font(InkFont.display(24)).accessibilityAddTraits(.isHeader)
+            Text(L10n.count("能调 {0} 杯", supply.ready.count)).font(InkFont.body(16)).foregroundStyle(theme.inkSoft)
+                .contentTransition(.numericText()).accessibilityIdentifier("shelf.count")
+            if gained != 0 {
+                Text(verbatim: gained > 0 ? "+\(gained)" : "\(gained)").font(InkFont.item(17)).foregroundStyle(theme.accent)
+                    .transition(.opacity).accessibilityHidden(true)
+            }
+            Spacer(minLength: 0)
+            if photo == nil {
+                Button { choosingPhoto = true } label: {
+                    Image(systemName: "camera").font(.system(size: 19)).frame(width: 44, height: 44).contentShape(.rect)
+                }
+                .accessibilityLabel(L10n.tr("拍一张，认出有哪些酒")).accessibilityIdentifier("shelf.camera")
+                .paperMenu(L10n.tr("把酒放进来"), isPresented: $choosingPhoto) {
+                    if let takePhoto = actions.takePhoto {
+                        Button(L10n.tr("拍一张"), systemImage: "camera", action: takePhoto).accessibilityIdentifier("shelf.take")
+                    }
+                    Button(L10n.tr("从相册选"), systemImage: "photo", action: actions.choosePhoto).accessibilityIdentifier("shelf.choose")
+                    Button(L10n.tr("从别的 App 搬过来"), systemImage: "square.and.arrow.down", action: actions.bringList)
+                        .accessibilityIdentifier("shelf.import")
+                }
+            }
+            Button { photo == nil ? close() : actions.closePhoto() } label: {
+                Text(isReading ? L10n.tr("取消") : photo == nil ? L10n.tr("好了") : L10n.tr("看全部")).font(InkFont.item(17))
+                    .frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+            }
+            .accessibilityIdentifier("pan.done")
+        }
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .padding(.horizontal, 19).frame(minHeight: 52)
+    }
+
+    private var parts: some View {
+        HStack(spacing: 0) {
+            if searching {
+                TextField(L10n.tr("找一样材料"), text: $query).font(InkFont.body(17)).focused($writing)
+                    .submitLabel(.done).autocorrectionDisabled()
+                    .frame(maxWidth: .infinity, minHeight: 44).accessibilityIdentifier("shelf.query")
+            } else {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 18) {
+                        ForEach(ShelfPart.allCases, id: \.self) { item in
+                            Button { pointed = nil; part = item } label: {
+                                Text(item.title).font(InkFont.body(16)).foregroundStyle(item == part ? theme.ink : theme.inkSoft)
+                                    .overlay(alignment: .bottom) {
+                                        if item == part { PaintStroke(RGB(hex: "#AE4028"), seed: 91).frame(height: 5).offset(y: 6) }
+                                    }
+                                    .frame(minHeight: 44).contentShape(.rect)
+                            }
+                            .accessibilityAddTraits(item == part ? .isSelected : [])
+                            .accessibilityIdentifier("shelf.part.\(item)")
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
+            }
+            Button {
+                searching.toggle()
+                query = ""
+                writing = searching
+            } label: {
+                Image(systemName: searching ? "xmark" : "magnifyingglass").font(.system(size: 17)).frame(width: 44, height: 44).contentShape(.rect)
+            }
+            .accessibilityLabel(searching ? L10n.tr("清空") : L10n.tr("找一样材料")).accessibilityIdentifier("shelf.search")
+        }
+        .padding(.leading, 19).padding(.trailing, 8)
+    }
+
+    // MARK: Pans
+
+    private var shown: [Ingredient] {
+        let key = L10n.searchKey(query)
+        guard searching, !key.isEmpty else { return ingredients.filter { ShelfPart.of($0.kind) == part } }
+        return ingredients.filter { $0.searchNames.contains { L10n.searchKey($0).contains(key) } }
+    }
+
+    private var pans: some View {
+        ScrollViewReader { paper in
+            ScrollView {
+                let list = shown
+                let everyday = Kitchen.items().filter { !supply.owned.contains($0) }
+                if part == .kitchen, !searching, everyday.count > 3 {
+                    Button { actions.stock(everyday) } label: {
+                        Text(L10n.tr("柠檬、糖、鸡蛋这些常见的，家里都有")).font(InkFont.body(15)).foregroundStyle(theme.accent)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(.rect)
+                    }
+                    .padding(.horizontal, 19).accessibilityIdentifier("shelf.everyday")
+                }
+                PanGrid(ingredients: list, pointed: pointed, isWet: { supply.owned.contains($0.id) }) { ingredient in
+                    pointed = nil
+                    actions.toggle(ingredient)
+                }
+                if searching, !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                    Button { actions.custom(query.trimmingCharacters(in: .whitespaces)) } label: {
+                        Text(L10n.tr("没有？自己加一样")).font(InkFont.body(16)).foregroundStyle(theme.accent)
+                            .frame(minHeight: 48).contentShape(.rect)
+                    }
+                    .accessibilityIdentifier("shelf.custom")
+                }
+            }
+            .scrollIndicators(.hidden).scrollDismissesKeyboard(.immediately)
+            .onChange(of: pointed) { _, id in
+                guard let id else { return }
+                // The part it stands in may only just have been laid out.
+                Task { withAnimation(reduced ? nil : .easeOut(duration: 0.3)) { paper.scrollTo(id, anchor: .center) } }
+            }
+        }
+    }
+
+    @ViewBuilder private var foot: some View {
+        if let suggested, let next = supply.next, !next.unlocks.isEmpty, !supply.owned.contains(suggested.id), !searching,
+           ingredients.contains(where: { $0.id == suggested.id }) {
+            Button {
+                part = ShelfPart.of(suggested.kind)
+                pointed = suggested.id
+            } label: {
+                Text(L10n.count("买{1}，能多调 {0} 杯", next.unlocks.count, suggested.name))
+                    .font(InkFont.body(16)).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(.rect)
+            }
+            .padding(.horizontal, 19).accessibilityIdentifier("pan.next")
+        }
+    }
+
+    // MARK: Photo
+
+    private func failure(_ words: String, canRetry: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(verbatim: words).font(InkFont.body(17)).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 26) {
+                if canRetry {
+                    Button(action: actions.retryPhoto) { Text(L10n.tr("重试")).font(InkFont.item(17)).frame(minHeight: 44).contentShape(.rect) }
+                }
+                Button { choosingPhoto = false; actions.closePhoto() } label: {
+                    Text(L10n.tr("自己点")).font(InkFont.item(17)).frame(minHeight: 44).contentShape(.rect)
+                }
+            }
+            .foregroundStyle(theme.accent)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 19).padding(.top, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func found(_ photo: ShelfPhoto) -> some View {
+        let all = photo.fresh + photo.known
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(all.isEmpty ? L10n.tr("没认出酒来，换个亮一点的角度再拍一张")
+                 : photo.fresh.isEmpty ? L10n.tr("这些家里都有了") : L10n.count("认出了 {0} 样", all.count) + L10n.listSeparator + L10n.count("新添 {0} 样", photo.fresh.count))
+                .font(InkFont.body(17)).padding(.horizontal, 19).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .accessibilityIdentifier("shelf.found")
+            ScrollView {
+                PanGrid(ingredients: all, pointed: nil, isWet: { ingredient in
+                    supply.owned.contains(ingredient.id) && (lit.contains(ingredient.id) || !photo.fresh.contains { $0.id == ingredient.id })
+                }) { actions.toggle($0) }
+            }
+            .scrollIndicators(.hidden)
+            if let question = photo.question {
+                ask(question)
+            } else if !all.isEmpty {
+                Text(L10n.tr("认错了，点一下去掉")).font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
+                    .padding(.horizontal, 19).frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            }
+        }
+        .task(id: photo.fresh.map(\.id)) {
+            // One pan after another, like someone naming them.
+            for ingredient in photo.fresh where !lit.contains(ingredient.id) {
+                if !reduced { try? await Task.sleep(for: .milliseconds(260)) }
+                guard !Task.isCancelled else { return }
+                lit.insert(ingredient.id)
+            }
+        }
+    }
+
+    private func ask(_ question: ShelfPhoto.Question) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(question.label.isEmpty ? L10n.tr("有一瓶没看清，是什么？") : L10n.tr("「{0}」是什么酒？", question.label))
+                .font(InkFont.body(16)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 24) {
+                if let guess = question.guess {
+                    Button { actions.answer(guess) } label: { choice(guess.name) }.accessibilityIdentifier("shelf.guess")
+                }
+                Button(action: actions.identify) { choice(L10n.tr("找一找")) }.accessibilityIdentifier("shelf.identify")
+                Button { actions.answer(nil) } label: { choice(L10n.tr("跳过")) }.foregroundStyle(theme.inkSoft).accessibilityIdentifier("shelf.skip")
+            }
+            .foregroundStyle(theme.accent)
+        }
+        .padding(.horizontal, 19).padding(.top, 10).padding(.bottom, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func choice(_ words: String) -> some View {
+        Text(verbatim: words).font(InkFont.item(17)).lineLimit(1).minimumScaleFactor(0.7).frame(minHeight: 44).contentShape(.rect)
+    }
+}
+
+/// Pans in rows, as many to a row as fit. In the largest type each has a line to itself.
+struct PanGrid: View {
+    let ingredients: [Ingredient]
+    let pointed: IngredientID?
+    let isWet: (Ingredient) -> Bool
+    let tap: (Ingredient) -> Void
+    @Environment(\.inkTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    var body: some View {
+        let large = typeSize.isAccessibilitySize
+        LazyVGrid(columns: large ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 62), spacing: 3)], spacing: large ? 2 : 9) {
+            ForEach(ingredients) { ingredient in
+                let wet = isWet(ingredient)
+                Button { tap(ingredient) } label: {
+                    Group {
+                        if large {
+                            HStack(spacing: 14) {
+                                PaintPan(ingredient, wet: wet).frame(width: 52, height: 50).opacity(wet ? 1 : 0.5)
+                                Text(verbatim: ingredient.name).font(InkFont.body(17)).frame(maxWidth: .infinity, alignment: .leading)
+                                if wet { Image(systemName: "checkmark") }
+                            }
+                            .padding(.horizontal, 6)
+                        } else {
+                            VStack(spacing: 2) {
+                                PaintPan(ingredient, wet: wet).frame(width: 52, height: 49).opacity(wet ? 1 : 0.5)
+                                Text(verbatim: ingredient.panName).font(InkFont.body(12.5)).lineLimit(1).minimumScaleFactor(0.75)
+                                    .overlay(alignment: .bottom) {
+                                        if pointed == ingredient.id { PaintStroke(RGB(hex: ingredient.color), seed: 35).frame(height: 4).offset(y: 4) }
+                                    }
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 70)
+                            .scaleEffect(pointed == ingredient.id && !reduced ? 1.1 : 1)
+                            .animation(reduced ? nil : .spring(response: 0.34, dampingFraction: 0.6), value: pointed)
+                        }
+                    }
+                    .foregroundStyle(wet || pointed == ingredient.id ? theme.ink : theme.inkSoft).contentShape(.rect)
+                }
+                .id(ingredient.id)
+                .accessibilityLabel(ingredient.name)
+                .accessibilityAddTraits(wet ? .isSelected : [])
+                .accessibilityIdentifier("pan." + ingredient.id.rawValue)
+            }
+        }
+        .buttonStyle(.plain).padding(.horizontal, 14).padding(.vertical, 6)
+    }
+}
+
+/// The picture while it is being read: light passes over it, down and up again.
+private struct PhotoReading: View {
+    let picture: Image?
+    let words: String
+    @Environment(\.inkTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Color.clear.overlay {
+                if let picture { picture.resizable().scaledToFill() }
+            }
+            .overlay {
+                if !reduced, picture != nil {
+                    GeometryReader { page in
+                        Rectangle().fill(LinearGradient(colors: [.clear, .white.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom))
+                            .frame(height: 110)
+                            .phaseAnimator([false, true]) { light, low in light.offset(y: low ? page.size.height : -110) } animation: { _ in .easeInOut(duration: 1.5) }
+                    }
+                }
+            }
+            .clipped().accessibilityHidden(true)
+            Text(verbatim: words).font(InkFont.body(16)).foregroundStyle(theme.inkSoft)
+                .padding(.horizontal, 19).frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        }
+    }
+}
+
+/// The foot of the card in the light of what is at home: the front of the shelf, and the way in.
+struct ShelfLedge: View {
+    let ingredients: [Ingredient]
+    let supply: ColourPantry
+    let open: () -> Void
+    @Environment(\.inkTheme) private var theme
+
+    var body: some View {
+        let own = ingredients.filter { supply.owned.contains($0.id) }
+        Button(action: open) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(L10n.tr("酒架")).font(InkFont.item(18))
+                    Text(own.isEmpty ? L10n.tr("还空着，拍一张就能填满") : L10n.count("{0} 样材料", own.count)).font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
+                    Spacer(minLength: 0)
+                    Text(L10n.tr("打开")).font(InkFont.body(15)).foregroundStyle(theme.accent)
+                }
+                .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 19).frame(minHeight: 34)
+                HStack(spacing: 5) {
+                    ForEach(own.isEmpty ? Array(ingredients.prefix(14)) : Array(own.prefix(14))) { ingredient in
+                        PaintPan(ingredient, wet: !own.isEmpty).frame(width: 46, height: 43).opacity(own.isEmpty ? 0.4 : 1)
+                    }
+                }
+                .padding(.leading, 14).frame(maxWidth: .infinity, alignment: .leading).clipped()
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain).foregroundStyle(theme.ink)
+        .gesture(DragGesture(minimumDistance: 14).onEnded { if $0.translation.height < -20 { open() } }, including: .gesture)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L10n.tr("酒架") + L10n.listSeparator + L10n.count("{0} 样材料", own.count))
+        .accessibilityHint(L10n.tr("打开")).accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("colours.shelf")
+    }
+}

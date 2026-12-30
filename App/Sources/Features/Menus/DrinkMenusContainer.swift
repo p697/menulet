@@ -10,7 +10,7 @@ struct DrinkMenusContainer: View {
     @Environment(Router.self) private var router
     @State private var archived = false
     @State private var creating = false
-    @State private var pendingCreation: Bool?
+    @State private var pendingCreation: MenuCreationSheet.Way?
     @State private var printPreview: DrinkMenu?
     @State private var showingExports = false
     @State private var rendering = false
@@ -67,12 +67,12 @@ struct DrinkMenusContainer: View {
             .toolbarVisibility(.hidden, for: .navigationBar)
             .navigationTitle(archived ? L10n.tr("已归档") : L10n.tr("酒单"))
             .sheet(isPresented: $creating, onDismiss: {
-                guard let ingredients = pendingCreation else { return }
+                guard let way = pendingCreation else { return }
                 pendingCreation = nil
-                create(ingredients: ingredients)
+                if way == .colours { router.pickDrinks() } else { create(ingredients: way == .ingredients) }
             }) {
-                MenuCreationSheet { ingredients in
-                    pendingCreation = ingredients
+                MenuCreationSheet { way in
+                    pendingCreation = way
                     creating = false
                 }
             }

@@ -569,9 +569,9 @@ import Testing
 
     @Test func modeSwitchDoesNotSpillOrConfuseACover() {
         let router = Router()
-        router.selectTab(.cabinet)
+        router.selectTab(.drinkMenus)
         router.selectTab(.counter)
-        #expect(router.tab == .cabinet)
+        #expect(router.tab == .drinkMenus)
         #expect(router.barTarget != nil)
         router.visitRecipeFromBar("personal_example")
         #expect(router.detailTarget == nil)

@@ -8,16 +8,12 @@ import SwiftUI
 public struct ColourScreen: View {
     public struct Actions {
         public var find: () -> Void = {}
-        public var tonight: () -> Void = {}
-        public var alcoholFree: (() -> Void)?
         public var counter: () -> Void = {}
         public var journal: () -> Void = {}
         public var replaceDetail: ((Recipe) -> Void)?
-        public var compose: () -> Void = {}
         public var printSelection: ([Recipe], Bool) -> Bool = { _, _ in false }
         public var full: () -> Void = {}
-        public var toggle: (Ingredient) -> Void = { _ in }
-        public var cabinet: () -> Void = {}
+        public var shelf = ShelfActions()
         public var settings: () -> Void = {}
         /// The drink stands on the first page now.
         public var picked: () -> Void = {}
@@ -33,11 +29,12 @@ public struct ColourScreen: View {
     @State private var lift = 0.0
     private let supply: ColourPantry
     private let matches: [ColourLight: Set<String>]
-    @SceneStorage("studio.colourLight") private var light = ColourLight.all
-    @State private var mixing = false
-    @State private var filtering = false
-    @State private var more = false
-    @State private var picking = false
+    private let photo: ShelfPhoto?
+    @SceneStorage(ColourLight.key) private var light = ColourLight.all
+    /// The shelf stands open under the card.
+    @Binding private var shelving: Bool
+    /// Drops are being picked for a menu.
+    @Binding private var picking: Bool
     @State private var pickedIDs: [String] = []
     private var included: Set<String>? { matches[light] }
     @State private var bloom = 0.0
@@ -56,20 +53,20 @@ public struct ColourScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// `had` holds the cocktails in the journal.
-    public init(model: MenuScreen.Model, had: Set<String>, supply: ColourPantry = .init(), actions: Actions) {
+    public init(model: MenuScreen.Model, had: Set<String>, supply: ColourPantry = .init(), photo: ShelfPhoto? = nil,
+                shelving: Binding<Bool> = .constant(false), picking: Binding<Bool> = .constant(false), actions: Actions) {
         self.model = model
         self.supply = supply
-        let listed = model.swatches
-        matches = [.ready: Set(listed.filter { supply.ready[$0.swatchID] != nil }.map(\.id)),
-                   .mine: Set(listed.filter { had.contains($0.swatchID) }.map(\.id)),
-                   .liked: Set(listed.filter { supply.liked[$0.swatchID] != nil }.map(\.id)),
-                   .creations: model.personal]
+        self.photo = photo
+        _shelving = shelving
+        _picking = picking
+        matches = ColourLight.matches(model, had: had, supply: supply)
         self.actions = actions
     }
 
     public var body: some View {
         Group {
-            if typeSize.isAccessibilitySize { list } else { card }
+            if !typeSize.isAccessibilitySize { card } else if shelving { shelf } else { list }
         }
         .foregroundStyle(theme.ink)
         .background(PaperBackground())
@@ -77,6 +74,11 @@ public struct ColourScreen: View {
             leaving = false
             bloom = 0
             if light == .creations && model.personal.isEmpty { light = .all }
+        }
+        .onChange(of: shelving, initial: true) { _, open in
+            guard open else { return }
+            calm()
+            light = .ready
         }
         .onDisappear { hand = nil; calm() }
         .onChange(of: included) { _, visible in
@@ -92,14 +94,15 @@ public struct ColourScreen: View {
             let count = model.swatches.count
             // Standing half open, the card lies flat under the hand and the drink it points at stands above the fold.
             let empty = included?.isEmpty == true && (light == .mine || light == .liked)
-            let top = page.bend.map { $0.upperBound + 12 } ?? (Self.head + (empty ? 52 : 0))
-            let bottom: CGFloat = mixing ? min(202, max(0, page.size.height - top - 90)) : 10
-            let area = CGRect(x: 14, y: top, width: max(1, page.size.width - 28), height: max(1, page.size.height - top - bottom))
+            // With the shelf open it is the shelf that lies flat, and the card goes above the fold.
+            let top = shelving ? Self.head : page.bend.map { $0.upperBound + 12 } ?? (Self.head + (empty ? 52 : 0))
+            let bottom = shelving ? page.size.height - (page.bend?.lowerBound ?? Self.head + max(132, page.size.height * 0.29)) : ledgeHeight
+            let area = CGRect(x: 14, y: top, width: max(1, page.size.width - 28), height: max(1, page.size.height - top - bottom - (shelving ? 6 : 0)))
             let grid = ColourGrid(count: count, in: area)
             let drops = order.drops(model, had: included ?? [], columns: grid.columns)
             let chosen = touch.chosen.flatMap { drops.indices.contains($0) ? selectedRecipe(drops[$0]) : nil }
             VStack(alignment: .leading, spacing: 0) {
-                heading(chosen, glimpse: page.bend == nil).padding(.horizontal, 19).frame(height: Self.head, alignment: .topLeading)
+                heading(chosen, glimpse: page.bend == nil || shelving).padding(.horizontal, 19).frame(height: Self.head, alignment: .topLeading)
                 if included?.isEmpty == true && (light == .mine || light == .liked) {
                     Text(light == .mine ? L10n.tr("喝过一杯，就上一格色") : L10n.tr("收藏过的酒都在这儿，想喝了随时来翻。"))
                         .font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
@@ -108,17 +111,16 @@ public struct ColourScreen: View {
                         .background(PaperBackground())
                 }
                 Spacer(minLength: 0)
-                if mixing {
-                    if bottom < 190 {
-                        InkScroll { box }.frame(height: bottom)
-                    } else {
-                        box.frame(height: bottom, alignment: .bottom)
-                    }
+                if shelving {
+                    shelf.frame(height: page.bend.map { page.size.height - $0.upperBound } ?? bottom)
+                        .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+                } else {
+                    ledge.frame(height: ledgeHeight)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(alignment: .top) {
-                if let bend = page.bend { upright(chosen).frame(height: max(1, bend.lowerBound - Self.head - 12)).padding(.top, Self.head) }
+                if let bend = page.bend, !shelving { upright(chosen).frame(height: max(1, bend.lowerBound - Self.head - 12)).padding(.top, Self.head) }
             }
             .opacity(leaving ? 0 : 1)
             .background {
@@ -131,6 +133,8 @@ public struct ColourScreen: View {
                     let corner = sheet.frame(in: .global).origin
                     let shift = CGPoint(x: page.origin.x - corner.x, y: page.origin.y - corner.y)
                     ColourCard(drops, grid: grid.moved(by: shift), touch: touch.moved(by: shift), lift: lift, mine: included == nil ? 0 : 1, bloom: bloom)
+                        // Another number of columns is another arrangement: the two cross over instead of jumping.
+                        .id(grid.columns).transition(.opacity)
                         .animation(glides && !reduceMotion ? .interactiveSpring(response: 0.16, dampingFraction: 0.86) : nil, value: touch.point)
                         .mask { LinearGradient(colors: [isOpenSpread ? .clear : .black, .black], startPoint: direction == .rightToLeft ? .leading : .trailing,
                                                endPoint: UnitPoint(x: direction == .rightToLeft ? 0.06 : 0.94, y: 0.5)) }
@@ -162,6 +166,46 @@ public struct ColourScreen: View {
     }
 
     private static let head: CGFloat = 64
+
+    /// What the card stands on in this light: the shelf, the journal, or the counter.
+    private var ledgeHeight: CGFloat {
+        guard !picking else { return 10 }
+        return switch light {
+        case .ready: 98
+        case .mine, .creations: 54
+        default: 10
+        }
+    }
+
+    @ViewBuilder private var ledge: some View {
+        if picking { Color.clear } else {
+            switch light {
+            case .ready: ShelfLedge(ingredients: shelved, supply: supply) { withAnimation(spring) { shelving = true } }
+            case .mine: way(L10n.tr("翻翻每一杯的记录"), "journal", actions.journal)
+            case .creations: way(L10n.tr("从空杯调一杯"), "counter", actions.counter)
+            default: Color.clear
+            }
+        }
+    }
+
+    private func way(_ title: String, _ id: String, _ go: @escaping () -> Void) -> some View {
+        Button(action: go) {
+            Text(verbatim: title).font(InkFont.body(17)).foregroundStyle(theme.accent)
+                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(.rect)
+        }
+        .buttonStyle(.plain).padding(.horizontal, 19).accessibilityIdentifier("colours." + id)
+    }
+
+    /// Every pan there is, and whatever stands at home that no recipe asks for.
+    private var shelved: [Ingredient] {
+        let known = Set(model.pans.map(\.id))
+        return model.pans + supply.owned.subtracting(known).subtracting(Pantry.staples).sorted().compactMap { model.catalog[$0] }
+    }
+
+    private var shelf: some View {
+        PaintShelf(ingredients: shelved, supply: supply, suggested: supply.next.flatMap { model.catalog[$0.ingredient] }, photo: photo,
+                   actions: actions.shelf) { withAnimation(spring) { shelving = false } }
+    }
 
     /// Whether the finger has set off from where it came down.
     private enum Hand { case still, moving }
@@ -262,11 +306,6 @@ public struct ColourScreen: View {
 
     // MARK: Words
 
-    private var box: some View {
-        ColourBox(ingredients: model.pans, supply: supply, suggested: supply.next.flatMap { model.catalog[$0.ingredient] },
-                  tap: actions.toggle, close: { withAnimation(spring) { mixing = false } })
-    }
-
     private func mark(_ id: String) {
         if let index = pickedIDs.firstIndex(of: id) { pickedIDs.remove(at: index) }
         else if pickedIDs.count < 100 { pickedIDs.append(id) }
@@ -296,34 +335,16 @@ public struct ColourScreen: View {
                 }
                 .disabled(pickedIDs.isEmpty).accessibilityIdentifier("colours.print-selection")
             } else {
-                Button { filtering = true } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 7) {
-                        Text(verbatim: light.title).font(InkFont.display(26))
-                        Text(verbatim: String(included?.count ?? model.swatches.count)).font(InkFont.body(17)).foregroundStyle(theme.inkSoft)
-                        Image(systemName: "chevron.down").font(.system(size: 12, weight: .medium)).foregroundStyle(theme.inkSoft)
-                    }
-                    .lineLimit(1).minimumScaleFactor(0.55).frame(minHeight: 44).contentShape(.rect)
+                // Two lights to switch between; a rarer one, turned on from 找酒, takes the second place while it is on.
+                HStack(alignment: .firstTextBaseline, spacing: 18) {
+                    word(.all)
+                    word(light == .all ? .ready : light)
                 }
-                .accessibilityIdentifier("colours.all")
-                .paperMenu(L10n.tr("色谱"), isPresented: $filtering) { options }
                 Spacer(minLength: 0)
-                if !mixing, included?.isEmpty != true {
-                    Button { picking = true } label: {
-                        Image(systemName: "menucard").frame(width: 44, height: 44).contentShape(.rect)
-                    }
-                    .accessibilityLabel(L10n.tr("制作酒单")).accessibilityIdentifier("colours.pick")
-                }
-                if light == .ready, !mixing {
-                    Button { withAnimation(spring) { mixing = true } } label: {
-                        Image(systemName: "paintpalette").frame(width: 44, height: 44).contentShape(.rect)
-                    }
-                    .accessibilityLabel(L10n.tr("选择材料")).accessibilityIdentifier("colours.pans")
-                }
                 Button(action: actions.find) { Image(systemName: "magnifyingglass").frame(width: 44, height: 44).contentShape(.rect) }
                     .accessibilityLabel(L10n.tr("找酒")).accessibilityIdentifier("colours.search")
-                Button { more = true } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(.rect) }
-                    .accessibilityLabel(L10n.tr("更多")).accessibilityIdentifier("colours.more")
-                    .paperMenu(isPresented: $more) { doors }
+                Button(action: actions.settings) { Image(systemName: "gearshape").frame(width: 44, height: 44).contentShape(.rect) }
+                    .accessibilityLabel(L10n.tr("设置")).accessibilityIdentifier("colours.settings")
             }
         }
         .buttonStyle(.plain).font(.system(size: 19)).padding(.top, 4)
@@ -337,42 +358,25 @@ public struct ColourScreen: View {
         return Text("\(title)\(echo)")
     }
 
-    @ViewBuilder private var options: some View {
-        ForEach(ColourLight.allCases, id: \.self) { item in
-            if item != .creations || !model.personal.isEmpty {
-                Button {
-                    calm()
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.38)) {
-                        light = item
-                        mixing = item == .ready
-                    }
-                } label: {
-                    HStack {
-                        Text(verbatim: item.title)
-                        Spacer()
-                        Text(verbatim: String(matches[item]?.count ?? model.swatches.count)).foregroundStyle(theme.inkSoft)
-                        if item == light { Image(systemName: "checkmark") }
-                    }
-                }
-                .accessibilityLabel(item.title)
-                .accessibilityAddTraits(item == light ? .isSelected : [])
-                .accessibilityIdentifier(item == .all ? "colours.showAll" : "colours." + item.rawValue)
+    private func word(_ item: ColourLight) -> some View {
+        let on = item == light
+        return Button {
+            guard !on else { return }
+            calm()
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.38)) {
+                light = item
+                shelving = false
             }
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                Text(verbatim: item.title).font(on ? InkFont.display(25) : InkFont.body(18))
+                Text(verbatim: String(matches[item]?.count ?? model.swatches.count)).font(InkFont.body(15))
+            }
+            .foregroundStyle(on ? theme.ink : theme.inkSoft)
+            .lineLimit(1).minimumScaleFactor(0.55).frame(minHeight: 44).contentShape(.rect)
         }
-    }
-
-    @ViewBuilder private var doors: some View {
-        if light == .ready && !supply.ready.isEmpty { door("制作酒单", "create-menu", actions.compose) }
-        door("我的收藏", "journal", actions.journal)
-        door("调酒台", "counter", actions.counter)
-        if let alcoholFree = actions.alcoholFree { door("无酒精", "alcohol-free", alcoholFree) }
-        door("今晚能调", "tonight", actions.tonight)
-        door("酒柜", "cabinet", actions.cabinet)
-        door("设置", "settings", actions.settings)
-    }
-
-    private func door(_ title: String, _ id: String, _ go: @escaping () -> Void) -> some View {
-        Button(action: go) { Text(L10n.tr(title)) }.accessibilityIdentifier("colours." + id)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("colours." + item.rawValue)
     }
 
     // MARK: Without the card
@@ -415,7 +419,7 @@ public struct ColourScreen: View {
         InkScroll {
             LazyVStack(alignment: .leading, spacing: 0) {
                 heading(nil)
-                if mixing { box }
+                if !picking, light != .all { ledge.frame(minHeight: light == .ready ? 98 : 54) }
                 ForEach(groups, id: \.color) { group in
                     Text(verbatim: group.color.name).font(InkFont.item()).foregroundStyle(theme.inkSoft)
                         .padding(.top, 22).padding(.bottom, 6).accessibilityAddTraits(.isHeader)

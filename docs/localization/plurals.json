@@ -31,7 +31,9 @@
       {"source": "只差一样的 {0} 杯", "contexts": ["Title of the Ready tonight page when nothing is ready: drinks missing exactly one ingredient, the number large. en: 8 drinks one ingredient away"]},
       {"source": "{0} 样材料", "contexts": ["The bar's header, first half: how many ingredients are in it. Followed by ' · ' and how many drinks they make. en: 17 ingredients"]},
       {"source": "放进酒柜（+{0} 杯）", "contexts": ["Raid the fridge page's button: puts the circled kitchen things in the bar, and says how many more drinks that makes. en: Add to bar (+6 drinks)"]},
-      {"source": "{0} 多款酒", "contexts": ["Welcome page, first of four plain facts joined by \" · \": how many drinks the app holds, rounded down to hundreds ({0}: 400, 500…), so 'more than {0}'. A fact, not a slogan. en: {0}+ drinks"]}
+      {"source": "{0} 多款酒", "contexts": ["Welcome page, first of four plain facts joined by \" · \": how many drinks the app holds, rounded down to hundreds ({0}: 400, 500…), so 'more than {0}'. A fact, not a slogan. en: {0}+ drinks"]},
+      {"source": "新添 {0} 样", "contexts": ["The shelf after a photo: how many of the bottles it read are new. Follows '认出了 {0} 样' and a comma. en: 3 new"]},
+      {"source": "放进酒架 {0} 样", "contexts": ["Scan review button: circles the kept bottles in the cabinet being edited (saved there with its own Add to bar). en: Add 3 to my bar"]}
     ]
   }
 }

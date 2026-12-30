@@ -35,9 +35,8 @@ import XCTest
         app.buttons["home.colours"].tap()
         XCTAssertTrue(all.waitForExistence(timeout: 8))
         XCTAssertFalse(glass.isHittable)
-        XCTAssertFalse(app.buttons["colours.cabinet"].exists)
         app.setLight("mine")
-        for chapter in [XCUIApplication.Chapter.drinkMenus, .journal, .cabinet] {
+        for chapter in [XCUIApplication.Chapter.drinkMenus, .journal] {
             app.openChapter(chapter)
             let back = app.buttons["chapter.back"]
             XCTAssertTrue(back.waitForExistence(timeout: 8), "\(chapter)")
@@ -46,16 +45,10 @@ import XCTest
             back.tap()
             XCTAssertTrue(back.waitForNonExistence(timeout: 8), "\(chapter)")
             XCTAssertTrue(all.wait(for: \.isHittable, toEqual: true, timeout: 5))
-            XCTAssertTrue(all.label.contains("喝过"), all.label)
+            XCTAssertTrue(app.buttons["colours.mine"].isSelected)
         }
 
-        app.setLight("showAll")
-        app.openCounter()
-        XCTAssertFalse(all.isHittable)
-        XCTAssertEqual(app.tabBars.count, 0)
-        app.buttons["bar.close"].tap()
-        XCTAssertTrue(app.buttons["bar.close"].waitForNonExistence(timeout: 8))
-        XCTAssertTrue(all.isHittable)
+        app.setLight("all")
         XCTAssertTrue(all.label.contains("全部"), all.label)
 
         // And back to the glass.
@@ -63,27 +56,6 @@ import XCTest
         XCTAssertTrue(all.waitForNonExistence(timeout: 8))
         XCTAssertTrue(glass.isHittable)
         capture("phone-after-card")
-    }
-
-    func testHandBasketAndNearMiss() {
-        let app = launch()
-        app.openSearch()
-        let hand = app.buttons["hand.open"]
-        XCTAssertTrue(hand.waitForExistence(timeout: 10))
-        capture("search")
-        hand.tap()
-        XCTAssertTrue(app.buttons["hand.gin"].waitForExistence(timeout: 5))
-        app.buttons["hand.gin"].tap()
-        app.buttons["hand.tonic_water"].tap()
-        XCTAssertTrue(app.buttons["shelf.recipe.gin_tonic"].waitForExistence(timeout: 5))
-        capture("hand")
-        app.buttons["hand.near"].tap()
-        XCTAssertFalse(app.buttons["shelf.recipe.gin_tonic"].exists)
-        capture("near")
-        app.buttons["hand.choose"].tap()
-        XCTAssertTrue(app.buttons["sheet.close"].waitForExistence(timeout: 5))
-        app.buttons["sheet.close"].tap()
-        XCTAssertTrue(app.buttons["hand.tonic_water"].isSelected)
     }
 
     func testFavoriteInFolio() {

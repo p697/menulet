@@ -5,7 +5,6 @@ import Screens
 import SwiftUI
 
 extension AppModel {
-    /// Plain swatches are reversible with one tap. A real bottle may carry a brand or a low-stock mark.
     /// Puts one on the shelf and says how many more drinks that makes.
     @discardableResult func shelve(_ ingredient: Ingredient) -> Int {
         let before = menu.ready.count
@@ -13,6 +12,7 @@ extension AppModel {
         return max(0, menu.ready.count - before)
     }
 
+    /// Plain swatches are reversible with one tap. A real bottle may carry a brand or a low-stock mark.
     func togglePan(_ ingredient: Ingredient, confirm: (CabinetEntry) -> Void) {
         let id = ingredient.id
         guard !Pantry.staples.contains(id) else { return }

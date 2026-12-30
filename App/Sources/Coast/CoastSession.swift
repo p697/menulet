@@ -18,7 +18,7 @@ import Observation
             case .mixers: CoastOrder.tr("饮品")
             case .flavor: CoastOrder.tr("调味")
             case .garnish: CoastOrder.tr("装饰")
-            case .cabinet: L10n.tr("酒柜")
+            case .cabinet: L10n.tr("酒架")
             }
         }
     }

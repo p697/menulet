@@ -865,13 +865,13 @@ struct IngredientLine: View {
 
     @ViewBuilder private var offer: some View {
         if let gained {
-            Text(gained > 0 ? L10n.tr("又能多调 {0} 杯", gained) : L10n.tr("放进酒架了")).font(InkFont.body(14)).foregroundStyle(theme.inkSoft)
+            Text(gained > 0 ? L10n.count("多调 {0} 杯", gained) : L10n.tr("放进酒架了")).font(InkFont.body(14)).foregroundStyle(theme.inkSoft)
                 .transition(.opacity).accessibilityHidden(true)
         } else if line.status == .missing || line.status == .optionalMissing, let ingredient, let shelve, !Pantry.staples.contains(ingredient.id) {
             Button {
                 let more = shelve(ingredient)
                 InkFeedback.added()
-                AccessibilityNotification.Announcement(more > 0 ? L10n.tr("又能多调 {0} 杯", more) : L10n.tr("放进酒架了")).post()
+                AccessibilityNotification.Announcement(more > 0 ? L10n.count("多调 {0} 杯", more) : L10n.tr("放进酒架了")).post()
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { gained = more }
             } label: {
                 Text(ingredient.kind.isBottle ? L10n.tr("放进酒架") : L10n.tr("其实有")).font(InkFont.body(15)).foregroundStyle(theme.accent)

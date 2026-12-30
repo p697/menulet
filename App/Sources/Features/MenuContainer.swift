@@ -53,42 +53,39 @@ extension AppModel {
     }
 }
 
-/// Every drink by its colour, and the way to the rest of the app.
+/// Every drink by its colour, with the shelf under it.
 struct ColourContainer: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @Environment(\.openRecipe) private var openRecipe
 
+    @State private var scan: ShelfScan?
+    @State private var door: ShelfFlow.Door?
     @State private var removing: CabinetEntry?
-    @State private var draft: TonightContainer.MenuDraft?
     @State private var printError: String?
 
     var body: some View {
-        let supply = ColourPantry(ready: model.menu.colourReady, favorites: model.favoriteRecipes,
-                                  pantry: model.pantry, next: model.suggestions.first)
-        ColourScreen(model: model.menuPage, had: model.hadCocktails, supply: supply, actions: actions)
+        @Bindable var router = router
+        ColourScreen(model: model.menuPage, had: model.hadCocktails, supply: model.colourPantry, photo: scan?.shown,
+                     shelving: $router.isShelfOpen, picking: $router.isPickingDrinks, actions: actions)
             .paperNavigation(.colours)
-            .confirmBottleRemoval($removing)
-            .createFromShelf($draft)
+            .modifier(ShelfFlow(scan: $scan, door: $door, removing: $removing))
             .menuSaveError($printError)
     }
 
     private var actions: ColourScreen.Actions {
         var actions = ColourScreen.Actions()
         actions.find = { router.push(.find, in: .menu) }
-        actions.tonight = { router.push(.tonight, in: .menu) }
-        actions.alcoholFree = { router.push(.collection(MenuCollection.alcoholFree.id), in: .menu) }
         actions.counter = { router.openBar() }
         actions.journal = { router.selectTab(.journal) }
-        actions.compose = {
-            guard !model.menu.colourReady.isEmpty else { return }
-            draft = TonightContainer.MenuDraft(choices: model.menu.colourReady, catalog: model.catalog, pantry: model.pantry)
-        }
         actions.full = { printError = L10n.tr("一份酒单最多收录 100 款酒。") }
         actions.printSelection = { recipes, fromShelf in
-            var menu = fromShelf
-                ? TonightContainer.MenuDraft(choices: [], catalog: model.catalog, pantry: model.pantry).menu
-                : DrinkMenu(title: L10n.tr("新建酒单"))
+            var menu = DrinkMenu(title: fromShelf ? L10n.tr("今晚的酒单") : L10n.tr("新建酒单"))
+            if fromShelf {
+                menu.usesIngredients = true
+                let available = model.pantry.owned.union(model.pantry.includesStaples ? Pantry.staples : [])
+                menu.ingredients = available.sorted().compactMap { model.catalog[$0] }
+            }
             menu.selectedPosterStyle = .dusk
             for recipe in recipes { menu.add(recipe, catalog: model.catalog) }
             do {
@@ -100,8 +97,7 @@ struct ColourContainer: View {
                 return false
             }
         }
-        actions.toggle = { ingredient in model.togglePan(ingredient, confirm: { removing = $0 }) }
-        actions.cabinet = { router.selectTab(.cabinet) }
+        actions.shelf = ShelfActions(model, scan: $scan, door: $door, removing: $removing)
         actions.settings = router.showSettings
         actions.open = { openRecipe($0.id) }
         if router.detailTarget?.inline == true { actions.replaceDetail = { router.selectDetail(.recipe($0.id)) } }
@@ -113,6 +109,12 @@ struct ColourContainer: View {
         }
 
         return actions
+    }
+}
+
+extension AppModel {
+    var colourPantry: ColourPantry {
+        ColourPantry(ready: menu.colourReady, favorites: favoriteRecipes, pantry: pantry, next: suggestions.first)
     }
 }
 
@@ -140,6 +142,7 @@ struct SearchContainer: View {
     @AppStorage(LocalUserData.recentSearchesKey, store: L10n.defaults) private var recentSearches = "[]"
     @Environment(AppModel.self) private var model
     @Environment(\.openRecipe) private var openRecipe
+    @Environment(Router.self) private var router
     @Binding var query: String
     @FocusState private var searchFocused: Bool
     @State private var letter: Feedback.Letter?
@@ -156,7 +159,8 @@ struct SearchContainer: View {
                 }.frame(minHeight: 44).accessibilityIdentifier("search.close")
             }.padding(.horizontal, 18).padding(.vertical, 8).font(InkFont.body(16))
             SearchScreen(model: model.menuPage, query: $query, recentSearches: $recentSearches,
-                         isEditing: searchFocused, reportMissing: { letter = Feedback.missing($0) },
+                         isEditing: searchFocused, lights: ColourLight.matches(model.menuPage, had: model.hadCocktails, supply: model.colourPantry).mapValues(\.count),
+                         showLight: { router.backToColours() }, reportMissing: { letter = Feedback.missing($0) },
                          endEditing: { searchFocused = false }) { recipe in openRecipe(recipe.id) }
         }
         .background(PaperBackground()).foregroundStyle(theme.ink)

@@ -1,7 +1,6 @@
 import XCTest
 
-/// Headers share a stable native bar: scrolling and modal flows must not move the page under them. Of the chapters only
-/// the cabinet still has a masthead in that bar.
+/// Headers share a stable native bar: scrolling and modal flows must not move the page under them.
 final class TabHeaderFlowTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
@@ -19,44 +18,10 @@ final class TabHeaderFlowTests: XCTestCase {
         add(shot)
     }
 
-    @MainActor func testCabinetMastheadCollapsesAndGivesWayToSelection() {
-        let app = launch(["-seed-cabinet"])
-        app.openChapter(.cabinet)
-        let title = app.staticTexts["tab-header-expanded"]
-        XCTAssertTrue(title.waitForExistence(timeout: 10))
-        XCTAssertEqual(title.label, "酒柜")
-        let add = app.buttons["添加材料"]
-        XCTAssertTrue(add.isHittable)
-        XCTAssertEqual(title.frame.midY, add.frame.midY, accuracy: 8)
-        XCTAssertLessThan(title.frame.maxX, add.frame.minX)
-        let navigation = app.navigationBars.firstMatch.frame
-        capture(app, "酒柜_紧凑页头")
-
-        for _ in 0..<2 { app.swipeUp() }
-        let compact = app.staticTexts["tab-header-collapsed"]
-        XCTAssertTrue(compact.waitForExistence(timeout: 5))
-        XCTAssertEqual(compact.label, "酒柜")
-        XCTAssertEqual(app.navigationBars.firstMatch.frame.maxY, navigation.maxY, accuracy: 1)
-        XCTAssertTrue(add.isHittable)
-        capture(app, "背景连续_酒柜")
-        for _ in 0..<5 where !title.exists { app.swipeDown() }
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
-        XCTAssertEqual(app.navigationBars.firstMatch.frame.maxY, navigation.maxY, accuracy: 1)
-
-        app.buttons["选择"].tap()
-        XCTAssertTrue(app.staticTexts["选择材料"].waitForExistence(timeout: 5))
-        XCTAssertFalse(title.exists)
-        app.buttons["完成"].tap()
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
-    }
-
     @MainActor func testEmptyChaptersInEnglish() {
         let app = launch(["-app-language", "en"])
-        app.openChapter(.cabinet)
-        let title = app.staticTexts["tab-header-expanded"]
-        XCTAssertTrue(title.waitForExistence(timeout: 10))
-        XCTAssertEqual(title.label, "Cabinet")
-        capture(app, "英文_空酒柜")
+        app.openShelf()
+        capture(app, "英文_空酒架")
         app.openChapter(.journal)
         XCTAssertTrue(app.staticTexts["My Folio"].waitForExistence(timeout: 5))
         capture(app, "英文_空画册")
@@ -102,11 +67,10 @@ final class TabHeaderFlowTests: XCTestCase {
 
     @MainActor func testLargestTypeKeepsChaptersAndActionsInReach() {
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        app.openChapter(.cabinet)
-        XCTAssertTrue(app.buttons["添加材料"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["tab-header-expanded"].exists)
-        XCTAssertTrue(app.staticTexts["酒柜"].firstMatch.isHittable)
-        capture(app, "酒柜_最大辅助字号")
+        app.openShelf()
+        XCTAssertTrue(app.buttons["pan.gin"].waitForExistence(timeout: 5))
+        capture(app, "酒架_最大辅助字号")
+        app.buttons["pan.done"].tap()
         app.writeRecipe()
         XCTAssertTrue(app.textFields["recipe-name"].waitForExistence(timeout: 5))
     }

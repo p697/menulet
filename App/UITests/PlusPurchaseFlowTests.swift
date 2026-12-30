@@ -136,7 +136,10 @@ final class PlusPurchaseFlowTests: XCTestCase {
         let session = try session()
         defer { session.clearTransactions() }
         let app = launch()
-        app.openChapter(.alcoholFree)
+        app.openSearch()
+        let zero = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '无酒精也好喝'")).firstMatch
+        for _ in 0..<8 where !zero.isHittable { app.swipeUp() }
+        zero.tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '没有酒精，也值得认真调一杯。'")).firstMatch.waitForExistence(timeout: 10))
         let ready = try await waitUntil { app.buttons["plus.purchase"].isEnabled }
         XCTAssertTrue(ready)

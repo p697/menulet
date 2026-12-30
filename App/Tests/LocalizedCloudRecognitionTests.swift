@@ -32,26 +32,53 @@ struct LocalizedCloudRecognitionTests {
         #expect(bottle.alreadyOwned)
     }
 
-    @Test @MainActor func stoppingSuppressesPendingMatchesAndTheNextScanCompletes() async throws {
-        let data = Data(#"""
-            {"bottles":[{"brand":"Cointreau","product":"L'Unique","category":"orange liqueur",
-                         "labelText":"COINTREAU","needsReview":false}],"note":"  note  "}
-            """#.utf8)
-        let reading = try JSONDecoder().decode(CloudRecognition.self, from: data)
-        let review = ScanReview()
-        review.match(reading, catalog: .shared) { _, _ in true }
-        let pending = try #require(review.mapping)
-        review.stop()
-        await pending.value
-        #expect(review.candidates.isEmpty)
-        #expect(review.note == nil)
+    private func reading(_ bottles: String) throws -> CloudRecognition {
+        try JSONDecoder().decode(CloudRecognition.self, from: Data(#"{"bottles":[\#(bottles)]}"#.utf8))
+    }
 
-        review.match(reading, catalog: .shared) { _, _ in false }
-        await review.mapping?.value
-        #expect(!review.isScanning)
-        #expect(review.note == "note")
-        #expect(review.candidates.map(\.ingredient?.id) == ["triple_sec"])
-        #expect(review.candidates.map(\.alreadyOwned) == [false])
+    private static let cointreau = #"{"brand":"Cointreau","product":"L'Unique","category":"orange liqueur","labelText":"COINTREAU","needsReview":false}"#
+    private static let blurred = #"{"brand":"Old Label","product":"","category":"","labelText":"OLD","needsReview":true}"#
+
+    @Test @MainActor func aPhotoPutAwayAddsNothingAndTheNextOneFillsTheShelf() async throws {
+        let model = AppModel(container: Store.makeContainer(inMemory: true), publishesWidgetSnapshot: false)
+        let reading = try reading(Self.cointreau)
+        let scan = ShelfScan(model)
+        scan.match(reading)
+        let pending = try #require(scan.mapping)
+        scan.stop()
+        await pending.value
+        #expect(scan.fresh.isEmpty)
+        #expect(!model.pantry.owned.contains("triple_sec"))
+
+        scan.match(reading)
+        await scan.mapping?.value
+        #expect(scan.fresh == ["triple_sec"])
+        #expect(model.pantry.owned.contains("triple_sec"))
+
+        // Seen again it is known, and stays when tapped: only this photo's own finds come off without a question.
+        let second = ShelfScan(model)
+        second.match(reading)
+        await second.mapping?.value
+        #expect(second.fresh.isEmpty)
+        #expect(second.known == ["triple_sec"])
+        #expect(!second.undo("triple_sec"))
+        #expect(scan.undo("triple_sec"))
+        #expect(!model.pantry.owned.contains("triple_sec"))
+    }
+
+    @Test @MainActor func anUnsureBottleIsAskedAboutBeforeItGoesOnTheShelf() async throws {
+        let model = AppModel(container: Store.makeContainer(inMemory: true), publishesWidgetSnapshot: false)
+        let scan = ShelfScan(model)
+        scan.match(try reading(Self.blurred + "," + Self.blurred))
+        await scan.mapping?.value
+        #expect(scan.unsettled.count == 2)
+        #expect(model.pantry.owned.isEmpty)
+        scan.answer(nil)
+        #expect(model.pantry.owned.isEmpty)
+        scan.answer(Catalog.shared["london_dry_gin"])
+        #expect(scan.unsettled.isEmpty)
+        #expect(scan.fresh == ["london_dry_gin"])
+        #expect(model.pantry.owned == ["london_dry_gin"])
     }
 
     @Test func aBottleOfNoKnownKindWaitsForOne() {

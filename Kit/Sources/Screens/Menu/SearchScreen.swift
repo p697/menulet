@@ -14,6 +14,10 @@ public struct SearchScreen: View {
     let model: MenuScreen.Model
     let browse: Browse
     let open: (Recipe) -> Void
+    /// Groups of drinks the card can be read in, and how many each holds; `showLight` goes back to the card.
+    let lights: [ColourLight: Int]
+    let showLight: () -> Void
+    @SceneStorage(ColourLight.key) private var light = ColourLight.all
     let reportMissing: ((String) -> Void)?
     let endEditing: () -> Void
     let isEditing: Bool
@@ -33,13 +37,16 @@ public struct SearchScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    public init(model: MenuScreen.Model, query: Binding<String>, browse: Browse = .words, recentSearches: Binding<String> = .constant("[]"), isEditing: Bool = false, reportMissing: ((String) -> Void)? = nil,
+    public init(model: MenuScreen.Model, query: Binding<String>, browse: Browse = .words, recentSearches: Binding<String> = .constant("[]"), isEditing: Bool = false,
+                lights: [ColourLight: Int] = [:], showLight: @escaping () -> Void = {}, reportMissing: ((String) -> Void)? = nil,
                 title: String? = nil, selection: Selection? = nil, initialScope: RecipePickerScope = .all,
                 endEditing: @escaping () -> Void = {},
                 open: @escaping (Recipe) -> Void) {
         self.model = model
         _query = query
         self.browse = browse
+        self.lights = lights
+        self.showLight = showLight
         self.reportMissing = reportMissing
         self.endEditing = endEditing
         self.isEditing = isEditing
@@ -218,9 +225,29 @@ public struct SearchScreen: View {
     }
 
     @ViewBuilder private var studioBrowse: some View {
-        HandRule(seed: 71, color: theme.inkFaint).padding(.top, 10)
-        HandLink(open: open).simultaneousGesture(TapGesture().onEnded { endEditing() })
-        HandRule(seed: 72, color: theme.inkFaint)
+        if !lights.isEmpty {
+            VStack(spacing: 0) {
+                ForEach([ColourLight.mine, .liked, .creations, .zero], id: \.self) { group in
+                    if let count = lights[group], count > 0 || group == .mine || group == .liked {
+                        Button {
+                            endEditing()
+                            light = group
+                            showLight()
+                        } label: {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(verbatim: group.title).font(InkFont.item(19))
+                                Spacer(minLength: 12)
+                                Text(verbatim: String(count)).font(InkFont.body(16)).foregroundStyle(theme.inkSoft)
+                            }
+                            .frame(minHeight: 50).contentShape(.rect)
+                        }
+                        .accessibilityIdentifier("light." + group.rawValue)
+                        HandRule(seed: UInt64(71 + group.rawValue.count), color: theme.inkFaint)
+                    }
+                }
+            }
+            .buttonStyle(.plain).foregroundStyle(theme.ink).padding(.top, 10)
+        }
         shortcutGroup(L10n.tr("按原料找"), "Ingredients", ["gin", "lime", "white_rum", "whiskey", "coffee", "orange_juice"]
             .compactMap { model.catalog[IngredientID($0)]?.name })
         shortcutGroup(L10n.tr("按口味找"), "Flavours", ["清爽", "酸甜", "无酒精", "草本", "果香", "气泡"].map { L10n.tr($0) })
