@@ -43,6 +43,9 @@ jobs:
         run: >-
           xcodebuild build-for-testing -project Xiaojiudan.xcodeproj -scheme XiaojiudanStoreKit
           -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/taps ARCHS=arm64
+      - name: Start the simulator
+        # The first test on a cold one is lost waiting for it.
+        run: xcrun simctl bootstatus "$DEVICE" -b || true
       - name: Tap through
         run: |
           # A bare name is a UI test; XiaojiudanTests/… runs inside the app.
