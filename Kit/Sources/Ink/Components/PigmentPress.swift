@@ -29,7 +29,7 @@ public final class PigmentPress: @unchecked Sendable {
         private let bytes: Data
         private let width: Int, height: Int
 
-        fileprivate init?(_ bytes: [UInt8], width: Int, height: Int) {
+        init?(_ bytes: [UInt8], width: Int, height: Int) {
             let bytes = Data(bytes)
             guard let space = CGColorSpace(name: CGColorSpace.sRGB), let data = CGDataProvider(data: bytes as CFData),
                   let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4, space: space,
