@@ -55,7 +55,8 @@ enum WoodcutSheet: PictureSheet {
         rows.caption = gap + slip + 26 + lift
         var places = rows.stand(drinks, cups, mirrored: shape.mirrored), rooms = places.map { $0.cell - 14 }
         if n == 3 {
-            let tight = type * 2.35 + 20, trio = trio(drinks, cups, top: rows.top, bottom: rows.bottom, caption: gap + tight, mirrored: shape.mirrored)
+            let tight = type * 2.35 + 20
+            let trio = MenuPigments.trio(drinks, cups, top: rows.top, bottom: rows.bottom - gap - tight, width: 1016, air: 22, mirrored: shape.mirrored)
             if trio[0].height > places[0].height * 1.08, trio[0].foot - trio[1].foot > gap + tight {
                 (places, slip) = (trio, tight)
                 // The outer two may run on below the glass between them.
@@ -75,23 +76,6 @@ enum WoodcutSheet: PictureSheet {
         return MenuPrint(sheet: easel?.finish(), marks: places.map {
             MenuPigments.mark($0.drink, x: $0.x, y: $0.foot + gap + slip / 2, width: rooms[$0.drink], height: slip, type: type, angle: [-2, 1.6, 1.2, -1.5, 1.8, -1.2][$0.drink % 6], color: paper)
         }, plates: places.map { $0.plate(cups[$0.drink]) })
-    }
-
-    /// Three stand as a group, the second between the others and higher up, where each can be larger than in two rows.
-    nonisolated private static func trio(_ drinks: [PrintDrink], _ cups: [CupCutout], top: Double, bottom: Double, caption: Double, mirrored: Bool) -> [MenuPigments.Place] {
-        let air = 22.0, sizes = zip(drinks, cups).map { drink, cup -> CGSize in
-            let tall = MenuPigments.stature(drink.glass) / cup.body
-            return CGSize(width: tall * cup.aspect, height: tall)
-        }
-        let room = bottom - top - caption, middle = sizes[1].height, outer = max(sizes[0].height, sizes[2].height)
-        let scale = min((1016 - air * 2) / sizes.reduce(0) { $0 + $1.width }, room / max(outer, middle * 1.3))
-        let drop = min(room - middle * scale, middle * scale * 0.75), foot = top + (room + max(outer * scale, middle * scale + drop)) / 2
-        var x = (1080 - sizes.reduce(0) { $0 + $1.width * scale } - air * 2) / 2
-        return sizes.enumerated().map { i, size in
-            let wide = size.width * scale, along = x + wide / 2
-            x += wide + air
-            return .init(drink: i, row: 0, column: i, count: 3, x: mirrored ? 1080 - along : along, foot: foot - (i == 1 ? drop : 0), width: wide, height: size.height * scale, cell: wide + air * 2)
-        }
     }
 
     /// As large as one line allows; a name that has to break takes the size at which its longest piece and two lines fit.

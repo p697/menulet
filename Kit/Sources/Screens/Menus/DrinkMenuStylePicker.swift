@@ -7,17 +7,21 @@ import SwiftUI
 /// would print on, not full exports.
 public struct DrinkMenuStylePicker: View {
     let compact: Bool
+    let styles: [DrinkMenu.PosterStyle]
     @Binding var menu: DrinkMenu
     @Environment(\.inkTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduced
     @ScaledMetric(relativeTo: .caption) private var optionWidth: CGFloat = 90
 
-    public init(menu: Binding<DrinkMenu>, compact: Bool = false) { _menu = menu; self.compact = compact }
+    public init(menu: Binding<DrinkMenu>, compact: Bool = false, styles: [DrinkMenu.PosterStyle] = DrinkMenu.PosterStyle.allCases) {
+        _menu = menu; self.compact = compact; self.styles = styles
+    }
 
     public var body: some View {
         ScrollViewReader { proxy in
             InkScroll(.horizontal) {
                 HStack(alignment: .top, spacing: compact ? 11 : 14) {
-                    ForEach(DrinkMenu.PosterStyle.allCases, id: \.self) { style in
+                    ForEach(styles, id: \.self) { style in
                         let selected = menu.selectedPosterStyle == style
                         Button { menu.selectedPosterStyle = style } label: {
                             VStack(spacing: compact ? 5 : 9) {
@@ -41,6 +45,7 @@ public struct DrinkMenuStylePicker: View {
                 }.padding(.horizontal, 6)
             }
             .onAppear { proxy.scrollTo(menu.selectedPosterStyle, anchor: .center) }
+            .onChange(of: menu.selectedPosterStyle) { _, style in withAnimation(reduced ? nil : .smooth) { proxy.scrollTo(style, anchor: .center) } }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.tr("样式"))

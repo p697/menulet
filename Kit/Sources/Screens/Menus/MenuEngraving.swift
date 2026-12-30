@@ -85,7 +85,7 @@ enum EngravingSheet: PictureSheet {
         rows.bottom -= max(0, last - most) + rows.step(0, 1, 2)
         var places = rows.stand(drinks, cups, mirrored: shape.mirrored), rooms = places.map { room($0.row, $0.column) }
         if n == 3 {
-            let caption = two + label + 34, group = trio(drinks, cups, top: rows.top, bottom: rows.bottom + rows.caption - caption - 20, mirrored: shape.mirrored)
+            let caption = two + label + 34, group = MenuPigments.trio(drinks, cups, top: rows.top, bottom: rows.bottom + rows.caption - caption - 20, width: 850, air: 26, lift: 0.75, mirrored: shape.mirrored)
             if group[0].height > places[0].height * 1.08, group[0].foot - group[1].foot > caption {
                 places = group
                 rooms = group.map { $0.column == 1 ? $0.cell - 12 : min(330, 2 * min($0.x < 540 ? $0.x - 90 : 990 - $0.x, abs(540 - $0.x) - 10)) }
@@ -107,24 +107,6 @@ enum EngravingSheet: PictureSheet {
         let words = texts.map { mark, wide in CGRect(x: mark.center.x * 1080 - wide / 2, y: (mark.center.y - mark.size.height / 2) * 1080, width: wide, height: mark.size.height * 1080) }
         let sheet = PigmentEngraving.plate(PigmentEasel.scene("engraving"), glasses, words: words, foot: foot, pitch: n < 3 ? 8.6 : n < 7 ? 7.2 : 6.4, width: shape.width, tall: shape.height)
         return MenuPrint(sheet: sheet, marks: texts.map(\.mark), plates: places.map { $0.plate(cups[$0.drink]) })
-    }
-
-    /// Three stand as a group, the second between the others and higher up, where each can be larger than in two rows. `bottom` is
-    /// where the outer two may stand.
-    nonisolated private static func trio(_ drinks: [PrintDrink], _ cups: [CupCutout], top: Double, bottom: Double, mirrored: Bool) -> [MenuPigments.Place] {
-        let air = 26.0, sizes = zip(drinks, cups).map { drink, cup -> CGSize in
-            let tall = MenuPigments.stature(drink.glass) / cup.body
-            return CGSize(width: tall * cup.aspect, height: tall)
-        }
-        let room = bottom - top, middle = sizes[1].height, outer = max(sizes[0].height, sizes[2].height)
-        let scale = min((850 - air * 2) / sizes.reduce(0) { $0 + $1.width }, room / max(outer, middle * 1.3))
-        let drop = min(room - middle * scale, middle * scale * 0.75), high = max(outer * scale, middle * scale + drop), foot = top + high + (room - high) * 0.25
-        var x = (1080 - sizes.reduce(0) { $0 + $1.width * scale } - air * 2) / 2
-        return sizes.enumerated().map { i, size in
-            let wide = size.width * scale, along = x + wide / 2
-            x += wide + air
-            return .init(drink: i, row: 0, column: i, count: 3, x: mirrored ? 1080 - along : along, foot: foot - (i == 1 ? drop : 0), width: wide, height: size.height * scale, cell: wide + air * 2)
-        }
     }
 
     // MARK: Lettering

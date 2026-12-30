@@ -203,6 +203,26 @@ extension MenuPigments {
         }
     }
 
+    /// Three stand as a group, the second between the others and higher up, where each can be larger than in two rows. The outer
+    /// two stand no lower than `bottom`; of any height to spare, `lift` stays under them.
+    static func trio(_ drinks: [PrintDrink], _ cups: [CupCutout], top: Double, bottom: Double, width: Double, air: Double, lift: Double = 0.5, mirrored: Bool) -> [Place] {
+        let sizes = zip(drinks, cups).map { drink, cup -> CGSize in
+            let tall = stature(drink.glass) / cup.body
+            return CGSize(width: tall * cup.aspect, height: tall)
+        }
+        let room = bottom - top, middle = sizes[1].height, outer = max(sizes[0].height, sizes[2].height)
+        let scale = min((width - air * 2) / sizes.reduce(0) { $0 + $1.width }, room / max(outer, middle * 1.3))
+        let drop = min(room - middle * scale, middle * scale * 0.75), high = max(outer * scale, middle * scale + drop)
+        let foot = top + high + (room - high) * (1 - lift)
+        var x = (1080 - sizes.reduce(0) { $0 + $1.width * scale } - air * 2) / 2
+        return sizes.enumerated().map { i, size in
+            let wide = size.width * scale, along = x + wide / 2
+            x += wide + air
+            return Place(drink: i, row: 0, column: i, count: 3, x: mirrored ? 1080 - along : along, foot: foot - (i == 1 ? drop : 0),
+                         width: wide, height: size.height * scale, cell: wide + air * 2)
+        }
+    }
+
     /// A name's mark in 1/1080 of the page's width.
     static func mark(_ drink: Int, x: Double, y: Double, width: Double, height: Double, type: Double, angle: Double = 0, color: RGB) -> MenuPrint.Mark {
         .init(drink: drink, center: CGPoint(x: x / 1080, y: y / 1080), size: CGSize(width: width / 1080, height: height / 1080), type: type / 1080, angle: angle, color: color)
