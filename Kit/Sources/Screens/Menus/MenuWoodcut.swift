@@ -13,13 +13,19 @@ enum WoodcutSheet: PictureSheet {
     /// Between a slip's edge and its name, and between a glass and its slip, in points.
     nonisolated private static let inset: CGFloat = 9, clearance = 6.0
 
+    /// Whether a text is set in the bundled Chinese face, as `MenuFace` chooses it.
+    fileprivate static func brush(_ text: String) -> Bool {
+        text.unicodeScalars.contains(where: \.properties.isIdeographic) && !["zh-Hant", "ja", "ko"].contains(L10n.language)
+    }
+
     static func heading(_ credit: MenuCredit) -> PictureHeading {
         let width: CGFloat = 396, size = face.size(fitting: credit.title, width: width, most: 68 * credit.scale, least: 33 * credit.scale)
         let small = face.size(fitting: credit.subtitle, width: width, most: 17 * credit.scale, least: 14.5 * credit.scale)
-        let title = face.extent(of: credit.title, size: size, width: width).height, line = credit.subtitle.isEmpty ? 0 : face.extent(of: credit.subtitle, size: small, width: width).height + 3
-        let height = 12 + title + line + 9
+        let title = face.extent(of: credit.title, size: size, width: width).height, line = credit.subtitle.isEmpty ? 0 : face.extent(of: credit.subtitle, size: small, width: width).height + 5
+        // Our own Chinese face brings air above its letters; the others stand close under the edge without some more.
+        let top: CGFloat = brush(credit.title) ? 12 : 18, height = top + title + line + 9
         return PictureHeading(height: height, usual: 108, view: AnyView(
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 5) {
                 // A Chinese letter brings its own air at the side; at this size the title would look indented.
                 Text(verbatim: credit.title).font(face.font(for: credit.title, size: size)).hewn(credit.title, size: size)
                     .offset(x: credit.title.first.map { $0.unicodeScalars.allSatisfy(\.properties.isIdeographic) } == true ? -size * 0.05 : 0)
@@ -28,7 +34,7 @@ enum WoodcutSheet: PictureSheet {
             .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(paper.color)
             .frame(width: width, height: title + line, alignment: .topLeading)
-            .padding(.horizontal, 22).padding(.top, 12).padding(.bottom, 9)
+            .padding(.horizontal, 22).padding(.top, top).padding(.bottom, 9)
             .background { SplitEdge().fill(ground.color) }
             .frame(maxHeight: .infinity, alignment: .top)
         ))
@@ -45,9 +51,17 @@ enum WoodcutSheet: PictureSheet {
         rows.top += lift
         rows.step = { _, place, count in count == 3 ? [2, 20, -4][place] : n == 2 ? [-lift, lift][place] : count == 2 ? [-4, 12][place] : 0 }
         // Other alphabets can run wider than the estimate; Chinese does not.
-        let slip = type * (rows.wraps(drinks, type: type * 0.84, margin: drinks.contains(where: \.latin) ? 84 : 56) ? 2.35 : 1.25) + 20
+        var slip = type * (rows.wraps(drinks, type: type * 0.84, margin: drinks.contains(where: \.latin) ? 84 : 56) ? 2.35 : 1.25) + 20
         rows.caption = gap + slip + 26 + lift
-        let places = rows.stand(drinks, cups, mirrored: shape.mirrored)
+        var places = rows.stand(drinks, cups, mirrored: shape.mirrored), rooms = places.map { $0.cell - 14 }
+        if n == 3 {
+            let tight = type * 2.35 + 20, trio = trio(drinks, cups, top: rows.top, bottom: rows.bottom, caption: gap + tight, mirrored: shape.mirrored)
+            if trio[0].height > places[0].height * 1.08, trio[0].foot - trio[1].foot > gap + tight {
+                (places, slip) = (trio, tight)
+                // The outer two may run on below the glass between them.
+                rooms = trio.map { $0.column == 1 ? $0.cell - 10 : 2 * min($0.x < 540 ? $0.x - 12 : 1068 - $0.x, abs(540 - $0.x) - 8) }
+            }
+        }
         let easel = PigmentEasel(width: shape.width, tall: shape.height)
         if let easel {
             PigmentEasel.burst(block, on: easel.page, tall: easel.tall)
@@ -59,18 +73,36 @@ enum WoodcutSheet: PictureSheet {
             }
         }
         return MenuPrint(sheet: easel?.finish(), marks: places.map {
-            MenuPigments.mark($0.drink, x: $0.x, y: $0.foot + gap + slip / 2, width: $0.cell - 26, height: slip, type: type, angle: [-2, 1.6, 1.2, -1.5, 1.8, -1.2][$0.drink % 6], color: paper)
+            MenuPigments.mark($0.drink, x: $0.x, y: $0.foot + gap + slip / 2, width: rooms[$0.drink], height: slip, type: type, angle: [-2, 1.6, 1.2, -1.5, 1.8, -1.2][$0.drink % 6], color: paper)
         }, plates: places.map { $0.plate(cups[$0.drink]) })
+    }
+
+    /// Three stand as a group, the second between the others and higher up, where each can be larger than in two rows.
+    nonisolated private static func trio(_ drinks: [PrintDrink], _ cups: [CupCutout], top: Double, bottom: Double, caption: Double, mirrored: Bool) -> [MenuPigments.Place] {
+        let air = 22.0, sizes = zip(drinks, cups).map { drink, cup -> CGSize in
+            let tall = MenuPigments.stature(drink.glass) / cup.body
+            return CGSize(width: tall * cup.aspect, height: tall)
+        }
+        let room = bottom - top - caption, middle = sizes[1].height, outer = max(sizes[0].height, sizes[2].height)
+        let scale = min((1016 - air * 2) / sizes.reduce(0) { $0 + $1.width }, room / max(outer, middle * 1.3))
+        let drop = min(room - middle * scale, middle * scale * 0.75), foot = top + (room + max(outer * scale, middle * scale + drop)) / 2
+        var x = (1080 - sizes.reduce(0) { $0 + $1.width * scale } - air * 2) / 2
+        return sizes.enumerated().map { i, size in
+            let wide = size.width * scale, along = x + wide / 2
+            x += wide + air
+            return .init(drink: i, row: 0, column: i, count: 3, x: mirrored ? 1080 - along : along, foot: foot - (i == 1 ? drop : 0), width: wide, height: size.height * scale, cell: wide + air * 2)
+        }
     }
 
     /// As large as one line allows; a name that has to break takes the size at which its longest piece and two lines fit.
     private static func fit(_ name: String, _ room: CGSize, _ most: CGFloat) -> CGFloat {
         let width = room.width - 2, one = face.size(fitting: name, width: width, most: most, least: 15.5)
         guard face.extent(of: name, size: one).width > room.width else { return one }
-        var pieces = name.split { " ・·-".contains($0) }.map(String.init)
+        // A dot stays at the end of its line.
+        var pieces = name.replacing("・", with: "・ ").split { " ·-".contains($0) }.map(String.init)
         if pieces.count == 1, !name.utf8.allSatisfy({ $0 < 128 }) { pieces = [String(name.prefix(name.count / 2 + 1))] }
         var size = pieces.map { face.size(fitting: $0, width: width, most: most * 0.92, least: 10) }.min() ?? one
-        while size > 11, face.extent(of: name, size: size, width: width).height > min(room.height, face.extent(of: name, size: size).height * 2.4) { size -= 0.5 }
+        while size > 11, face.extent(of: name, size: size, width: width).height > min(room.height, face.extent(of: name, size: size).height * 2.9) { size -= 0.5 }
         return size
     }
 
@@ -154,7 +186,9 @@ private extension View {
     func hewn(_ text: String, size: CGFloat) -> some View {
         let latin = text.unicodeScalars.allSatisfy { $0.value < 0x250 || (0x2000...0x20CF).contains($0.value) }
         let han = text.unicodeScalars.contains { $0.properties.isIdeographic || (0x3040...0x30FF).contains($0.value) }
-        return textRenderer(Hewn(size: size, weight: latin ? 0 : max(0, size - 13) * 0.025, sway: latin || han ? 1 : 0))
+        // The Chinese face is heavy already, and at the size of a name its small gaps would close.
+        let weight = latin ? 0 : WoodcutSheet.brush(text) ? max(0, size - 22) * 0.032 : min(han ? 0.6 : 1.2, max(0.3, (size - 13) * 0.025))
+        return textRenderer(Hewn(size: size, weight: weight, sway: latin || han ? 1 : 0))
     }
 }
 
