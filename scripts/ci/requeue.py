@@ -14,8 +14,10 @@ import time
 from datetime import datetime
 
 WAIT = 20           # Seconds a job may stand in line: a free machine is given within five, or not for minutes.
-MOST = 20           # Times one run is put back.
-LONGEST = 20 * 60   # Seconds before giving up altogether.
+MOST = 45           # Times one run is put back; GitHub allows fifty.
+LONGEST = 60 * 60   # Seconds before giving up altogether.
+PATIENT = 10 * 60   # Seconds after which it looks less often: a repository may ask a thousand times an hour.
+LAST = "ios-simulator.yml"  # Forty minutes on a Mac, so it joins the line behind the short checks.
 GIVEN_UP = 14 * 60  # Seconds after which GitHub itself cancels a job nobody took.
 UNSEEN = 90         # Seconds for the runs of a commit to appear.
 
@@ -48,12 +50,17 @@ def next_step(run, jobs, waited, ours=False):
     return "cancel" if jobs and waited > WAIT else "wait"
 
 
+def in_line(left):
+    """The workflows to ask for now: the taps wait until every short check has its machine."""
+    return sorted(left - {LAST}) or sorted(left)
+
+
 def main(repository, commit, workflows):
     began = time.time()
     line, ours, times = {}, set(), {name: 0 for name in workflows}
     left = set(workflows)
     while left and time.time() - began < LONGEST:
-        for name in sorted(left):
+        for name in in_line(left):
             found = gh(f"repos/{repository}/actions/workflows/{name}/runs?head_sha={commit}&per_page=1")
             if found is None:
                 continue
@@ -78,7 +85,7 @@ def main(repository, commit, workflows):
                 times[name] += 1
                 print(f"{name}: no machine, asking again", flush=True)
                 gh("-X", "POST", f"repos/{repository}/actions/runs/{run['id']}/rerun-failed-jobs")
-        time.sleep(10)  # A repository may ask a thousand times an hour.
+        time.sleep(10 if time.time() - began < PATIENT else 30)
     if left:
         print("Still without a machine:", ", ".join(sorted(left)))
 

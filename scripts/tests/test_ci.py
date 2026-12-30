@@ -44,6 +44,11 @@ class Requeue(unittest.TestCase):
         self.assertEqual(self.step("completed", job(conclusion="cancelled", runner="Mac 1")), "done")
         self.assertEqual(self.step("completed", job(conclusion="failure", runner="Mac 1"), job(conclusion="cancelled")), "done")
 
+    def test_the_taps_stand_behind_the_short_checks(self):
+        in_line = load("requeue").in_line
+        self.assertEqual(in_line({"ios-simulator.yml", "ios-kit.yml", "ios-build.yml"}), ["ios-build.yml", "ios-kit.yml"])
+        self.assertEqual(in_line({"ios-simulator.yml"}), ["ios-simulator.yml"])
+
 
 class Dates(unittest.TestCase):
     def test_only_unchanged_files_get_their_old_date(self):
