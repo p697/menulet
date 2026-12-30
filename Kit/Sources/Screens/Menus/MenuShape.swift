@@ -14,7 +14,11 @@ enum ShapeSheet: PictureSheet {
     // MARK: The head
 
     static func heading(_ credit: MenuCredit) -> PictureHeading {
-        let width: CGFloat = 400, size = face.size(fitting: credit.title, width: width, most: 72 * credit.scale, least: 35 * credit.scale), small = 16.5 * credit.scale
+        let width: CGFloat = 400, small = 16.5 * credit.scale
+        var size = face.size(fitting: credit.title, width: width, most: 72 * credit.scale, least: 35 * credit.scale)
+        // One that has to break is as large as its lines allow.
+        let lines = (face.extent(of: credit.title, size: size, width: width).height / face.extent(of: credit.title, size: size).height).rounded()
+        while lines > 1, size < 46 * credit.scale, face.extent(of: credit.title, size: size + 1, width: width).height < face.extent(of: credit.title, size: size + 1).height * (lines + 0.5) { size += 1 }
         let title = even(credit.title, face, size, width), subtitle = even(credit.subtitle, light, small, width), gap: CGFloat = title.height > size * 2 ? 9 : 4
         let line = credit.subtitle.isEmpty ? 0 : subtitle.height + gap
         // Some faces keep a lot of air over and under their lines.
@@ -56,7 +60,7 @@ enum ShapeSheet: PictureSheet {
     private struct Tile {
         let drink: Int, cup: ShapeCup, box: CGRect
         /// The middle of the glass, and the line it stands on. Under that is the name's.
-        let axis: Double, foot: Double, type: Double
+        let axis: Double, foot: Double, type: Double, measure: Double
         var cut = CGMutablePath(), colors = Pair(cream, cream), stepped = false
         /// What is above the line.
         var wall: CGRect { CGRect(x: box.minX, y: box.minY, width: box.width, height: foot - box.minY) }
@@ -97,7 +101,7 @@ enum ShapeSheet: PictureSheet {
         }
         return MenuPrint(sheet: easel.finish(), marks: tiles.map { tile in
             let under = tile.box.maxY - tile.foot
-            return MenuPigments.mark(tile.drink, x: tile.box.midX, y: tile.foot + under / 2 - 2, width: tile.box.width - 28, height: under - 10, type: tile.type,
+            return MenuPigments.mark(tile.drink, x: tile.box.midX, y: tile.foot + under / 2 - 2, width: tile.measure, height: under - 10, type: tile.type,
                                      color: ShapeCup.line(on: tile.stepped ? ink : tile.colors.ground))
         }, plates: tiles.map { tile in
             let cup = cups[tile.drink], tall = min(tile.cup.tall * size / cup.body, tile.foot - tile.box.minY)
@@ -141,12 +145,14 @@ enum ShapeSheet: PictureSheet {
             let sum = wide.reduce(0, +)
             return row.count == 1 ? [1080] : wide.map { $0 * 1080 / sum }
         }
-        /// One line where the name fits, a little smaller if need be; else two.
-        func set(_ i: Int, _ wide: Double) -> (type: Double, lines: Int) {
-            let room = wide - 56, em = Double(face.extent(of: drinks[i].name, size: 100).width) / 100, one = room / max(0.1, em)
-            if one >= type * 0.8 { return (min(type, one), 1) }
-            let word = drinks[i].name.split(separator: " ").map { Double(face.extent(of: String($0), size: 100).width) / 100 }.max() ?? em
-            return (max(37, min(type, one * 1.8, drinks[i].latin ? room / max(0.1, word) : type)), 2)
+        /// One line where the name fits, a little smaller if need be; else two, broken where they come out most alike.
+        func set(_ i: Int, _ wide: Double) -> (type: Double, lines: Int, measure: Double) {
+            func em(_ text: some StringProtocol) -> Double { max(0.1, Double(face.extent(of: String(text), size: 100).width) / 100) }
+            let name = drinks[i].name, room = wide - 56, one = room / em(name)
+            if one >= type * 0.8 { return (min(type, one), 1, wide - 28) }
+            let gaps = name.indices.filter { name[$0] == " " || $0 > name.startIndex && name[name.index(before: $0)] == "・" }, breaks = gaps.isEmpty ? [name.index(name.startIndex, offsetBy: (name.count + 1) / 2)] : gaps
+            let half = breaks.map { max(em(name[..<$0]), em(name[$0...].drop { $0 == " " })) }.min() ?? em(name), size = max(37, min(type, room / half))
+            return (size, 2, min(wide - 28, half * size * 1.06 + 12))
         }
         func captions(_ size: Double) -> [Double] {
             rows.map { row in zip(row, widths(row, size)).map { set($0, $1).lines == 1 ? type * 1.2 + 40 : type * 2.3 + 44 }.max() ?? 0 }
@@ -163,10 +169,10 @@ enum ShapeSheet: PictureSheet {
             var x = 0.0
             for (c, (i, wide)) in zip(row, widths(row, size)).enumerated() {
                 let next = c == row.count - 1 ? 1080 : snap(x + wide)
-                let box = CGRect(x: mirrored ? 1080 - next : x, y: y, width: next - x, height: end - y)
+                let box = CGRect(x: mirrored ? 1080 - next : x, y: y, width: next - x, height: end - y), words = set(i, next - x)
                 // Two and three stand on steps, the shorter ones higher; two steps are the same or clearly not.
                 let room = max(0, box.height - under[r] - tall(i) * size - air), rise = n == 2 ? room * [0.3, 0.55][c] : n == 3 ? room * [0.3, 0.62, 0.42][c] : 0, step = (rise / 72).rounded(.down) * 72
-                laid.append(Tile(drink: i, cup: cups[i], box: box, axis: snap(box.midX - (right(i) - left(i)) * size * 0.4), foot: snap(end - under[r] - step), type: set(i, next - x).type))
+                laid.append(Tile(drink: i, cup: cups[i], box: box, axis: snap(box.midX - (right(i) - left(i)) * size * 0.4), foot: snap(end - under[r] - step), type: words.type, measure: words.measure))
                 x = next
             }
             y = end
