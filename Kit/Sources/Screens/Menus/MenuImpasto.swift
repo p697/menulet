@@ -78,13 +78,15 @@ enum ImpastoSheet: PictureSheet {
     ]
 
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
+        guard !drinks.isEmpty else { return MenuPrint() }
         let n = drinks.count, top = shape.head * 1080 + 8, bottom = (shape.height - shape.tail) * 1080 - 26
         let outlines = cups.map(CupOutline.init), group = Group(drinks, cups, outlines, top: top, bottom: bottom)
         let glasses = shape.mirrored ? group.glasses.map(\.turned) : group.glasses, slips = shape.mirrored ? group.slips.map(\.turned) : group.slips
         let easel = PigmentEasel(width: shape.width, tall: shape.height)
         if let easel {
             let paint = ThickPaint(on: easel), colors = colors(drinks, outlines)
-            for (i, glass) in glasses.enumerated() { sweep(paint, i, n, glass, colors[i], top: top, bottom: bottom, mirrored: shape.mirrored) }
+            // In two full rows the strokes meet, so the middle ones go down last and are not lost under both neighbours.
+            for i in n == 6 ? [0, 2, 1, 3, 5, 4] : Array(0..<n) { sweep(paint, i, n, glasses[i], colors[i], top: top, bottom: bottom, mirrored: shape.mirrored) }
             paint.dry(on: easel, paper: ground)
             for (i, glass) in glasses.enumerated() {
                 let picture = glass.picture(of: cups[i])
@@ -107,21 +109,23 @@ enum ImpastoSheet: PictureSheet {
         }
         // Two or three strokes cross the whole page, more of them stay around their own glass.
         let few = n < 4, half = few ? min(190, glass.height * 0.25) : min(185, glass.height * 0.32)
-        let wide = few ? 510 : min(350, glass.width * 0.5 + 140), high = glass.height * (few ? 0.3 : 0.42), x = few ? 540 : side(glass.midX)
+        let wide = few ? 510 : min(350, glass.width * 0.5 + (n == 6 ? 118 : 140)), high = glass.height * (few ? 0.3 : 0.42), x = few ? 540 : side(glass.midX)
         let y = max(top + half + high * 0.6, glass.minY + glass.height * (n == 2 ? 0.45 : few ? 0.4 : 0.42)), sweep = sweeps[(i + n) % 6]
         paint.lay(.init(path: sweep.map { CGPoint(x: side(x + $0 * wide), y: y + $1 * high) }, half: half, thick: half * 0.075 + 1, colors: colors, seed: i * 7 + n * 3 + 1))
         var dice = PigmentDice(i * 13 + n * 5 + 2)
         let end = sweep[4], before = sweep[3]
         for k in 0..<9 {
             let away = 20 + dice.next() * 90, radius = 2 + pow(dice.next(), 3) * 11
-            paint.drip(x: side(x + end.0 * wide + (end.0 - before.0) * away * 0.9 + (dice.next() - 0.5) * half * 1.7), y: y + end.1 * high + (end.1 - before.1) * away + (dice.next() - 0.5) * half * 1.7,
-                       radius: radius, color: [colors.0, colors.1, colors.2][k % 3], seed: i * 31 + k)
+            let spot = CGPoint(x: side(x + end.0 * wide + (end.0 - before.0) * away * 0.9 + (dice.next() - 0.5) * half * 1.7), y: y + end.1 * high + (end.1 - before.1) * away + (dice.next() - 0.5) * half * 1.7)
+            // One that the edge of the page would cut in half fell beside it.
+            guard (radius * 1.5 + 6...1074 - radius * 1.5).contains(spot.x) else { continue }
+            paint.drip(x: spot.x, y: spot.y, radius: radius, color: [colors.0, colors.1, colors.2][k % 3], seed: i * 31 + k)
         }
     }
 
     // MARK: Colour
 
-    nonisolated private static let taste = DrinkVoice.Taste(light: 0.47...0.78, lift: 0.07, strength: 0.14...0.21, gain: 1.25, turn: 15, apart: 0.084, coffee: .init(0.69, 0.12, 66), pale: [
+    nonisolated private static let taste = DrinkVoice.Taste(light: 0.47...0.78, lift: 0.07, strength: 0.14...0.21, gain: 1.25, turn: 15, apart: 0.084, coffee: .init(0.70, 0.145, 62), pale: [
         .lemon: .init(0.90, 0.15, 101), .lime: .init(0.81, 0.165, 122), .sky: .init(0.76, 0.095, 232), .mint: .init(0.80, 0.11, 162),
         .apricot: .init(0.82, 0.12, 66), .lilac: .init(0.73, 0.10, 305), .blush: .init(0.77, 0.12, 18)
     ])
@@ -136,7 +140,7 @@ enum ImpastoSheet: PictureSheet {
         zip(DrinkVoice.of(drinks, taste), outlines).map { drink, outline in
             let own = drink.voice
             switch drink.kind {
-            case .coffee: return (own.rgb, DrinkVoice(0.33, 0.075, 44).rgb, DrinkVoice(0.89, 0.07, 80).rgb)
+            case .coffee: return (own.rgb, DrinkVoice(0.32, 0.085, 38).rgb, DrinkVoice(0.93, 0.055, 84).rgb)
             // The peel on a clear drink is all the colour it has.
             case .pale(.sky): return (own.rgb, DrinkVoice(0.89, 0.14, min(118, max(98, outline.colors.first?.hue ?? 118))).rgb, DrinkVoice(0.955, 0.04, own.hue).rgb)
             case .pale(let kind): return (own.rgb, streaks[kind, default: own].rgb, DrinkVoice(0.955, 0.04, own.hue).rgb)
@@ -153,42 +157,54 @@ enum ImpastoSheet: PictureSheet {
     /// Glasses as large as they can be without touching each other, the page's edge or a name.
     private struct Group {
         private(set) var glasses: [CGRect] = [], slips: [CGRect] = []
-        let type: Double
+        private(set) var type = 0.0
 
         /// The drinks of each column, and how far down the page each column hangs, of 1.
         private static let columns: [[(drinks: [Int], drop: Double)]] = [
-            [([0], 0.4)], [([0], 0), ([1], 1)], [([0, 2], 0), ([1], 0.5)], [([0, 2], 0), ([1, 3], 1)], [([0, 3], 0), ([2], 0.5), ([1, 4], 1)], [([0, 3], 0), ([1, 4], 1), ([2, 5], 0)]
+            [([0], 0.4)], [([0], 0), ([1], 1)], [([0, 2], 0), ([1], 0.42)], [([0, 2], 0), ([1, 3], 1)], [([0, 3], 0), ([2], 0.5), ([1, 4], 1)], [([0, 3], 0), ([1, 4], 1), ([2, 5], 0)]
         ]
 
         init(_ drinks: [PrintDrink], _ cups: [CupCutout], _ outlines: [CupOutline], top: Double, bottom: Double) {
-            let n = drinks.count, type: Double = [84, 68, 58, 54, 46, 46][min(n, 6) - 1]
-            self.type = type
-            let sizes = drinks.map { drink -> CGSize in
-                let most: Double = n < 4 ? 560 : n == 4 ? 440 : 336, long = drink.ems * type * (drink.name.unicodeScalars.contains { $0.value >= 0x2E80 } ? 1.05 : 1.27), folds = long > most - 54
-                return CGSize(width: (folds ? min(most, max(long * 0.62 + 54, most * 0.8)) : long + 54), height: type * (folds ? 2.7 : 1.4) + 14)
-            }
+            let n = drinks.count, columns = Self.columns[min(n, 6) - 1]
             let statures = zip(drinks, cups).map { drink, cup -> CGSize in
                 let tall = MenuPigments.stature(drink.glass) / cup.body
                 return CGSize(width: tall * cup.aspect, height: tall)
             }
-            var scale = 1100.0
-            repeat {
-                scale *= 0.985
-                if stand(Self.columns[min(n, 6) - 1], statures.map { CGSize(width: $0.width * scale, height: $0.height * scale) }, sizes, outlines, top: top, bottom: bottom) { break }
-            } while scale > 110
+            // The largest glasses the names leave room for; names so long that glasses would get small are set smaller.
+            for (shrink, least) in [(1.0, 380.0), (0.9, 360), (0.8, 110)] {
+                type = [84, 68, 58, 54, 46, 46][min(n, 6) - 1] * shrink
+                let sizes = Self.sizes(drinks, type: type)
+                var scale = 1100.0
+                while scale > least {
+                    scale *= 0.985
+                    let cups = statures.map { CGSize(width: $0.width * scale, height: $0.height * scale) }
+                    // Names wider than their glasses may need the columns further apart.
+                    if stand(columns, cups, sizes, outlines, spread: false, top: top, bottom: bottom) || n > 4 && stand(columns, cups, sizes, outlines, spread: true, top: top, bottom: bottom) { return }
+                }
+            }
+        }
+
+        private static func sizes(_ drinks: [PrintDrink], type: Double) -> [CGSize] {
+            let n = drinks.count
+            return drinks.map { drink -> CGSize in
+                let most: Double = n < 4 ? 560 : n == 4 ? 440 : 336, long = drink.ems * type * (drink.latin ? 1.27 : 1.05)
+                // A single word is set a little smaller rather than broken.
+                let folds = long * (drink.name.contains { " ・-".contains($0) } ? 1 : 0.83) > most - 54
+                return CGSize(width: (folds ? min(most, max(long * 0.62 + 54, most * 0.8)) : min(most, long + 54)), height: type * (folds ? 2.7 : 1.4) + 14)
+            }
         }
 
         /// Puts everything in its place, and says whether all of it has room there.
-        private mutating func stand(_ columns: [(drinks: [Int], drop: Double)], _ sizes: [CGSize], _ names: [CGSize], _ outlines: [CupOutline], top: Double, bottom: Double) -> Bool {
+        private mutating func stand(_ columns: [(drinks: [Int], drop: Double)], _ sizes: [CGSize], _ names: [CGSize], _ outlines: [CupOutline], spread: Bool, top: Double, bottom: Double) -> Bool {
             let n = sizes.count, margin = 24.0, gap = 12.0, beside = n == 2 || n == 3
-            let widths = columns.map { $0.drinks.map { sizes[$0].width }.max() ?? 0 }, spare = 1080 - margin * 2 - widths.reduce(0, +)
+            let widths = columns.map { $0.drinks.map { spread ? max(sizes[$0].width, names[$0].width) : sizes[$0].width }.max() ?? 0 }, spare = 1080 - margin * 2 - widths.reduce(0, +)
             guard spare >= 0 || columns.count > 2, columns.count > 1 || widths[0] < 830 else { return false }
             glasses = .init(repeating: .zero, count: n)
             slips = glasses
             var x = margin, fits = true
             for (c, column) in columns.enumerated() {
                 // Three wide columns may reach into each other: their glasses do not stand side by side.
-                let middle = spare > 0 ? x + spare / Double(columns.count + 1) + widths[c] / 2
+                let middle = spread ? [margin + widths[0] / 2, (1080 + widths[0] - widths[2]) / 2, 1080 - margin - widths[2] / 2][c] : spare > 0 ? x + spare / Double(columns.count + 1) + widths[c] / 2
                     : margin + widths[0] / 2 + (1080 - margin * 2 - (widths[0] + widths[columns.count - 1]) / 2) * Double(c) / Double(columns.count - 1)
                 x += spare / Double(columns.count + 1) + widths[c]
                 let taken = column.drinks.reduce(0) { $0 + sizes[$1].height + (beside ? 0 : names[$1].height + gap) }, room = bottom - top - taken
@@ -213,7 +229,10 @@ enum ImpastoSheet: PictureSheet {
                     case (2, _): middle = CGPoint(x: across, y: glass.maxY - (glass.maxY - glasses[0].maxY) * 0.42)
                     case (_, 0): middle = CGPoint(x: across, y: top + (glasses[1].minY - top) * 0.5)
                     case (_, 1): break
-                    default: middle = CGPoint(x: across, y: bottom - size.height / 2 - 10)
+                    default:
+                        // Close beside its foot: the name above it belongs to the other glass.
+                        let y = bottom - size.height / 2 - 10, foot = outlines[i].reach(in: glass, from: y - size.height / 2, to: glass.maxY) ?? ends
+                        middle = CGPoint(x: glass.midX < 540 ? foot.upperBound + 28 + size.width / 2 : foot.lowerBound - 28 - size.width / 2, y: y)
                     }
                     middle.y = max(top + size.height / 2 + 6, middle.y)
                 }
@@ -264,16 +283,23 @@ extension CGRect {
 }
 
 extension MenuFace {
+    /// How wide a name is, in its own size, broken in two where the lines come out most alike; nil for a single word.
+    func half(of name: String) -> Double? {
+        func ems(_ text: Substring) -> Double { extent(of: String(text), size: 100).width / 100 }
+        return name.indices.filter { name[$0] == " " }.map { max(ems(name[..<$0]), ems(name[$0...].dropFirst())) }.min()
+    }
     /// As large as one line allows; a name that has to break takes the size at which its longest piece and two lines fit.
     func size(of name: String, in room: CGSize, most: CGFloat) -> CGFloat {
         let width = room.width - 2, one = size(fitting: name, width: width, most: most, least: min(most, 15))
-        guard extent(of: name, size: one).width > width else { return one }
+        // Two lines are worth it where they can be much larger.
+        let fits = extent(of: name, size: one).width <= width
+        guard !fits || one < most * 0.8 && name.contains(" ") else { return one }
         // A dot stays at the end of its line.
         var pieces = name.replacing("・", with: "・ ").split { " ·-".contains($0) }.map(String.init)
         if pieces.count == 1, !name.utf8.allSatisfy({ $0 < 128 }) { pieces = [String(name.prefix(name.count / 2 + 1))] }
         var size = pieces.map { self.size(fitting: $0, width: width, most: most, least: 10) }.min() ?? one
         while size > 11, extent(of: name, size: size, width: width).height > min(room.height, extent(of: name, size: size).height * 2.9) { size -= 0.5 }
-        return size
+        return max(one, size)
     }
 }
 
@@ -359,13 +385,18 @@ struct DrinkVoice: Sendable {
         let coffee: DrinkVoice, pale: [Pale: DrinkVoice]
     }
 
-    /// One colour for each drink, and never the same twice: strong ones keep theirs, pale ones take the nearest that is left.
+    /// One colour for each drink, and never the same twice: strong ones keep theirs, pale ones take the nearest that is left,
+    /// and a second dark one leans to rust.
     static func of(_ drinks: [PrintDrink], _ taste: Taste) -> [(voice: DrinkVoice, kind: Kind)] {
         var found = [(voice: DrinkVoice, kind: Kind)?](repeating: nil, count: drinks.count)
         func lonely(_ voice: DrinkVoice) -> Double { found.compactMap { $0?.voice.apart(voice) }.min() ?? 1 }
         for (i, drink) in drinks.enumerated() {
             guard let own = drink.colors.map({ DrinkVoice($0) }).max(by: { $0.strength < $1.strength }), own.strength >= 0.075 || own.light <= 0.8 else { continue }
-            if own.light < 0.42, own.strength < 0.07 { found[i] = (taste.coffee, .coffee); continue }
+            if own.light < 0.42, own.strength < 0.07 {
+                let coffee = taste.coffee
+                found[i] = (lonely(coffee) > 0.01 ? coffee : DrinkVoice(coffee.light + 0.07, coffee.strength, coffee.hue + (coffee.hue > 40 ? -26 : 26)), .coffee)
+                continue
+            }
             let light = min(taste.light.upperBound, max(taste.light.lowerBound, own.light + taste.lift)), strength = min(taste.strength.upperBound, max(taste.strength.lowerBound, own.strength * taste.gain))
             let choices = [0, -1, 1, -2, 2].map { DrinkVoice(light, strength, own.hue + $0 * taste.turn) }
             guard let voice = choices.first(where: { lonely($0) > taste.apart }) ?? choices.max(by: { lonely($0) < lonely($1) }) else { continue }

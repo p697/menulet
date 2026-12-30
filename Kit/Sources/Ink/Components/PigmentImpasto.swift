@@ -237,26 +237,67 @@ struct Grain {
 }
 
 extension PigmentEasel {
-    /// Stands a glass in front of strong colour. Its white was lifted off with the paper it was painted on, and holes with it;
-    /// so a thin veil lies behind the whole of it, and a denser one from wall to wall through the stem and the foot.
+    /// Stands a glass in front of strong colour. Its white was lifted off with the paper it was painted on, and here and there a
+    /// hole with it; so a thin veil lies behind the whole of it, and white behind what is missing.
     public func stand(_ cup: Cup, veil: Double) {
         each(cup) { film in
             let w = film.width, h = film.height
             film.bytes.withUnsafeMutableBufferPointer { p in
-                for y in 0..<h {
-                    let depth = (Double(y) / Double(h) - 0.5) / 0.06, wall = 0.6 * min(1, max(0, depth))
-                    var left = w, right = -1
-                    if wall > 0 { for x in 0..<w where p[(y * w + x) * 4 + 3] > 70 { left = min(left, x); right = x } }
-                    for x in 0..<w {
-                        let i = (y * w + x) * 4, own = Double(p[i + 3]) / 255, inside = x > left && x < right
-                        guard own > 0 || inside else { continue }
-                        let closed = inside ? own + (1 - own) * wall : own, all = closed + (1 - closed) * veil * closed
-                        func over(_ color: UInt8, _ white: Double) -> UInt8 { UInt8(min(255, (Double(color) * own + white * (all - own)) / all)) }
-                        (p[i], p[i + 1], p[i + 2]) = (over(p[i], 255), over(p[i + 1], 251), over(p[i + 2], 243))
-                        p[i + 3] = UInt8(all * 255)
-                    }
+                let lost = Self.lost(p, w, h)
+                for at in 0..<w * h {
+                    let i = at * 4, own = Double(p[i + 3]) / 255, closed = own + (1 - own) * lost[at], all = closed + (1 - closed) * veil * closed
+                    guard all > 0 else { continue }
+                    func over(_ color: UInt8, _ white: Double) -> UInt8 { UInt8(min(255, (Double(color) * own + white * (all - own)) / all)) }
+                    (p[i], p[i + 1], p[i + 2]) = (over(p[i], 255), over(p[i + 1], 251), over(p[i + 2], 243))
+                    p[i + 3] = UInt8(all * 255)
                 }
             }
         }
+    }
+
+    /// How much white is missing at every pixel: some of it within the outlines of the stem and the foot, most of it in a hole in
+    /// cream or porcelain, none around the glass, between it and a smaller one, or in the ring of a handle.
+    private static func lost(_ p: UnsafeMutableBufferPointer<UInt8>, _ w: Int, _ h: Int) -> [Double] {
+        guard w > 8, h > 8 else { return .init(repeating: 0, count: w * h) }
+        func solid(_ at: Int) -> Bool { p[at * 4 + 3] > 60 }
+        var seen = [Bool](repeating: false, count: w * h)
+        /// Everything the air reaches from here. It keeps one pixel away from paint, so it does not pass a crack in an outline.
+        func air(from start: [Int]) -> [Int] {
+            var region: [Int] = [], next = 0
+            func enter(_ at: Int) {
+                let x = at % w
+                guard !seen[at], !solid(at), x == 0 || !solid(at - 1), x == w - 1 || !solid(at + 1), at < w || !solid(at - w), at >= w * (h - 1) || !solid(at + w) else { return }
+                seen[at] = true
+                region.append(at)
+            }
+            start.forEach(enter)
+            while next < region.count {
+                let at = region[next], x = at % w
+                next += 1
+                if x > 0 { enter(at - 1) }
+                if x < w - 1 { enter(at + 1) }
+                if at >= w { enter(at - w) }
+                if at < w * (h - 1) { enter(at + w) }
+            }
+            return region
+        }
+        var open = air(from: (0..<w).flatMap { [$0, $0 + w * (h - 1)] } + (0..<h).flatMap { [$0 * w, $0 * w + w - 1] }), holes: [[Int]] = []
+        for at in 0..<w * h where !seen[at] && !solid(at) {
+            let hole = air(from: [at])
+            guard hole.count * 300 > w * h else { continue }
+            let rows = hole.map { $0 / w }, first = rows.min() ?? 0, last = rows.max() ?? 0
+            // The ring of a handle is tall and below the rim; what the paper took is neither.
+            if Double(last - first) > 0.12 * Double(h), Double(first + last) > 0.6 * Double(h) { open += hole } else { holes.append(hole) }
+        }
+        var lost = (0..<w * h).map { 0.6 * min(1, max(0, (Double($0 / w) / Double(h) - 0.5) / 0.06)) }
+        // Up to the soft edge of the paint around it, but never outside the glass.
+        for hole in holes {
+            for at in hole { for dy in -3...3 { for dx in -3...3 { lost[min(w * h - 1, max(0, at + dy * w + dx))] = 0.8 } } }
+        }
+        for at in open {
+            lost[at] = 0
+            for near in [at - 1, at + 1, at - w, at + w] where near >= 0 && near < w * h && !solid(near) { lost[near] = 0 }
+        }
+        return lost
     }
 }
