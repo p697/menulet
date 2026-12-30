@@ -76,7 +76,7 @@ public struct PlusPaywallScreen: View {
                         .frame(maxWidth: 360)
                         .padding(.top, 10).padding(.bottom, 22)
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { words = $0 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if abs($0 - words) >= 1 { words = $0 } }
                 if isStatic { checkout }
             }
             .padding(.horizontal, 28)
