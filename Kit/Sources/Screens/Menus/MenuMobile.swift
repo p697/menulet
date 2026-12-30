@@ -17,11 +17,11 @@ enum MobileSheet: PictureSheet {
     static func heading(_ credit: MenuCredit) -> PictureHeading {
         let width: CGFloat = 402, size = settle(face, credit.title, width, most: 66 * credit.scale, least: 35 * credit.scale)
         let small = settle(light, credit.subtitle, width, most: 17 * credit.scale, least: 16.5 * credit.scale)
-        let tall = face.extent(of: credit.title, size: size, width: width).height, line = credit.subtitle.isEmpty ? 0 : light.extent(of: credit.subtitle, size: small, width: width).height + 2
+        let tall = face.extent(of: credit.title, size: size, width: width).height, line = credit.subtitle.isEmpty ? 0 : light.extent(of: credit.subtitle, size: small, width: width).height + 5
         // Some faces keep a lot of air over and under their lines.
         let loose = max(0, face.extent(of: credit.title, size: size).height - size * 1.12), bold = size * 0.008
         return PictureHeading(height: (tall - loose + line + 6).rounded(.up), usual: 62, atFoot: true, view: AnyView(
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 5) {
                 Text(verbatim: credit.title).font(face.font(for: credit.title, size: size))
                     // No Chinese face here is as heavy as the leaves, so the title is printed a little fatter than it is cut.
                     .shadow(color: red.color, radius: 0, x: bold, y: 0).shadow(color: red.color, radius: 0, x: -bold / 2, y: 0)
@@ -142,7 +142,7 @@ private struct Mobile {
             run = measure(drink.name)
             let words = drink.name.split(separator: " ")
             leading = Double(MobileSheet.face.extent(of: drink.name, size: 100).height) / 100
-            longest = words.indices.dropFirst().map { i in max(measure(words[..<i].joined(separator: " ")), measure(words[i...].joined(separator: " "))) }.min() ?? run * 0.56
+            longest = words.indices.dropFirst().map { i in max(measure(words[..<i].joined(separator: " ")), measure(words[i...].joined(separator: " "))) }.min() ?? run * Double((drink.name.count + 1) / 2) / Double(max(1, drink.name.count))
         }
         /// What a name takes of the room it has.
         func width(_ type: Double, in room: Double) -> Double { run * type > room ? min(room, longest * type) : run * type }
@@ -153,7 +153,8 @@ private struct Mobile {
     /// A glass where it hangs.
     struct Hung {
         let drink: Int, x: Double, end: Double, rim: Double, half: Double
-        let box: CGRect, name: CGRect
+        let box: CGRect
+        var name: CGRect
         func body(_ mirrored: Bool) -> CGRect { mirrored ? CGRect(x: 1080 - box.maxX, y: box.minY, width: box.width, height: box.height) : box }
     }
     enum Piece {
@@ -189,6 +190,11 @@ private struct Mobile {
         for _ in 0..<22 {
             let middle = (low + high) / 2
             if let plan = plan(middle) { (low, best) = (middle, plan) } else { high = middle }
+        }
+        // A name that takes two lines gets just the width for them, or its last letter would stand on the second alone.
+        for (i, hung) in best.glasses.enumerated() {
+            let glass = glasses[hung.drink], spare = hung.name.width - (glass.longest + 1) * best.type
+            if spare > 0, glass.run * best.type > hung.name.width { best.glasses[i].name = hung.name.insetBy(dx: spare / 2, dy: 0) }
         }
         return best
     }
@@ -229,7 +235,7 @@ private struct Mobile {
             x += gap + air
         }
         let rooms = axes.indices.map { i in
-            2 * min(i == 0 ? axes[i] - 16 : axes[i] - seams[i - 1] - 12, i == axes.count - 1 ? 1064 - axes[i] : seams[i] - axes[i] - 12)
+            2 * min(i == 0 ? axes[i] - 16 : axes[i] - seams[i - 1] - 20, i == axes.count - 1 ? 1064 - axes[i] : seams[i] - axes[i] - 20)
         }
         return Columns(axes: axes, seams: Array(seams.dropLast()), rooms: rooms)
     }
@@ -348,9 +354,9 @@ private struct Mobile {
         let spare = [214.0, 430].enumerated().map { floor - $1 - block($0, scale, lines) }
         guard spare[0] >= 150, spare[1] >= 0 else { return nil }
         let left = hang(0, x: a, from: 214 + spare[0] * 0.06, scale, room: c.rooms[0], line: lines[0]), right = hang(1, x: b, from: 430 + spare[1] * 0.85, scale, room: c.rooms[1], line: lines[1])
-        let main = MobileArm(p(a, 180), p(seam - 80, 84), p(b - 70, 140)), second = MobileArm(p(b - 164, 268), p(b - 70, 176), p(b, 246))
+        let main = MobileArm(p(a, 180), p(seam - 80, 84), p(b - 70, 140)), second = MobileArm(p(max(b - 164, seam + 74), 268), p(b - 70, 176), p(b, 246))
         let out = main.at(seam - 10), room = floor - left.name.maxY, long = min(170, room * 0.62), stalk = p(a + long * 0.5, left.name.maxY + room * 0.5)
-        let over = nook(second.left.x, second.left.y + 50, right.box.minY + 160, among: [left, right], type: type, most: 170, high: true)
+        let over = nook(second.left.x, second.left.y + 50, right.box.minY + 160, among: [left, right], type: type, most: min(170, (second.left.x - out.x - 16) / 0.6), high: true)
         return Plan(type: type, glasses: [left, right], pieces: top(main, 8, second) + hold(left, from: main.left) + hold(right, from: second.right)
             + leaf(.pebble, from: second.left, in: over, MobileSheet.ink) + [.knot(out, 4), crook(out, stalk), .leaf(.petal, p(stalk.x + 10, stalk.y), long, 174, false, MobileSheet.yellow)])
     }
@@ -369,20 +375,17 @@ private struct Mobile {
             + leaf(.petal, from: small, thread: 90, long: 112, MobileSheet.yellow) + [.knot(out, 4), crook(out, stalk), .leaf(.pebble, p(stalk.x + 10, stalk.y), long, 172, false, MobileSheet.ink)])
     }
 
-    /// Where the lower glasses begin: an arm under two names at once has to clear them both.
-    private static let lower = 96.0
-
     /// Two and two, the lower pair on an arm of its own that hangs through the middle, with the black leaf between them.
     private func four(_ scale: Double) -> Plan? {
         guard let c = columns([[0, 2], [1, 3]], scale, gap: 90) else { return nil }
         let rooms = c.rooms + c.rooms, (type, lines) = lettering(rooms, most: 52), (l, r) = (c.axes[0], c.axes[1])
-        let high = max(170 + block(0, scale, lines), 234 + block(1, scale, lines)), low = high + Self.lower, spare = [2, 3].map { floor - low - block($0, scale, lines) }
+        let high = max(158 + block(0, scale, lines), 226 + block(1, scale, lines)), low = high + 88, spare = [2, 3].map { floor - low - block($0, scale, lines) }
         guard spare.allSatisfy({ $0 >= 0 }) else { return nil }
-        let starts = [170, high - block(1, scale, lines), low + spare[0] * 0.5, low + spare[1]]
+        let starts = [158, high - block(1, scale, lines), low + spare[0] * 0.5, low + spare[1]]
         let all = starts.enumerated().map { i, y in hang(i, x: c.axes[i % 2], from: y, scale, room: rooms[i], line: lines[i]) }
         let seam = (all[0].box.maxX + all[1].box.minX) / 2, joint = r - 70
-        let main = MobileArm(p(l, 140), p(seam - 10, 74), p(joint, 116)), second = MobileArm(p(seam + 60, 226), p(joint, 148), p(r, 196))
-        let third = MobileArm(p(l, high + 70), p(seam - 40, high + 4), p(r, high + 70)), stem = third.at(seam + 6)
+        let main = MobileArm(p(l, 130), p(seam - 10, 70), p(joint, 110)), second = MobileArm(p(seam + 60, 220), p(joint, 142), p(r, 190))
+        let third = MobileArm(p(l, high + 64), p(seam - 40, high + 4), p(r, high + 64)), stem = third.at(seam + 6)
         return Plan(type: type, glasses: all, pieces: top(main, 7.5, second) + thread(main, to: third.pivot) + [.arm(third, 7)]
             + leaf(.petal, from: second.left, thread: 70, long: 120, MobileSheet.yellow)
             + leaf(.pebble, from: stem, in: nook(stem.x, stem.y + 70, floor, among: all, type: type, most: 200), MobileSheet.ink)
@@ -414,14 +417,14 @@ private struct Mobile {
         let (type, lines) = lettering(c.rooms + c.rooms, most: 46), tops = [160.0, 228, 222], (l, m, r) = (c.axes[0], c.axes[1], c.axes[2])
         let ends = (0..<3).map { tops[$0] + block($0, scale, lines) }, first = abs(ends[0] - ends[1]) < abs(ends[1] - ends[2])
         let pair = first ? [0, 1] : [1, 2], alone = first ? 2 : 0, high = max(ends[pair[0]], ends[pair[1]])
-        let starts = (0..<3).map { $0 == alone ? ends[alone] + 88 : high + Self.lower }, spare = (0..<3).map { floor - starts[$0] - block($0 + 3, scale, lines) }
+        let starts = (0..<3).map { $0 == alone ? ends[alone] + 88 : high + 92 }, spare = (0..<3).map { floor - starts[$0] - block($0 + 3, scale, lines) }
         guard spare.allSatisfy({ $0 >= 0 }) else { return nil }
         func place(_ i: Int, _ y: Double) -> Hung { hang(i, x: c.axes[i % 3], from: y, scale, room: c.rooms[i % 3], line: lines[i]) }
         let up = (0..<3).map { place($0, $0 == alone ? tops[$0] + spare[$0] * 0.3 : high - block($0, scale, lines)) }
         let all = up + (0..<3).map { place($0 + 3, starts[$0] + spare[$0] * ($0 == 1 ? 0.2 : 0.7)) }
         let joint = (m + r) / 2, main = MobileArm(p(l, 130), p(c.seams[0] + 44, 70), p(joint, 112)), second = MobileArm(p(m, 198), p(joint, 144), p(r, 192))
         let hook = p(c.seams[first ? 1 : 0], up[alone].name.maxY + 12), end = p(c.axes[alone], hook.y + 50)
-        let third = MobileArm(p(c.axes[pair[0]], high + 66), p(c.seams[first ? 0 : 1], high + 8), p(c.axes[pair[1]], high + 66)), stem = third.pivot
+        let third = MobileArm(p(c.axes[pair[0]], high + 64), p(c.seams[first ? 0 : 1], high + 8), p(c.axes[pair[1]], high + 64)), stem = third.pivot
         return Plan(type: type, glasses: all, pieces: top(main, 7.5, second) + thread(first ? second : main, to: hook) + thread(first ? main : second, to: stem)
             + bough(hook, end) + [.knot(hook, 6.5), .arm(third, 6.5)]
             + leaf(.pebble, from: stem, in: nook(stem.x, stem.y + 60, floor, among: all, type: type, most: 170), MobileSheet.ink)
