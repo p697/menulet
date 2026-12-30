@@ -158,6 +158,8 @@ public struct MenuWall: View {
     private var invite: some View {
         Button(action: actions.party) {
             Text(evening == nil ? L10n.tr("请朋友来") : L10n.tr("接着今晚的酒单"))
+                // It stays on the page, so at the largest sizes it gives way to what is behind it.
+                .lineLimit(1).minimumScaleFactor(0.5)
                 .frame(maxWidth: 420)
         }
         .buttonStyle(.ink)

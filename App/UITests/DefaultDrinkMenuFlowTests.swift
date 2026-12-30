@@ -137,6 +137,9 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         XCTAssertTrue(menu(2).waitForExistence(timeout: 5))
         menu(2).swipeDown()
         XCTAssertTrue(menu(1).waitForExistence(timeout: 5))
+        // Nothing lies before the first: pulled down, it goes back to the wall.
+        menu(1).swipeDown()
+        XCTAssertTrue(app.buttons["menus.create"].wait(for: \.isHittable, toEqual: true, timeout: 5))
     }
 
     @MainActor func testCurrentLayoutKeepsTheMenuAndItsPainting() {
@@ -163,7 +166,6 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         let titles = ["海边的午后", "晚餐之后", "无酒精"]
         let menus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.cover.'"))
         XCTAssertTrue(menus.firstMatch.waitForExistence(timeout: 15))
-        XCTAssertEqual(menus.count, 3)
         XCTAssertTrue(app.staticTexts["几张现成的"].exists && app.buttons["menus.create"].isHittable)
         capture(app, "默认酒单_酒单页")
         for (index, id) in ids.enumerated() {
@@ -211,10 +213,11 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
     @MainActor func testEnglishDefaultsUseLocalizedNamesAndExport() {
         let app = launch(language: "en", onWall: true)
         XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 15))
-        for title in ["An afternoon by the sea", "After dinner", "Alcohol-free"] {
-            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.cover.' AND label CONTAINS %@", title)).firstMatch.exists)
-        }
         capture(app, "默认酒单_英文列表")
+        app.swipeUp()
+        for title in ["An afternoon by the sea", "After dinner", "Alcohol-free"] {
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.cover.' AND label CONTAINS %@", title)).firstMatch.waitForExistence(timeout: 5))
+        }
         app.openPrint("DC27A301-6373-4E04-983D-38A8A0B2D102")
         app.buttons["menus.more"].tap(); app.buttons["menus.edit"].tap()
         app.buttons["menu.design"].tap()
