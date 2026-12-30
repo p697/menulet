@@ -89,6 +89,8 @@ public struct PlusPaywallScreen: View {
             ForEach(Array(others.enumerated()), id: \.element) { place, style in
                 MenuPicture(menu: painted(front, style), catalog: catalog, small: true)
                     .frame(width: 132)
+                    // Drawn as one picture with a clear border, so its edges stay smooth once it is tilted.
+                    .padding(12).drawingGroup().padding(-12)
                     .rotationEffect(.degrees(place == 0 ? -7 : 7))
                     .offset(x: place == 0 ? -92 : 92, y: 16)
             }
@@ -197,7 +199,7 @@ struct PlusName: View {
     var body: some View {
         let font = size < 15 ? InkFont.caption(size) : InkFont.body(size)
         if !owns, PlusAccess.needsPlus(style) {
-            Text("\(Text(verbatim: style.name).font(font).foregroundStyle(chosen ? theme.ink : theme.inkSoft)) \(Text(verbatim: "Plus").font(InkFont.caption(max(10, size * 0.64))).foregroundStyle(theme.accent))")
+            Text("\(Text(verbatim: style.name).font(font).foregroundStyle(chosen ? theme.ink : theme.inkSoft)) \(Text(verbatim: "Plus").font(InkFont.caption(max(10, size * 0.64))).foregroundStyle(theme.accent))").font(font)
         } else {
             Text(verbatim: style.name).font(font).foregroundStyle(chosen ? theme.ink : theme.inkSoft)
         }
