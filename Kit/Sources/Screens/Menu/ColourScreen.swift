@@ -464,10 +464,11 @@ private struct ColourGlimpse: View {
     @State private var shown: Recipe?
 
     var body: some View {
+        // The glass hangs below the line, never above it: a closed Duo has no room over its title.
         Color.clear.frame(width: 58, height: 44)
-            .overlay {
+            .overlay(alignment: .top) {
                 if let shown {
-                    DrinkIllustration(shown).frame(width: 60, height: 60).id(shown.id)
+                    DrinkIllustration(shown).frame(width: 54, height: 54).id(shown.id)
                         .opacity(shown.id == recipe.id ? 1 : 0).transition(.opacity)
                 }
             }
