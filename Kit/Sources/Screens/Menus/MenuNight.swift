@@ -21,9 +21,10 @@ enum NightSheet: PictureSheet {
         let apart = credit.title.unicodeScalars.contains(where: \.properties.isIdeographic) ? 0.07 : 0
         let size = face.size(fitting: credit.title, width: measure / (1 + apart), most: 50 * credit.scale, least: 30 * credit.scale), room = measure / (1 + apart)
         let small = slanted.size(fitting: credit.subtitle, width: measure, most: 18 * credit.scale, least: 14.5 * credit.scale)
-        let tall = face.extent(of: credit.title, size: size, width: room).height
+        // Latin letters come without the air that Chinese brings over its lines.
+        let tall = face.extent(of: credit.title, size: size, width: room).height, air: CGFloat = credit.title.unicodeScalars.allSatisfy { $0.value < 0x250 } ? 26 : 16
         let line = credit.subtitle.isEmpty ? 0 : slanted.extent(of: credit.subtitle, size: small, width: measure).height + 3
-        return PictureHeading(height: 16 + tall + line + 11, usual: 112, view: AnyView(
+        return PictureHeading(height: (air + tall + line + 11).rounded(.up), usual: 112, view: AnyView(
             VStack(spacing: 3) {
                 Text(verbatim: credit.title).font(face.font(for: credit.title, size: size)).tracking(size * apart).padding(.leading, size * apart)
                     .foregroundStyle(ivory.color)
@@ -32,7 +33,7 @@ enum NightSheet: PictureSheet {
             .fixedSize(horizontal: false, vertical: true)
             .multilineTextAlignment(.center)
             .frame(width: measure + 8)
-            .padding(.top, 16)
+            .padding(.top, air)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         ))
     }
@@ -43,6 +44,14 @@ enum NightSheet: PictureSheet {
             // Without a title there is nothing to rule off above the first names.
             ForEach(rows.dropFirst(scene.heading == nil ? 1 : 0), id: \.self) { y in
                 gold.color.opacity(0.42).frame(width: measure, height: 0.7).position(x: 220, y: y * 440 - 3)
+            }
+            // And upright ones between two names in a row, which would read on from one to the next.
+            ForEach(rows, id: \.self) { y in
+                let row = print.marks.filter { $0.center.y - $0.size.height / 2 == y }.sorted { $0.center.x < $1.center.x }
+                ForEach(row.dropFirst(), id: \.drink) { mark in
+                    gold.color.opacity(0.42).frame(width: 0.7, height: mark.size.height * 440 * 0.56)
+                        .position(x: (mark.center.x - mark.size.width / 2) * 440 - 4, y: mark.center.y * 440)
+                }
             }
             ForEach(print.marks, id: \.drink) { mark in
                 let entry = scene.entries[mark.drink], size = mark.type * 440
@@ -79,7 +88,7 @@ enum NightSheet: PictureSheet {
         let radius = min(500, max(390, (edge - crown) * 1.04)), summit = max(caption.foot + 16, min(crown - 14, edge - radius * 1.2))
         let room = NightRoom(ground: ground, edge: edge, crown: summit, radius: radius, lamp: edge - (edge - crown) * 0.42, glasses: seats.map { seat in
             let drink = drinks[seat.place.drink], cup = cups[seat.place.drink], light = 1 - 0.1 * Double(seat.depth)
-            return .init(image: drink.plate.flatMap { NightRoom.lit($0, crushed: drink.ice == .crushed, light: light) } ?? cup.image,
+            return .init(image: drink.plate.flatMap { NightRoom.lit($0, crushed: drink.ice == .crushed, solid: [Glassware.teacup, .julep, .copperMug, .tiki].contains(drink.glass), light: light) } ?? cup.image, outline: cup.image,
                          picture: seat.place.picture(cup), body: seat.place.body, color: MenuPigments.voice(drink), light: light)
         })
         return MenuPrint(sheet: room.paint(on: easel), marks: caption.marks, plates: seats.sorted { $0.place.drink < $1.place.drink }.map { $0.place.plate(cups[$0.place.drink]) })
@@ -110,7 +119,7 @@ enum NightSheet: PictureSheet {
             // and only then two lines.
             var size = type, wides = ems.map { _ in cell }
             if longest * type > cell - 14 {
-                size = min(type, (measure - 16 * count) / sum)
+                size = min(type, (measure - 22 * count) / sum)
                 if size >= least { wides = ems.map { $0 * size + (measure - sum * size) / count } } else { size = max(least, min(type, (cell - 14) / longest)) }
             }
             let wraps = longest * size > (wides.max() ?? cell) - 8, high: Double = (size * (wraps ? 2.36 : 1.26) + echo + pad) * point
@@ -176,8 +185,9 @@ enum NightSheet: PictureSheet {
         let floor = foot - min(60, (room - height(lift) * scale) * 0.4)
         return rows.enumerated().flatMap { r, row -> [Seat] in
             let depth = last - r, size = scale * near(depth), widths = row.map { sizes[$0].width * size }, sum = widths.reduce(0, +)
-            let span = row.count == 1 ? sum : min(spans[r], sum * (last > 1 ? 1.3 : 1.12)), gap = row.count > 1 ? (span - sum) / Double(row.count - 1) : 0
-            let step: Double = min((1040 - span) / 2, span / Double(row.count) * 0.22), aside: Double = !staggered[r] ? 0 : depth % 2 == 0 ? -step : step
+            // Two between rows of three look through their gaps.
+            let span = row.count == 1 ? sum : row.count == 2 && last > 1 ? sum / 2 + max(350, sum * 0.52) : min(spans[r], sum * (last > 1 ? 1.3 : 1.12)), gap = row.count > 1 ? (span - sum) / Double(row.count - 1) : 0
+            let step: Double = min((1040 - span) / 2, span / Double(row.count) * (row.count == 2 ? 0.16 : 0.22)), aside: Double = !staggered[r] ? 0 : depth % 2 == 0 ? -step : step
             var x = 540 - span / 2 + aside
             return row.enumerated().map { column, i -> Seat in
                 let along = x + widths[column] / 2

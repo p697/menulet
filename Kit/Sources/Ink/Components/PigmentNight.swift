@@ -6,14 +6,15 @@ import ImageIO
 /// A dark room with one warm lamp behind the drinks, and the polished counter they stand on. Measured like `PigmentEasel`.
 public struct NightRoom {
     public struct Glass {
-        let image: CGImage
+        /// The drink as it looks in the dark, and the same picture with everything inside its outline covered.
+        let image: CGImage, outline: CGImage
         /// Where the whole picture lies, and the painted part of it.
         let picture: CGRect, body: CGRect
         let color: RGB
         /// 1 in the front row, a little less further back.
         let light: Double
-        public init(image: CGImage, picture: CGRect, body: CGRect, color: RGB, light: Double) {
-            (self.image, self.picture, self.body, self.color, self.light) = (image, picture, body, color, light)
+        public init(image: CGImage, outline: CGImage, picture: CGRect, body: CGRect, color: RGB, light: Double) {
+            (self.image, self.outline, self.picture, self.body, self.color, self.light) = (image, outline, picture, body, color, light)
         }
     }
 
@@ -29,8 +30,14 @@ public struct NightRoom {
 
     public func paint(on easel: PigmentEasel) -> PigmentPress.Sheet? {
         guard let room = room(easel) else { return nil }
-        PigmentEasel.put(room, in: CGRect(x: 0, y: 0, width: PigmentEasel.across, height: easel.tall), on: easel.page)
-        for glass in glasses { stand(glass, on: easel) }
+        let whole = CGRect(x: 0, y: 0, width: PigmentEasel.across, height: easel.tall)
+        PigmentEasel.put(room, in: whole, on: easel.page)
+        for (i, glass) in glasses.enumerated() {
+            mirror(glass, on: easel)
+            // Through a glass one sees the room, and only a hint of the drinks behind it.
+            if glasses[..<i].contains(where: { $0.body.intersects(glass.body) }) { clear(glass, room, whole, on: easel) }
+            stand(glass, on: easel)
+        }
         // The counter goes dark before the page ends, whatever is still mirrored in it.
         easel.page.drawLinearGradient(Self.fade([(ground, 0), (ground, 1)]), start: CGPoint(x: 0, y: easel.tall - 64), end: CGPoint(x: 0, y: easel.tall - 2), options: .drawsAfterEndLocation)
         return easel.finish()
@@ -93,11 +100,19 @@ public struct NightRoom {
 
     private func stand(_ glass: Glass, on easel: PigmentEasel) {
         let page = easel.page, foot = glass.body.maxY, x = glass.body.midX, wide = glass.body.width
-        mirror(glass, on: easel)
         // The lamp shines through the drink onto the counter.
         Self.pool(at: CGPoint(x: x, y: foot + 12), wide * 0.62, wide * 0.15, glass.color, 0.22 * glass.light, .screen, page)
         Self.pool(at: CGPoint(x: x, y: foot - 5), wide * 0.36, wide * 0.05, RGB(r: 0, g: 0.02, b: 0.02), 0.62, .normal, page)
         PigmentEasel.put(glass.image, in: glass.picture, on: page)
+    }
+
+    private func clear(_ glass: Glass, _ room: CGImage, _ whole: CGRect, on easel: PigmentEasel) {
+        let area = glass.body.insetBy(dx: -4, dy: -4)
+        guard let film = PigmentEasel.canvas(Int(area.width * easel.scale), Int(area.height * easel.scale), scale: easel.scale) else { return }
+        PigmentEasel.put(room, in: whole.offsetBy(dx: -area.minX, dy: -area.minY), on: film)
+        film.setBlendMode(.destinationIn)
+        PigmentEasel.put(glass.outline, in: glass.picture.offsetBy(dx: -area.minX, dy: -area.minY), on: film)
+        if let image = film.makeImage() { PigmentEasel.put(image, in: area, on: easel.page, alpha: 0.74) }
     }
 
     /// The upper part fades first, and the wood blurs what is left.
@@ -132,11 +147,11 @@ public struct NightRoom {
     // MARK: Out of the white paper
 
     /// The print of a drink as it would stand in the dark. Its paint stays paint, lit from behind. Glass was drawn with grey
-    /// lines on white paper: here the lines are the light on its edges, and the white between them is the room.
-    public static func lit(_ key: String, crushed: Bool, light: Double) -> CGImage? {
+    /// lines on white paper: here the lines are the light on its edges, and the white between them is the room. A `solid` cup is all paint.
+    public static func lit(_ key: String, crushed: Bool, solid: Bool, light: Double) -> CGImage? {
         let name = "\(key)/\(Int(light * 100))" as NSString
         if let ready = shelf.object(forKey: name) { return ready }
-        guard let image = develop(key, crushed: crushed, light: light) else { return nil }
+        guard let image = develop(key, crushed: crushed, solid: solid, light: light) else { return nil }
         shelf.setObject(image, forKey: name, cost: image.bytesPerRow * image.height)
         return image
     }
@@ -148,7 +163,7 @@ public struct NightRoom {
         return shelf
     }()
 
-    private static func develop(_ key: String, crushed: Bool, light: Double) -> CGImage? {
+    private static func develop(_ key: String, crushed: Bool, solid: Bool, light: Double) -> CGImage? {
         guard let cut = PaintCut.all[key], let source = CoastArt.master(key), let url = Bundle.drinkArt.url(forResource: key, withExtension: "webp", subdirectory: "Coast/pour"),
               let file = CGImageSourceCreateWithURL(url as CFURL, nil), let matte = CGImageSourceCreateImageAtIndex(file, 0, nil),
               let surface = cut.profile.first, let floor = cut.profile.last, surface.count > 3 else { return nil }
@@ -165,7 +180,7 @@ public struct NightRoom {
         func film(_ value: (Int) -> Float) -> Film { Film(w, h, (0..<count).map(value)) }
         func step(_ a: Float, _ b: Float, _ v: Float) -> Float { let t = min(1, max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
 
-        let cover = film { step(0.55, 0.98, Float(max(mask[$0 * 4], mask[$0 * 4 + 2])) / 255) }
+        var cover = film { step(0.4, 0.9, Float(max(mask[$0 * 4], mask[$0 * 4 + 2])) / 255) }
         let bright = film { i in
             let red = Float(paint[i * 4]) * 0.3, green = Float(paint[i * 4 + 1]) * 0.59, blue = Float(paint[i * 4 + 2]) * 0.11
             return (red + green + blue) / 255
@@ -191,48 +206,101 @@ public struct NightRoom {
         var held: Float = 0, all: Float = 0
         for i in 0..<count { let v = inside.v[i] * cover.v[i]; held += chroma.v[i] * v; all += v }
         // How nearly the drink is water. Water holds light, not milk.
-        let clear = 1 - step(0.10, 0.22, held / max(1, all))
+        let clear = 1 - step(0.125, 0.15, held / max(1, all))
+
+        // White paper that runs on from the outside between a garnish and the rim is the room as well; cream and ice are less white.
+        let rim = min(h, max(0, Int(level * Float(side)) - top))
+        var bare = [Float](repeating: 0, count: count), seen = [Bool](repeating: false, count: count)
+        func white(_ i: Int) -> UInt8 { min(paint[i * 4], paint[i * 4 + 1], paint[i * 4 + 2]) }
+        for start in 0..<(rim * w) where !solid && !seen[start] && cover.v[start] >= 0.5 && white(start) > 240 {
+            var piece = [start], at = 0, open = false
+            seen[start] = true
+            while at < piece.count {
+                let i = piece[at]
+                at += 1
+                for j in [i - 1, i + 1, i - w, i + w] where j >= 0 && j < rim * w && !seen[j] {
+                    if cover.v[j] < 0.5 { open = true } else if white(j) > 240 { seen[j] = true; piece.append(j) }
+                }
+            }
+            if open, piece.count < 150 || Double(piece.count { white($0) > 252 }) > Double(piece.count) * (crushed && piece.count > 300 ? 0.6 : 0.44) { for i in piece { bare[i] = 1 } }
+        }
+        // The outline was cut on white paper, where nobody saw the holes it has in cream and in white cups. A hole that has
+        // garnish round it, over crushed ice, is a real one.
+        var cream = [Float](repeating: 0, count: count), known = cover.v.map { $0 >= 0.5 }
+        for start in 0..<count where !known[start] {
+            var piece = [start], at = 0, open = false, round = 0, pale = 0
+            known[start] = true
+            while at < piece.count {
+                let i = piece[at]
+                at += 1
+                if i < w || i >= count - w || i % w == 0 || i % w == w - 1 { open = true }
+                for j in [i - 1, i + 1, i - w, i + w] where j >= 0 && j < count {
+                    if cover.v[j] >= 0.5 { round += 1; if bright.v[j] > 0.72, chroma.v[j] < 0.3 { pale += 1 } } else if !known[j] { known[j] = true; piece.append(j) }
+                }
+            }
+            if !open, !crushed || pale * 4 > round * 3 {
+                for i in piece where i < rim * w && abs(Float(Double(i % w + left) / side) - center) < across { (cover.v[i], bare[i], cream[i]) = (1, 0, 1) }
+            }
+        }
+        let whipped = Film(w, h, cream).soft(2)
+        let paper = Film(w, h, bare).soft(1)
 
         let colored = film { step(0.09, 0.26, chroma.v[$0]) }, about = colored.soft(1)
         // Salt on the rim is paint too, however white; so is ice that is heaped over it.
         let salt = film { Float(mask[$0 * 4 + 2]) / 255 }.soft(1)
-        var heap: Film?
+        // How high crushed ice is heaped in every column: up to where the white lies still.
+        var heap = [Float](repeating: Float(h), count: w)
         if crushed {
-            let near = bright.soft(1), rough = film { i in let d: Float = bright.v[i] - near.v[i]; return d * d }.soft(3), core = cover.soft(3)
-            // Joined up, then freed of everything as thin as the line of a rim.
-            let joined = film { rough.v[$0] > 0.00014 && core.v[$0] > 0.95 ? 1 : 0 }.soft(4), whole = film { joined.v[$0] > 0.3 ? 1 : 0 }.soft(9)
-            let thick = film { whole.v[$0] > 0.8 ? 1 : 0 }.soft(9)
-            heap = film { step(0.04, 0.2, thick.v[$0]) }
+            let near = bright.soft(2)
+            let tops = (0..<w).map { x -> Float in
+                let p = (Float(Double(x + left) / side) - center) / max(1, across)
+                var y = min(h, rim - Int(arch * max(0, 1 - p * p).squareRoot() * Float(side))), still = 0
+                while y > 0, still < 12, cover.v[(y - 1) * w + x] > 0.5 {
+                    y -= 1
+                    let i = y * w + x
+                    still = bright.v[i] > 0.8 && abs(bright.v[i] - near.v[i]) < 0.012 ? still + 1 : 0
+                }
+                // Cream has still places as well, with more cream over them.
+                var top = y + still, run = 0
+                while y > 0, cover.v[(y - 1) * w + x] > 0.5 {
+                    y -= 1
+                    let i = y * w + x
+                    run = bright.v[i] > 0.7 && chroma.v[i] > 0.14 && chroma.v[i] < 0.4 ? run + 1 : 0
+                    if run > 7 { top = y }
+                }
+                return Float(top)
+            }
+            // A few columns that found no end to it do not make a tower.
+            let level = tops.indices.map { x in let near = tops[max(0, x - 24)...min(w - 1, x + 24)].sorted(); return near[near.count * 2 / 3] }
+            heap = level.indices.map { x in let near = level[max(0, x - 9)...min(w - 1, x + 9)]; return near.reduce(0, +) / Float(near.count) }
         }
-        let fine = bright.soft(1), near = bright.soft(7), wide = bright.soft(11)
-        let hue = (0..<3).map { k in film { Float(paint[$0 * 4 + k]) / 255 }.soft(7) }
+        let fine = bright.soft(1), hue = (0..<3).map { k in film { Float(paint[$0 * 4 + k]) / 255 }.soft(7) }
 
         typealias Light = SIMD3<Float>
-        let ivory = Light(1, 0.955, 0.86), pale = Light(1, 0.93, 0.70), lamp = Light(1.03, 0.985, 0.925)
+        let ivory = Light(1, 0.955, 0.86), pale = Light(0.98, 0.87, 0.57), honey = Light(0.28, 0.20, 0.08), lamp = Light(1.03, 0.985, 0.925)
         var out = [UInt8](repeating: 0, count: count * 4)
         for i in 0..<count where cover.v[i] > 0 {
             let c = Light(Float(paint[i * 4]), Float(paint[i * 4 + 1]), Float(paint[i * 4 + 2])) / 255
             var body: Float = max(colored.v[i], about.v[i], inside.v[i] * (1 - clear))
-            body = max(body, step(0.2, 0.6, salt.v[i]) * 0.96)
-            if let heap {
-                let above: Float = 1 - step(level - 1, level + 2, Float(Double(i / w + top) / side))
-                body = max(body, heap.v[i] * above * 0.96)
-            }
+            let above: Float = 1 - step(level - 1, level + 2, Float(Double(i / w + top) / side)), heaped: Float = step(-3, 3, Float(i / w) - heap[i % w])
+            body = solid ? 1 : max(body, max(step(0.2, 0.6, salt.v[i]), heaped) * above * 0.96)
+            body = max(body, min(1, whipped.v[i] * 3)) * (1 - paper.v[i])
             // Glass: ivory light along the lines, with a breath of whatever colour they were drawn in.
-            let line: Float = pow(step(0.03, 0.75, 1 - bright.v[i]), 0.75), shine: Float = 0.94 - 0.2 * line, breath: Float = step(0, 0.12, chroma.v[i]) * 0.35
+            let line: Float = pow(step(0.03, 0.6, 1 - fine.v[i]), 0.75), shine: Float = 0.94 - 0.2 * line, breath: Float = step(0, 0.12, chroma.v[i]) * 0.35
             let own: Light = c * (shine * breath / max(0.01, c.max()))
             var glass: Light = ivory * (shine * (1 - breath)) + own, veil: Float = 0.045 + 0.955 * line
             let water: Float = inside.v[i] * clear
             if water > 0 {
-                let soft = Light(hue[0].v[i], hue[1].v[i], hue[2].v[i]), grey: Float = soft.sum() / 3
-                let tint: Light = (pale + (soft - grey) * 1.5).clamped(lowerBound: .zero, upperBound: .one)
-                let edge: Float = min(1, max(0, (wide.v[i] - fine.v[i]) * 3.4)), gleam: Float = min(1, max(0, (fine.v[i] - near.v[i]) * 5))
-                let full: Float = min(0.97, 0.20 + edge + gleam * 2.2)
+                // Its shadows are the room and its lights the lamp: the painting as it is, with far more between dark and pale,
+                // on the way from amber over pale gold to white.
+                let depth: Float = pow(bright.v[i], 2.9), soft = Light(hue[0].v[i], hue[1].v[i], hue[2].v[i]), grey: Float = soft.sum() / 3
+                let low: Light = honey + (pale - honey) * min(1, depth / 0.62), high: Light = (ivory - pale) * max(0, (depth - 0.62) / 0.38)
+                let tint: Light = (low + high + (soft - grey) * 0.8).clamped(lowerBound: .zero, upperBound: .one)
                 glass = glass * (1 - water) + tint * water
-                veil = veil * (1 - water) + full * water
+                veil = veil * (1 - water) + (0.55 + 0.4 * depth) * water
             }
             let grey: Float = c.sum() / 3, warm: Light = ((c - grey) * 1.2 + grey) * lamp
-            let through: Float = (1 - body) * veil, alpha: Float = body + through
+            let through: Float = (1 - body) * (1 - paper.v[i]) * veil, alpha: Float = body + through
             let mixed: Light = (warm * body + glass * through) * (Float(light) / max(0.001, alpha))
             for k in 0..<3 { out[i * 4 + k] = UInt8(min(1, max(0, mixed[k])) * 255) }
             out[i * 4 + 3] = UInt8(min(1, alpha * cover.v[i]) * 255)
