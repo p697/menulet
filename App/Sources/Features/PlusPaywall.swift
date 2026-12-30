@@ -58,7 +58,9 @@ private struct PlusGate<Wanted: Equatable>: ViewModifier {
     @State private var held: Wanted?
 
     func body(content: Content) -> some View {
-        content.sheet(isPresented: Binding(get: { wanted != nil }, set: { if !$0 { held = wanted; wanted = nil } }), onDismiss: {
+        // Remembered as the page opens: closing it may be reported twice, and the second time there is nothing left to read.
+        content.onChange(of: wanted) { _, wanted in if let wanted { held = wanted } }
+        .sheet(isPresented: Binding(get: { wanted != nil }, set: { if !$0 { wanted = nil } }), onDismiss: {
             guard let held else { return }
             self.held = nil
             if plus.hasPlus { go(held) }
