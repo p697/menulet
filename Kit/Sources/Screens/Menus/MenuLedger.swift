@@ -200,7 +200,7 @@ enum LedgerSheet: PictureSheet {
             MenuPigments.Place(drink: p.drink, row: p.row, column: 0, count: 1, x: across(p.x), foot: p.foot, width: p.width, height: p.height, cell: p.cell)
         }
         for (i, p) in stood.enumerated() {
-            // Behind the drink itself, running off the edge of the page, and ending before the words begin.
+            // Behind the drink itself, drying just inside the edge of the page, and ending before the words begin.
             let middle: Double = broad ? 330 : i % 2 == 0 ? 176 : 150, wide: Double = broad ? 480 : (412 - middle) / 1.1, color = WashStain.color(of: cups[p.drink])
             // One alone keeps below its words, and more of its colour runs down beside them from the corner.
             if broad { WashStain(middle: CGPoint(x: across(92), y: above * 0.66), wide: 240, high: above * 0.72, color: color, seed: 5).soak(into: easel) }
@@ -241,16 +241,16 @@ enum LedgerSheet: PictureSheet {
 
     /// One drink has the whole page under its words, or all of the column beside them: whichever makes it larger.
     nonisolated private static func portrait(_ drink: PrintDrink, _ cup: CupCutout, under: Double, tall: Double) -> MenuPigments.Place {
-        let size = size(drink, cup), scale = min((tall - 44 - under) / size.height, 860 / size.width), slender = min((tall - 96) / size.height, 500 / size.width)
+        let size = size(drink, cup), scale = min((tall - 44 - under) / size.height, 860 / size.width), slender = min((tall - 96) / size.height, 404 / size.width)
         let beside = slender > scale * 1.1, wide = size.width * (beside ? slender : scale), high = wide * size.height / size.width
-        return .init(drink: 0, row: 0, column: 0, count: 1, x: beside ? min(424 - wide / 2, 212) : max(60 + wide / 2, 430), foot: tall - (beside ? 48 : 36), width: wide, height: high, cell: wide)
+        return .init(drink: 0, row: 0, column: 0, count: 1, x: beside ? max(16 + wide / 2, min(424 - wide / 2, 212)) : max(60 + wide / 2, 430), foot: tall - (beside ? 48 : 36), width: wide, height: high, cell: wide)
     }
 
-    /// The scale at which `sizes` stand over one another beside the list. The widest may lose a little over the edge.
+    /// The scale at which `sizes` stand over one another beside the list, whole.
     nonisolated private static func column(for sizes: [CGSize], tall: Double) -> Double {
         let high = sizes.reduce(0) { $0 + $1.height }, wide = sizes.map(\.width).max() ?? 1
         let room: Double = tall - 80 - 22 * Double(sizes.count - 1)
-        return min(room / high, 468 / wide, 760)
+        return min(room / high, 404 / wide, 760)
     }
 
     nonisolated private static func row(_ drinks: [PrintDrink], _ cups: [CupCutout], tall: Double) -> [MenuPigments.Place] {
@@ -267,7 +267,7 @@ enum LedgerSheet: PictureSheet {
         return chosen.enumerated().map { i, drink in
             let wide = sizes[i].width * scale, high = sizes[i].height * scale
             // Every other one steps back towards the edge of the page.
-            let x = min(424 - wide / 2, i % 2 == 0 ? 226 : 178)
+            let x = max(16 + wide / 2, min(424 - wide / 2, i % 2 == 0 ? 226 : 178))
             defer { y += high + air }
             return .init(drink: drink, row: i, column: 0, count: 1, x: x, foot: y + high, width: wide, height: high, cell: 432)
         }

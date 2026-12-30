@@ -46,7 +46,12 @@ public struct WashStain {
                     let far: Double = (across * across + down * down).squareRoot()
                     guard far < 1.4 else { continue }
                     let bays: Double = (Self.cloud(x / 150 + shift, y / 150) - 0.5) * 0.6, ripples: Double = (Self.cloud(x / 30, y / 30 + shift) - 0.5) * 0.11
-                    let shore = far + bays + ripples
+                    // The water stops before the edge of the page does: the page may lie on paper of its own colour.
+                    let edge: Double = min(x, PigmentEasel.across - x, y, easel.tall - y) / min(wide, high)
+                    let bank: Double = 1.04 + (bays + 0.3) * 0.62 + ripples - edge, away = far + bays + ripples
+                    // Round where the two meet, as water is.
+                    let near = max(0, 0.34 - abs(away - bank)) / 0.34
+                    let shore: Double = max(away, bank) + near * near * 0.085
                     guard shore < 1 else { continue }
                     let within = 1 - PigmentEasel.smooth(0.975, 1, shore), rim: Double = (shore - 0.968) / 0.02
                     let drift: Double = (Self.cloud(x / 95 + shift, y / 115) - 0.5) * 0.42, tooth: Double = (PigmentEasel.grain(x / 3.1, y / 3.1) - 0.5) * 0.09
