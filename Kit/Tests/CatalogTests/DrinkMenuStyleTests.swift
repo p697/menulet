@@ -94,13 +94,15 @@ struct DrinkMenuStyleTests {
 
     @Test func paintingDeckCyclesInBothDirectionsAndKeepsOlderPrintsReadable() {
         let deck = DrinkMenu.PosterStyle.paintings
-        #expect(deck.count == 13)
+        #expect(deck.count == 20)
         #expect(DrinkMenu.PosterStyle.signature.adjacentPainting(forward: true) == .dusk)
-        #expect(DrinkMenu.PosterStyle.list.adjacentPainting(forward: false) == .memphis)
+        #expect(DrinkMenu.PosterStyle.list.adjacentPainting(forward: false) == .curtain)
         for style in deck {
             #expect(style.adjacentPainting(forward: true).adjacentPainting(forward: false) == style)
         }
-        #expect(DrinkMenu.PosterStyle.memphis.adjacentPainting(forward: true) == .dusk)
+        #expect(DrinkMenu.PosterStyle.curtain.adjacentPainting(forward: true) == .dusk)
+        // 剪影 is no longer offered; a menu printed in it still leafs on from where it used to lie.
+        #expect(!deck.contains(.cut) && DrinkMenu.PosterStyle.cut.isPainting && DrinkMenu.PosterStyle.cut.adjacentPainting(forward: true) == .ledger)
     }
 
     @Test func anUnknownFutureTemplateOrPaperDoesNotDiscardTheMenu() throws {

@@ -20,6 +20,7 @@ import Testing
     }
     L10n.$override.withValue("en") {
         #expect(Text.readableVolumes(in: "Top up (about 2 oz)") == "Top up (about 2 oz)")
+        #expect(Text.wholeVolumes(in: "金酒 30 ml · 1½ oz") == "金酒 30\u{A0}ml · 1½\u{A0}oz")
     }
 }
 
