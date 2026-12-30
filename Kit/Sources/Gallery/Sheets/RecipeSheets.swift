@@ -91,10 +91,10 @@ struct RecipePreview: View {
         let match = Matcher(catalog: Sample.catalog).match(recipe, pantry: pantry)
         RecipeDetailScreen(
             model: .init(recipe: recipe, strength: StrengthEstimator(catalog: Sample.catalog).estimate(recipe), lines: match.lines,
-                         catalog: Sample.catalog, isFavorite: showsFavoriteHint, onShoppingList: [],
+                         catalog: Sample.catalog, isFavorite: showsFavoriteHint,
                          versions: Sample.catalog.versions(of: recipe.cocktailID),
                          showsFavoriteHint: showsFavoriteHint),
-            actions: .init(followAlong: { _ in }, log: {}, addToShoppingList: { _ in }, reportProblem: {})
+            actions: .init(followAlong: { _ in }, log: {}, reportProblem: {})
         )
     }
 }

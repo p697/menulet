@@ -13,7 +13,8 @@ import UIKit
     /// The drink of the first page, and of its recipe.
     public static let shared = PaintStage()
 
-    public enum Entrance { case pencil, wet, painted, flooded }
+    /// `waiting` stands empty until someone pours it, also where nothing moves.
+    public enum Entrance { case pencil, waiting, wet, painted, flooded }
 
     public private(set) var drink: PaintDrink?
     /// 0 is a pencil drawing, 1 a finished drink.
@@ -33,6 +34,9 @@ import UIKit
     public private(set) var fruit: [CGImage] = []
     /// One glass is sliding out for the next.
     public private(set) var isTurning = false
+    /// Counts the glasses a hand has filled. One that arrives already full is not among them.
+    public private(set) var fills = 0
+    @ObservationIgnored private var wasFull = false
     /// Someone has poured by hand for long enough to know how.
     public private(set) var isPractised = false
     private(set) var sheet: CGImage?
@@ -184,15 +188,6 @@ import UIKit
         wake()
     }
 
-    /// The first drink of the day pours itself, once.
-    public func pourItself() {
-        guard !still, !opened, poured < 1, !held else { return }
-        opened = true
-        auto = true
-        until = 1
-        wake()
-    }
-
     /// The drink on the page, or the one on its way to it.
     public var heading: PaintDrink? { turn?.next ?? drink }
 
@@ -288,6 +283,7 @@ import UIKit
     /// Finishes the drink at once, for a tap where holding is not possible.
     public func finish() {
         silence()
+        byHand = true
         glass?.full(painted: still)
         publish()
         isPractised = true
@@ -367,12 +363,13 @@ import UIKit
         guard let drink else { return }
         if glass?.drink.id != drink.id { glass = PourGlass(drink, cells: cells) }
         glass?.isStill = still
-        switch still ? .painted : entrance {
-        case .pencil: glass?.empty()
+        switch still && entrance != .waiting ? .painted : entrance {
+        case .pencil, .waiting: glass?.empty()
         case .wet: glass?.full(painted: false)
         case .flooded: glass?.full(painted: false); pose.flood = 1
         case .painted: glass?.full(painted: true)
         }
+        wasFull = true
         publish()
     }
 
@@ -391,6 +388,9 @@ import UIKit
         if isGarnishing != glass.isGarnishing { isGarnishing = glass.isGarnishing }
         let ice = !glass.ice.isEmpty && !glass.ice.contains { $0.isIn }
         if hasIceWaiting != ice { hasIceWaiting = ice }
+        let full = glass.poured >= 0.999 && glass.pouring == nil && !glass.isGarnishing && !glass.isDrinking
+        if full, !wasFull, byHand { fills += 1 }
+        wasFull = full
     }
 
     private func silence() {

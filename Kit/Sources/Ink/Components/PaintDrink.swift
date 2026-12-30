@@ -51,6 +51,9 @@ public struct PaintDrink: Identifiable, Sendable {
 
     @MainActor private static var mixed: [String: PaintDrink] = [:]
 
+    /// Whether the first page can pour it.
+    public static func isPrinted(_ recipe: Recipe) -> Bool { PaintCut.all[recipe.id] != nil && FolioPlate.original(for: recipe) != nil }
+
     /// The same drink for every page that asks. An edited recipe has no print, so its id never answers for another.
     @MainActor public static func of(_ recipe: Recipe, catalog: Catalog) -> PaintDrink? {
         guard FolioPlate.original(for: recipe) != nil else { return nil }

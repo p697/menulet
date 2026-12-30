@@ -16,7 +16,7 @@ struct MenuContainer: View {
             if isOpenSpread {
                 ColourContainer()
             } else {
-                MenuScreen(model: model.menuPage, isAway: router.detailTarget?.inline == false, counter: { router.openBar() },
+                MenuScreen(model: model.menuPage, today: model.todayPage(router), isAway: router.detailTarget?.inline == false, counter: { router.openBar() },
                            hand: router.detailsInline ? nil : { recipe in
                     // The glass is already where the recipe page has it, so the page is simply there.
                     var cut = Transaction()
@@ -31,6 +31,25 @@ struct MenuContainer: View {
         }
         .facingDailyDrink()
         .toolbarVisibility(.hidden, for: .navigationBar)
+    }
+}
+
+extension AppModel {
+    /// The first page's day. Reading it follows the picks, the pours and the journal.
+    func todayPage(_ router: Router) -> TodayPage {
+        let day = picks.first?.day ?? Day(), pick = picks.first
+        var actions = TodayPage.Actions()
+        actions.pour = { [weak self] in self?.pour($0) }
+        actions.drink = { [weak self] recipe in
+            guard self?.drink(recipe) == true else { return }
+            InkFeedback.added()
+        }
+        actions.open = { [weak self] recipe in
+            guard let entry = self?.drunkToday(recipe) else { return }
+            router.log(recipeID: entry.recipeID, editing: entry.id)
+        }
+        let drunk = logs.prefix { Day($0.date) >= day }.filter { Day($0.date) == day }.compactMap { $0.recordedRecipe(in: catalog)?.id }
+        return TodayPage(day: day, pick: pick.flatMap { catalog.recipe($0.recipe) }, reason: pick?.reason.text(in: catalog), marks: days, drunk: Set(drunk), actions: actions)
     }
 }
 
@@ -107,7 +126,7 @@ private struct FacingDailyDrink: ViewModifier {
         PaperSpread {
             content
         } facing: {
-            DailyPlate(model: model.menuPage, counter: { router.openBar() }) { openRecipe($0.id) }
+            DailyPlate(model: model.menuPage, today: model.todayPage(router), counter: { router.openBar() }) { openRecipe($0.id) }
         }
     }
 }

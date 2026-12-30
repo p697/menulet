@@ -22,6 +22,9 @@ public struct IngredientID: Hashable, Codable, Sendable, Comparable, Expressible
 
 /// What shelf an ingredient lives on. Drives grouping in the cabinet and bottle illustration defaults.
 public enum IngredientKind: String, Codable, Sendable, CaseIterable {
+    /// It stands on the shelf; the rest is in the kitchen.
+    public var isBottle: Bool { [.spirit, .liqueur, .wine, .bitters].contains(self) }
+
     case spirit        // 基酒
     case liqueur       // 利口酒
     case wine          // 葡萄酒、加强/加香葡萄酒、起泡酒、清酒、梅酒

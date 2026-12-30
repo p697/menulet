@@ -23,7 +23,7 @@ struct PaperNavigation: View {
 
     private var labels: some View {
         HStack(spacing: 0) {
-            word(.mix, L10n.tr("调酒"), id: page == .colours ? "colours.close" : "paper.mix", edge: .leading)
+            word(.mix, L10n.tr("今天"), id: page == .colours ? "colours.close" : "paper.mix", edge: .leading)
             word(.colours, L10n.tr("色谱"), id: page == .menus ? "chapter.back" : page == .mix ? "home.colours" : "paper.colours", edge: .center)
             word(.menus, L10n.tr("酒单"), id: page == .menus ? "paper.menus" : "colours.drinkMenus", edge: .trailing)
         }
