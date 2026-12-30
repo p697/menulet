@@ -22,7 +22,9 @@ struct MenuPicture: View {
                 .environment(\.menuPress, small ? .cover : .page)
                 .allowsHitTesting(false)
                 .frame(width: page)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = max(1, $0) }
+                // Its height is rounded to the screen where it stands, and where it stands follows from its height: a
+                // change under a point is that rounding, and answering it would never end.
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if abs($0 - height) >= 1 { height = max(1, $0) } }
                 .scaleEffect(geometry.size.width / page, anchor: .topLeading)
                 .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
         }
