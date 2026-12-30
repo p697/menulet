@@ -69,10 +69,8 @@ import Testing
     /// The board sets fresh things close by what `drawn` says they cover, so it must hold every drawing and its shadow.
     @Test func produceBoundsHoldEachDrawing() throws {
         for kind in ProduceIllustration.Kind.allCases {
-            let renderer = ImageRenderer(content: ProduceIllustration(kind).frame(width: 100, height: 100).environment(\.inkTheme, .night)
-                .environment(\.isStaticRender, true))
-            renderer.scale = 2
-            let image = try #require(renderer.cgImage)
+            let image = try Proof.image(ProduceIllustration(kind).frame(width: 100, height: 100).environment(\.inkTheme, .night)
+                .environment(\.isStaticRender, true), scale: 2)
             let width = image.width, height = image.height
             var pixels = [UInt8](repeating: 0, count: width * height * 4)
             let context = try #require(CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,

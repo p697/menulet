@@ -1,0 +1,27 @@
+name: Probe kit2
+on:
+  push:
+    branches: [claude/fast-ci]
+permissions:
+  contents: read
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+jobs:
+  kit:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Kit/.build
+          key: probe-kitN-${{ github.sha }}
+          restore-keys: probe-kitN-
+      - name: Keep the dates of unchanged files
+        run: python3 scripts/ci/dates.py restore Kit/.build/dates.json Kit
+      - name: Build
+        run: time swift build --package-path Kit --build-tests -Xswiftc -O --disable-index-store -debug-info-format none 2>&1 | tail -4
+      - run: python3 scripts/ci/dates.py save Kit/.build/dates.json Kit
+      - name: Test
+        run: time swift test --package-path Kit --skip-build -Xswiftc -O --disable-index-store -debug-info-format none > kit.log 2>&1; grep -E "Test run|recorded" kit.log
+      - run: du -sh Kit/.build
