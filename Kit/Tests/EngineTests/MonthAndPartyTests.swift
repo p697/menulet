@@ -26,6 +26,9 @@ struct MonthAndPartyTests {
         let painting = page.painting(in: catalog)
         #expect(painting == page.painting(in: catalog) && painting.isValid)
         #expect(painting.drinks.count == 6 && painting.selectedPosterStyle == .window)
+        var repainted = page
+        repainted.style = .lily
+        #expect(repainted.painting(in: catalog).selectedPosterStyle == .lily && repainted.painting(in: catalog).drinks == painting.drinks)
     }
 
     private func ready(_ owned: Set<IngredientID>) -> [DrinkSummary] {

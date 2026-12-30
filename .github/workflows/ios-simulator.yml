@@ -45,7 +45,8 @@ jobs:
           -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/taps ARCHS=arm64
       - name: Tap through
         run: |
-          only=(); for name in $GROUP; do only+=("-only-testing:XiaojiudanUITests/$name"); done
+          # A bare name is a UI test; XiaojiudanTests/… runs inside the app.
+          only=(); for name in $GROUP; do case $name in Xiaojiudan*) only+=("-only-testing:$name");; *) only+=("-only-testing:XiaojiudanUITests/$name");; esac; done
           xcodebuild test-without-building -project Xiaojiudan.xcodeproj -scheme XiaojiudanStoreKit \
             -destination "platform=iOS Simulator,name=$DEVICE,OS=latest" -derivedDataPath .build/taps \
             -resultBundlePath .build/taps.xcresult -parallel-testing-enabled NO "${only[@]}"
