@@ -13,13 +13,11 @@ public struct RecipeDetailScreen: View {
         public var catalog: Catalog
         public var versions: [Recipe]
         public var isFavorite: Bool
-        /// Ingredients already on the shopping list (so their "+" turns into a tick).
-        public var onShoppingList: Set<IngredientID>
         /// "我的收藏" under the heart, the first time a drink is kept.
         public var showsFavoriteHint: Bool
         public var tweaks: [RecipeTweak]
 
-        public init(recipe: Recipe, strength: Strength, lines: [LineMatch], catalog: Catalog, isFavorite: Bool, onShoppingList: Set<IngredientID>,
+        public init(recipe: Recipe, strength: Strength, lines: [LineMatch], catalog: Catalog, isFavorite: Bool,
                     versions: [Recipe] = [], showsFavoriteHint: Bool = false, tweaks: [RecipeTweak] = []) {
             self.versions = versions
             self.recipe = recipe
@@ -27,7 +25,6 @@ public struct RecipeDetailScreen: View {
             self.lines = lines
             self.catalog = catalog
             self.isFavorite = isFavorite
-            self.onShoppingList = onShoppingList
             self.showsFavoriteHint = showsFavoriteHint
             self.tweaks = tweaks
         }
@@ -39,10 +36,10 @@ public struct RecipeDetailScreen: View {
         public var followAlong: (Int) -> Void
         public var log: () -> Void
         public var selectVersion: (Recipe) -> Void
-        public var addToShoppingList: (Ingredient) -> Void
         /// Open an ingredient's page (`IngredientDetailScreen`), as the cabinet does.
         public var openIngredient: (Ingredient) -> Void
-        public var markIngredient: ((Ingredient) -> Void)?
+        /// Puts a missing ingredient on the shelf, and says how many more drinks that makes.
+        public var shelve: ((Ingredient) -> Int)?
         /// "报告配方问题": write to us about this recipe. Hidden when nil, and on the user's own recipes.
         public var reportProblem: (() -> Void)?
         public var batch: (() -> Void)?
@@ -51,16 +48,15 @@ public struct RecipeDetailScreen: View {
         public var replay: (RecipeSnapshot) -> Void
 
         public init(followAlong: @escaping (Int) -> Void, log: @escaping () -> Void, selectVersion: @escaping (Recipe) -> Void = { _ in },
-                    addToShoppingList: @escaping (Ingredient) -> Void, openIngredient: @escaping (Ingredient) -> Void = { _ in },
-                    markIngredient: ((Ingredient) -> Void)? = nil, reportProblem: (() -> Void)? = nil, batch: (() -> Void)? = nil,
+                    openIngredient: @escaping (Ingredient) -> Void = { _ in },
+                    shelve: ((Ingredient) -> Int)? = nil, reportProblem: (() -> Void)? = nil, batch: (() -> Void)? = nil,
                     addToMenu: (() -> Void)? = nil, stamp: String? = nil,
                     replay: @escaping (RecipeSnapshot) -> Void = { _ in }) {
             self.followAlong = followAlong
             self.log = log
             self.selectVersion = selectVersion
-            self.addToShoppingList = addToShoppingList
             self.openIngredient = openIngredient
-            self.markIngredient = markIngredient
+            self.shelve = shelve
             self.reportProblem = reportProblem
             self.batch = batch
             self.addToMenu = addToMenu
@@ -452,8 +448,6 @@ public struct RecipeDetailScreen: View {
     }
 
     private var ingredients: some View {
-        let showAvailability = hasPantry || actions.markIngredient != nil
-        let hasCarts = hasPantry && model.lines.contains { $0.status == .missing }
         let paints = drink ?? PaintDrink.sketch(recipe, catalog: model.catalog)
         let marks = paints.map { PaintDrink.positions(of: model.lines.map(\.item), in: $0) } ?? [:]
         let fullest = paints?.paints.map(\.volume).max() ?? 1
@@ -477,9 +471,9 @@ public struct RecipeDetailScreen: View {
             ServingNote(recipe: recipe, servings: servings)
             ForEach(Array(model.lines.enumerated()), id: \.offset) { index, line in
                 IngredientLine(line: line, catalog: model.catalog, servings: servings, localizeRecipeNote: !recipe.isPersonal,
-                               paint: paints.flatMap { paints in marks[index].map { .init(stage: drink == nil ? nil : stage, drink: paints, index: $0, share: paints.paints[$0].volume / fullest, room: strokeRoom - (showAvailability ? 48 : 0) - (hasCarts ? ShoppingListButton.column + 10 : 0), dry: showAvailability && line.status == .missing) } },
-                               showAvailability: showAvailability, keepsCartColumn: hasCarts, isOnList: model.onShoppingList.contains(line.item.ingredient), pointedOut: pointedOut[index, default: 0],
-                               add: actions.addToShoppingList, open: actions.openIngredient, mark: actions.markIngredient)
+                               paint: paints.flatMap { paints in marks[index].map { .init(stage: drink == nil ? nil : stage, drink: paints, index: $0, share: paints.paints[$0].volume / fullest, room: strokeRoom, dry: shows(line) && line.status == .missing) } },
+                               showAvailability: hasPantry || actions.shelve != nil, pointedOut: pointedOut[index, default: 0],
+                               open: actions.openIngredient, shelve: actions.shelve)
                     .id(Self.lineID(index))
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.page)).maxY } action: {
                         if index == min(1, model.lines.count - 1) { firstLinesBottom = $0 }
@@ -489,7 +483,7 @@ public struct RecipeDetailScreen: View {
                 Text(verbatim: L10n.tr("装饰：{0}", recipe.garnish.map(\.name).joined(separator: L10n.listSeparator)))
                     .font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, showAvailability ? IngredientLine.indent : 0).padding(.top, 8).padding(.bottom, 4)
+                    .padding(.top, 8).padding(.bottom, 4)
                     .accessibilityIdentifier("recipe.garnishes")
             }
             if let note = Self.measureNote(for: recipe.items) {
@@ -502,6 +496,8 @@ public struct RecipeDetailScreen: View {
         // Strokes compare across rows, so they share one length whatever else a row holds.
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { strokeRoom = $0 }
     }
+
+    private func shows(_ line: LineMatch) -> Bool { (hasPantry || actions.shelve != nil) && !Pantry.staples.contains(line.item.ingredient) }
 
     /// "1 抖 ≈ 0.8 ml · 1 吧勺 ≈ 5 ml": what the bar's own measures come to, in the units the rest is read in. A footnote
     /// under the list, only when the recipe uses them. Each pair is isolated (FSI…PDI) so right-to-left text keeps its
@@ -843,7 +839,8 @@ struct ServingsStepper: View {
     }
 }
 
-/// One line of the recipe: tapping it opens the ingredient's page; a missing one keeps its own cart button.
+/// One line of the recipe: tapping it opens the ingredient's page. What is at home asks for nothing; what is missing
+/// steps back, and can be put on the shelf from here.
 struct IngredientLine: View {
     let line: LineMatch
     let catalog: Catalog
@@ -852,122 +849,103 @@ struct IngredientLine: View {
     /// Its stroke, for what goes into the glass; what may be left out has none.
     var paint: PaintMeasure?
     let showAvailability: Bool
-    /// Another line has a cart: every amount ends where that one does.
-    var keepsCartColumn = false
-    let isOnList: Bool
-    /// Bumped when the page's status points at this line: its mark pulses once.
+    /// Bumped when the page's status points at this line: it pulses once.
     var pointedOut = 0
-    let add: (Ingredient) -> Void
     let open: (Ingredient) -> Void
-    var mark: ((Ingredient) -> Void)?
+    var shelve: ((Ingredient) -> Int)?
+    /// How many more drinks it made, for a moment after it went on the shelf.
+    @State private var gained: Int?
     @Environment(\.inkTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var ingredient: Ingredient? { catalog[line.item.ingredient] }
     private var name: String { ingredient?.name ?? line.item.ingredient.rawValue }
     private var amount: String { Serving.text(for: line.item.amount, servings: servings) }
+    private var isMissing: Bool { showAvailability && (line.status == .missing || line.status == .optionalMissing) }
 
-    /// Only an exact bottle can be removed here. A substitute belongs to its own row.
-    private var canMark: Bool {
-        guard !Pantry.staples.contains(line.item.ingredient) else { return false }
-        switch line.status {
-        case .have(let id): return id == line.item.ingredient
-        case .missing, .optionalMissing: return true
-        case .substitute, .uncertain: return false
-        }
-    }
-
-    /// Where the names start, after the mark a finger can reach.
-    static let indent: CGFloat = 54
-
-    @ViewBuilder private var availability: some View {
-        let icon = LineStatusMark(status: line.status)
-            .frame(width: 18, height: 18)
-            .phaseAnimator([1, 1.45, 1], trigger: pointedOut) { mark, scale in mark.scaleEffect(scale) }
-            .frame(width: 44, height: 44).contentShape(.rect)
-        if let ingredient, let mark, canMark {
-            let owned = line.status == .have(ingredient.id)
-            Button { mark(ingredient) } label: { icon }
-                .buttonStyle(.plain)
-                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
-                .accessibilityLabel((owned ? L10n.tr("从酒柜拿走") : L10n.tr("我已经有了")) + L10n.listSeparator + name)
-                .accessibilityAddTraits(owned ? .isSelected : [])
-                .accessibilityIdentifier("recipe.pan." + ingredient.id.rawValue)
-        } else {
-            icon.alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }.accessibilityHidden(true)
+    @ViewBuilder private var offer: some View {
+        if let gained {
+            Text(gained > 0 ? L10n.count("多调 {0} 杯", gained) : L10n.tr("放进酒架了")).font(InkFont.body(14)).foregroundStyle(theme.inkSoft)
+                .transition(.opacity).accessibilityHidden(true)
+        } else if line.status == .missing || line.status == .optionalMissing, let ingredient, let shelve, !Pantry.staples.contains(ingredient.id) {
+            Button {
+                let more = shelve(ingredient)
+                InkFeedback.added()
+                AccessibilityNotification.Announcement(more > 0 ? L10n.count("多调 {0} 杯", more) : L10n.tr("放进酒架了")).post()
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { gained = more }
+            } label: {
+                Text(ingredient.kind.isBottle ? L10n.tr("放进酒架") : L10n.tr("其实有")).font(InkFont.body(15)).foregroundStyle(theme.accent)
+                    .frame(minHeight: 44).contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.tr("放进酒架") + L10n.listSeparator + name)
+            .accessibilityIdentifier("recipe.pan." + ingredient.id.rawValue)
         }
     }
 
     private var ingredientTitle: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(name).font(InkFont.item(17)).foregroundStyle(theme.ink)
-            if showAvailability && !keepsCartColumn && line.status == .missing {
-                Text(L10n.tr("家里没有")).font(InkFont.caption(13)).foregroundStyle(theme.inkSoft)
-            }
+            Text(name).font(InkFont.item(17)).foregroundStyle(isMissing ? theme.inkSoft : theme.ink)
             if line.item.optional {
                 Text(L10n.tr("可省略")).font(InkFont.caption(12)).foregroundStyle(theme.inkSoft)
             }
         }
+        .phaseAnimator([1, 1.08, 1], trigger: pointedOut) { title, scale in title.scaleEffect(scale, anchor: .leading) }
     }
 
     private var quantity: some View {
         Text(amounts: amount, size: 16).font(InkFont.body(16)).foregroundStyle(theme.inkSoft).monospacedDigit()
     }
 
+    /// The whole row is the way to the ingredient's page; the offer beside its name is a button of its own on top.
+    private func opens(_ words: some View) -> some View {
+        Button { if let ingredient { open(ingredient) } } label: { words.contentShape(.rect) }
+            .buttonStyle(.plain)
+            .disabled(ingredient == nil)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                if showAvailability {
-                    availability
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    opens(ingredientTitle.fixedSize().frame(minHeight: 44)).modifier(spokenLine)
+                    offer.fixedSize()
+                    opens(HStack { Spacer(minLength: 8); quantity.fixedSize() }.frame(minHeight: 44)).accessibilityHidden(true)
                 }
-                Button { if let ingredient { open(ingredient) } } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                ingredientTitle.fixedSize()
-                                Spacer(minLength: 8)
-                                quantity.fixedSize()
-                            }
-                            VStack(alignment: .leading, spacing: 3) {
-                                ingredientTitle
-                                quantity
-                            }
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .layoutPriority(1)
-                    }
-                    // The stroke lies under the words like a swatch under its name.
-                    .padding(.bottom, paint == nil ? 0 : 13)
-                    .overlay(alignment: .bottomLeading) { paint }
-                    // The row's breathing room is part of what can be tapped, at least a finger's height.
-                    .padding(.vertical, 7)
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
+                VStack(alignment: .leading, spacing: 0) {
+                    opens(ingredientTitle.frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)).modifier(spokenLine)
+                    HStack(alignment: .firstTextBaseline, spacing: 12) { quantity.accessibilityHidden(true); Spacer(minLength: 8); offer }
                 }
-                .buttonStyle(.plain)
-                .disabled(ingredient == nil)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(spoken)
-                .accessibilityIdentifier("recipe.ingredient.\(line.item.ingredient.rawValue)")
-                .accessibilityHint(L10n.tr("查看材料"))
-                .accessibilityAddTraits(.isButton)
-                if keepsCartColumn, line.status == .missing, let ingredient {
-                    ShoppingListButton(ingredient: ingredient, isOnList: isOnList, compact: true, add: add)
-                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
-                } else if keepsCartColumn {
-                    Color.clear.frame(width: ShoppingListButton.column, height: 1)
-                }
+                .fixedSize(horizontal: false, vertical: true)
             }
+            // The stroke lies under the words like a swatch under its name.
+            .padding(.bottom, paint == nil ? 0 : 9)
+            .overlay(alignment: .bottomLeading) { paint }
+            .padding(.bottom, paint == nil ? 2 : 5)
             if let note = line.detailNote(catalog: catalog, localizeRecipeNote: localizeRecipeNote) {
                 Text(amounts: note, size: 13)
                     .font(InkFont.caption(13))
                     .foregroundStyle(theme.inkSoft)
-                    .padding(.leading, showAvailability ? Self.indent : 0)
                     .fixedSize(horizontal: false, vertical: true)
-                    // Tucked under its line, past the room the line keeps for a finger.
-                    .padding(.top, paint == nil ? -9 : -4)
+                    .padding(.top, paint == nil ? -6 : -1)
                     .padding(.bottom, 7)
             }
+        }
+        .task(id: gained) {
+            guard gained != nil else { return }
+            try? await Task.sleep(for: .seconds(3))
+            withAnimation(.easeOut(duration: 0.4)) { gained = nil }
+        }
+    }
+
+    private var spokenLine: SpokenLine { SpokenLine(words: spoken, id: "recipe.ingredient.\(line.item.ingredient.rawValue)") }
+
+    private struct SpokenLine: ViewModifier {
+        let words: String
+        let id: String
+        func body(content: Content) -> some View {
+            content.accessibilityElement(children: .ignore).accessibilityLabel(words).accessibilityIdentifier(id)
+                .accessibilityHint(L10n.tr("查看材料")).accessibilityAddTraits(.isButton)
         }
     }
 

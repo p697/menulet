@@ -131,22 +131,4 @@ final class PlusPurchaseFlowTests: XCTestCase {
         XCTAssertEqual(purchases(in: session).count, 1)
         inspect(app, "Local StoreKit - third recipe saved after purchase")
     }
-
-    @MainActor func testAlcoholFreeCollectionUnlocksAndRelocksOnRefund() async throws {
-        let session = try session()
-        defer { session.clearTransactions() }
-        let app = launch()
-        app.openChapter(.alcoholFree)
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '没有酒精，也值得认真调一杯。'")).firstMatch.waitForExistence(timeout: 10))
-        let ready = try await waitUntil { app.buttons["plus.purchase"].isEnabled }
-        XCTAssertTrue(ready)
-        app.buttons["plus.purchase"].tap()
-        XCTAssertTrue(app.staticTexts["无酒精也好喝"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["plus.purchase"].exists)
-        inspect(app, "Local StoreKit - alcohol-free collection unlocked")
-        let transaction = try XCTUnwrap(purchases(in: session).first)
-        try session.refundTransaction(identifier: transaction.identifier)
-        XCTAssertTrue(app.buttons["plus.purchase"].waitForExistence(timeout: 10))
-        inspect(app, "Local StoreKit - alcohol-free collection locked after refund")
-    }
 }

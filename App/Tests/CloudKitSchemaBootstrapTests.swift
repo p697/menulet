@@ -8,7 +8,7 @@ import Testing
     @Test func generatedModelContainsAllEightTypesAndOptionalFields() throws {
         let model = try CloudKitSchemaBootstrap.managedObjectModel()
         let names = Set(model.entities.compactMap(\.name))
-        #expect(names == ["StoredItem", "StoredCustomIngredient", "StoredShoppingItem", "StoredFavorite", "StoredLog", "StoredRecipe", "StoredRecipePreference", "StoredDrinkMenu"])
+        #expect(names == ["StoredItem", "StoredCustomIngredient", "StoredShoppingItem", "StoredFavorite", "StoredLog", "StoredRecipe", "StoredRecipePreference", "StoredDrinkMenu", "StoredPour"])
         let custom = try #require(model.entitiesByName["StoredCustomIngredient"])
         #expect(custom.attributesByName["parentID"]?.isOptional == true)
         #expect(custom.attributesByName["abv"]?.isOptional == true)

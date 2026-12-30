@@ -256,6 +256,7 @@ public struct MenuScreen: View {
 
     let model: Model
     let date: Date
+    let today: TodayPage?
     let open: (Recipe) -> Void
     /// Opens the first page's own drink without a transition, once its glass stands where the recipe page has it.
     let hand: ((Recipe) -> Void)?
@@ -271,10 +272,11 @@ public struct MenuScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     static let fewReady = 5
 
-    public init(model: Model, date: Date = .now, isAway: Bool = false, counter: (() -> Void)? = nil,
+    public init(model: Model, date: Date = .now, today: TodayPage? = nil, isAway: Bool = false, counter: (() -> Void)? = nil,
                 hand: ((Recipe) -> Void)? = nil, open: @escaping (Recipe) -> Void) {
         self.model = model
         self.date = date
+        self.today = today
         self.isAway = isAway
         self.counter = counter
         self.open = open
@@ -283,9 +285,9 @@ public struct MenuScreen: View {
 
     public var body: some View {
         PaintPage { page in
-            let deck = DrinkDeck.shared.recipes(model, on: date)
+            let deck = DrinkDeck.shared.recipes(model, on: date, leading: today?.pick)
             let large = typeSize.isAccessibilitySize
-            DrinkFront(deck: deck, catalog: model.catalog, stage: stage, leaving: leaving || DrinkDeck.shared.isArriving, pushed: pushed,
+            DrinkFront(deck: deck, catalog: model.catalog, stage: stage, today: today, leaving: leaving || DrinkDeck.shared.isArriving, pushed: pushed,
                        lift: { push($0, $1) }, open: { enter($0) }, counter: counter)
                 .padding(.horizontal, 19)
                 .frame(maxWidth: 900).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -294,7 +296,7 @@ public struct MenuScreen: View {
                                   fade: page.size.height + (96 - page.size.height) * pushed, aside: DrinkFront.aside(large: large) * (1 - pushed), scroll: scroll)
                         .animation(reduceMotion ? nil : .smooth(duration: 0.4), value: page.bend)
                 }
-                .modifier(PaintOpening(stage: stage, deck: deck, catalog: model.catalog))
+                .modifier(PaintOpening(stage: stage, deck: deck, catalog: model.catalog, today: today))
         }
         .background(PaperBackground())
         .task {
@@ -312,7 +314,7 @@ public struct MenuScreen: View {
     }
 
     private func area(on page: PaintFrame) -> CGRect {
-        let here = DrinkFront.area(on: page, large: typeSize.isAccessibilitySize)
+        let here = DrinkFront.area(on: page, large: typeSize.isAccessibilitySize, day: today != nil)
         guard pushed > 0 else { return here }
         // The recipe page's own frame, seen from here.
         let bar: CGFloat = 54
@@ -342,25 +344,23 @@ public struct MenuScreen: View {
     }
 }
 
-/// Puts the day's drink on the first page. It pours itself once each time the app starts, then waits to be touched.
+/// Puts the day's drink on the first page: empty until it is poured, and full again for the rest of the day.
 struct PaintOpening: ViewModifier {
     let stage: PaintStage
     let deck: [Recipe]
     let catalog: Catalog
-    @Environment(\.isPageCovered) private var isCovered
+    var today: TodayPage?
 
     func body(content: Content) -> some View {
         content
-            .task(id: deck.first?.id) {
-                guard stage.drink == nil, let first = deck.first.flatMap({ PaintDrink.of($0, catalog: catalog) }) else { return }
-                stage.show(first, entrance: .pencil)
+            .task(id: [today?.day.key, today?.pick?.id ?? deck.first?.id]) {
+                let isNewDay = DrinkDeck.shared.opened != today?.day
+                guard stage.drink == nil || isNewDay, let first = (today?.pick ?? deck.first).flatMap({ PaintDrink.of($0, catalog: catalog) }) else { return }
+                // Last night's glass goes back on the shelf.
+                if isNewDay { DrinkDeck.shared.follow([]) }
+                DrinkDeck.shared.opened = today?.day
+                stage.show(first, entrance: today?.isOpen == false ? .painted : .waiting)
                 if deck.count > 1 { stage.warm([deck[1].id, deck[deck.count - 1].id]) }
-            }
-            .task(id: isCovered) {
-                guard !isCovered else { return }
-                try? await Task.sleep(for: .milliseconds(700))
-                guard !Task.isCancelled else { return }
-                stage.pourItself()
             }
     }
 }

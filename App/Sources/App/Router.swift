@@ -3,16 +3,14 @@ import Foundation
 import Observation
 
 enum AppTab: String, Hashable {
-    case menu, cabinet, counter, drinkMenus, journal
+    case menu, counter, drinkMenus, journal
 }
 
 /// Every screen a tab can push. One enum in one path keeps back-navigation in order.
 enum Route: Hashable {
     case collection(String, source: String? = nil)
     case colours
-    case tonight
     case find
-    case nextBottle
     case drinkMenu(UUID, ingredients: Bool? = nil, guests: Bool = false, source: String? = nil)
 }
 
@@ -104,10 +102,10 @@ final class Router {
     var isShowingSettings = false {
         didSet { if isShowingSettings { coverOnScreen = true } }
     }
-    var isAddingIngredients = false {
-        didSet { if isAddingIngredients { ingredientsOnScreen = true } }
-    }
-    private var ingredientsOnScreen = false
+    /// The shelf stands open under the colour card.
+    var isShelfOpen = false
+    /// Drops on the card are being picked for a menu.
+    var isPickingDrinks = false
 
     /// Follow-along or settings is up or still dismissing; both release this gate in `coverDismissed`.
     private var coverOnScreen = false
@@ -116,7 +114,7 @@ final class Router {
     /// What to present once the full-screen cover on screen has finished going away.
     private var afterCover: (@MainActor () -> Void)?
 
-    var isPresentingChildFlow: Bool { logOnScreen || ingredientsOnScreen || coverOnScreen }
+    var isPresentingChildFlow: Bool { logOnScreen || coverOnScreen }
     var isPresentingFlow: Bool { detailOnScreen || isPresentingChildFlow }
 
     func openBar(_ recipe: Recipe? = nil, entry: CounterEntry? = nil) {
@@ -184,6 +182,27 @@ final class Router {
         selectTab(.menu)
     }
 
+    /// 酒架, under the card in the light of what is at home.
+    func openShelf() {
+        perform {
+            self.backToColours()
+            self.isShelfOpen = true
+        }
+    }
+
+    /// The card itself, in a light just chosen for it. An open shelf would turn it back to what is at home.
+    func showCard() {
+        isShelfOpen = false
+        backToColours()
+    }
+
+    /// The card, to pick the drinks of a new menu from.
+    func pickDrinks() {
+        backToColours()
+        isShelfOpen = false
+        isPickingDrinks = true
+    }
+
     /// Embedded details have no modal dismissal animation to wait for.
     func closeInlineDetail() {
         guard !isPresentingChildFlow else { return }
@@ -201,11 +220,6 @@ final class Router {
 
     func logDismissed() {
         logOnScreen = false
-        applyDeferredIfIdle()
-    }
-
-    func ingredientsDismissed() {
-        ingredientsOnScreen = false
         applyDeferredIfIdle()
     }
 

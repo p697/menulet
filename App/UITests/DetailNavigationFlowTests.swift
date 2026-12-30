@@ -42,27 +42,6 @@ final class DetailNavigationFlowTests: XCTestCase {
         }
     }
 
-    @MainActor func testTonightDetailPreservesTheFilteredPage() {
-        let app = launch()
-        app.openChapter(.tonight)
-        let mojito = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '莫吉托，'")).firstMatch
-        XCTAssertTrue(mojito.waitForExistence(timeout: 10))
-        app.buttons["金酒"].firstMatch.tap()
-        XCTAssertTrue(mojito.waitForNonExistence(timeout: 5))
-        let drink = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '金汤力，'")).firstMatch
-        for _ in 0..<5 where !drink.isHittable { app.swipeUp() }
-        XCTAssertTrue(drink.isHittable)
-        let originalFrame = drink.frame
-        drink.tap()
-        XCTAssertTrue(app.buttons["detail.close"].waitForExistence(timeout: 5))
-        XCTAssertFalse(drink.isHittable)
-        app.buttons["detail.close"].tap()
-        XCTAssertTrue(app.buttons["detail.close"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(drink.isHittable)
-        XCTAssertFalse(mojito.exists)
-        XCTAssertEqual(drink.frame.minY, originalFrame.minY, accuracy: 1)
-    }
-
     @MainActor func testJournalDetailReturnsToTheSameTimelinePosition() {
         let app = launch(route: "xiaojiudan://tab/journal", journal: true)
         XCTAssertTrue(app.buttons["folio.journal"].waitForExistence(timeout: 10))
@@ -81,14 +60,4 @@ final class DetailNavigationFlowTests: XCTestCase {
         XCTAssertEqual(entry.frame.minY, originalFrame.minY, accuracy: 1)
     }
 
-    @MainActor func testCabinetSelectionKeepsTheWayBack() {
-        let app = launch(route: "xiaojiudan://tab/cabinet")
-        XCTAssertTrue(app.buttons["选择"].waitForExistence(timeout: 10))
-        app.buttons["选择"].tap()
-        XCTAssertTrue(app.buttons["cabinet-remove-picked"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["chapter.back"].isHittable)
-        app.buttons["完成"].tap()
-        XCTAssertTrue(app.buttons["cabinet-remove-picked"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["chapter.back"].isHittable)
-    }
 }

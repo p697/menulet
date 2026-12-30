@@ -34,7 +34,7 @@ struct MenuIngredientsPicker: View {
                 .menuSaveError($error)
                 .inkToolbar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(L10n.tr("加入酒柜原料"), systemImage: "cabinet") { selection.formUnion(model.pantry.owned) }
+                        Button(L10n.tr("加入酒架原料"), systemImage: "cabinet") { selection.formUnion(model.pantry.owned) }
                             .disabled(model.pantry.owned.isEmpty)
                     }
                 }
@@ -47,7 +47,7 @@ struct MenuIngredientsPicker: View {
     }
     private var groups: [PickerGroup] {
         var groups = PickerGroup.defaultGroups(catalog: catalog)
-        if !model.cabinet.isEmpty { groups.insert(.init(title: L10n.tr("我的酒柜"), items: model.cabinet.map(\.ingredient)), at: 0) }
+        if !model.cabinet.isEmpty { groups.insert(.init(title: L10n.tr("我的酒架"), items: model.cabinet.map(\.ingredient)), at: 0) }
         groups.append(.init(title: L10n.tr("基础材料"), items: Catalog.staples))
         return groups
     }

@@ -5,7 +5,9 @@ import SwiftUI
 
 /// A creation flow, presented once from either entry point. Navigation begins after this sheet dismisses.
 struct MenuCreationSheet: View {
-    let choose: (Bool) -> Void
+    /// How the drinks of a new menu are chosen.
+    enum Way: String { case colours, ingredients, drinks }
+    let choose: (Way) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.inkTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -14,9 +16,11 @@ struct MenuCreationSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 0) {
-                    option(L10n.tr("从原料开始"), note: L10n.tr("选好这次的材料，再挑能调的酒。"), icon: "shippingbox", ingredients: true)
+                    option(L10n.tr("在色谱上挑"), note: L10n.tr("照着颜色点几杯，凑成一份。"), icon: "circle.grid.3x3", way: .colours)
+                    HandRule(seed: 140, color: theme.inkFaint)
+                    option(L10n.tr("从原料开始"), note: L10n.tr("选好这次的材料，再挑能调的酒。"), icon: "shippingbox", way: .ingredients)
                     HandRule(seed: 141, color: theme.inkFaint)
-                    option(L10n.tr("直接选酒"), note: L10n.tr("加入喜欢的配方，也可以现场新建特调。"), icon: "menucard", ingredients: false)
+                    option(L10n.tr("直接选酒"), note: L10n.tr("加入喜欢的配方，也可以现场新建特调。"), icon: "menucard", way: .drinks)
                 }
                 .padding(.horizontal, 24).padding(.vertical, 12)
             }
@@ -31,12 +35,12 @@ struct MenuCreationSheet: View {
         .presentationBackground { PaperBackground() }
     }
 
-    private func option(_ title: String, note: String, icon: String, ingredients: Bool) -> some View {
-        Button { choose(ingredients) } label: {
+    private func option(_ title: String, note: String, icon: String, way: Way) -> some View {
+        Button { choose(way) } label: {
             HStack(alignment: .center, spacing: 14) {
                 if !typeSize.isAccessibilitySize {
                     if CoastArt.available {
-                        FolioPlate(ingredients ? "post0" : "post3")
+                        FolioPlate(way == .ingredients ? "post0" : way == .drinks ? "post3" : "post1")
                             .frame(width: 70, height: 56)
                             .accessibilityHidden(true)
                     } else {
@@ -56,6 +60,6 @@ struct MenuCreationSheet: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title).accessibilityHint(note)
-        .accessibilityIdentifier(ingredients ? "menus.create-ingredients" : "menus.create-drinks")
+        .accessibilityIdentifier("menus.create-" + way.rawValue)
     }
 }

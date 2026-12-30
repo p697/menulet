@@ -1,4 +1,5 @@
 import Catalog
+import Engine
 import Foundation
 import SwiftData
 
@@ -116,6 +117,12 @@ extension DataImport {
                     context.insert(StoredDrinkMenu(identifier: menu.id, payload: payload, modifiedAt: menu.modifiedAt))
                 }
                 result.menus += 1
+            }
+            // A day already poured on this phone stays as it is.
+            var pours = Set(try context.fetch(FetchDescriptor<StoredPour>()).map(\.day))
+            for row in archive.pours ?? [] where Day(row.day) != nil && pours.insert(row.day).inserted {
+                context.insert(StoredPour(day: row.day, recipeID: row.recipe, title: row.title, colors: row.colors, pouredAt: row.pouredAt))
+                result.pours += 1
             }
             if let persist { try persist() } else { try context.save() }
             return result

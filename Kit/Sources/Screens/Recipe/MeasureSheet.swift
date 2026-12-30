@@ -101,7 +101,7 @@ public struct MeasureSheet: View {
                 InkToggle(L10n.tr("同时保存为我的常用版本"), isOn: $draft.savesVersion)
                     .accessibilityIdentifier("measure-save-version")
                     .padding(.top, 22)
-                Text(L10n.tr("用量和牌子只记在这一杯上，酒柜里的不会少。"))
+                Text(L10n.tr("用量和牌子只记在这一杯上，酒架里的不会少。"))
                     .font(InkFont.caption(13))
                     .foregroundStyle(theme.inkSoft)
                     .padding(.top, 4)

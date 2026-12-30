@@ -8,7 +8,7 @@ final class FlowTests: XCTestCase {
     }
 
     @MainActor
-    func testLaunchesIntoAGlassWithTonightBehindTheCard() {
+    func testLaunchesIntoAGlassWithWhatIsAtHomeOnTheCard() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet"]
         app.launch()
@@ -16,26 +16,37 @@ final class FlowTests: XCTestCase {
         let recipe = app.buttons["home.recipe"]
         XCTAssertTrue(recipe.waitForExistence(timeout: 10))
         XCTAssertTrue(recipe.label.hasPrefix("配方"), recipe.label)
-        // The detailed list is still reachable beside the live colour filter.
-        app.openChapter(.tonight)
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'tonight.title' AND label MATCHES '今晚能调.*[0-9].*'")).firstMatch.waitForExistence(timeout: 5))
+        app.openColours()
+        app.setLight("ready")
+        XCTAssertGreaterThan(count(in: app.buttons["colours.ready"]), 10)
     }
 
-    /// Nothing at home yet: the page says so with an empty glass, and its one button goes to fill the shelf.
+    @MainActor private func count(in element: XCUIElement) -> Int { Int(element.label.filter(\.isNumber)) ?? 0 }
+
+    /// Every pan wetted is a bottle at home, and the card above counts what it makes at once.
     @MainActor
-    func testEmptyCabinetLeadsToItsFirstBottle() {
+    func testNothingAtHomeFillsUpPanByPan() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-skip-onboarding"]
         app.launch()
-        app.openChapter(.tonight)
-        let fill = app.buttons["tonight.cabinet"]
-        XCTAssertTrue(fill.waitForExistence(timeout: 5)); fill.tap()
-        XCTAssertTrue(app.textFields["ink.search"].waitForExistence(timeout: 8))
+        app.openShelf()
+        XCTAssertEqual(count(in: app.staticTexts["shelf.count"]), 0)
+        app.buttons["pan.gin"].tap()
+        XCTAssertTrue(app.buttons["pan.gin"].wait(for: \.isSelected, toEqual: true, timeout: 5))
+        app.buttons["shelf.part.liqueur"].tap()
+        app.buttons["pan.campari"].tap()
+        app.buttons["shelf.part.wine"].tap()
+        app.buttons["pan.sweet_vermouth"].tap()
+        XCTAssertGreaterThan(count(in: app.staticTexts["shelf.count"]), 0, "Negroni should be makeable")
+        XCTAssertTrue(app.buttons["pan.next"].waitForExistence(timeout: 5), "The shelf points at the bottle that adds the most")
+        app.buttons["pan.done"].tap()
+        XCTAssertTrue(app.buttons["pan.done"].waitForNonExistence(timeout: 5))
+        XCTAssertGreaterThan(count(in: app.buttons["colours.ready"]), 0)
     }
 
-    /// A new user confirms their age and lands on a drink; telling it what's at home comes when they want.
+    /// A new user confirms their age and lands on a drink; telling it what is at home comes when they want.
     @MainActor
-    func testNewUserBrowsesFirstThenSetsUpTheCabinet() {
+    func testNewUserLandsOnADrink() {
         let app = XCUIApplication()
         // A glass left at the counter by an earlier test counts as someone returning, and skips the welcome.
         app.launchArguments = ["-ui-testing", "-reset-coast"]
@@ -46,33 +57,6 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(start.waitForExistence(timeout: 8))
         start.tap()
         XCTAssertTrue(app.buttons["home.recipe"].waitForExistence(timeout: 8), "The menu suggests a drink before the cabinet has anything")
-
-        XCTAssertTrue(app.buttons["home.recipe"].waitForExistence(timeout: 8), "There is a drink to look at before the cabinet has anything")
-        app.openChapter(.cabinet)
-        let first = app.buttons["摆上第一瓶"]
-        XCTAssertTrue(first.waitForExistence(timeout: 5))
-        first.tap()
-
-        // An empty cabinet's picker opens on the quick-start sets; the shelves are further down.
-        for name in ["金酒", "金巴利", "甜味美思"] {
-            let bottle = app.buttons[name].firstMatch
-            for _ in 0..<6 where !bottle.isHittable { app.swipeUp() }
-            XCTAssertTrue(bottle.waitForExistence(timeout: 5), "\(name) should be offered in the picker")
-            bottle.tap()
-        }
-        app.buttons["放进酒柜"].tap()
-
-        app.openChapter(.tonight)
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '尼格罗尼，'")).firstMatch.waitForExistence(timeout: 8), "Negroni should be makeable")
-
-        // Three bottles make only a few drinks: the cabinet points at the one that adds the most, after the kitchen's offer.
-        app.openChapter(.cabinet)
-        let kitchen = app.buttons["收起这条"]
-        if kitchen.waitForExistence(timeout: 2) { kitchen.tap() }
-        let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '下一瓶' OR label BEGINSWITH '去超市带点'")).firstMatch
-        XCTAssertTrue(next.waitForExistence(timeout: 5))
-        next.tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '下一瓶买什么'")).firstMatch.waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -131,13 +115,13 @@ final class HomeBarFlowTests: XCTestCase {
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "复现历史配方_这次换一下"; shot.lifetime = .keepAlways; add(shot)
     }
 
-    /// 跟着调 opens on its prep list, matched against the cabinet: the missing vermouth has its cart. "这次换一下"
+    /// 跟着调 opens on its prep list, matched against the cabinet: the missing vermouth can be put on the shelf. "这次换一下"
     /// changes this drink only, and the prep list follows.
     @MainActor func testFollowAlongStartsOnTheRealCabinet() {
         let app = launch(route: "xiaojiudan://recipe/negroni")
         tapRecipeTool("recipe.follow", in: app)
         XCTAssertTrue(app.buttons["follow-adjust"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["把甜味美思加入购物清单"].exists)
+        XCTAssertTrue(app.buttons["follow.shelve.sweet_vermouth"].exists)
         XCTAssertTrue(app.buttons["开始调"].exists)
         app.buttons["follow-adjust"].tap()
         let servings = app.descendants(matching: .any)["measure-servings"]
@@ -316,17 +300,17 @@ final class HomeBarFlowTests: XCTestCase {
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "无照片记录保存"; shot.lifetime = .keepAlways; add(shot)
     }
 
-    /// A recipe's ingredient opens the same page as in the cabinet; a missing one keeps its own cart button.
+    /// A recipe's ingredient opens the same page as in the cabinet; a missing one goes on the shelf without leaving the page.
     @MainActor func testRecipeIngredientOpensItsPage() {
         let app = launch(route: "xiaojiudan://recipe/negroni")
-        let cart = app.buttons["把甜味美思加入购物清单"]
-        XCTAssertTrue(cart.waitForExistence(timeout: 10))
+        let shelve = app.buttons["recipe.pan.sweet_vermouth"]
+        XCTAssertTrue(shelve.waitForExistence(timeout: 10))
         // Out from under the bottom bar.
         app.swipeUp()
-        cart.tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == '已在清单'")).firstMatch.waitForExistence(timeout: 5))
+        shelve.tap()
+        XCTAssertTrue(shelve.waitForNonExistence(timeout: 8))
         let goesInto = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '能用它调的酒'")).firstMatch
-        XCTAssertFalse(goesInto.exists, "the cart button doesn't open the page")
+        XCTAssertFalse(goesInto.exists, "putting it on the shelf doesn't open the page")
         app.buttons["recipe.ingredient.campari"].tap()
         XCTAssertTrue(goesInto.waitForExistence(timeout: 5))
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "配方页打开材料"; shot.lifetime = .keepAlways; add(shot)
@@ -348,49 +332,9 @@ final class HomeBarFlowTests: XCTestCase {
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "第一次收藏"; shot.lifetime = .keepAlways; add(shot)
         XCTAssertTrue(hint.waitForNonExistence(timeout: 5))
         app.buttons["还差甜味美思"].tap()
-        XCTAssertTrue(app.buttons["把甜味美思加入购物清单"].isHittable)
+        XCTAssertTrue(app.buttons["recipe.pan.sweet_vermouth"].isHittable)
     }
 
-    /// 今晚能调 narrows by base spirit, beside the moods; picking it again clears it.
-    @MainActor func testTonightNarrowsByBaseSpirit() {
-        let app = launch(route: "xiaojiudan://tab/tonight")
-        let mojito = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '莫吉托，'")).firstMatch
-        let ginTonic = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '金汤力，'")).firstMatch
-        XCTAssertTrue(mojito.waitForExistence(timeout: 10))
-        let gin = app.buttons["金酒"].firstMatch
-        XCTAssertTrue(gin.exists)
-        gin.tap()
-        XCTAssertTrue(mojito.waitForNonExistence(timeout: 5), "a rum drink leaves the gin list")
-        XCTAssertTrue(ginTonic.exists)
-        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "按基酒筛选"; shot.lifetime = .keepAlways; add(shot)
-        gin.tap()
-        XCTAssertTrue(mojito.waitForExistence(timeout: 5))
-    }
-
-    /// Bottles picked on the shelves are marked running low together, or taken away together after a confirmation.
-    @MainActor func testPickedBottlesAreMarkedAndRemovedTogether() {
-        let app = launch(route: "xiaojiudan://tab/cabinet")
-        let select = app.buttons["选择"]
-        XCTAssertTrue(select.waitForExistence(timeout: 10)); select.tap()
-        let gin = app.buttons["金酒"]
-        for _ in 0..<6 where !gin.isHittable { app.swipeUp() }
-        gin.tap(); app.buttons["伏特加"].tap()
-        XCTAssertTrue(app.staticTexts["已选 2 样"].exists)
-        app.buttons["cabinet-mark-picked"].tap()
-        XCTAssertTrue(app.buttons["金酒，快用完了"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["伏特加，快用完了"].exists)
-
-        app.buttons["选择"].tap()
-        app.buttons["金酒，快用完了"].tap(); app.buttons["伏特加，快用完了"].tap()
-        XCTAssertEqual(app.buttons["cabinet-mark-picked"].label, "取消快用完")
-        app.buttons["cabinet-remove-picked"].tap()
-        XCTAssertTrue(app.staticTexts["拿走这 2 样？"].waitForExistence(timeout: 5))
-        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "批量拿走确认"; shot.lifetime = .keepAlways; add(shot)
-        app.buttons.matching(NSPredicate(format: "label == '拿走' AND identifier != 'cabinet-remove-picked'")).firstMatch.tap()
-        XCTAssertTrue(app.buttons["金酒，快用完了"].waitForNonExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["伏特加，快用完了"].exists)
-        XCTAssertTrue(app.buttons["选择"].exists, "Taking them away ends selection mode")
-    }
 }
 
 /// Amounts in ounces: read on the recipe page, and switched on from 设置.
@@ -459,61 +403,4 @@ final class DataFlowTests: XCTestCase {
         XCTAssertTrue(app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Menulet-'")).firstMatch.exists)
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "导出数据"; shot.lifetime = .keepAlways; add(shot)
     }
-}
-
-final class VisionFlowTests: XCTestCase {
-    @MainActor func testCloudPhotoRecognitionRequiresReview() throws {
-        continueAfterFailure = false
-        guard let token = ProcessInfo.processInfo.environment["VISION_TEST_TOKEN"] else {
-            throw XCTSkip("需要本机识别网关和测试令牌；普通回归不调用付费模型。")
-        }
-        let app = selectCloudPhoto(token: token)
-        // The cloud's bottles wait on the review, brands open to correction; nothing is stored before 放进酒柜.
-        XCTAssertTrue(app.textFields.matching(NSPredicate(format: "value CONTAINS[c] 'Cointreau'")).firstMatch.waitForExistence(timeout: 50))
-        let keep = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '放进酒柜'")).firstMatch
-        XCTAssertTrue(keep.exists)
-        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "云端识酒待确认"; shot.lifetime = .keepAlways; add(shot)
-        keep.tap()
-        app.buttons["放进酒柜"].tap()
-        XCTAssertTrue(app.staticTexts["我的酒柜"].waitForExistence(timeout: 8))
-        let orange = app.buttons["橙味利口酒"]
-        for _ in 0..<5 where !orange.isHittable { app.swipeUp() }
-        XCTAssertTrue(orange.isHittable); orange.tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'Cointreau'")).firstMatch.waitForExistence(timeout: 5))
-    }
-
-    @MainActor func testCloudFailureFallsBackToOffline() throws {
-        continueAfterFailure = false
-        guard ProcessInfo.processInfo.environment["VISION_TEST_TOKEN"] != nil else { throw XCTSkip("需要本机识别网关") }
-        let app = selectCloudPhoto(token: "invalid-test-token")
-        let message = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '已为你改用手机离线识别'")).firstMatch
-        XCTAssertTrue(message.waitForExistence(timeout: 15))
-        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "云端失败回退离线"; shot.lifetime = .keepAlways; add(shot)
-    }
-
-    @MainActor private func selectCloudPhoto(token: String) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-seed-cabinet", "-route", "xiaojiudan://tab/cabinet"]
-        app.launchEnvironment["XIAOJIUDAN_VISION_URL"] = "http://127.0.0.1:8787/v1/recognize"
-        app.launchEnvironment["XIAOJIUDAN_VISION_TOKEN"] = token
-        app.launch()
-        XCTAssertTrue(app.buttons["添加材料"].waitForExistence(timeout: 10)); app.buttons["添加材料"].tap()
-        let scan = app.buttons["ingredient-picker-scan"]
-        XCTAssertTrue(scan.waitForExistence(timeout: 5)); scan.tap()
-        // The source picker still offers the photo library when no camera is available.
-        if app.buttons["从相册选择"].waitForExistence(timeout: 2) { app.buttons["从相册选择"].tap() }
-        let photo = app.images.matching(identifier: "PXGGridLayout-Info").firstMatch
-        let loaded = photo.waitForExistence(timeout: 45)
-        XCTAssertTrue(loaded)
-        // Photos grid exposes an Image rather than an actionable accessibility element.
-        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        // Read on the phone first, unless the cloud was chosen before; the review offers it, asking the first time.
-        let upload = app.buttons["上传照片，云端再认一次"]
-        if upload.waitForExistence(timeout: 20) {
-            upload.tap()
-            if app.alerts["上传这次选取的照片？"].waitForExistence(timeout: 3) { app.buttons["同意并上传"].tap() }
-        }
-        return app
-    }
-
 }

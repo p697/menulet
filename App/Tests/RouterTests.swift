@@ -30,12 +30,12 @@ import UIKit
         #expect(router.detailTarget?.route == .recipe("margarita"))
         #expect(router.detailPath.isEmpty)
         #expect(router.flowOwner == .detail)
-        router.show(.cabinet)
+        router.show(.drinkMenus)
         #expect(router.tab == .menu)
         router.closeInlineDetail()
         #expect(router.detailTarget == nil)
         #expect(router.flowOwner == .tabs)
-        #expect(router.tab == .cabinet)
+        #expect(router.tab == .drinkMenus)
     }
 
     /// Folding or unfolding iPhone Duo changes how new details open, never how an open one is shown.
@@ -62,9 +62,9 @@ import UIKit
         let router = Router()
         router.detailsInline = true
         router.openDetail(.recipe("negroni"))
-        router.selectTab(.cabinet)
+        router.selectTab(.drinkMenus)
         #expect(router.detailTarget == nil)
-        #expect(router.tab == .cabinet)
+        #expect(router.tab == .drinkMenus)
         router.detailsInline = false
         router.openDetail(.recipe("mojito"))
         router.selectTab(.journal)
@@ -121,7 +121,7 @@ import UIKit
     @Test func aLinkWaitsUntilTheCoverHasGone() {
         let router = makeRouter(camera: true)
         router.follow(recipeID: "mojito", servings: 1)
-        router.show(.cabinet)
+        router.show(.drinkMenus)
         #expect(router.tab == .menu)
 
         // Closed, but still sliding away: the link keeps waiting.
@@ -129,19 +129,25 @@ import UIKit
         #expect(router.tab == .menu)
 
         router.coverDismissed()
-        #expect(router.tab == .cabinet)
+        #expect(router.tab == .drinkMenus)
     }
 
-    @Test func tonightLinksPushOntoTheMenu() {
+    /// Links to the shelf open it under the colour card, from wherever the reader is.
+    @Test func theShelfOpensUnderTheColourCard() {
         let router = makeRouter(camera: false)
-        router.show(.menu, at: .tonight)
+        router.selectTab(.drinkMenus)
+        router.openShelf()
         #expect(router.tab == .menu)
-        #expect(router.paths[.menu] == [.tonight])
+        #expect(router.paths[.menu] == [.colours])
+        #expect(router.isShelfOpen)
+        router.pickDrinks()
+        #expect(!router.isShelfOpen)
+        #expect(router.isPickingDrinks)
     }
 
     @Test func settingsPreserveTabAndNavigationPaths() {
         let router = Router()
-        router.push(.tonight, in: .menu)
+        router.push(.find, in: .menu)
         router.tab = .journal
         let paths = router.paths
 
@@ -205,9 +211,9 @@ import UIKit
 
     @Test func detailsPreserveEveryTabPathAndReturnToTheirOrigin() {
         let router = Router()
-        router.push(.tonight, in: .menu)
-        router.push(.nextBottle, in: .cabinet)
-        router.tab = .cabinet
+        router.push(.find, in: .menu)
+        router.push(.colours, in: .drinkMenus)
+        router.tab = .drinkMenus
         let paths = router.paths
         router.openDetail(.recipe("negroni"))
         let coverID = router.detailTarget?.id
@@ -224,7 +230,7 @@ import UIKit
         #expect(router.flowOwner == .tabs)
         #expect(!router.isPresentingFlow)
         #expect(router.paths == paths)
-        #expect(router.tab == .cabinet)
+        #expect(router.tab == .drinkMenus)
     }
 
     @Test func journalDetailAndItsRecipeShareOneCover() {
@@ -287,7 +293,7 @@ import UIKit
         #expect(router.detailTarget?.route == .recipe("mojito"))
     }
 
-    @Test func aRecipeLinkWaitsForTheLogAndIngredientSheetDismissalAnimations() {
+    @Test func aRecipeLinkWaitsForTheLogSheetToLeave() {
         let router = Router()
         router.log(recipeID: nil)
         router.open(recipeID: "negroni", in: .menu)
@@ -297,13 +303,6 @@ import UIKit
         #expect(router.detailTarget?.route == .recipe("negroni"))
         router.detailTarget = nil
         router.detailDismissed()
-        router.isAddingIngredients = true
-        router.open(recipeID: "mojito", in: .journal)
-        router.isAddingIngredients = false
-        #expect(router.detailTarget == nil)
-        router.ingredientsDismissed()
-        #expect(router.detailTarget?.route == .recipe("mojito"))
-        #expect(router.tab == .journal)
     }
 
     @Test func zoomSourcesBelongToOneNavigationAndNeverLeakFromPickers() {

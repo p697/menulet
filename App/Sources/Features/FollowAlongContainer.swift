@@ -26,14 +26,14 @@ struct FollowAlongContainer: View {
                     model: .init(recipe: snapshot.recipe, strength: StrengthEstimator(catalog: catalog).estimate(snapshot.recipe),
                                  servings: snapshot.servings,
                                  lines: Matcher(catalog: catalog).match(snapshot.recipe, pantry: pantry(opened: opened, making: snapshot)).lines,
-                                 catalog: catalog, onShoppingList: model.onShoppingList, openedRecipe: opened.recipe),
+                                 catalog: catalog, openedRecipe: opened.recipe),
                     actions: .init(
                         close: { dismiss() },
                         finish: { tasted in
                             router.finishFollowing(recipeID: snapshot.recipe.id, snapshot: snapshot.tasted(tasted, catalog: catalog),
                                                    beforeTasting: tasted.isEmpty ? nil : snapshot)
                         },
-                        addToShoppingList: { model.addToShoppingList($0.id, reason: ShoppingReason.forRecipe(snapshot.recipe).stored) },
+                        shelve: { model.shelve($0) },
                         adjust: { adjusting = true }
                     ),
                     page: target.initialStep.map { .step($0) } ?? .prep

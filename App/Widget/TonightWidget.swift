@@ -61,7 +61,7 @@ struct TonightWidget: Widget {
             TonightWidgetView(entry: entry)
         }
         .configurationDisplayName(L10n.tr("今晚这一杯"))
-        .description(L10n.tr("每天从你家酒柜里挑一杯能调的酒。"))
+        .description(L10n.tr("每天从你家酒架里挑一杯能调的酒。"))
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
     }
 }
@@ -96,7 +96,7 @@ struct TonightWidgetView: View {
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 2) {
                 TonightCount(ready: entry.readyCount, swaps: entry.swapCount).font(.headline)
-                Text(entry.pick?.name ?? L10n.tr("先整理一下酒柜")).font(.body)
+                Text(entry.pick?.name ?? L10n.tr("先整理一下酒架")).font(.body)
             }
         case .systemMedium:
             TonightWidgetContent(size: .medium, pick: entry.pick, readyCount: entry.readyCount, swapCount: entry.swapCount,

@@ -101,7 +101,10 @@ enum DataExport {
                       recipeSnapshot: $0.recipeSnapshot.flatMap(JSONValue.init(stored:)), storedTags: $0.tags)
             },
             drinkMenus: try StoredDrinkMenu.visible(in: storedMenus).map { try JSONDecoder().decode(DrinkMenu.self, from: $0.payload) },
-            deletedDefaultMenuIDs: StoredDrinkMenu.deletedDefaultIDs(in: storedMenus).sorted { $0.uuidString < $1.uuidString }
+            deletedDefaultMenuIDs: StoredDrinkMenu.deletedDefaultIDs(in: storedMenus).sorted { $0.uuidString < $1.uuidString },
+            pours: try context.fetch(FetchDescriptor<StoredPour>(sortBy: [SortDescriptor(\.pouredAt, order: .reverse)])).uniqued(by: \.day).reversed().map {
+                .init(day: $0.day, recipe: $0.recipeID, title: $0.title, colors: $0.colors, pouredAt: $0.pouredAt)
+            }
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
@@ -148,6 +151,8 @@ enum DataExport {
         var drinkMenus: [DrinkMenu]? = nil
         /// Optional for schema-1 compatibility. Deletion receipts keep defaults from returning after restore.
         var deletedDefaultMenuIDs: [UUID]? = nil
+        /// What was poured each day; absent from backups made before it was kept.
+        var pours: [Pour]? = nil
 
         struct Bottle: Codable, Sendable {
             let ingredient: String; let name: String?; let brand: String?; let isRunningLow: Bool; let addedAt: Date
@@ -158,6 +163,7 @@ enum DataExport {
         struct ShoppingItem: Codable, Sendable { let ingredient: String; let name: String?; let reason: String?; let addedAt: Date; var storedReason: String? = nil }
         struct Favorite: Codable, Sendable { let recipe: String; let addedAt: Date }
         struct PersonalRecipe: Codable, Sendable { let id: String; let modifiedAt: Date; let recipe: JSONValue? }
+        struct Pour: Codable, Sendable { let day: String; let recipe: String; let title: String; let colors: [String]; let pouredAt: Date }
         struct Preference: Codable, Sendable { let cocktail: String; let recipe: String; let modifiedAt: Date }
         struct Entry: Codable, Sendable {
             let id: UUID

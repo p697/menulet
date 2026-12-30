@@ -40,7 +40,7 @@ public struct DataRestoreScreen: View {
                          ? L10n.tr("缺少的内容会补回来。已删除的默认酒单不会恢复，当前修改过的酒单会保留。")
                          : L10n.tr("缺少的内容会补回来，现有内容不会被删除。"))
                         .font(InkFont.item(17)).foregroundStyle(theme.ink)
-                    Text(verbatim: L10n.tr("同一配方和默认版本只采用修改时间较新的一份。酒柜、酒记等已有记录保留本机内容。"))
+                    Text(verbatim: L10n.tr("同一配方和默认版本只采用修改时间较新的一份。酒架、酒记等已有记录保留本机内容。"))
                         .font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
                     if missingPhotos {
                         Text(verbatim: L10n.tr("单独的 data.json 不含照片。要一起恢复照片，请选择完整的 zip 备份。"))

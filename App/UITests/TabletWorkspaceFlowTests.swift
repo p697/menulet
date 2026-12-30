@@ -53,9 +53,9 @@ final class TabletWorkspaceFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["settings.close"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(close.isHittable)
         // A chapter takes the whole window, and the glass is alone again afterwards.
-        app.openChapter(.cabinet)
+        app.openShelf()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
-        capture(app, "iPad_04_酒柜横屏")
+        capture(app, "iPad_04_酒架横屏")
         app.backToGlass()
         XCTAssertTrue(card.waitForExistence(timeout: 5)); card.tap()
         XCTAssertTrue(close.waitForExistence(timeout: 5))
@@ -74,32 +74,6 @@ final class TabletWorkspaceFlowTests: XCTestCase {
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
         app.openChapter(.journal)
         capture(app, "iPad_05_日历横屏")
-    }
-
-    @MainActor func testBrowseTonightWhileDetailIsOpen() throws {
-        let app = try launch(route: "xiaojiudan://recipe/margarita")
-        let close = app.buttons["detail.close"]
-        XCTAssertTrue(close.waitForExistence(timeout: 15))
-        let detailBar = app.navigationBars.containing(.button, identifier: "detail.close").firstMatch
-        XCTAssertEqual(detailBar.frame.width, app.windows.firstMatch.frame.width / 2, accuracy: 2)
-        capture(app, "iPad_14_配方详情等宽")
-        app.openChapter(.tonight)
-        let heading = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'tonight.title' AND label MATCHES '今晚能调.*[0-9].*'")).firstMatch
-        XCTAssertTrue(heading.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["recipe.follow"].isHittable)
-        capture(app, "iPad_15_详情旁浏览今晚能调")
-        let drink = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '金汤力，'")).firstMatch
-        XCTAssertTrue(drink.waitForExistence(timeout: 5)); drink.tap()
-        XCTAssertTrue(app.staticTexts["金汤力"].waitForExistence(timeout: 5))
-        XCTAssertTrue(drink.isHittable, "The list stays beside the drink picked from it")
-        XCUIDevice.shared.orientation = .portrait
-        XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: 5))
-        XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertTrue(drink.waitForExistence(timeout: 5))
-        close.tap()
-        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(drink.isHittable)
-        app.openColours()
     }
 
     @MainActor func testMenuInspectorPersistsAcrossRotation() throws {

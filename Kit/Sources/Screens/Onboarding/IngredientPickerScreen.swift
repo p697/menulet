@@ -60,7 +60,7 @@ public struct PickerGroup: Identifiable, Hashable, Sendable {
     }
 }
 
-/// "添加到酒柜" — circle the bottles you have, uncircle the ones that ran out.
+/// "添加到酒架" — circle the bottles you have, uncircle the ones that ran out.
 ///
 /// Circling writes straight into `selection`: pass a working copy and store it in `done`, so `cancel` can simply drop it.
 /// Present it in a `NavigationStack`, which carries the close button.
@@ -472,7 +472,7 @@ public struct IngredientPickerScreen: View {
         }
         .buttonStyle(InkButtonStyle(isEmpty ? .secondary : .primary))
         .disabled(isEmpty && model.emptyConfirmTitle == nil)
-        .confirmationDialog(L10n.tr("清空酒柜？"), isPresented: $confirmingEmpty, titleVisibility: .visible) {
+        .confirmationDialog(L10n.tr("清空酒架？"), isPresented: $confirmingEmpty, titleVisibility: .visible) {
             Button(L10n.tr("清空"), role: .destructive, action: actions.done)
             Button(L10n.tr("再想想"), role: .cancel) {}
         } message: { Text(model.emptyConfirmationMessage ?? "") }

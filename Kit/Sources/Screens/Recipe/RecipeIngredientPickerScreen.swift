@@ -10,7 +10,7 @@ public struct RecipeIngredientPickerScreen: View {
         var name: String {
             switch self {
             case .quick: L10n.tr("常用材料")
-            case .cabinet: L10n.tr("我的酒柜")
+            case .cabinet: L10n.tr("我的酒架")
             case .categories: L10n.tr("按分类")
             }
         }
@@ -49,7 +49,7 @@ public struct RecipeIngredientPickerScreen: View {
                 case .cabinet:
                     if model.cabinet.isEmpty {
                         Section {
-                            Text(L10n.tr("酒柜还是空的，可以先按分类挑选材料。"))
+                            Text(L10n.tr("酒架还是空的，可以先按分类挑选材料。"))
                                 .foregroundStyle(theme.inkSoft)
                             Button(L10n.tr("按分类")) { browse = .categories }
                         }
@@ -151,7 +151,7 @@ public struct RecipeIngredientPickerScreen: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("recipe.ingredient.\(ingredient.id.rawValue)")
             .accessibilityLabel(ingredient.name)
-            .accessibilityValue(model.owned.contains(ingredient.id) ? L10n.tr("在酒柜里") : "")
+            .accessibilityValue(model.owned.contains(ingredient.id) ? L10n.tr("在酒架里") : "")
         }
     }
 }

@@ -2,6 +2,7 @@ import Catalog
 import CoreData
 import Engine
 import Foundation
+import Ink
 import Observation
 import os
 import Screens
@@ -41,8 +42,15 @@ final class AppModel {
         didSet {
             lastLikedRecipe = logs.first { $0.rating >= 4 && $0.snapshot != nil }?.snapshot
             hadCocktails = Set(logs.compactMap { $0.recordedRecipe(in: catalog)?.swatchID })
+            markDays()
         }
     }
+    /// What was poured, a row to a day, newest first.
+    private(set) var pours: [Pour] = [] { didSet { markDays() } }
+    /// Every day something was poured or drunk. What was drunk speaks for its day.
+    private(set) var days: [Day: DayMark] = [:]
+    /// Today's drink and the next few days', today first.
+    private(set) var picks: [DailyPick] = []
     /// What the journal says the reader has drunk; these have their colour on the card (`ColourScreen`).
     private(set) var hadCocktails: Set<String> = []
     /// Journal writes already rebuild the date-ordered entries. Avoid searching
@@ -71,7 +79,7 @@ final class AppModel {
     var hasUserData: Bool {
         !practiceBook.seen.isEmpty || L10n.defaults.object(forKey: CoastSession.saveKey) != nil ||
             drinkMenus.contains { !DefaultDrinkMenus.isUnedited($0) } || !cabinet.isEmpty ||
-            !unknownCabinetIDs.isEmpty || !logs.isEmpty || !shopping.isEmpty || catalog.recipes.contains(where: \.isPersonal)
+            !unknownCabinetIDs.isEmpty || !logs.isEmpty || !pours.isEmpty || !shopping.isEmpty || catalog.recipes.contains(where: \.isPersonal)
     }
 
     /// The latest next-bottle ranking, running or done.
@@ -119,7 +127,7 @@ final class AppModel {
     enum Table: CaseIterable {
         /// Custom ingredients and personal recipes, which extend the bundled catalog.
         case catalog
-        case preferences, cabinet, shopping, favorites, journal, drinkMenus
+        case preferences, cabinet, shopping, favorites, journal, drinkMenus, pours
     }
 
     /// Re-reads everything from the store, then rebuilds whatever depends on something that changed.
@@ -137,6 +145,7 @@ final class AppModel {
         if tables.contains(.favorites) || tables.contains(.catalog) {
             update(\.favoriteRecipes, to: favorites.sorted().compactMap(catalog.recipe))
         }
+        if tables.contains(.pours) { readPours() }
         if tables.contains(.journal) { readJournal(Self.journal(in: context)) }
     }
 
@@ -288,6 +297,7 @@ final class AppModel {
             self.menuInputs = menuInputs
             menu = MenuBuilder(catalog: catalog).menu(for: pantry, on: now, preferred: preferredVersions, includesNonAlcoholic: includesNonAlcoholic)
             menuPage = MenuScreen.Model(drinks: menu.all, offMenu: menu.nonAlcoholic, catalog: catalog, cabinetMatches: menu.ready + menu.almost)
+            planPicks()
             publishWidgetSnapshot()
         }
         let suggestionInputs = SuggestionInputs(additions: additions, pantry: pantry, taste: taste, includesNonAlcoholic: includesNonAlcoholic)
@@ -334,16 +344,41 @@ final class AppModel {
     }
 
     /// Tonight's pick rotates daily; call when the app comes back to the foreground.
-    func refreshIfNewDay() { derive() }
+    func refreshIfNewDay() {
+        derive()
+        if picks.first?.day != Day() { planPicks(); publishWidgetSnapshot() }
+    }
+
+    /// Today's drink stays for the day whatever else changes; the days after it follow what is known now.
+    private func planPicks() {
+        let today = Day()
+        let kept = picks.first { $0.day == today } ?? (publishesWidgetSnapshot ? Self.keptPick() : nil)
+        let since = today.adding(-28)
+        let recent = days.values.filter { $0.day >= since && $0.day < today }.compactMap { $0.recipe?.cocktailID }
+        let last = days.values.filter { $0.isDrunk && $0.day < today }.max { $0.day < $1.day }
+        let strength = last?.recipe.map { (day: last!.day, abv: self.strength(of: $0).abv) }
+        let printed = menu.all.filter { PaintDrink.isPrinted($0.recipe) }
+        let daily = DailyDrink(catalog: catalog, drinks: printed, recent: Set(recent), liked: favoriteRecipes, last: strength)
+        update(\.picks, to: daily.plan(from: today, days: 7, keeping: kept))
+        guard publishesWidgetSnapshot, let first = picks.first, let data = try? JSONEncoder().encode(first) else { return }
+        L10n.defaults.set(data, forKey: Self.pickKey)
+    }
+
+    static let pickKey = "today.pick.v1"
+    private static func keptPick() -> DailyPick? {
+        L10n.defaults.data(forKey: pickKey).flatMap { try? JSONDecoder().decode(DailyPick.self, from: $0) }
+    }
 
     /// Keeps the home-screen widget in step with the cabinet.
     private func publishWidgetSnapshot() {
         guard publishesWidgetSnapshot else { return }
         let snapshot = TonightSnapshot(readyIDs: MenuBuilder.naturalOrder(menu.ready).map(\.recipe.id),
-                                       swapCount: menu.ready.count(where: \.usesSubstitute), cabinetCount: cabinet.count, updatedAt: .now)
+                                       swapCount: menu.ready.count(where: \.usesSubstitute), cabinetCount: cabinet.count, updatedAt: .now,
+                                       picks: picks, poured: pours.first.flatMap { $0.day == Day() ? $0.recipeID : nil })
         let previous = TonightSnapshot.load()
         guard previous.readyIDs != snapshot.readyIDs || previous.swapCount != snapshot.swapCount
-                || previous.cabinetCount != snapshot.cabinetCount else { return }
+                || previous.cabinetCount != snapshot.cabinetCount || previous.picks != snapshot.picks
+                || previous.poured != snapshot.poured else { return }
         snapshot.save()
         WidgetCenter.shared.reloadAllTimelines()
     }
@@ -605,6 +640,62 @@ final class AppModel {
         return (try? context.fetch(descriptor)) ?? []
     }
 
+    // MARK: The day's glass
+
+    struct Pour: Equatable, Sendable {
+        var day: Day, recipeID: String, title: String, colors: [String]
+    }
+
+    private func readPours() {
+        let rows = fetch(StoredPour.self, sort: [SortDescriptor(\.pouredAt, order: .reverse)]).uniqued(by: \.day)
+        update(\.pours, to: rows.compactMap { row in
+            Day(row.day).map { Pour(day: $0, recipeID: row.recipeID, title: row.title, colors: row.colors) }
+        }.sorted { $0.day > $1.day })
+    }
+
+    private func markDays() {
+        var marks: [Day: DayMark] = [:]
+        for pour in pours {
+            marks[pour.day] = DayMark(day: pour.day, title: pour.title, recipe: catalog.recipe(pour.recipeID), colors: pour.colors, isDrunk: false)
+        }
+        // Newest first: the last drink of a day is the one left standing.
+        var drunk = Set<Day>()
+        for log in logs {
+            let day = Day(log.date)
+            guard drunk.insert(day).inserted else { continue }
+            let recipe = log.recordedRecipe(in: catalog)
+            // The reader's own words may name a drink nobody has a colour for; it borrows the day's pour, or a plain amber.
+            marks[day] = DayMark(day: day, title: log.title, recipe: recipe, colors: recipe?.look.colors ?? marks[day]?.colors ?? ["#C98B45"], isDrunk: true)
+        }
+        update(\.days, to: marks)
+    }
+
+    /// A glass was filled by hand: it is the day's, until another one is.
+    func pour(_ recipe: Recipe, on day: Day = Day()) {
+        guard pours.first(where: { $0.day == day })?.recipeID != recipe.id else { return }
+        let rows = fetch(StoredPour.self).filter { $0.day == day.key }
+        if let row = rows.first {
+            (row.recipeID, row.title, row.colors, row.pouredAt) = (recipe.id, recipe.name, recipe.look.colors, .now)
+            rows.dropFirst().forEach(context.delete)
+        } else {
+            context.insert(StoredPour(day: day.key, recipeID: recipe.id, title: recipe.name, colors: recipe.look.colors))
+        }
+        commit([.pours])
+        publishWidgetSnapshot()
+    }
+
+    /// Today's entry for a drink, if the reader already said they had it.
+    func drunkToday(_ recipe: Recipe) -> LogEntry? {
+        let today = Day()
+        return logs.first { Day($0.date) == today && $0.recordedRecipe(in: catalog)?.id == recipe.id }
+    }
+
+    /// "真喝了一杯": one entry, to which a photo or a line can be added later.
+    @discardableResult func drink(_ recipe: Recipe) -> Bool {
+        guard drunkToday(recipe) == nil else { return true }
+        return saveLog(recipe, title: recipe.name, draft: LogDraft(snapshot: snapshot(of: recipe))).saved
+    }
+
     // MARK: Custom ingredients
 
     func addCustomIngredient(name: String, kind: IngredientKind, parent: IngredientID?, abv: Double? = nil) -> IngredientID {
@@ -816,6 +907,7 @@ final class AppModel {
         fetch(StoredShoppingItem.self).forEach(context.delete)
         fetch(StoredFavorite.self).forEach(context.delete)
         fetch(StoredLog.self).forEach(context.delete)
+        fetch(StoredPour.self).forEach(context.delete)
         fetch(StoredCustomIngredient.self).forEach(context.delete)
         fetch(StoredRecipe.self).forEach(context.delete)
         fetch(StoredRecipePreference.self).forEach(context.delete)

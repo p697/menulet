@@ -47,7 +47,7 @@ extension LineMatch {
             parts.append(L10n.tr("用{0}代替", catalog[id]?.name ?? id.rawValue) + (note.map { ": \(L10n.content($0))" } ?? ""))
         }
         if case .uncertain(let id) = status {
-            parts.append(L10n.tr("酒柜只记了{0}，请确认具体品类", catalog[id]?.name ?? id.rawValue))
+            parts.append(L10n.tr("酒架只记了{0}，请确认具体品类", catalog[id]?.name ?? id.rawValue))
         }
         if let note = item.displayNote(localized: localizeRecipeNote) { parts.append(note) }
         return parts.isEmpty ? nil : parts.joined(separator: L10n.isChinese ? "。" : " · ")

@@ -74,9 +74,9 @@ private struct TweaksRecipePreview: View {
         let match = Matcher(catalog: Sample.catalog).match(recipe, pantry: Sample.pantry)
         RecipeDetailScreen(
             model: .init(recipe: recipe, strength: StrengthEstimator(catalog: Sample.catalog).estimate(recipe),
-                         lines: match.lines, catalog: Sample.catalog, isFavorite: false, onShoppingList: [],
+                         lines: match.lines, catalog: Sample.catalog, isFavorite: false,
                          tweaks: TweaksSample.history),
-            actions: .init(followAlong: { _ in }, log: {}, addToShoppingList: { _ in })
+            actions: .init(followAlong: { _ in }, log: {})
         )
     }
 }

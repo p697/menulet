@@ -11,7 +11,6 @@ struct RecipeContainer: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.inkTheme) private var theme
     @Environment(\.openRecipe) private var openRecipe
-    @State private var removing: CabinetEntry?
     @State private var selectedID: String?
     @State private var detail: IngredientRoute?
     @State private var pendingRecipe: String?
@@ -43,7 +42,7 @@ struct RecipeContainer: View {
             let isFavorite = model.isFavorite(recipe.id)
             RecipeDetailScreen(
                 model: .init(recipe: recipe, strength: model.strength(of: recipe), lines: model.lines(for: recipe), catalog: model.catalog,
-                             isFavorite: isFavorite, onShoppingList: model.onShoppingList,
+                             isFavorite: isFavorite,
                              versions: model.catalog.versions(of: recipe.cocktailID),
                              showsFavoriteHint: showsFavoriteHint,
                              tweaks: RecipeTweak.history(for: recipe, entries: model.logs, catalog: model.catalog)),
@@ -51,19 +50,14 @@ struct RecipeContainer: View {
                     followAlong: { servings in router.follow(recipeID: recipe.id, servings: servings, snapshot: model.snapshot(of: recipe, servings: servings)) },
                     log: { router.log(recipeID: recipe.id, snapshot: model.snapshot(of: recipe)) },
                     selectVersion: { selectedID = $0.id; model.selectVersion($0) },
-                    addToShoppingList: { ingredient in
-                        model.addToShoppingList(ingredient.id, reason: ShoppingReason.forRecipe(recipe).stored)
-                        InkFeedback.added()
-                    },
                     openIngredient: { detail = IngredientRoute(id: $0.id) },
-                    markIngredient: { ingredient in model.togglePan(ingredient, confirm: { removing = $0 }) },
+                    shelve: { model.shelve($0) },
                     reportProblem: { letter = Feedback.problem(with: recipe) },
                     batch: { batching = true },
                     addToMenu: { choosingMenu = true }, stamp: stamp(recipe),
                     replay: { snapshot in router.follow(recipeID: snapshot.recipe.id, servings: snapshot.servings, snapshot: snapshot) }
                 )
             )
-            .confirmBottleRemoval($removing)
             .onAppear { ProductAnalytics.capture(.recipe) }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)

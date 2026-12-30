@@ -80,7 +80,7 @@ enum ShareSheets {
             GallerySheet("settings-restore") {
                 Phone(height: 1080) {
                     DataRestoreScreen(date: Sample.date, rows: [
-                        .init(id: "cabinet", title: L10n.tr("酒柜材料"), count: 12),
+                        .init(id: "cabinet", title: L10n.tr("酒架材料"), count: 12),
                         .init(id: "ingredients", title: L10n.tr("自建材料"), count: 2),
                         .init(id: "recipes", title: L10n.tr("个人配方"), count: 3),
                         .init(id: "journal", title: L10n.tr("酒记"), count: 28),

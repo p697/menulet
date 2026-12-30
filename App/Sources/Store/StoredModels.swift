@@ -109,6 +109,22 @@ final class StoredRecipePreference {
     init(cocktailID: String, recipeID: String) { self.cocktailID = cocktailID; self.recipeID = recipeID }
 }
 
+/// The drink poured on a day. One row a day is meant; where sync leaves two, the later pour stands.
+@Model
+final class StoredPour {
+    /// "2026-12-30", in the reader's own time.
+    var day: String = ""
+    var recipeID: String = ""
+    var title: String = ""
+    /// The drink's colours, so the day keeps them when a recipe is changed or gone.
+    var colors: [String] = []
+    var pouredAt: Date = Date.now
+
+    init(day: String, recipeID: String, title: String, colors: [String], pouredAt: Date = .now) {
+        self.day = day; self.recipeID = recipeID; self.title = title; self.colors = colors; self.pouredAt = pouredAt
+    }
+}
+
 /// A saved menu payload; model defaults keep the new entity compatible with private CloudKit.
 @Model
 final class StoredDrinkMenu {
@@ -121,7 +137,7 @@ final class StoredDrinkMenu {
 }
 
 enum Store {
-    static let schema = Schema([StoredItem.self, StoredCustomIngredient.self, StoredShoppingItem.self, StoredFavorite.self, StoredLog.self, StoredRecipe.self, StoredRecipePreference.self, StoredDrinkMenu.self])
+    static let schema = Schema([StoredItem.self, StoredCustomIngredient.self, StoredShoppingItem.self, StoredFavorite.self, StoredLog.self, StoredRecipe.self, StoredRecipePreference.self, StoredDrinkMenu.self, StoredPour.self])
 
     /// Where this session's data lives.
     enum Mode: Sendable {
