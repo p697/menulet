@@ -126,7 +126,7 @@ internal class DayGlassViews(private val context: Context, private val snapshot:
     private fun paint(size: Float, face: Typeface) = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
         color = Color.WHITE; typeface = face
         // Larger with the reader's own type size, as far as a widget has room for it.
-        textSize = min(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, metrics), size * density * 1.5f)
+        textSize = min(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, metrics), size * metrics.density * 1.5f)
     }
 
     private fun print(text: String, size: Float, face: Typeface, width: Float, lines: Int, center: Boolean): Bitmap {
