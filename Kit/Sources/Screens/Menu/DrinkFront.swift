@@ -123,14 +123,16 @@ struct DrinkFront: View {
             if large {
                 room
                 words(recipe).id(recipe.id).transition(.identity).modifier(Fade(shown: hidden ? 0 : 1)).opacity(clear)
-                if let today { tale(today, recipe).padding(.top, 14).id(recipe.id).transition(.identity).modifier(Fade(shown: hidden ? 0 : 1)).opacity(clear) }
+                Spacer().frame(height: 4)
+                actions(recipe).opacity(leaving ? 0 : clear)
+                if let today { tale(today, recipe).padding(.top, 10).id(recipe.id).transition(.identity).modifier(Fade(shown: hidden ? 0 : 1)).opacity(clear) }
             } else {
                 Spacer(minLength: 0)
                 if let today { tale(today, recipe).id(recipe.id).transition(.identity).modifier(Fade(shown: hidden ? 0 : 1)).opacity(clear) }
                 words(recipe).id(recipe.id).transition(.identity).modifier(Fade(shown: hidden ? 0 : 1)).opacity(clear)
+                Spacer().frame(height: 4)
+                actions(recipe).opacity(leaving ? 0 : clear)
             }
-            Spacer().frame(height: 4)
-            actions(recipe).opacity(leaving ? 0 : clear)
             if let today {
                 MonthStrip(page: today, viewing: viewing, awaits: bead != nil, landed: landed, choose: look, back: { goBack(today) }).opacity(leaving ? 0 : clear)
             }
@@ -472,11 +474,15 @@ private struct PourHint: View {
     let stage: PaintStage
     let hasPoured: Bool
     @Environment(\.inkTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var large: Bool { typeSize.isAccessibilitySize }
 
     var body: some View {
         let more = stage.poured > 0.001 && stage.poured < 0.999
         return Text(more ? L10n.tr("按住，接着倒") : L10n.tr("按住，倒酒"))
             .font(InkFont.body(16)).foregroundStyle(theme.lamplit)
+            // Between two buttons a long language needs a second line at the larger sizes.
+            .lineLimit(large ? nil : 2).multilineTextAlignment(large ? .leading : .center)
             .opacity(stage.isBusy ? 0 : 1)
             .accessibilityIdentifier(hasPoured ? "home.line" : "home.hint")
     }
