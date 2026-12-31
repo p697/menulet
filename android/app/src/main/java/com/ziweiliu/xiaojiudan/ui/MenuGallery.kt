@@ -143,12 +143,13 @@ import kotlin.math.*
             fun hidden(layout: MenuPageLayout) = max(0f, layout.height.toFloat() * fit(layout) - room(layout))
             val more = ceil(hidden(current.layout) / step - .001f).toInt().coerceAtLeast(0)
             SideEffect { overflow = more; if (portion > more) portion = more }
-            val edge = if (sending || !own) PrintEdge.page else PrintEdge.onPaper(max(0.0, (across / (wide(current.layout) * current.layout.width) - 1) / 2))
+            fun edge(layout: MenuPageLayout) = if (sending || !own) PrintEdge.page else PrintEdge.onPaper(max(0.0, (across / (wide(layout) * layout.width) - 1) / 2))
+            val edge = edge(current.layout); val setter = rememberTypesetter()
             LaunchedEffect(menu.id, menu.modifiedAt, style, page, edge) {
                 delay(350)
                 val at = range.indexOf(style)
                 if (at >= 0) dryAhead(context.applicationContext, menu, catalog, words, programs, page,
-                    listOf(1, -1).map { range[(at + it).mod(range.size)] }, edge)
+                    listOf(1, -1).map { range[(at + it).mod(range.size)] }, setter) { edge(it) }
             }
             val drop by animateFloatAsState(-min(portion * step, hidden(current.layout)), tween(if (motion) 300 else 0), label = "further down")
             Box(Modifier.fillMaxSize().pointerInput(current, sending, busy, menus, portion, overflow) {
