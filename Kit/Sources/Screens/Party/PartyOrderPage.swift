@@ -237,8 +237,8 @@ private struct PartyPainting: View {
             VStack(spacing: 18) {
                 ForEach(pages.indices, id: \.self) { page in
                     let tall = (heights[page] ?? 634) / DrinkMenuArtPage.size.width, fit = min(wide, high / tall)
-                    // A long image shrunk to one screen could not be read; it scrolls.
-                    let width = max(1, fit < wide * 0.62 ? wide : fit)
+                    // A long image shrunk to one screen could not be read; it scrolls. Any other page stands whole above the fold.
+                    let width = max(1, tall > 2.2 && fit < wide * 0.62 ? wide : fit)
                     MenuPicture(menu: menu, catalog: catalog, page: page, measured: { heights[page] = $0 })
                         .overlayPreferenceValue(MenuNameFrames.self) { frames in
                             PartyGlasses(menu: menu, drinks: pages[page], frames: frames, choice: $choice)
