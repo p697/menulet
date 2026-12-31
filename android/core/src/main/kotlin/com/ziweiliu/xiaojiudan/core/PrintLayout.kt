@@ -22,7 +22,7 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
 
     private fun request(value: String, w: Double, size: Double, align: MenuAlignment, font: MenuFont): MenuTextRequest {
         val points = size * design.textScale
-        val line = when (font) { MenuFont.face -> natural; MenuFont.english, MenuFont.serif -> 1.30; MenuFont.sign -> 1.24; MenuFont.poster -> 1.16; else -> 1.25 }
+        val line = when (font) { MenuFont.face -> natural; MenuFont.english, MenuFont.serif -> 1.30; MenuFont.sign, MenuFont.broad -> 1.24; MenuFont.poster -> 1.16; else -> 1.25 }
         return MenuTextRequest(value, w, points, font, align, (line - 1.25) * points)
     }
 
@@ -49,7 +49,7 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
                     val heading = if (design.showsTitle && index == 0) heading(y) else Heading(emptyList(), 9.0, 0.0)
                     header += heading.texts
                     val height = PICTURE + heading.extra
-                    val painting = MenuPainting(y, height, index * style.pageCapacity, order(group, height, heading.foot), heading.sign)
+                    val painting = MenuPainting(y, height, index * style.pageCapacity, order(group, height, heading.foot, heading.tail), heading.sign)
                     paintings += painting
                     pictured(group, painting)
                 }
@@ -145,19 +145,26 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
         sign("brand", "Menulet", 17.0, MenuFont.serif, .99, 0.0)
     }
 
-    private fun order(entries: List<MenuEntry>, height: Double, head: Double = 0.0) = PrintOrder(style, entries.map { PrintDrink.of(it, cut(it.recipe)) }, height / width,
+    private fun order(entries: List<MenuEntry>, height: Double, head: Double = 0.0, tail: Double = 0.0) = PrintOrder(style, entries.map { PrintDrink.of(it, cut(it.recipe)) }, height / width,
         if (style == MenuPosterStyle.group) seats(entries.size).map { MenuRect(it.x / width, it.y / width, it.width / width, it.height / width) } else emptyList(),
         (style == MenuPosterStyle.dusk || style.isPicture) && words.isRTL,
-        if (style == MenuPosterStyle.dusk || style == MenuPosterStyle.swatch) menu.selectedPaper else MenuPaper.ivory, head / width)
+        if (style == MenuPosterStyle.dusk || style == MenuPosterStyle.swatch) menu.selectedPaper else MenuPaper.ivory, head / width, tail / width)
 
     // Pages made from the pictures of the drinks
 
-    /** A title set inside its painting before anything is painted: a longer one makes a taller page and never smaller drinks. */
-    private class Heading(val texts: List<MenuTextLayout>, val foot: Double, val extra: Double, val sign: MenuRect? = null)
+    /**
+     * A title set inside its painting before anything is painted: a longer one makes a taller page and never smaller drinks. It takes
+     * `foot` from the top of the painting, or `tail` from its lower edge.
+     */
+    private class Heading(val texts: List<MenuTextLayout>, val foot: Double, val extra: Double, val sign: MenuRect? = null, val tail: Double = 0.0)
 
     private fun heading(top: Double): Heading {
         val title = menu.displayTitle(words); val subtitle = menu.subtitle.takeIf { it != title }.orEmpty()
-        return if (style == MenuPosterStyle.window) hung(top, title, subtitle) else poster(top, title, subtitle)
+        return when (style) {
+            MenuPosterStyle.window -> hung(top, title, subtitle)
+            MenuPosterStyle.field -> signed(top, title, subtitle)
+            else -> poster(top, title, subtitle)
+        }
     }
 
     /** `size` before the menu's own type scale; the air a face keeps above and below its letters is not part of the height. */
@@ -195,8 +202,57 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
         return Heading(listOfNotNull(name.at("title", 20.0, top + 16), small?.at("subtitle", 20.0, top + 16 + name.height + gap)), height, max(0.0, height - 120))
     }
 
+    /** 色域: small, at the foot of the painting. A short title has room for the other line beside it. */
+    private fun signed(top: Double, title: String, subtitle: String): Heading {
+        val room = width - 48; val font = MenuFont.broad; val small = 16.0; 
+        val size = (37 * room / max(1.0, wide(title, 37.0, font)) * .985).coerceIn(27.0, 37.0)
+        val name = Line(title, size, font, room, 1.2, leading); val taken = wide(title, size, font); val other = if (subtitle.isEmpty()) 0.0 else wide(subtitle, small, font)
+        val beside = subtitle.isNotEmpty() && '\n' !in subtitle && '\n' !in title && taken + other < room - 22
+        val line = if (subtitle.isEmpty()) null else if (beside) Line(subtitle, small, font, other + 2, 1.2, leading) else Line(subtitle, small, font, room, 1.2, leading)
+        val height = ceil(13 + name.height + (line?.takeIf { !beside }?.let { it.height + 6 } ?: 0.0) + 16); val extra = max(0.0, height - 76)
+        val y = top + PICTURE + extra - height + 13
+        val echo = when {
+            line == null -> null
+            // Both stand on one line of writing.
+            beside -> line.at("subtitle", if (words.isRTL) 24.0 else width - 24 - other - 2, y + (size - small) * design.textScale)
+            else -> line.at("subtitle", 24.0, y + name.height + 6)
+        }
+        return Heading(listOfNotNull(name.at("title", 24.0, y), echo), 9.0, extra, tail = height)
+    }
+
+    /** 色域: the names stand beside their glasses, Chinese ones from top to bottom. */
+    private fun fielded(entries: List<MenuEntry>, painting: MenuPainting): MenuRowLayout {
+        val plan = MenuPigments.plan(painting.order); val column = plan.marks.size > 1 && painting.order.drinks.all { it.upright }
+        val cells = plan.marks.map { mark ->
+            val entry = entries[mark.drink]; val x = mark.x * width; val y = painting.top + mark.y * width; val w = mark.width * width; val h = mark.height * width
+            val at = plan.plates[mark.drink]; val plate = MenuRect(at.x * width, painting.top + at.y * width, at.width * width, at.height * width)
+            val texts = if (column) columns(entry.name, x, y, h, mark.type * width) else {
+                val away = (at.x + at.width / 2) * width - x
+                val align = if (entries.size == 1) MenuAlignment.center else if (away < 0 != words.isRTL) MenuAlignment.leading else MenuAlignment.trailing
+                listOf(lettered(entry.name, w, h, mark.type * width, align, MenuFont.broad).centred(x, y))
+            }
+            MenuEntryLayout(entry, (texts.map { it.bounds } + MenuRect(x - w / 2, y - h / 2, w, h)).around(), plate, texts)
+        }
+        return MenuRowLayout(MenuRect(0.0, painting.top, width, painting.height), cells.sortedBy { entries.indexOf(it.entry) })
+    }
+
+    private fun List<MenuRect>.around(): MenuRect { val x = minOf { it.x }; val y = minOf { it.y }; return MenuRect(x, y, maxOf { it.right } - x, maxOf { it.bottom } - y) }
+
+    /** One letter under the other around (`x`, `y`), closer than lines of text would stand. A long name goes on in a second column, to the left. */
+    private fun columns(name: String, x: Double, y: Double, h: Double, type: Double, font: MenuFont = MenuFont.broad): List<MenuTextLayout> {
+        val letters = name.codePoints().toArray().map { String(Character.toChars(it)) }; val rows = FieldPage.Column.rows(letters.size)
+        val size = min(type * design.textScale, h / (rows * FieldPage.Column.PITCH)); val pitch = size * FieldPage.Column.PITCH; val w = size * 1.3
+        return letters.chunked(rows).mapIndexed { i, part ->
+            val request = MenuTextRequest(part.joinToString("\n"), w, size, font, MenuAlignment.center, pitch - size * 1.25); val high = measure.height(request)
+            val middle = x + if (letters.size > rows) (if (i == 0) .5 else -.5) * size * FieldPage.Column.BREADTH else 0.0
+            // The shorter column begins beside the first letter of the other.
+            MenuTextLayout("name", request, MenuRect(middle - w / 2, y - rows * pitch / 2 + (part.size * pitch - high) / 2, w, high), MenuInk.primary)
+        }
+    }
+
     /** The names on their marks, and the glasses where they were painted. */
     private fun pictured(entries: List<MenuEntry>, painting: MenuPainting): MenuRowLayout {
+        if (style == MenuPosterStyle.field) return fielded(entries, painting)
         val plan = MenuPigments.plan(painting.order); val marks = plan.marks.withIndex().associateBy { it.value.drink }
         val font = if (style == MenuPosterStyle.window) MenuFont.sign else MenuFont.poster
         val cells = entries.mapIndexed { i, entry ->

@@ -71,6 +71,7 @@ internal data class PreparedMenuPage(val layout: MenuPageLayout, val text: List<
                 in InkType.latinLanguages -> serif
                 else -> FontFamily.Default
             },
+            MenuFont.broad to if (words.language == "zh-Hans") FontFamily(Font("Fonts/NotoSerifSC-Bold.ttf", assets, FontWeight.Bold)) else FontFamily.Serif,
             MenuFont.poster to if (words.language in InkType.latinLanguages) FontFamily(Font("Fonts/InstrumentSans-Bold.ttf", assets, FontWeight.Black)) else FontFamily.Default,
             MenuFont.posterLight to if (words.language in InkType.latinLanguages) FontFamily(Font("Fonts/InstrumentSans-Regular.ttf", assets, FontWeight.Medium)) else FontFamily.Default)
     }
@@ -79,7 +80,7 @@ internal data class PreparedMenuPage(val layout: MenuPageLayout, val text: List<
     val measurer = remember(resolver, direction) { TextMeasurer(resolver, Density(1f, 1f), direction, cacheSize = 512) }
     return remember(menu, catalog, words, measurer, fonts, programs) {
         fun measure(request: MenuTextRequest, constrained: Boolean = true): TextLayoutResult = measurer.measure(
-            text = AnnotatedString(request.text), style = TextStyle(fontFamily = fonts[request.font], fontWeight = when (request.font) { MenuFont.poster -> FontWeight.Black; MenuFont.posterLight -> FontWeight.Medium; else -> null }, fontSize = request.fontSize.sp,
+            text = AnnotatedString(request.text), style = TextStyle(fontFamily = fonts[request.font], fontWeight = when (request.font) { MenuFont.poster -> FontWeight.Black; MenuFont.broad -> FontWeight.Bold; MenuFont.posterLight -> FontWeight.Medium; else -> null }, fontSize = request.fontSize.sp,
                 lineHeight = (request.fontSize * 1.25 + request.lineSpacing).sp, letterSpacing = request.tracking.sp,
                 // Balance short centered notes, especially in the narrow column beside a glass.
                 lineBreak = if (request.fontSize >= 27 ||

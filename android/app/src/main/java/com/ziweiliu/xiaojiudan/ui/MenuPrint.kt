@@ -74,6 +74,18 @@ private fun DrawScope.dimWindow(painting: MenuPainting) {
     }
 }
 
+/** Where the fields of 色域 float, in their own colours, until the first of them is glazed. */
+private fun DrawScope.dimFields(painting: MenuPainting) {
+    val job = MenuPigments.plan(painting.order).job as? PrintJob.Field ?: return
+    val unit = MenuLayoutPlanner.width.toFloat() / 1080; val top = painting.top.toFloat()
+    drawRect(job.ground.color, Offset(0f, top), Size(1080 * unit, painting.height.toFloat()))
+    for (field in job.fields) {
+        val area = field.area; val colors = field.glazes.map { it.main.color }.let { if (it.size == 1) it + it else it }
+        for ((out, alpha) in listOf(16f to .16f, 9f to .22f, 2f to .34f, -6f to .5f, -14f to .6f))
+            drawRoundRect(Brush.horizontalGradient(colors), Offset(area.x.toFloat() * unit - out, top + area.y.toFloat() * unit - out), Size(area.width.toFloat() * unit + out * 2, area.height.toFloat() * unit + out * 2), CornerRadius(16f + out), alpha = alpha)
+    }
+}
+
 private fun Color.lettering() = if (luminance() > .25f) Color(0xFF152E2A) else Color(0xFFFFFCF0)
 private val Pigment.color get() = Color(r.toFloat(), g.toFloat(), b.toFloat())
 
@@ -92,8 +104,9 @@ private fun DrawScope.paintSheet(painting: MenuPainting, sheet: PigmentPress.She
                 dstSize = IntSize((at.width * width).roundToInt(), (at.height * width).roundToInt()), filterQuality = FilterQuality.Medium) }
         }
     }
+    else if (painting.order.style == MenuPosterStyle.field) dimFields(painting)
     val evening = plan.job as? PrintJob.Dusk
-    val read = evening?.let { sheet?.inks ?: it.settle<PrintProof> { null }.second }
+    val read = evening?.let { sheet?.inks ?: it.settle<PrintProof> { null }.second } ?: sheet?.inks?.takeIf { it.size == plan.marks.size }
     plan.marks.forEachIndexed { i, mark ->
         val cell = cells[painting.first + mark.drink]
         if (sheet == null && !painting.order.style.isPicture) {
@@ -105,7 +118,7 @@ private fun DrawScope.paintSheet(painting: MenuPainting, sheet: PigmentPress.She
                 drawRect(Brush.verticalGradient(colors + colors.last(), at.y, at.y + h), at, Size(w, h), alpha = .75f)
             }
         }
-        val ink = read?.get(i)?.color ?: if (painting.order.style == MenuPosterStyle.window) leadType else if (dark) ivory else mark.color.color
+        val ink = read?.get(i)?.color ?: if (painting.order.style == MenuPosterStyle.window) leadType else if (dark && !painting.order.style.isPicture) ivory else mark.color.color
         cell.texts.filter { it.role == "name" }.forEach { inks[it] = ink }
     }
 }
@@ -116,6 +129,7 @@ private val MenuPageLayout.sheetInk get() = if (palette.dark) ivory else if (pap
 private fun MenuPageLayout.credit(text: MenuTextLayout): Color? = if (text !in header) null else when (template) {
     MenuPosterStyle.window -> if (text.role == "subtitle") leadType.copy(alpha = .88f) else leadType
     MenuPosterStyle.shape -> Color(0xFF15161B)
+    MenuPosterStyle.field -> Color(0xFFFFF1DC).copy(alpha = if (text.role == "subtitle") .86f else 1f)
     else -> null
 }
 
@@ -125,11 +139,18 @@ internal fun DrawScope.paintBlankPrint(page: PreparedMenuPage, onto: InkColors?)
     val names = layout.entries.flatMapTo(HashSet()) { it.texts }
     // On its own page the paper is already there.
     if (onto == null) drawRect(layout.sheetColor, size = Size(layout.width.toFloat(), layout.height.toFloat()))
+    val early = HashMap<MenuTextLayout, Color>()
     // The names of a window stand on plates of their own, so they are there before the glass is.
     val leaded = layout.template == MenuPosterStyle.window
     if (leaded) { layout.paintings.forEach { dimWindow(it); windowFrame(it) }; layout.entries.forEach { leadPlate(it.bounds) } }
+    // So do the fields, and with them the names on them.
+    if (layout.template == MenuPosterStyle.field) layout.paintings.forEach { painting ->
+        dimFields(painting)
+        MenuPigments.plan(painting.order).marks.forEach { mark -> layout.entries[painting.first + mark.drink].texts.forEach { early[it] = mark.color.color } }
+    }
     page.text.forEach { (text, measured) ->
-        if (leaded && text in names) drawText(measured, color = leadType, topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
+        if (text in early) drawText(measured, color = early.getValue(text), topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
+        else if (leaded && text in names) drawText(measured, color = leadType, topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
         else if (text !in names && text.role != "rowName") drawText(measured, color = layout.credit(text) ?: layout.sheetInk.copy(alpha = if (text.role == "subtitle") .8f else 1f),
             topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
     }

@@ -131,6 +131,7 @@ internal object PigmentPress {
             near(order, edge) ?: shelved(context, order, edge.of(order.style)) ?: when (val work = plan.job) {
                 is PrintJob.Window -> Sheet(PigmentWindow.paint(work, PigmentPlates.stand(context, order, plan, hurry = true), 360, hurry = true) { going.ensureActive() }.asImageBitmap(), plain = true)
                 is PrintJob.Shapes -> Sheet(ShapeEasel.paint(work, 540).asImageBitmap(), plain = true)
+                is PrintJob.Field -> FieldEasel.paint(work, 360, hurry = true, { going.ensureActive() }) { PigmentPlates.standing(context, order, plan, it, hurry = true) }.let { (page, inks) -> Sheet(page.asImageBitmap(), inks, plain = true) }
                 else -> PlainPaint.paint(order, plan, 540)
             }.also { Log.d("PigmentPress", "draft ${order.style.name} ${order.drinks.size} ${(System.nanoTime() - began) / 1_000_000} ms") }
         } catch (left: CancellationException) { throw left } catch (failure: Throwable) {
@@ -192,6 +193,7 @@ internal object PigmentPress {
         fun drawn(width: Int) = when (val work = plan.job) {
             is PrintJob.Window -> Sheet(PigmentWindow.paint(work, PigmentPlates.stand(job.context, order, plan), width, keep = keep).asImageBitmap())
             is PrintJob.Shapes -> Sheet(ShapeEasel.paint(work, width).asImageBitmap())
+            is PrintJob.Field -> FieldEasel.paint(work, width, keep = keep) { PigmentPlates.standing(job.context, order, plan, it) }.let { (page, inks) -> Sheet(page.asImageBitmap(), inks) }
             // The system may have taken a used bench's context away while the app was out of sight. A new one gets another try.
             else -> { val used = bench != null; lay(job.context, order, width, edge, keep) ?: (if (used) lay(job.context, order, width, edge, keep) else null) ?: PlainPaint.paint(order, plan, min(width, 720)) }
         }
@@ -416,7 +418,7 @@ private class PigmentBench(val coarse: Boolean) {
             is PrintJob.Swatch -> PigmentPress.Sheet(drops(job.values, width, job.spare, ground).image(), spare = job.spare)
             is PrintJob.Light -> PigmentPress.Sheet(shadows(context, job, width).image())
             is PrintJob.Room -> PigmentPress.Sheet(room(context, job, width).image())
-            is PrintJob.Window, is PrintJob.Shapes -> error("not a wet painting")
+            is PrintJob.Standing, is PrintJob.Shapes -> error("not a wet painting")
         }
     }
 
@@ -643,32 +645,20 @@ internal object PigmentPlates {
         return picture.asImageBitmap().also { sketched.put(id, it) }
     }
 
+    /** One drink as large as it can stand on a page, and where the whole of its picture lies, in page widths. */
+    fun standing(context: Context, order: PrintOrder, plan: PrintPlan, i: Int, hurry: Boolean = false): Pair<Bitmap, RectF> {
+        val drink = order.drinks[i]; val print = if (hurry) sketch(context, drink) else lifted(context, drink); val at = if (print != null) plan.plates[i] else (plan.job as PrintJob.Standing).cups[i]
+        return (print?.asAndroidBitmap() ?: ShapeEasel.cup(drink, if (hurry) 256 else 840)) to RectF(at.x.toFloat(), at.y.toFloat(), at.right.toFloat(), at.bottom.toFloat())
+    }
+
     /** Every drink of a page with where the whole of its picture lies, in page widths. One nobody painted is built from circles and straight lines. */
     fun stand(context: Context, order: PrintOrder, plan: PrintPlan, hurry: Boolean = false): List<Pair<Bitmap, RectF>> {
-        val bodies = (plan.job as? PrintJob.Window)?.cups
+        val bodies = (plan.job as? PrintJob.Standing)?.cups
         return order.drinks.mapIndexed { i, drink ->
             // A window is sketched small, so its glasses need not be cut any finer.
             val print = (if (hurry) sketch(context, drink) else drink.plate?.let { lift(context, it, drink.glass !in solid, 480) })?.asAndroidBitmap(); val at = if (print != null || bodies == null) plan.plates[i] else bodies[i]
             (print ?: ShapeEasel.cup(drink, 420)) to RectF(at.x.toFloat(), at.y.toFloat(), at.right.toFloat(), at.bottom.toFloat())
         }
-    }
-
-    /** Averaged twice over `reach` pixels to every side. */
-    internal fun soft(values: FloatArray, w: Int, h: Int, reach: Int): FloatArray {
-        var from = values.copyOf(); var to = FloatArray(values.size)
-        repeat(4) { turn ->
-            val across = turn % 2 == 0; val along = if (across) 1 else w; val jump = if (across) w else 1; val count = if (across) w else h
-            for (line in 0 until if (across) h else w) {
-                val start = line * jump; var sum = 0f
-                for (k in -reach..reach) sum += from[start + k.coerceIn(0, count - 1) * along]
-                for (k in 0 until count) {
-                    to[start + k * along] = sum / (2 * reach + 1)
-                    sum += from[start + min(count - 1, k + reach + 1) * along] - from[start + max(0, k - reach) * along]
-                }
-            }
-            from = to.also { to = from }
-        }
-        return from
     }
 
     private fun low(c: Int) = min(c shr 16 and 255, min(c shr 8 and 255, c and 255))
@@ -748,7 +738,7 @@ internal object PigmentPlates {
             }
         }
         // Scissors do not follow every hair of the paper: what sticks out by a pixel or two is cut off.
-        val line = soft(FloatArray(all) { if (kind[it] == 1.toByte()) 0f else 1f }, w, h, 2)
+        val line = PigmentGrain.soft(FloatArray(all) { if (kind[it] == 1.toByte()) 0f else 1f }, w, h, 2)
         for (at in 0 until all) {
             if (kind[at] == 0.toByte() && line[at] >= .98f) continue
             val edge = kind[at] == 2.toByte()
@@ -776,7 +766,7 @@ internal object PigmentPlates {
     /** Glass with nothing in it lets the wall through: over the drink, and under it down to the foot. Its lines and its lights stay. */
     private fun clear(ink: IntArray, outline: IntArray, alpha: IntArray, w: Int, h: Int, left: Int, top: Int, side: Int, cut: PaintCut) {
         val surface = cut.profile.firstOrNull()?.takeIf { it.size > 3 } ?: return; val floor = cut.profile.last()
-        val near = soft(FloatArray(w * h) { if (alpha[it] == 255) low(ink[it]).toFloat() else 210f }, w, h, max(2, side / 90)); val unit = 100.0 / side; val heaped = heaped(ink, outline, w, h, side)
+        val near = PigmentGrain.soft(FloatArray(w * h) { if (alpha[it] == 255) low(ink[it]).toFloat() else 210f }, w, h, max(2, side / 90)); val unit = 100.0 / side; val heaped = heaped(ink, outline, w, h, side)
         for (y in 0 until h) {
             val row = (y + top) * unit; val over = ((surface[0] - row - 1.2) / 3).coerceIn(0.0, 1.0); val under = ((row - floor[0]) / 3).coerceIn(0.0, 1.0)
             if (over + under <= 0) continue
