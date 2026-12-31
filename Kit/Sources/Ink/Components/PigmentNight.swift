@@ -72,8 +72,9 @@ public struct NightRoom {
                             let above: Double = PigmentEasel.grain(turned * long + at, reach / wide), below: Double = PigmentEasel.grain((turned < 0 ? turned + 2 * .pi : turned) * long + at + 40, reach / wide)
                             return below + (above - below) * PigmentEasel.smooth(0.25, 0.75, level)
                         }
-                        let hairs: Double = sweep(2.2, 7, 20) * 0.5 + sweep(1.3, 34, 50) * 0.5
-                        let light: Double = 0.035 + 0.30 * bell(reach / (radius * 0.80)) * max(0, 0.25 + 1.5 * hairs)
+                        // Close to the lamp there is nothing but light, or the strokes would draw a target there.
+                        let hairs: Double = (sweep(3.4, 8, 20) * 0.5 + sweep(2.4, 38, 50) * 0.5 - 0.5) * 1.35 * PigmentEasel.smooth(0.22, 0.72, reach / radius)
+                        let light: Double = 0.035 + 0.30 * bell(reach / (radius * 0.80)) * max(0, 1 + hairs)
                         let away: Double = (across * across / 672_400 + down * down / 1_102_500).squareRoot()
                         let brush: Double = PigmentEasel.grain(x / 330 + PigmentEasel.grain(y / 70, 5) * 3, y / 8.5) * 0.62 + PigmentEasel.grain(x / 140, y / 27 + 60) * 0.38 - 0.5
                         let shade: Double = (1.28 - 0.86 * PigmentEasel.smooth(0, 1.15, away)) * (1 + plaster * 0.55 + brush * 0.62)

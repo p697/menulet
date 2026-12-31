@@ -67,7 +67,7 @@ enum MobileSheet: PictureSheet {
             let body = glass.body(shape.mirrored)
             PigmentEasel.put(cups[glass.drink].image, in: Self.picture(cups[glass.drink], body), on: page)
         }
-        return MenuPrint(sheet: easel.finish(), marks: mobile.glasses.map { g in
+        return MenuPrint(sheet: easel.finish(), marks: shape.nameless ? [] : mobile.glasses.map { g in
             MenuPigments.mark(g.drink, x: shape.mirrored ? 1080 - g.x : g.x, y: g.name.midY, width: g.name.width, height: g.name.height, type: mobile.type, color: ink)
         }, plates: mobile.glasses.map { Self.picture(cups[$0.drink], $0.body(shape.mirrored)).applying(.init(scaleX: 1 / 1080, y: 1 / 1080)) })
     }

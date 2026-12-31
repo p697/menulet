@@ -41,6 +41,7 @@ extension MenuCompositionScene {
         func own(_ mark: MenuPrint.Mark, width: Double, height: Double) -> CGRect {
             CGRect(x: mark.center.x - width / 2, y: mark.center.y - height / 2, width: width, height: height).intersection(page)
         }
+        if !print.grounds.isEmpty { return print.grounds.sorted { $0.key < $1.key }.filter { entries.indices.contains($0.key) }.map { ($0.key, $0.value.intersection(page), false) } }
         switch style {
         // A band of the sky from edge to edge, and a line of the list with everything it says. Few of the list's drinks are painted.
         case .dusk: return print.marks.map { ($0.drink, own($0, width: 2, height: $0.size.height / 0.72), false) }

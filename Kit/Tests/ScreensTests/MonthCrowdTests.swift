@@ -46,12 +46,15 @@ import Testing
             #expect(print.sheet != nil && print.whole)
             // A few of these show only some of their glasses, however long the list.
             guard print.chosen == nil else { continue }
-            #expect(print.plates.count == count)
+            // A list shows a few of its glasses. A sky and drops have none, but every drink has its own colour there.
+            guard style != .ledger else { continue }
+            if style == .dusk || style == .swatch { #expect(style.names(count) ? print.marks.count == count : print.grounds.count == count) } else { #expect(print.plates.count == count) }
             let height = order(menu).shape.height
             for (i, plate) in print.plates.enumerated() {
                 #expect(plate.midX > 0.01 && plate.midX < 0.99 && plate.midY > 0 && plate.midY < height, "\(style.rawValue) \(count): \(i)")
             }
-            #expect(print.marks.isEmpty == !style.names(count) || style == .ledger)
+            // 合影 has its names in a list under the table.
+            #expect(print.marks.isEmpty == !style.names(count) || style == .group)
         }
     }
 

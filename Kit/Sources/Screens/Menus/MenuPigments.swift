@@ -45,6 +45,8 @@ struct MenuPrint: Sendable {
     var marks: [Mark] = []
     /// The square each glass's print fills.
     var plates: [CGRect] = []
+    /// What a drink has to itself where there is neither a glass nor a name to say so: its band of the sky, its drop.
+    var grounds: [Int: CGRect] = [:]
     /// Whose those are, on a sheet that has not a glass for every drink.
     var chosen: [Int]?
     var horizon = 0.0
@@ -145,6 +147,7 @@ enum MenuPigments {
                                center: CGPoint(x: shape.mirrored ? 1 - left - width / 2 : left + width / 2, y: n == 1 ? top + height * 0.13 : b[i] + height * (two ? 0.63 : 0.53)),
                                size: CGSize(width: width, height: height * 0.72), type: size))
         }
+        let grounds = shape.nameless ? Dictionary(uniqueKeysWithValues: bands.indices.map { (bands[$0].drink, CGRect(x: 0, y: b[$0], width: 1, height: b[$0 + 1] - b[$0])) }) : [:]
         if shape.nameless { marks = [] }
         // Two colours that would turn to mud keep a line of dry paper between them.
         var overlap = [Double](repeating: 0, count: Self.bands + 1), tilt = overlap
@@ -198,7 +201,7 @@ enum MenuPigments {
             }
         }
         for i in marks.indices { marks[i].color = pale[i] ? milk : ink }
-        return MenuPrint(sheet: paint(shape.width), marks: marks, horizon: horizon)
+        return MenuPrint(sheet: paint(shape.width), marks: marks, grounds: grounds, horizon: horizon)
     }
 
     // MARK: 试色
@@ -358,6 +361,7 @@ enum MenuPigments {
         for (values, room) in [(blob, 160), (form, 80), (high, 120), (low, 120), (bloom, 24), (stain, 16), (tint, 12)] { rest += padded(values, room) }
         return MenuPrint(sheet: PigmentPress.shared?.wash(.swatch(spare: Float(shape.press.spare)), (page + rest).map(Float.init), ground: shape.ground,
                                                             width: shape.width), marks: marks,
+                          grounds: shape.nameless ? Dictionary(uniqueKeysWithValues: drops.map { ($0.drink, CGRect(x: $0.x - $0.r, y: $0.y - $0.r, width: $0.r * 2, height: $0.r * 2)) }) : [:],
                           spare: shape.press.spare)
     }
 

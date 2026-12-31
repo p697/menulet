@@ -150,6 +150,7 @@ enum UITestSeed {
             }
         }
         if arguments.contains("-seed-journal") { seedJournal(model) }
+        if let index = arguments.firstIndex(of: "-seed-month"), index + 1 < arguments.count, let count = Int(arguments[index + 1]) { seedMonth(model, count) }
         if arguments.contains("-seed-menus") {
             var menu = DrinkMenu(title: L10n.isChinese ? "公司团建" : "Team gathering")
             for id in ["gin_tonic", "margarita", "negroni", "daiquiri"] {
@@ -179,6 +180,15 @@ enum UITestSeed {
 }
 
 extension UITestSeed {
+    /// As many different drinks this month as asked for, one an evening up to today, and more on today when the days run out.
+    static func seedMonth(_ model: AppModel, _ count: Int) {
+        let calendar = Calendar.current, today = calendar.component(.day, from: .now)
+        for (index, recipe) in model.catalog.drinks.prefix(count).enumerated() {
+            guard let day = calendar.date(byAdding: .day, value: min(index + 1, today) - today, to: .now) else { continue }
+            model.log(recipe, title: recipe.name, draft: LogDraft(rating: 4, date: day))
+        }
+    }
+
     /// A believable month of journal entries ending today.
     static func seedJournal(_ model: AppModel) {
         let entries: [(String, Int, Int, String, [String])] = [

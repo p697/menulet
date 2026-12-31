@@ -257,12 +257,12 @@ private struct CrayonScribble {
     func lay(_ i: Int, _ color: RGB, thick: Double, on crayon: inout PigmentCrayon) {
         var dice = PigmentDice(700 + i)
         let paths: [[Spot]] = switch i % 6 {
-        case 0: zigzag(-38, gap: thick * 0.96, &dice)
-        case 1: [spiral(gap: thick * 1.26)]
+        case 0: zigzag(-38, gap: thick * 26 / 27, &dice)
+        case 1: [spiral(gap: thick * 34 / 27)]
         case 2: coils(&dice)
         case 3: [burst(&dice)]
         case 4: waves(&dice)
-        default: zigzag(28, gap: thick * 1.48, &dice) + zigzag(-62, gap: thick * 1.48, &dice)
+        default: zigzag(28, gap: thick * 40 / 27, &dice) + zigzag(-62, gap: thick * 40 / 27, &dice)
         }
         for path in paths { crayon.stroke(PigmentCrayon.shaky(path, 3, &dice), width: thick, color, press: 0.88, clear: true) }
     }
