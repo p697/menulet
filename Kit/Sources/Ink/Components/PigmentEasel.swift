@@ -194,6 +194,28 @@ public final class PigmentEasel {
         }
     }
 
+    /// Averaged twice over `reach` pixels to every side, as quickly for a wide reach as for a narrow one.
+    static func soft(_ values: [Float], _ w: Int, _ h: Int, _ reach: Int) -> [Float] {
+        var from = values, to = values
+        for (along, count, lines, jump) in [(1, w, h, w), (w, h, w, 1), (1, w, h, w), (w, h, w, 1)] {
+            from.withUnsafeBufferPointer { from in
+                to.withUnsafeMutableBufferPointer { to in
+                    for line in 0..<lines {
+                        let start = line * jump
+                        var sum: Float = 0
+                        for k in -reach...reach { sum += from[start + min(count - 1, max(0, k)) * along] }
+                        for k in 0..<count {
+                            to[start + k * along] = sum / Float(2 * reach + 1)
+                            sum += from[start + min(count - 1, k + reach + 1) * along] - from[start + max(0, k - reach) * along]
+                        }
+                    }
+                }
+            }
+            swap(&from, &to)
+        }
+        return from
+    }
+
     // MARK: Pixel by pixel
 
     /// Draws one glass by itself at the page's own resolution, `pad` units of clear film around its picture, lets `work` change

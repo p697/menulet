@@ -3,7 +3,8 @@ import CoreGraphics
 import Ink
 import SwiftUI
 
-// 孟菲斯. A loud flat shape behind every glass, a plinth of mismatched blocks under it, and the name on a black plate.
+// 孟菲斯. A loud flat shape behind every glass, a plinth of mismatched blocks under it, and the glass itself printed in
+// a few flat inks with a black line round it.
 
 enum MemphisSheet: PictureSheet {
     static let ground = RGB(hex: "#FCE4E0"), night = false
@@ -72,7 +73,7 @@ enum MemphisSheet: PictureSheet {
 
     /// The measures of a page, by how many stand in its widest row.
     private struct Look: Sendable {
-        /// The largest a name is set, how wide its plate may be, and the least height of a plinth.
+        /// The largest a name is set, how wide it may be, and the least height of a plinth.
         let type: Double, plate: Double, low: Double
         /// How much of its share a glass fills, how tall a highball gets, and how far a shape reaches into its neighbour's share.
         let fill: Double, tallest: Double, reach: Double
@@ -89,7 +90,7 @@ enum MemphisSheet: PictureSheet {
         }
     }
 
-    /// One drink: its glass, the middle and the width of its foot, half the width of the shape behind it, and the plate under its plinth.
+    /// One drink: its glass, the middle and the width of its foot, half the width of the shape behind it, and the room for the name under its plinth.
     private struct Stand: Sendable { let place: MenuPigments.Place, x: Double, stance: Double, reach: Double, plate: CGRect }
 
     private nonisolated static let gap = 26.0
@@ -118,12 +119,18 @@ enum MemphisSheet: PictureSheet {
         let colors = colors(drinks, reach: stands.map(\.reach)), forms = forms(n)
         func draw(_ page: CGContext) {
             let brush = MemphisBrush(page)
-            for piece in scenery(stands, colors, easel.tall, mirrored: shape.mirrored) { brush.lay(piece.0, piece.1) }
+            for piece in scenery(stands, colors, mirrored: shape.mirrored) { brush.lay(piece.0, piece.1) }
             for (i, s) in stands.enumerated() {
                 // Behind the drink itself, not behind the stem; a triangle turns over to hold a bowl.
-                let p = s.place, stem = s.stance < p.width * 0.7, form = forms[i % forms.count], middle = p.foot - max(p.height * (stem ? 0.64 : 0.56), s.reach * 0.86)
-                brush.lay(MemphisBrush.shape(form == .triangle && stem ? .funnel : form, at: CGPoint(x: s.x, y: middle), r: s.reach, top: p.foot - p.height * 1.08, foot: p.foot,
-                                             tilt: i % 2 == 0 ? -1 : 1), .flat(colors[i]))
+                let p = s.place, stem = s.stance < p.width * 0.7, form = forms[i % forms.count]
+                func shape(_ reach: Double) -> CGPath {
+                    let middle = p.foot - max(p.height * (stem ? 0.64 : 0.56), reach * 0.86)
+                    return MemphisBrush.shape(form == .triangle && stem ? .funnel : form, at: CGPoint(x: s.x, y: middle), r: reach, top: p.foot - p.height * 1.08, foot: p.foot, tilt: i % 2 == 0 ? -1 : 1)
+                }
+                // As large as it can be without running into a name of the row above.
+                var reach = s.reach
+                while reach > 100, stands.contains(where: { $0.place.row < p.row && shape(reach).boundingBoxOfPath.intersects($0.plate.insetBy(dx: 0, dy: 8)) }) { reach *= 0.96 }
+                brush.lay(shape(reach), .flat(colors[i]))
             }
             var cap = ground
             for (i, s) in stands.enumerated() {
@@ -133,26 +140,28 @@ enum MemphisSheet: PictureSheet {
                 let p = s.place, second = [blue, coral, teal].first { $0 != cap && $0 != colors[i] } ?? pink
                 let plinths = plinths(n, grain: look.grain, second, colors[i]), plinth = plinths[i % plinths.count]
                 let wide = min(max(s.stance * 1.3, p.cell * 0.56), s.plate.width - 24)
-                brush.plinth(plinth.0, x: s.x, foot: p.foot, floor: s.plate.minY, width: wide, stance: s.stance, cap: cap, fills: plinth.1)
-                brush.lay(CGPath(rect: s.plate, transform: nil), .flat(ink))
-                PigmentEasel.put(cups[p.drink].image, in: p.picture(cups[p.drink]), on: page)
+                brush.plinth(plinth.0, x: s.x, foot: p.foot, floor: s.plate.minY - 8, width: wide, stance: s.stance, cap: cap, fills: plinth.1)
             }
         }
         easel.page.ink(ground)
         easel.page.fill(CGRect(x: 0, y: 0, width: 1080, height: easel.tall))
         let taken = easel.draft(scale: 0.25, cups: []) { page in
             draw(page)
-            for s in stands { page.fill(s.plate.insetBy(dx: -20, dy: -20)) }
+            for s in stands {
+                PigmentEasel.put(cups[s.place.drink].image, in: s.place.picture(cups[s.place.drink]), on: page)
+                page.fill(s.plate.insetBy(dx: -20, dy: -20))
+            }
         }
         if let taken { strew(easel, clear: taken, from: shape.head * 1080 + 24) }
         draw(easel.page)
+        for s in stands { easel.poster(.init(image: cups[s.place.drink].image, picture: s.place.picture(cups[s.place.drink]), body: s.place.body, color: ground), ink: ink) }
         if shape.head * 440 < hem + teeth {
             let brush = MemphisBrush(easel.page), point = 1080 / 440.0
             brush.lay(edge(width: 1080, y: (hem + 5) * point), .flat(ink))
             brush.lay(edge(width: 1080, y: hem * point), .flat(yellow))
         }
         return MenuPrint(sheet: easel.finish(), marks: stands.map { s in
-            MenuPigments.mark(s.place.drink, x: s.plate.midX, y: s.plate.midY, width: s.plate.width, height: s.plate.height, type: types[s.place.drink], color: white)
+            MenuPigments.mark(s.place.drink, x: s.plate.midX, y: s.plate.midY, width: s.plate.width, height: s.plate.height, type: types[s.place.drink], color: ink)
         }, plates: stands.map { $0.place.plate(cups[$0.place.drink]) })
     }
 
@@ -198,16 +207,16 @@ enum MemphisSheet: PictureSheet {
 
     /// Black squiggles and a few scraps of colour where the page is still bare, well away from everything that stands on it.
     private nonisolated static func strew(_ easel: PigmentEasel, clear draft: PigmentEasel.Draft, from top: Double) {
-        let brush = MemphisBrush(easel.page), step = 88.0
+        let brush = MemphisBrush(easel.page), step = 108.0
         var dice = PigmentDice(77), laid: [CGPoint] = []
         for row in 0..<Int((easel.tall - top) / step + 1) {
-            for column in 0..<11 {
+            for column in 0..<9 {
                 // Three tries for each spot.
                 var line: [CGPoint] = [], at = CGPoint.zero, bare = false
                 for _ in 0..<3 where !bare {
                     at = CGPoint(x: (Double(column) + (row % 2 == 0 ? 0.4 : 0.9) + dice.next() * 0.4 - 0.2) * step, y: top + (Double(row) + 0.3 + dice.next() * 0.4) * step)
                     line = brush.squiggle(at, length: 58, turn: dice.next() * 6.28)
-                    bare = laid.allSatisfy { hypot($0.x - at.x, $0.y - at.y) > 80 } && line.allSatisfy { p in
+                    bare = laid.allSatisfy { hypot($0.x - at.x, $0.y - at.y) > 98 } && line.allSatisfy { p in
                         p.x > 14 && p.x < 1066 && p.y > top && p.y < easel.tall - 14 && (0..<8).allSatisfy { k in
                             let a = Double(k) * .pi / 4
                             return draft.color(p.x + cos(a) * 21, p.y + sin(a) * 21).w < 8
@@ -271,18 +280,18 @@ enum MemphisSheet: PictureSheet {
 
     /// Different blocks under every glass. Black and white carry the patterns; `one` and `two` are the colours between them.
     private nonisolated static func plinths(_ n: Int, grain: Double, _ one: RGB, _ two: RGB) -> [Block] {
-        let stripes: Block = (.drum, [.stripes(white, ink, grain * 0.8)])
+        let plain: Block = (.drum, [.flat(one)]), stripes: Block = (.drum, [.stripes(white, ink, grain * 0.8)])
         let checks: Block = (.box, [.checks(white, ink, grain)])
-        if n == 3 { return [(.tower, [.stripes(white, ink, grain), .flat(one), .dots(white, ink, grain * 1.3), .flat(two), .grid(white, ink, grain * 1.3)]), stripes, checks] }
+        if n == 3 { return [(.tower, [.stripes(white, ink, grain), .flat(one), .dots(white, ink, grain * 1.3), .flat(two), .flat(yellow)]), plain, checks] }
         let foot: Block = (.foot, [.dots(one, white, grain * 1.2)])
-        return [stripes, checks, n == 4 ? foot : (.bowl, [.dots(white, ink, grain * 1.2)]), (.box, [.squiggles(yellow, ink, grain * 1.5)]), (.steps, [.grid(white, ink, grain), .flat(one)]), foot]
+        return [stripes, n == 4 ? plain : (.bowl, [.flat(one)]), checks, n == 4 ? foot : (.box, [.squiggles(yellow, ink, grain * 1.5)]), (.steps, [.flat(two), .flat(one)]), foot]
     }
 
     /// What fills the page around one, two or three drinks: large pieces in the colours no glass took, running off its sides.
-    private nonisolated static func scenery(_ stands: [Stand], _ taken: [RGB], _ tall: Double, mirrored: Bool) -> [(CGPath, MemphisBrush.Fill)] {
+    private nonisolated static func scenery(_ stands: [Stand], _ taken: [RGB], mirrored: Bool) -> [(CGPath, MemphisBrush.Fill)] {
         let free = hues.filter { !taken.contains($0) }, tops = stands.map { $0.place.foot - $0.place.height }, floor = stands[stands.count - 1].plate.minY
-        // They stand on one line above the foot of the page, which would cut them off.
-        let ground = tall - 60
+        // They stand on one line with the plinths, so no name lies half on a colour.
+        let ground = floor - 8
         func across(_ x: Double) -> Double { mirrored ? 1080 - x : x }
         func disc(_ x: Double, _ y: Double, _ r: Double) -> CGPath { CGPath(ellipseIn: CGRect(x: across(x) - r, y: y - r, width: r * 2, height: r * 2), transform: nil) }
         func wedge(_ points: [(Double, Double)]) -> CGPath {
@@ -326,7 +335,6 @@ enum MemphisSheet: PictureSheet {
         pen.fill(Path(CGRect(x: 24, y: 66, width: 30, height: 4)), "#FF5A4E")
         pen.fill(Path(CGRect(x: 27, y: 70, width: 24, height: 10)), "#FFFDF8")
         for i in 0..<4 { pen.fill(Path(CGRect(x: 27 + CGFloat(i) * 7, y: 70, width: 3, height: 10)), "#14121A") }
-        pen.fill(Path(CGRect(x: 17, y: 80, width: 44, height: 11)), "#14121A")
-        pen.line(28, 85.5, 50, 85.5, "#FFFDF8", 2.4)
+        pen.line(26, 87, 52, 87, "#14121A", 3)
     }
 }
