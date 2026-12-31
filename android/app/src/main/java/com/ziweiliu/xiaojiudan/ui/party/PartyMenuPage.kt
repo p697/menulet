@@ -161,7 +161,7 @@ private const val SMALL_WORDS = 1.5f
                 .heightIn(min = 48.dp).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(words.tr(style.sourceName), style = type.item(17f).upTo(SMALL_WORDS), color = if (here) ink.ink else ink.inkSoft)
-                    if (!hasPlus && PlusAccess.needsPlus(style)) Text("Plus", style = type.caption(12f).upTo(SMALL_WORDS), color = ink.accent)
+                    if (!hasPlus && style in PlusAccess.paintings) Text("Plus", style = type.caption(12f).upTo(SMALL_WORDS), color = ink.accent)
                 }
                 if (here) PaintStroke(vermilion, 57, Modifier.matchParentSize().wrapContentHeight(Alignment.Bottom).padding(bottom = 4.dp).height(6.dp))
             }

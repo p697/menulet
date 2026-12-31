@@ -282,7 +282,7 @@ struct MixingFilm: View {
 
     @ViewBuilder private func scene(_ time: Double) -> some View {
         if let film {
-            film.frame(time)
+            film.frame(time, playback.bounds.upperBound)
         } else if unavailable || isStatic {
             Image(systemName: "cube.transparent").accessibilityHidden(true)
         } else {
