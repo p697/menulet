@@ -26,6 +26,19 @@ class LocalNotesTest {
         assertEquals(pick, LocalNotes(store).pick.value)
     }
 
+    @Test fun whoeverSaysTheDaysDrinkFirstSettlesIt() {
+        val notes = LocalNotes(store); val today = Day(2026, 12, 30)
+        fun pick(id: String, day: Day = today) = DailyPick(day, id, DailyReason.Known)
+        // The widget and the page worked it out at the same moment, from the same yesterday.
+        notes.say(pick("mojito", today.adding(-1)), null)
+        val yesterday = notes.pick.value
+        notes.say(pick("negroni"), yesterday); notes.say(pick("gimlet"), yesterday)
+        assertEquals(pick("negroni"), LocalNotes(store).pick.value)
+        // A drink that is gone gives way to one worked out without it.
+        notes.say(pick("daiquiri"), pick("negroni"))
+        assertEquals(pick("daiquiri"), LocalNotes(store).pick.value)
+    }
+
     @Test fun theFirstColourIsToldOnce() {
         assertTrue(LocalNotes(store).isFirstColour())
         assertFalse(LocalNotes(store).isFirstColour())

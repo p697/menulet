@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_recovery_open">Open Menulet</string>
+    <string name="widget_name">Today’s glass</string>
+    <string name="widget_description">An empty glass every day. Tap to fill it.</string>
 </resources>

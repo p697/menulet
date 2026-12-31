@@ -1,5 +1,6 @@
 package com.ziweiliu.xiaojiudan.ui.wall
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalDensity
@@ -10,6 +11,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.ziweiliu.xiaojiudan.CatalogBundle
 import com.ziweiliu.xiaojiudan.MenuletApplication
 import com.ziweiliu.xiaojiudan.core.*
@@ -20,6 +22,7 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 /** The pages alone, with made-up months. Nothing here reads or writes what the reader keeps. */
 @RunWith(AndroidJUnit4::class)
@@ -72,7 +75,8 @@ class MenuWallTest {
         compose.onNodeWithTag("month.share").assertIsEnabled()
         compose.onNodeWithTag("month.page").performScrollToNode(hasTestTag("menu.appearance"))
         compose.onNodeWithTag("menu.style.window").assertIsSelected()
-        compose.onNodeWithTag("menu.style.dusk").performScrollTo().performClick()
+        compose.onNodeWithTag("menu.appearance").performScrollToNode(hasTestTag("menu.style.dusk"))
+        compose.onNodeWithTag("menu.style.dusk").performClick()
         compose.runOnIdle { assertEquals(MenuPosterStyle.dusk, page.style) }
         compose.onNodeWithTag("menu.styles.plain").performClick()
         compose.onNodeWithTag("menu.style.poem").performClick()
@@ -112,6 +116,28 @@ class MenuWallTest {
         for (menu in menus) {
             compose.onNodeWithTag("menus.wall").performScrollToNode(hasTestTag("menus.cover.${menu.id}"))
             compose.waitUntil(20_000) { compose.onAllNodes(hasTestTag("menus.artwork.dry") and hasAnyAncestor(hasTestTag("menus.cover.${menu.id}")), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        }
+    }
+
+    /** A month in every painting that is for sale: on the wall beside menus in the others, and alone. */
+    @Test fun aMonthHangsInEveryPaintingForSale() {
+        val app = ApplicationProvider.getApplicationContext<MenuletApplication>()
+        val folder = File(requireNotNull(app.getExternalFilesDir(null)), "press").apply { mkdirs() }
+        val menus = PlusAccess.paintings.map { menu("画 ${it.name}", "negroni", "mojito", "gimlet").withPosterStyle(it) }
+        var page by mutableStateOf(month(12, "negroni").copy(style = PlusAccess.paintings.first())); var alone by mutableStateOf(false)
+        compose.mainClock.autoAdvance = true
+        show { if (alone) MonthScreen(page, rememberMonthSheet(page, catalog, bundle.programs), true, false, false, {}, {}, {}, {})
+            else Column { MenuWall(page, menus, catalog, bundle.programs, null, WallActions()) } }
+        val ids = arrayOf("negroni", "mojito", "gimlet", "bramble", "mai_tai", "daiquiri", "espresso_martini", "margarita", "blue_lagoon")
+        for (style in PlusAccess.paintings) for (count in listOf(2, ids.size)) for (large in listOf(false, true)) {
+            compose.runOnIdle { page = month(12, *ids.take(count).toTypedArray()).copy(style = style); alone = large }
+            val here = if (large) hasTestTag("menus.artwork.dry") else hasTestTag("menus.artwork.dry") and hasAnyAncestor(hasTestTag("menus.month"))
+            compose.waitUntil(60_000) { compose.onAllNodes(here, useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
+            // The covers below have their own turn at the press.
+            repeat(8) { Thread.sleep(250); compose.waitForIdle() }
+            File(folder, "month-${style.name}-$count-${if (large) "alone" else "wall"}.png").outputStream().use { file ->
+                requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()).compress(Bitmap.CompressFormat.PNG, 100, file)
+            }
         }
     }
 

@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_recovery_open">เปิด Menulet</string>
     <string name="app_name">Menulet</string>
+    <string name="widget_name">แก้ววันนี้</string>
+    <string name="widget_description">แก้วเปล่าวันละใบ แตะเพื่อรินให้เต็ม</string>
 </resources>

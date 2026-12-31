@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_recovery_open">فتح Menulet</string>
     <string name="app_name">Menulet</string>
+    <string name="widget_name">كأس اليوم</string>
+    <string name="widget_description">كأس فارغة كل يوم. المس لملئها.</string>
 </resources>
