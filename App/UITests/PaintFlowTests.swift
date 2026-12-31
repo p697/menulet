@@ -22,12 +22,13 @@ import XCTest
         let glass = app.descendants(matching: .any)["home.glass"].firstMatch
         let recipe = app.buttons["home.recipe"]
         XCTAssertTrue(recipe.waitForExistence(timeout: 20))
-        XCTAssertTrue(app.staticTexts["home.hint"].exists)
+        let hint = app.staticTexts["home.hint"]
+        XCTAssertTrue(hint.exists)
 
-        // Left halfway, the drink waits.
-        glass.press(forDuration: 2.5)
+        // Left halfway, the drink waits. Some days it begins with ice and a handful of leaves, and the first bottle comes late.
+        for _ in 0..<3 where hint.exists { glass.press(forDuration: 2.5) }
         capture("half-poured")
-        XCTAssertTrue(app.staticTexts["home.hint"].waitForNonExistence(timeout: 5), "Poured once by hand, the hint has done its job")
+        XCTAssertTrue(hint.waitForNonExistence(timeout: 5), "Poured once by hand, the hint has done its job")
         let first = recipe.label
         recipe.tap()
         XCTAssertTrue(app.buttons["detail.close"].waitForExistence(timeout: 10))
@@ -63,8 +64,9 @@ import XCTest
         XCTAssertTrue(recipe.waitForExistence(timeout: 20))
         let first = recipe.label
         let glass = app.descendants(matching: .any)["home.glass"].firstMatch
-        let left = glass.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5))
-        let right = glass.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
+        // From beside the glass: begun slowly in a wide one, a drag stirs it.
+        let left = glass.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.5))
+        let right = glass.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5))
         right.press(forDuration: 0.01, thenDragTo: left)
         let next = app.buttons.matching(identifier: "home.recipe").matching(NSPredicate(format: "label != %@", first)).firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 8))
