@@ -582,10 +582,10 @@ final class PourGlass {
         let done = isFull && !isDrinking
         // The finished picture is not disturbed by what lies under it.
         if done, gate >= 1, loose <= 0 { return }
-        let home = isDrinking ? 0 : done ? (dressing == .done ? 1 : 0.8) : Self.ease(0.62, 1, poured) * 0.45, end = drink.cut.profile[drink.cut.profile.count - 1]
+        let home = isDrinking ? 0 : done ? (dressing == .done ? 1 : 0.8) : Self.ease(0.62, 1, poured) * 0.45
         give = done && dressing == .done && !held && water.energy < 0.06 ? min(1, give + dt * 0.7) : 0
         let water = water
-        let room = PourIce.Room(middle: middle, halfWidth: halfWidth, rim: rim.y, floor: end[0] / 100 + end[3] * end[1] / 100 * 0.25, level: level, isWet: poured > 0.001, isDone: done,
+        let room = PourIce.Room(middle: middle, halfWidth: halfWidth, rim: rim.y, floor: drink.rest.floor(drink.cut), level: level, isWet: poured > 0.001, isDone: done,
                                 home: done && held ? home * 0.5 : home, give: give, calm: min(1, max(0, idle - 1) / 2), flow: { water.flow($0, $1) })
         PourIce.step(&ice, dt, in: room)
         for i in ice.indices where ice[i].isIn {
