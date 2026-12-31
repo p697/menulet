@@ -117,9 +117,7 @@ public struct RecipeDetailScreen: View {
     private var stage: PaintStage { PaintStage.shared.drink?.id == recipe.id ? .shared : ownStage }
 
     public var body: some View {
-        let _ = roomMark("detail body") // ROOMMARK
         PaintPage { page in sheet(on: page) }
-            .onAppear { roomMark("detail appear") } // ROOMMARK
     }
 
     private func sheet(on page: PaintFrame) -> some View {
@@ -219,7 +217,6 @@ public struct RecipeDetailScreen: View {
             guard let drink else { return }
             RecipeStand.isInSight = spread == nil
             stage.show(drink, entrance: arrived ? .painted : .wet)
-            roomMark("detail task") // ROOMMARK
             withAnimation(.easeOut(duration: isStatic || reduceMotion ? 0 : 0.24)) { arrived = true }
         }
         .overlay(alignment: .topTrailing) { favoriteHint }

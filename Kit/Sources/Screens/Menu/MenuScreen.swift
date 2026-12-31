@@ -329,15 +329,12 @@ public struct MenuScreen: View {
     private func enter(_ recipe: Recipe) {
         guard let hand, !reduceMotion, !leaving else { open(recipe); return }
         leaving = true
-        roomMark("enter") // ROOMMARK
         // It leaves at once and glides the last few points. Those are where the recipe takes over, so that its words come in as the
         // glass lands: a spring only counts as done long after it looks it, and until then the page under the glass stood empty.
         withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.36)) { pushed = 1 }
         Task {
             try? await Task.sleep(for: .milliseconds(240))
-            roomMark("landed") // ROOMMARK
             hand(recipe)
-            roomMark("handed") // ROOMMARK
         }
     }
 

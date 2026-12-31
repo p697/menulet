@@ -71,11 +71,32 @@ public struct ShelfActions {
 enum ShelfSlide {
     case moved(CGFloat)
     case `let`(CGFloat, speed: CGFloat)
+}
 
-    static func gesture(_ slide: @escaping (ShelfSlide) -> Void) -> some Gesture {
-        DragGesture(minimumDistance: 10, coordinateSpace: .global)
-            .onChanged { slide(.moved($0.translation.height)) }
-            .onEnded { slide(.let($0.translation.height, speed: $0.velocity.height)) }
+/// A drag can be taken away without ever ending. Whichever way the finger goes, the shelf hears that it was let go.
+private struct ShelfDrag: ViewModifier {
+    let slide: (ShelfSlide) -> Void
+    let mask: GestureMask
+    @GestureState private var held = false
+    @State private var last = (down: CGFloat.zero, speed: CGFloat.zero)
+
+    func body(content: Content) -> some View {
+        content.highPriorityGesture(
+            DragGesture(minimumDistance: 10, coordinateSpace: .global)
+                .updating($held) { _, held, _ in held = true }
+                .onChanged {
+                    last = ($0.translation.height, $0.velocity.height)
+                    slide(.moved(last.down))
+                }
+                .onEnded { slide(.let($0.translation.height, speed: $0.velocity.height)) },
+            including: mask)
+            .onChange(of: held) { _, held in if !held { slide(.let(last.down, speed: last.speed)) } }
+    }
+}
+
+private extension View {
+    func slidesShelf(_ slide: @escaping (ShelfSlide) -> Void, including mask: GestureMask = .all) -> some View {
+        modifier(ShelfDrag(slide: slide, mask: mask))
     }
 }
 
@@ -215,7 +236,7 @@ struct PaintShelf: View {
         }
         .lineLimit(1).minimumScaleFactor(0.7)
         .padding(.horizontal, 19).frame(minHeight: 52)
-        .contentShape(.rect).highPriorityGesture(ShelfSlide.gesture(slide), including: photo == nil && !searching ? .all : .subviews)
+        .contentShape(.rect).slidesShelf(slide, including: photo == nil && !searching ? .all : .subviews)
     }
 
     private var parts: some View {
@@ -587,7 +608,7 @@ struct ShelfLedge: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain).foregroundStyle(theme.ink)
-        .highPriorityGesture(ShelfSlide.gesture(slide))
+        .slidesShelf(slide)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.tr("酒架") + L10n.listSeparator + L10n.count("{0} 样材料", own.count))
         .accessibilityHint(L10n.tr("打开")).accessibilityAddTraits(.isButton)
