@@ -5,6 +5,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -16,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -76,22 +79,27 @@ import kotlin.math.abs
     val view = LocalView.current
     val focus = LocalFocusManager.current
     // Each friend turns the page on; only taking an order back turns it the other way.
-    PartyTurn(slip.turns to slip.taken, { it.first }) { (_, taken) ->
-        // Kept while the page turns away from it.
-        val order = remember(taken) { night.orders.firstOrNull { it.id == taken } }
+    PartyTurn(slip.turns to slip.taken, { it.first }) { page ->
+        val live = page == slip.turns to slip.taken
+        val order = held(live, night.orders.firstOrNull { it.id == page.second })
         val drink = night.menu.drinks.firstOrNull { it.id == order?.drink }
-        if (order != null && drink != null) Thanks(order, drink, night.menu, onChange = { view.felt(); slip.takeBack(night, change) }, onAll, onNext = { slip.next() })
-        else PartySpread(facing = { EveningPicture(night.menu, catalog, shelf.programs, Modifier.fillMaxSize()) }) { open ->
-            Column(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars)), horizontalAlignment = Alignment.CenterHorizontally) {
-                OrderChoices(night.menu, first = night.orders.isEmpty(), slip.choice, Modifier.weight(1f)) { id ->
-                    // Touched again, a drink is let go.
-                    view.felt(); focus.clearFocus(); slip.choice = if (slip.choice == id) null else id
+        if (order != null && drink != null) Thanks(order, drink, night.menu, onChange = { if (live) { view.felt(); slip.takeBack(night, change) } }, onAll, onNext = { if (live) slip.next() })
+        else PartySpread(facing = { EveningPicture(night.menu, catalog, shelf.programs, Modifier.fillMaxSize()) }) { _ ->
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars))) {
+                // On its side the keyboard leaves room for the name alone; the button is back when the keyboard goes.
+                val tight = maxHeight < 170.dp
+                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val choice = held(live, slip.choice)
+                    OrderChoices(night.menu, first = held(live, night.orders.isEmpty()), choice, Modifier.weight(1f)) { id ->
+                        // Touched again, a drink is let go.
+                        if (live) { view.felt(); focus.clearFocus(); slip.choice = if (slip.choice == id) null else id }
+                    }
+                    // Beside the button, where the keyboard never covers it.
+                    InkTextField(held(live, slip.name), { slip.name = it }, words.tr("怎么称呼你"), Modifier.widthIn(max = 462.dp).padding(horizontal = 21.dp).padding(top = 8.dp, bottom = 8.dp).testTag("party.name").semantics { contentDescription = words.tr("怎么称呼你") },
+                        style = LocalInkType.current.body(19f), singleLine = true, placeholderColor = LocalInk.current.inkSoft,
+                        keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words, autoCorrectEnabled = false, imeAction = ImeAction.Done))
+                    if (!tight) PartyButton(words.tr("就要这杯"), "party.confirm", enabled = night.menu.drinks.any { it.id == choice }) { if (live) { view.felt(kept = true); focus.clearFocus(); slip.put(night, words, change) } }
                 }
-                // Beside the button, where the keyboard never covers it.
-                InkTextField(slip.name, { slip.name = it }, words.tr("怎么称呼你"), Modifier.widthIn(max = 462.dp).padding(horizontal = 21.dp).testTag("party.name").semantics { contentDescription = words.tr("怎么称呼你") },
-                    style = LocalInkType.current.body(19f), singleLine = true, placeholderColor = LocalInk.current.inkSoft,
-                    keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words, autoCorrectEnabled = false, imeAction = ImeAction.Done))
-                PartyButton(words.tr("就要这杯"), "party.confirm", enabled = night.menu.drinks.any { it.id == slip.choice }) { view.felt(kept = true); focus.clearFocus(); slip.put(night, words, change) }
             }
         }
     }
@@ -106,13 +114,17 @@ import kotlin.math.abs
     val words = LocalWords.current
     val type = LocalInkType.current
     val ink = LocalInk.current
-    Column(modifier.verticalScroll(rememberScrollState()).widthIn(max = 682.dp).fillMaxWidth().padding(horizontal = 21.dp).padding(top = 6.dp, bottom = 20.dp)) {
+    val chosenRow = remember { BringIntoViewRequester() }
+    var height by remember { mutableIntStateOf(0) }
+    // What was wanted stays in sight above the keyboard.
+    LaunchedEffect(choice, height) { if (choice != null) chosenRow.bringIntoView() }
+    Column(modifier.onSizeChanged { height = it.height }.verticalScroll(rememberScrollState()).widthIn(max = 682.dp).fillMaxWidth().padding(horizontal = 21.dp).padding(top = 6.dp, bottom = 20.dp)) {
         BalancedText(menu.displayTitle(words), type.display(29f), ink.ink, Modifier.testTag("party.menu").semantics { heading() })
-        if (first) Text(words.tr("把手机传给朋友，每人点一杯"), Modifier.padding(top = 3.dp).testTag("party.hand"), style = type.body(16f), color = ink.inkSoft)
-        Spacer(Modifier.height(6.dp))
+        if (first) Text(words.tr("把手机传给朋友，每人点一杯"), Modifier.padding(top = 6.dp).testTag("party.hand"), style = type.body(16f), color = ink.inkSoft)
+        Spacer(Modifier.height(10.dp))
         menu.drinks.forEach { drink ->
             val chosen = choice == drink.id
-            PartyRow(drink.snapshot.recipe, menu.drinkName(drink, words), drink.line(words), Modifier.ruled().testTag("party.want.${drink.snapshot.recipe.id}")
+            PartyRow(drink.snapshot.recipe, menu.drinkName(drink, words), drink.line(words), (if (chosen) Modifier.bringIntoViewRequester(chosenRow) else Modifier).ruled().testTag("party.want.${drink.snapshot.recipe.id}")
                 .semantics(mergeDescendants = true) { selected = chosen }.clickable(remember { MutableInteractionSource() }, null, role = Role.RadioButton) { choose(drink.id) },
                 under = { OwnPaint(drink.snapshot.recipe, chosen) }) { Tick(chosen) }
         }

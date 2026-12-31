@@ -141,7 +141,7 @@ private const val SMALL_WORDS = 1.5f
         .clearAndSetSemantics { contentDescription = name; short?.let { stateDescription = it } }, horizontalAlignment = Alignment.CenterHorizontally) {
         glass(Modifier.size(58.dp, 68.dp).alpha(if (short == null) 1f else .4f))
         BasicText(short ?: name, Modifier.padding(top = 4.dp).height(22.dp).wrapContentHeight(), style = style, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            autoSize = TextAutoSize.StepBased(minFontSize = 9.5.sp, maxFontSize = style.fontSize, stepSize = .5.sp))
+            autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * .55f, maxFontSize = style.fontSize, stepSize = .5.sp))
     }
 }
 

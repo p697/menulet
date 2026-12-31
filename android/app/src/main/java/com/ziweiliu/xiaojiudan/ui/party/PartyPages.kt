@@ -81,7 +81,8 @@ internal class EveningShelf(
     val words = LocalWords.current
     val slip = rememberOrderSlip()
     var calling by rememberSaveable { mutableStateOf(false) }
-    fun turn(stage: PartyNight.Stage) { if (!busy) { slip.next(); change { it.copy(stage = stage) } } }
+    // A clean slip is laid out on the way in, so the page being left does not turn a second time.
+    fun turn(stage: PartyNight.Stage) { if (!busy) { if (stage == PartyNight.Stage.ordering) slip.next(); change { it.copy(stage = stage) } } }
     // Back is the step before, never the way out from the middle of an order.
     val before: (() -> Unit)? = when (night.stage) {
         PartyNight.Stage.menu -> if (night.orders.isEmpty()) null else ({ turn(PartyNight.Stage.bar) })
@@ -204,6 +205,13 @@ internal class EveningShelf(
     }, label = "evening") { page(it) }
 }
 
+/** What a page shows while it is `live`. As it turns away it stays as it was, whatever happens to the evening. */
+@Composable internal fun <T> held(live: Boolean, value: T): T {
+    val last = remember { mutableListOf(value) }
+    if (live) last[0] = value
+    return last[0]
+}
+
 /** Tonight's menu as it is printed, as large as it fits. It is told by the drinks around it, so TalkBack passes it by. */
 @Composable internal fun EveningPicture(menu: DrinkMenu, catalog: Catalog, programs: Map<String, PreparationProgram>, modifier: Modifier = Modifier) {
     val ink = LocalInk.current
@@ -216,7 +224,8 @@ internal class EveningShelf(
             // Until something is on it, it is a sheet nobody has painted on.
             if (page == null) Modifier.handFrame(7, ink.inkFaint)
             else Modifier.shadow(6.dp, RectangleShape).background(artColor(page.layout.palette.paper)).clipToBounds())) {
-            if (page != null) MenuArtwork(page, Modifier.fillMaxSize())
+            // A sheet of another shape starts blank: the last picture would only be pulled out of proportion on it.
+            if (page != null) key(menu.selectedPosterStyle, page.layout.width, page.layout.height) { MenuArtwork(page, Modifier.fillMaxSize()) }
         }
     }
 }

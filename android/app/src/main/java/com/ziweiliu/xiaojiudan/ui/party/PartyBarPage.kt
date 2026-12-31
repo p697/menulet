@@ -36,8 +36,8 @@ import com.ziweiliu.xiaojiudan.ui.ink.*
     PartySpread(facing = { Supplies(rounds, catalog, Modifier.align(Alignment.TopStart).verticalScroll(rememberScrollState()).padding(top = 14.dp)) }) { open ->
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).widthIn(max = 682.dp).fillMaxWidth().padding(horizontal = 21.dp).padding(top = 6.dp, bottom = 24.dp)) {
             Text(words.count("{0} 杯", night.orders.size), Modifier.testTag("party.count").semantics { heading() }, style = type.display(29f), color = ink.ink)
-            if (rounds.size > 1) Text(words.tr("一样的放一起，淡的先调"), Modifier.padding(top = 3.dp), style = type.body(16f), color = ink.inkSoft)
-            Spacer(Modifier.height(6.dp))
+            if (rounds.size > 1) Text(words.tr("一样的放一起，淡的先调"), Modifier.padding(top = 6.dp), style = type.body(16f), color = ink.inkSoft)
+            Spacer(Modifier.height(10.dp))
             rounds.forEach { round ->
                 key(round.id) {
                     val done = round.id in night.made
