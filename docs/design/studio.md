@@ -69,7 +69,7 @@
 
 酒画是钢笔淡彩，每个配方一张。`scripts/animation/painted-plates/paint.py` 按配方里的杯型、冰、装饰、颜色和泡沫写提示词，用 Codex 自带的生图画出来，`bind.py` 统一纸白和尺寸后放进 App。调酒师指出过颜色的写在 `colour.json` 里，重画时以它为准。新增配方时画一张，和旧画并排看过再用。
 
-`scripts/animation/pour-masks/cut.py` 把每张原画切成杯子、内壁和装饰三层，输出到 `Coast/pour`，内壁那层存的是每一点离壁多远。轮廓取杯子左右都有的线，把手和装饰不会把它带偏。新增或替换原画后运行一次（加 `--write`），看过校样再提交，切错的在 `shapes.json` 里改。然后跑 `PourTests`：它用 `Paint.metal` 把每杯倒到四个高度，量有没有出杯壁、左右是否一样贴、液面平不平。加 `POUR_PROOF=<目录>` 会出总览图，`POUR_LIGHT=lamp` 看夜里。只重切几张时把编号写在后面，其余数据保持不变。`scripts/animation/pour-rest/place.py` 从同一张原画量出冰、水果、杯口和酒色，写进 `Coast/rest.json`，倒酒结束时东西才落得回画里。新增或替换原画后在 `cut.py` 之后运行，量错的在 `fixes.json` 里改。最后运行一次 `pour-masks/garnish.py`（加 `--write`）：它把每件装饰描完整，伸到杯子前面的部分也算，框也跟着框住整件，这样落下来的装饰和材料条上的小图都不会被切出直边。和酒一个颜色、认不出来的几张在它开头手描。它只在 `cut.py` 的结果上跑一遍，不重复跑。个人配方没有原画，保留静帧，只用笔触。夜里取下来的画还要一份主体轮廓（`Coast/outline`），原料、工具和小物件换了原画后用同目录的 `lift.swift` 重新生成。
+`scripts/animation/pour-masks/cut.py` 把每张原画切成杯子、内壁和装饰三层，输出到 `Coast/pour`，内壁那层存的是每一点离壁多远。轮廓取杯子左右都有的线，把手和装饰不会把它带偏。新增或替换原画后运行一次（加 `--write`），看过校样再提交，切错的在 `shapes.json` 里改。然后跑 `PourTests`：它用 `Paint.metal` 把每杯倒到四个高度，量有没有出杯壁、左右是否一样贴、液面平不平。加 `POUR_PROOF=<目录>` 会出总览图，`POUR_LIGHT=lamp` 看夜里。只重切几张时把编号写在后面，其余数据保持不变。`scripts/animation/pour-rest/place.py` 从同一张原画量出冰、水果、杯口和酒色，写进 `Coast/rest.json`，倒酒结束时东西才落得回画里。新增或替换原画后在 `cut.py` 之后运行，量错的在 `fixes.json` 里改。装饰由 `garnish.py` 描完整，伸到杯子前面的部分也算，框也框住整件，叠在一起的两件一起落，这样落下来的装饰和材料条上的小图都不会被切出直边；和酒一个颜色、认不出来的在它开头手描。这几步有先后，一条命令按顺序跑完：`scripts/animation/pour-masks/mattes.py <校样目录> [编号…]`，切、补（`patch.py`）、量、描。两条分支都改过切层时，先合并 `patches.json` 这些手改的清单，再加 `--from <共同的起点>` 重跑，不整份取哪一边。个人配方没有原画，保留静帧，只用笔触。夜里取下来的画还要一份主体轮廓（`Coast/outline`），原料、工具和小物件换了原画后用同目录的 `lift.swift` 重新生成。
 
 夜间去掉纸白时，液面以上默认当作空玻璃。奶泡、冰沙、碎冰或水果堆到杯口的酒，把编号写进 `Coast/brimming.json`，那一块就整片保留。
 

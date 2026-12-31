@@ -16,6 +16,8 @@ rest=json.load(open(R+'rest.json')); cuts=json.load(open(R+'pour.json'))
 HAND={
  'old_fashioned':[[(.51,.25),(.53,.22),(.56,.21),(.62,.225),(.68,.27),(.73,.32),(.755,.37),(.755,.44),(.74,.50),(.70,.56),(.65,.61),(.58,.655),(.50,.685),(.43,.695),(.39,.695),(.43,.68),(.49,.64),(.55,.59),(.60,.545),(.645,.50),(.665,.45),(.675,.41),(.675,.36),(.66,.31),(.63,.27),(.58,.24),(.54,.235)]],
  'contessa':[[(.645,.285),(.645,.24),(.66,.20),(.69,.17),(.72,.16),(.76,.17),(.80,.20),(.81,.225),(.80,.26),(.775,.28),(.74,.295),(.70,.305),(.66,.33),(.64,.36),(.637,.39),(.65,.43),(.64,.43),(.62,.395),(.613,.355),(.625,.325),(.65,.295),(.69,.28),(.74,.27),(.765,.25),(.765,.215),(.745,.18),(.725,.175),(.70,.195),(.68,.225),(.665,.265),(.65,.29)]],
+ 'blue_hawaii':[[(.219,.132),(.24,.117),(.256,.114),(.283,.083),(.29,.073),(.315,.070),(.33,.059),(.347,.052),(.354,.033),(.359,.049),(.385,.051),(.395,.045),(.415,.050),(.42,.043),(.440,.040),(.438,.062),(.433,.095),(.426,.142),(.440,.146),(.446,.140),(.455,.115),(.470,.090),(.490,.071),(.522,.064),(.531,.067),(.528,.074),(.508,.076),(.488,.087),(.468,.112),(.456,.140),(.468,.156),(.475,.180),(.466,.192),(.450,.192),(.444,.200),(.395,.199),(.362,.194),(.3625,.23),(.358,.255),(.352,.262),(.335,.249),(.30,.220),(.262,.184),(.240,.165),(.236,.171),(.228,.162),(.236,.150),(.236,.133)],
+              [(.520,.031),(.60,.033),(.665,.036),(.672,.022),(.677,.011),(.695,.018),(.686,.043),(.72,.089),(.748,.128),(.752,.150),(.756,.165),(.724,.168),(.70,.158),(.66,.144),(.63,.129),(.614,.157),(.594,.196),(.584,.196),(.606,.154),(.619,.127),(.59,.107),(.56,.084),(.542,.067),(.533,.063),(.540,.060),(.521,.046)]],
  'hot_toddy':[[(.43+.135*c,.25+.135*s) for c,s in ((float(np.cos(t)),float(np.sin(t))) for t in np.linspace(0,6.283,24,endpoint=False))],
               [(.645,.04),(.695,.04),(.70,.075),(.725,.085),(.73,.10),(.655,.27),(.60,.42),(.555,.52),(.50,.65),(.43,.66),(.48,.53),(.54,.39),(.57,.27),(.60,.17)]],
 }
@@ -89,6 +91,8 @@ def matte(id):
     ok=np.any(parts,axis=0) if parts else ok&False
     s=blur(ok.astype(float),1)
     return A,np.clip((s-.3)/.45,0,1),m
+# place.py found only a part of these: the box round all of it.
+WHOLE={'missionarys_downfall':[[.29,0,.731,.269]],'tia_mia':[[.228,.0512,.7857,.3928]],'lemon_mint':[[.3595,.0036,.606,.155]],'sherry_cobbler':[[.228,.044,.7369,.362]]}
 def boxed(boxes,a,A):
     """Boxes that hold a whole piece each: two over one sprig become one, and none ends where its piece goes on."""
     L=lab(A); on=a>.5
@@ -109,7 +113,7 @@ def boxed(boxes,a,A):
         out[i]=[min(p[0],q[0]),min(p[1],q[1]),max(p[2],q[2]),max(p[3],q[3])]
     for b,first in zip(out,[list(b) for b in out]):
         for side,most in ((0,.05),(1,.05),(2,.05),(3,.05)):
-            step=-1/N if side<2 else 1/N; seed=None
+            step=-1/N if side<2 else 1/N
             while abs(b[side]-first[side])<most and 0<b[side]+step<1:
                 at=int(round(b[side]*N))+(-1 if side<2 else 0); at=min(N-1,max(0,at)); s=part(b)
                 line=on[s[0],at] if side%2==0 else on[at,s[1]]
@@ -119,6 +123,17 @@ def boxed(boxes,a,A):
                 mine=colour(b)
                 if mine is None or np.median(np.hypot(*(near[line]-mine).T[1:]))>32: break
                 b[side]+=step
+    # Two pieces that lie over each other fall together: either box alone would cut the other in a straight line.
+    def through(p,q):
+        """How much of a garnish the edges of p cut inside q."""
+        y0,y1,x0,x1=[int(round(v*N)) for v in (max(p[1],q[1]),min(p[3],q[3]),max(p[0],q[0]),min(p[2],q[2]))]
+        if y1<=y0 or x1<=x0: return 0
+        return sum(int(on[y0:y1,min(N-1,int(round(v*N)))].sum()) for v in (p[0],p[2]) if q[0]<v<q[2])+sum(int(on[min(N-1,int(round(v*N))),x0:x1].sum()) for v in (p[1],p[3]) if q[1]<v<q[3])
+    while True:
+        pair=next(((i,j) for i in range(len(out)) for j in range(i+1,len(out)) if through(out[i],out[j])+through(out[j],out[i])>4),None)
+        if not pair: break
+        p,q=out[pair[0]],out.pop(pair[1])
+        out[pair[0]]=[min(p[0],q[0]),min(p[1],q[1]),max(p[2],q[2]),max(p[3],q[3])]
     return [[round(v,4) for v in b] for b in out]
 if __name__=='__main__':
     names=[a for a in sys.argv[2:] if not a.startswith('--')]; write='--write' in sys.argv
@@ -129,6 +144,9 @@ if __name__=='__main__':
         old=Image.open(path).convert('RGB'); side=old.size[0]
         o=np.asarray(old).copy(); new=np.asarray(Image.fromarray((a*255+.5).astype('uint8')).resize((side,side),Image.LANCZOS))
         # Run it once, on what cut.py has written: a second run learns from the first.
+        # Bare paper that patch.py has taken out between leaves and glass stays out.
+        paper=np.asarray(Image.fromarray((A.min(2)*255).astype('uint8')).resize((side,side),Image.LANCZOS))>=246
+        new=np.where(paper&(o[...,0]==0)&(o[...,2]==0),0,new)
         o[...,2]=np.maximum(o[...,2],new)
         if i in HAND:
             page=Image.new('L',(side*4,side*4)); pen=ImageDraw.Draw(page)
@@ -136,7 +154,7 @@ if __name__=='__main__':
             o[...,2]=np.asarray(page.resize((side,side),Image.LANCZOS))
         if write: Image.fromarray(o).save(path,lossless=True,quality=100,method=6)
         a=np.asarray(Image.fromarray(o[...,2]).resize((N,N),Image.BICUBIC)).astype(float)/255
-        rest[i]['fruit']=[[round(f(p[e] for p in line),4) for f,e in ((min,0),(min,1),(max,0),(max,1))] for line in HAND[i]] if i in HAND else boxed(rest[i]['fruit'],a,A)
+        rest[i]['fruit']=[[round(f(p[e] for p in line),4) for f,e in ((min,0),(min,1),(max,0),(max,1))] for line in HAND[i]] if i in HAND else WHOLE.get(i) or boxed(rest[i]['fruit'],a,A)
         if i in NOTHING: rest[i]['fruit']=[b for n,b in enumerate(rest[i]['fruit']) if NOTHING[i] is not None and n not in NOTHING[i]]
         g=A*a[...,None]+np.array([.75,.8,.95])*(1-a[...,None])
         bx=rest[i]['fruit'] or [[.2,.05,.8,.4]]; x0=max(0,min(b[0] for b in bx)-.03);y0=max(0,min(b[1] for b in bx)-.03);x1=min(1,max(b[2] for b in bx)+.03);y1=min(1,max(b[3] for b in bx)+.06)

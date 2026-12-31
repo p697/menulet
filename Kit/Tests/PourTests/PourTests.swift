@@ -169,9 +169,9 @@ final class PourPress: @unchecked Sendable {
             cut = drink.cut
             rest = drink.rest
             // Of two glasses side by side it is the one being filled that is measured.
-            levels = marks.map { poured in drink.rest.apart == nil ? drink.level(poured) : drink.side(at: poured) == 0 ? drink.sides(poured).0 : drink.sides(poured).1 }
+            levels = marks.map { poured in drink.rest.apart == nil ? drink.level(poured) : poured <= drink.marks[0] ? drink.sides(poured).0 : drink.sides(poured).1 }
             empty = PourPress.plain(drink, 0)
-            plain = marks.map { (PourPress.plain(drink, $0), drink.side(at: $0) == 1) }
+            plain = marks.map { (PourPress.plain(drink, $0), drink.rest.apart != nil && $0 > drink.marks[0]) }
             pictures = light.map { PourPress.scenes(drink, light: $0) } ?? []
         }
     }

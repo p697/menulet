@@ -36,7 +36,11 @@ import Testing
         stage.show(negroni, entrance: .waiting)
         try await Task.sleep(for: .milliseconds(600))
         #expect(deck.awaits(tonic, today: today("shirley_temple"), on: stage))
-        stage.hold()
+        // It can be held once its print is there.
+        for _ in 0..<400 where stage.isUntouched {
+            stage.hold()
+            try await Task.sleep(for: .milliseconds(20))
+        }
         #expect(!deck.awaits(tonic, today: today("shirley_temple"), on: stage))
     }
 
