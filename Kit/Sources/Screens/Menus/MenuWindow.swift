@@ -38,6 +38,7 @@ import SwiftUI
         .foregroundStyle(Self.pale)
         .frame(width: 392, height: height)
         .modifier(LeadPlate())
+        .menuLine(.title)
         .position(x: 220, y: Self.top + height / 2)
     }
 }

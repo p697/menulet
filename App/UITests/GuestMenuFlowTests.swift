@@ -32,13 +32,20 @@ final class GuestMenuFlowTests: XCTestCase {
         // One drink changes for another, and only that one.
         let first = cups.firstMatch.identifier
         cups.firstMatch.tap()
-        let swap = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'party.swap.'")).firstMatch
+        let swap = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menu.swap.'")).firstMatch
         XCTAssertTrue(swap.waitForExistence(timeout: 5))
         capture(app, "请客_换一杯")
         swap.tap()
         XCTAssertTrue(app.buttons["party.shuffle"].waitForExistence(timeout: 5))
         XCTAssertEqual(cups.count, before)
         XCTAssertFalse(app.buttons[first].exists)
+        // An invitation can go out before anybody comes.
+        app.buttons["party.share"].tap()
+        XCTAssertTrue(app.buttons["menu.share-image"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["menu.share-plain"].exists, "Nobody has ordered yet")
+        capture(app, "请客_先发请柬")
+        app.buttons["关闭"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["menu.share-image"].waitForNonExistence(timeout: 5))
         app.buttons["party.order"].tap()
         XCTAssertTrue(app.textFields["party.name"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["party.edit"].exists, "A friend holds this page")
@@ -87,15 +94,26 @@ final class GuestMenuFlowTests: XCTestCase {
         XCTAssertTrue(glasses.firstMatch.wait(for: \.isHittable, toEqual: true, timeout: 8))
         app.buttons["返回"].firstMatch.tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.cover.' AND label CONTAINS 'Lin'")).firstMatch.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.cover.' AND (label CONTAINS '今晚' OR label CONTAINS '号朋友')")).firstMatch.exists,
+                       "An evening that is over goes by its day, and only those with a name are in its line")
         XCTAssertEqual(app.buttons["menus.party"].label, "请朋友来")
         capture(app, "请客_酒单页")
+        // The rings and the names stay in its painting, and it can be shared without them.
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.cover.' AND label CONTAINS 'Lin'")).firstMatch.tap()
+        let had = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.drink.' AND value CONTAINS 'Lin'")).firstMatch
+        XCTAssertTrue(had.waitForExistence(timeout: 8))
+        RunLoop.current.run(until: .now + 2)
+        capture(app, "请客_圈和名字留在画上")
+        app.buttons["menus.share"].tap()
+        XCTAssertTrue(app.buttons["menu.share-plain"].waitForExistence(timeout: 5))
+        capture(app, "请客_只分享酒单")
     }
 
     /// Leaving in the middle, or the app closing, keeps every order.
     @MainActor func testAnEveningUnderWayIsStillThereAfterTheAppCloses() {
         let app = launch()
         app.openPrint("DC27A301-6373-4E04-983D-38A8A0B2D101")
-        app.buttons["menus.more"].tap()
+        XCTAssertTrue(app.buttons["menus.order.DC27A301-6373-4E04-983D-38A8A0B2D101"].waitForExistence(timeout: 8))
         app.buttons["menus.order.DC27A301-6373-4E04-983D-38A8A0B2D101"].tap()
         XCTAssertTrue(app.buttons["party.want.gin_tonic"].waitForExistence(timeout: 8))
         order(app, 0, name: "Lin")

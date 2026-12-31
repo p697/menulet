@@ -84,7 +84,7 @@ enum CurtainSheet: PictureSheet {
                 if let letters = letters(entry.name) {
                     let columns = lines == 2 ? split(letters) : [letters], longest = Double(columns.map(\.count).max() ?? 1)
                     let size = min(mark.type * 440 * scene.type.scale, length / (longest * step))
-                    tapped(entry, scene.type.select) {
+                    written(entry) {
                         HStack(alignment: .top, spacing: size * (turn - 1)) {
                             // The second stands to the left of the first.
                             ForEach(columns.indices.reversed(), id: \.self) { column in
@@ -117,14 +117,9 @@ enum CurtainSheet: PictureSheet {
             .frame(width: size, height: size * step)
     }
 
-    /// Letters set one by one are still one name, to read out and to tap.
-    @ViewBuilder private static func tapped(_ entry: MenuEntry, _ select: ((UUID) -> Void)?, @ViewBuilder _ letters: () -> some View) -> some View {
-        let name = letters().contentShape(.rect)
-            .anchorPreference(key: MenuNameFrames.self, value: .bounds) { [entry.id: $0] }
-            .accessibilityElement(children: .ignore).accessibilityLabel(entry.name)
-        if let select {
-            name.onTapGesture { select(entry.id) }.accessibilityAddTraits(.isButton).accessibilityAction { select(entry.id) }
-        } else { name }
+    /// Letters set one by one are still one name, to read out and to touch.
+    private static func written(_ entry: MenuEntry, @ViewBuilder _ letters: () -> some View) -> some View {
+        letters().menuName(entry.id).accessibilityElement(children: .ignore).accessibilityLabel(entry.name)
     }
 
     // MARK: Paint

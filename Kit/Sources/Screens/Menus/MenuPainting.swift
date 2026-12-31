@@ -55,6 +55,7 @@ struct MenuPainting: View {
             if let date = menu.date {
                 Text(verbatim: L10n.date(date, template: "yMMMd"))
                     .font(InkFont.menuBody(13)).foregroundStyle(theme.inkSoft)
+                    .menuLine(.note)
                     .padding(.horizontal, 26).padding(.top, 8)
             }
             // Print every requested line outside the image. Extremely long names also get
@@ -72,6 +73,7 @@ struct MenuPainting: View {
             if !menu.designOptions.caption.isEmpty {
                 Text(verbatim: menu.designOptions.caption).font(InkFont.menuBody(15))
                     .fixedSize(horizontal: false, vertical: true)
+                    .menuLine(.note)
                     .padding(.horizontal, 26).padding(.top, 20)
             }
         }
@@ -170,29 +172,20 @@ struct MenuCompositionScene: View {
         }
     }
 
-    @ViewBuilder func title(_ entry: MenuEntry, size: CGFloat, upright: Bool = false, lines: Int = 2,
+    func title(_ entry: MenuEntry, size: CGFloat, upright: Bool = false, lines: Int = 2,
                               font: Font? = nil, alignment: TextAlignment = .leading) -> some View {
         let vertical = upright && entry.upright && !entry.needsKey
         let name = vertical ? entry.name.map(String.init).joined(separator: "\n") : entry.name
-        let text = Text(verbatim: name)
+        return Text(verbatim: name)
             .font(font ?? (InkFont.isLatin ? .custom(InkFont.serif, fixedSize: size * type.scale * 1.11) : InkFont.menuTitle(size * type.scale)))
             .lineLimit(vertical ? max(1, entry.name.count) : lines)
             .minimumScaleFactor(0.54)
             .multilineTextAlignment(vertical ? .center : alignment)
-            .contentShape(.rect)
-            .anchorPreference(key: MenuNameFrames.self, value: .bounds) { [entry.id: $0] }
+            .menuName(entry.id)
             .accessibilityLabel(entry.name)
-        if let select = type.select {
-            text.onTapGesture { select(entry.id) }
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction { select(entry.id) }
-        } else {
-            // In the library, the full-size hit target over the scaled ink owns this name.
-            text
-        }
     }
 
-    private var mirrored: Bool { direction == .rightToLeft }
+    var mirrored: Bool { direction == .rightToLeft }
 
     /// A sheet of paint with something printed on it. Coordinates come in page widths and always run from the left.
     func painting(@ViewBuilder over: @escaping (MenuPrint) -> some View) -> some View {

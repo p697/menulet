@@ -43,6 +43,7 @@ public struct MonthScreen: View {
                 .frame(maxWidth: 640).frame(maxWidth: .infinity)
                 .padding(.horizontal, 21).padding(.top, 8).padding(.bottom, 40)
             }
+            .modifier(EndsAboveIndicator())
         } facing: {
             MonthPicture(page: page, catalog: catalog, before: before).padding(28).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -238,4 +239,21 @@ struct YearWall: Equatable {
     }
 
     func width(in row: Int) -> CGFloat { Self.width(of: rows[row], wide) * scale }
+}
+
+/// Lines fade out above the home indicator instead of running under it.
+private struct EndsAboveIndicator: ViewModifier {
+    @Environment(\.isStaticRender) private var isStatic
+
+    func body(content: Content) -> some View {
+        if isStatic { content } else {
+            content.mask {
+                VStack(spacing: 0) {
+                    Rectangle()
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 14)
+                }
+                .ignoresSafeArea(.container, edges: [.top, .horizontal])
+            }
+        }
+    }
 }

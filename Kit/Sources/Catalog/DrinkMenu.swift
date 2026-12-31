@@ -9,6 +9,8 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
     public var date: Date?
     /// Who it was poured for. Menus saved before evenings were kept have none.
     public var guests: [String]?
+    /// Which of them had what, by the drink's id. Evenings put away before this was kept know only who was there.
+    public var orders: [String: [String]]?
     public var createdAt: Date
     public var modifiedAt: Date
     public var isPinned = false
@@ -150,7 +152,52 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
         posterStyle = .dusk
     }
 
-    public var displayTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? L10n.tr("未命名酒单") : title }
+    public var displayTitle: String {
+        if let day = eveningDay { return L10n.date(day, template: "MMMMd") }
+        return title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? L10n.tr("未命名酒单") : title
+    }
+
+    /// A title that was emptied is not printed.
+    public var printsTitle: Bool { designOptions.showsTitle && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    /// The line under the title. A title echoed in English is echoed as it is shown.
+    public var displaySubtitle: String {
+        guard let day = eveningDay, subtitle == Self.tonightEcho else { return subtitle }
+        let english = L10n.$override.withValue("en") { L10n.date(day, template: "MMMMd") }
+        return L10n.showsEnglishEcho(english, title: displayTitle) ? english : ""
+    }
+
+    /// An evening that is over is not tonight any more. Unless its host gave it a name, it goes by its day. It is only shown
+    /// so: what was saved stays as it was.
+    public var eveningDay: Date? {
+        guests != nil && isUnnamed ? date ?? createdAt : nil
+    }
+
+    /// Still called what every evening is called.
+    public var isUnnamed: Bool {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return title.isEmpty || Self.tonight.contains(title)
+    }
+
+    /// Those who wrote down what they are called. The others were numbered as they ordered.
+    public var namedGuests: [String] { (guests ?? []).filter { !Self.isNumbered($0) } }
+
+    public static let tonightEcho = "Tonight"
+    /// A line the app wrote under a title of its own, and nobody's words.
+    public static func isEcho(_ subtitle: String) -> Bool { subtitle == tonightEcho || DefaultDrinkMenus.allCases.contains { $0.subtitle == subtitle } }
+    private static let tonight = Set(L10n.languages.map { language in L10n.$override.withValue(language.id) { L10n.tr("今晚") } })
+    private static let numbered = L10n.languages.map { language in
+        L10n.$override.withValue(language.id) { L10n.tr("{0} 号朋友") }.components(separatedBy: "{0}")
+    }
+
+    public static func isNumbered(_ guest: String) -> Bool {
+        numbered.contains { parts in
+            guard parts.count == 2, guest.hasPrefix(parts[0]), guest.hasSuffix(parts[1]) else { return false }
+            let number = guest.dropFirst(parts[0].count).dropLast(parts[1].count)
+            return !number.isEmpty && number.allSatisfy(\.isNumber)
+        }
+    }
+
     public var isDraft: Bool { drinks.isEmpty }
     public var ingredientIDs: Set<IngredientID> { Set(ingredients.map(\.id)) }
 
@@ -172,13 +219,44 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
         return true
     }
 
+    /// Puts a drink where another one stood, or after the last. Nothing else on the menu moves, and what was written for the
+    /// old drink goes with it.
+    @discardableResult public mutating func put(_ recipe: Recipe, for old: UUID? = nil, catalog: Catalog) -> Bool {
+        guard let index = drinks.firstIndex(where: { $0.id == old }) else { return drinks.count < 100 && add(recipe, catalog: catalog) }
+        guard !drinks.contains(where: { $0.snapshot.recipe.id == recipe.id }) else { return false }
+        var one = DrinkMenu()
+        guard one.add(recipe, catalog: catalog), let drink = one.drinks.first else { return false }
+        design?.text[drinks[index].id.uuidString] = nil
+        orders?[drinks[index].id.uuidString] = nil
+        drinks[index] = drink
+        return true
+    }
+
+    /// Several at once: the first in the place, the others after the last.
+    public mutating func put(_ recipes: [Recipe], for old: UUID?, catalog: Catalog) {
+        for (index, recipe) in recipes.enumerated() { put(recipe, for: index == 0 ? old : nil, catalog: catalog) }
+    }
+
+    public mutating func take(off id: UUID) {
+        drinks.removeAll { $0.id == id }
+        design?.text[id.uuidString] = nil
+        orders?[id.uuidString] = nil
+    }
+
+    /// One place on, or back.
+    public mutating func move(_ id: UUID, forward: Bool) {
+        guard let index = drinks.firstIndex(where: { $0.id == id }) else { return }
+        let next = index + (forward ? 1 : -1)
+        if drinks.indices.contains(next) { drinks.swapAt(index, next) }
+    }
+
     public func duplicate(now: Date = .now) -> Self {
         var copy = self
         copy.id = UUID(); copy.createdAt = now; copy.modifiedAt = now
         let suffixLength = L10n.tr("{0} · 副本", "").count
         copy.title = L10n.tr("{0} · 副本", String(displayTitle.prefix(max(0, 120 - suffixLength))))
         copy.isPinned = false; copy.isArchived = false
-        copy.guests = nil
+        (copy.guests, copy.orders) = (nil, nil)
         copy.drinks = drinks.map { Drink(snapshot: $0.snapshot) }
         if var presentation = design {
             presentation.text = Dictionary(uniqueKeysWithValues: zip(drinks, copy.drinks).compactMap { old, new in
@@ -201,6 +279,7 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
     public var isValid: Bool {
         title.count <= 120 && subtitle.count <= 500 && drinks.count <= 100 && ingredients.count <= 1_000
             && (guests ?? []).count <= 200 && (guests ?? []).allSatisfy { $0.count <= 60 }
+            && (orders ?? [:]).count <= 200 && (orders ?? [:]).values.allSatisfy { $0.count <= 200 && $0.allSatisfy { $0.count <= 60 } }
             && (design?.isValid ?? true)
             && Set(drinks.map(\.id)).count == drinks.count
             && Set(drinks.map { $0.snapshot.recipe.id }).count == drinks.count

@@ -110,7 +110,6 @@ import XCTest
     private func openOrder(_ app: XCUIApplication) {
         app.openChapter(.drinkMenus)
         app.openPrint("DC27A301-6373-4E04-983D-38A8A0B2D101")
-        app.buttons["menus.more"].tap()
         let order = app.buttons["menus.order.DC27A301-6373-4E04-983D-38A8A0B2D101"]
         XCTAssertTrue(order.waitForExistence(timeout: 8))
         order.tap()
@@ -130,5 +129,20 @@ import XCTest
         app.buttons["party.all"].tap()
         XCTAssertTrue(app.buttons["party.round.spritz"].waitForExistence(timeout: 5))
         capture("order")
+    }
+
+    func testAppearancePersists() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-skip-onboarding", "-app-language", "zh-Hans",
+                               "-route", "xiaojiudan://tab/menu"]
+        app.launch(); app.openSettings()
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "settings"; shot.lifetime = .keepAlways; add(shot)
+        app.buttons["settings.appearance"].tap(); app.buttons["深色"].tap()
+        app.buttons["settings.close"].tap()
+        app.terminate(); app.launch(); app.openSettings()
+        XCTAssertTrue(app.buttons["settings.appearance"].label.contains("深色"))
+        // Leave shared test preferences at the defaults for unrelated UI suites.
+        app.buttons["settings.appearance"].tap(); app.buttons["自动"].tap()
     }
 }

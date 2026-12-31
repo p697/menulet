@@ -45,7 +45,7 @@ struct HandwrittenColumns: View {
                     .font(InkFont.menuBody(13 * typography.scale)).foregroundStyle(theme.inkSoft)
             }
             .fixedSize(horizontal: false, vertical: true)
-            .onTapGesture { typography.select?(entry.id) }
+            .menuName(entry.id)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
@@ -90,7 +90,7 @@ struct GildedGrid: View {
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .onTapGesture { typography.select?(entry.id) }
+        .menuName(entry.id)
     }
 }
 
@@ -196,6 +196,6 @@ struct CellarStillLife: View {
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .onTapGesture { typography.select?(entry.id) }
+        .menuName(entry.id)
     }
 }

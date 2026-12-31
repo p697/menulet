@@ -246,6 +246,7 @@ private struct PhotoViewer: View {
     @State private var pan: CGSize = .zero
     @GestureState private var pinch: CGFloat = 1
     @GestureState private var drag: CGSize = .zero
+    @State private var moved = Date.distantPast
     @Environment(\.dismiss) private var dismiss
     @Environment(\.inkTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -296,10 +297,11 @@ private struct PhotoViewer: View {
     private func dragGesture(in size: CGSize) -> some Gesture {
         DragGesture()
             .updating($drag) { value, state, _ in state = value.translation }
+            .onChanged { moved = $0.time }
             .onEnded { value in
                 if zoom > 1 {
                     pan = clamped(pan + value.translation, scale: zoom, in: size)
-                } else if value.translation.height > 120 || value.predictedEndTranslation.height > 260 {
+                } else if value.translation.height > 120 || value.predictedEndTranslation.height > 260 && !FingerRest.isRest(value.time.timeIntervalSince(moved)) {
                     dismiss()
                 }
             }

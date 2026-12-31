@@ -84,6 +84,40 @@ import Testing
         #expect(model.logs.isEmpty && model.drinkMenus.isEmpty && model.pantry.contains("gin"))
         try model.keep(night, empty: ["gin"])
         #expect(model.logs.count == 2 && model.drinkMenus.first?.guests == ["Lin"] && !model.pantry.contains("gin"))
+        let kept = try #require(model.drinkMenus.first)
+        #expect(kept.drinks.map { kept.orders?[$0.id.uuidString] } == [["Lin"], ["Lin"]] && night.menu.orders == nil)
+    }
+
+    /// An evening nobody put away waits, by its own day, and makes room for the next.
+    @Test func anEveningOfAnotherDayWaitsAndBelongsToItsOwnNight() throws {
+        let model = model(), defaults = try #require(UserDefaults(suiteName: "evening-tests"))
+        defer { defaults.removePersistentDomain(forName: "evening-tests") }
+        let book = PartyBook(defaults: defaults), past = Date.now.addingTimeInterval(-7 * 86_400)
+        var old = PartyNight(menu: try night(model, ["mojito"]).menu, now: past)
+        old.order(old.menu.drinks[0], for: "Lin", now: past)
+        book.night = old
+        #expect(!book.isUnderWay() && book.open().map(\.menu.id) == [old.menu.id])
+        book.layAside()
+        let new = try night(model, ["negroni"])
+        book.night = new
+        #expect(book.isUnderWay() && book.open().map(\.menu.id) == [old.menu.id])
+        let again = PartyBook(defaults: defaults)
+        #expect(again.night == new && again.aside == [old], "And after the next launch")
+        again.take(up: old.menu.id)
+        #expect(again.night == old && again.aside == [new], "Neither is lost")
+        try model.keep(old, empty: [], on: old.date)
+        #expect(model.logs.allSatisfy { Day($0.date) == Day(past) } && model.logs.count == 1)
+        #expect(model.drinkMenus.first?.date.map { Day($0) } == Day(past))
+    }
+
+    /// The last picture stays up until something is poured in the new month.
+    @Test func theLastPictureLeadsUntilTheFirstGlassOfAMonth() throws {
+        let model = model(), past = try #require(Calendar.current.date(byAdding: .month, value: -1, to: .now))
+        #expect(model.leadingMonth.id == model.thisMonth.id)
+        try model.keep(night(model, ["mojito"]), empty: [], on: past)
+        #expect(model.leadingMonth.first == model.months.first?.first && model.leadingMonth.id != model.thisMonth.id)
+        #expect(model.drink(try #require(model.catalog.recipe("negroni"))))
+        #expect(model.leadingMonth.id == model.thisMonth.id)
     }
 
     /// 喝过 on the colour card are one's own, as in the month.

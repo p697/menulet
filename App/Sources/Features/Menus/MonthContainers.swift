@@ -9,6 +9,13 @@ extension AppModel {
     }
 
     var thisMonth: MonthPage { let today = Day(); return month(today.year, today.month) }
+
+    /// The picture that leads the menus. The last one stays up, under its own name, until something is poured in the new month.
+    var leadingMonth: MonthPage {
+        let now = thisMonth
+        guard now.painted.isEmpty else { return now }
+        return months.first { ($0.year, $0.month) < (now.year, now.month) && !$0.painted.isEmpty } ?? now
+    }
 }
 
 struct MonthContainer: View {

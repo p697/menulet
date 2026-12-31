@@ -77,7 +77,7 @@ private struct SignatureLabel: View {
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .contentShape(.rect)
-        .onTapGesture { typography.select?(entry.id) }
+        .menuName(entry.id)
     }
 }
 

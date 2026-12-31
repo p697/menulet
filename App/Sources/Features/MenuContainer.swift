@@ -110,7 +110,7 @@ struct ColourContainer: View {
             for recipe in recipes { menu.add(recipe, catalog: model.catalog) }
             do {
                 try model.saveDrinkMenu(menu)
-                router.show(.drinkMenus, at: .drinkMenu(menu.id))
+                router.show(.drinkMenus, at: .prints(menu.id))
                 return true
             } catch {
                 printError = L10n.tr("这次没能保存，请重试。刚才填写的内容还在。")

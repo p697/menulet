@@ -9,20 +9,22 @@ public struct DrinkMenuStylePicker: View {
     let compact: Bool
     /// The plain list, and the older template a menu may still be printed in.
     let older: [DrinkMenu.PosterStyle]
+    /// Whether the paper can be chosen as well. A month has none of its own.
+    let choosesPaper: Bool
     @Binding var menu: DrinkMenu
     @State private var plain: Bool
     @Environment(\.inkTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduced
     @ScaledMetric(relativeTo: .caption) private var optionWidth: CGFloat = 90
 
-    public init(menu: Binding<DrinkMenu>, compact: Bool = false, older: [DrinkMenu.PosterStyle] = []) {
-        _menu = menu; self.compact = compact; self.older = older
+    public init(menu: Binding<DrinkMenu>, compact: Bool = false, older: [DrinkMenu.PosterStyle] = [], choosesPaper: Bool = false) {
+        _menu = menu; self.compact = compact; self.older = older; self.choosesPaper = choosesPaper
         _plain = State(initialValue: !DrinkMenu.PosterStyle.scenes.contains(menu.wrappedValue.selectedPosterStyle))
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 22) { tray(L10n.tr("画"), of: false); tray(L10n.tr("简约"), of: true) }.padding(.horizontal, 9)
+            HStack(spacing: 22) { tray(L10n.tr("画"), of: false); tray(L10n.tr("简约"), of: true); Spacer(minLength: 0); papers }.padding(.horizontal, 9)
             samples
         }
         .onChange(of: menu.selectedPosterStyle) { _, style in plain = !DrinkMenu.PosterStyle.scenes.contains(style) }
@@ -43,6 +45,24 @@ public struct DrinkMenuStylePicker: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityAddTraits(open ? .isSelected : [])
         .accessibilityIdentifier(plain ? "menu.styles.plain" : "menu.styles.scenes")
+    }
+
+    /// A painting on its own sheet has no paper to choose.
+    @ViewBuilder private var papers: some View {
+        if choosesPaper, !menu.selectedPosterStyle.isPicture {
+            HStack(spacing: 0) {
+                ForEach(DrinkMenu.Paper.allCases, id: \.self) { paper in
+                    let chosen = menu.selectedPaper == paper
+                    Button { menu.selectedPaper = paper } label: {
+                        Circle().fill(paper.theme.paper).overlay { Circle().strokeBorder(chosen ? theme.accent : theme.inkSoft.opacity(0.45), lineWidth: chosen ? 2 : 0.7) }
+                            .frame(width: 20, height: 20).frame(width: 40, height: 44).contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(paper.name).accessibilityAddTraits(chosen ? .isSelected : [])
+                    .accessibilityIdentifier("menu.paper.\(paper.rawValue)")
+                }
+            }
+        }
     }
 
     private var samples: some View {
