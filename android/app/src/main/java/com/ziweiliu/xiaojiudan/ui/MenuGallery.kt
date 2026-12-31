@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.*
 
 /**
- * Between the six paintings a swipe is the choice itself: it settles, then it is kept. For an older style it is only a
+ * Between the paintings a swipe is the choice itself: it settles, then it is kept. For an older style it is only a
  * proof until it is saved. Sending uses exactly the prepared pages on screen, a proof included.
  */
 @Composable internal fun MenuGallery(
@@ -76,7 +76,8 @@ import kotlin.math.*
     var sending by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    val range = if (painted) PaintedStyles.ready else PaintedStyles.ready + menu.shownPosterStyle
+    // 剪影 is no longer in the deck; a menu that was saved in it shows it as long as nobody turns away.
+    val range = if (menu.shownPosterStyle in PaintedStyles.deck) PaintedStyles.deck else PaintedStyles.deck + menu.shownPosterStyle
     val keep by rememberUpdatedState { preview?.takeIf { painted && it != menu.shownPosterStyle }?.let { onSave(menu.id, it) } }
     LaunchedEffect(menu.id, preview) { if (preview != null && painted) { delay(700); keep() } }
     DisposableEffect(Unit) { onDispose { keep() } }
@@ -136,9 +137,9 @@ import kotlin.math.*
             val edge = if (sending || !own) PrintEdge.page else PrintEdge.onPaper(max(0.0, (across / (wide(current.layout) * current.layout.width) - 1) / 2))
             LaunchedEffect(menu.id, menu.modifiedAt, style, page, edge) {
                 delay(350)
-                val at = PaintedStyles.ready.indexOf(style)
+                val at = range.indexOf(style)
                 if (at >= 0) dryAhead(context.applicationContext, menu, catalog, words, programs, page,
-                    listOf(1, -1).map { PaintedStyles.ready[(at + it).mod(PaintedStyles.ready.size)] }, edge)
+                    listOf(1, -1).map { range[(at + it).mod(range.size)] }, edge)
             }
             val drop by animateFloatAsState(-min(portion * step, hidden(current.layout)), tween(if (motion) 300 else 0), label = "further down")
             Box(Modifier.fillMaxSize().pointerInput(current, sending, busy, menus, portion, overflow) {

@@ -11,7 +11,9 @@ data class MenuRect(val x: Double, val y: Double, val width: Double, val height:
     fun translated(dx: Double, dy: Double): MenuRect = copy(x = x + dx, y = y + dy)
 }
 
-enum class MenuFont { title, body, english, hand, serif, /** Names and titles on a painted sheet: the script's medium face. */ face }
+enum class MenuFont { title, body, english, hand, serif, /** Names and titles on a painted sheet: the script's medium face. */ face,
+    /** Lettering cut for a sign, read from across a room. */ sign,
+    /** The heaviest sans there is, and its lighter companion. */ poster, posterLight }
 enum class MenuAlignment { leading, center, trailing }
 enum class MenuInk { primary, soft, faint, accent, gold }
 data class MenuTextRequest(
@@ -88,6 +90,12 @@ data class MenuPalette(val paper: String, val shade: String, val ink: String, va
             MenuPaper.kraft -> MenuPalette("#E3CDA2", "#D3B888", "#2C2218", "#5C4631", "#A88C63", "#9E3F27", "#B08A45", false)
             MenuPaper.chalkboard -> MenuPalette("#191715", "#23201D", "#EDE5D6", "#A79D90", "#5C554D", "#EE6A50", "#D6BA7E", true)
         }
+        /** A page made from the pictures of the drinks brings its own sheet, whatever paper the menu has. */
+        fun of(style: MenuPosterStyle, paper: MenuPaper): MenuPalette = when (style) {
+            MenuPosterStyle.window -> forPaper(MenuPaper.chalkboard).copy(paper = "#17151B", ink = "#FAF6EB")
+            MenuPosterStyle.shape -> forPaper(MenuPaper.ivory).copy(paper = "#F1E7D3", ink = "#173A34")
+            else -> forPaper(paper)
+        }
     }
 }
 data class MenuFrame(val bounds: MenuRect, val notch: Double, val stroke: Double, val opacity: Double)
@@ -116,8 +124,8 @@ data class MenuPageLayout(
     }
 }
 
-/** One sheet of paint on a page. Its drinks start at `first` among the page's entries. */
-data class MenuPainting(val top: Double, val height: Double, val first: Int, val order: PrintOrder)
+/** One sheet of paint on a page. Its drinks start at `first` among the page's entries. `sign` is the plate under a title that hangs in the painting. */
+data class MenuPainting(val top: Double, val height: Double, val first: Int, val order: PrintOrder, val sign: MenuRect? = null)
 
 /** Geometry follows the SwiftUI templates. Pages grow from measured content; 16:9 is never a clipping rectangle. */
 class MenuLayoutPlanner(

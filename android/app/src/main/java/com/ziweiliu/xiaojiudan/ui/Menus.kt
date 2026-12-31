@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ziweiliu.xiaojiudan.MenuletViewModel
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.*
+import com.ziweiliu.xiaojiudan.ui.paint.PigmentPress
 import com.ziweiliu.xiaojiudan.ui.art.artColor
 import com.ziweiliu.xiaojiudan.ui.ink.BalancedText
 import com.ziweiliu.xiaojiudan.ui.ink.*
@@ -359,7 +360,7 @@ internal fun coverMenu(menu: DrinkMenu, catalog: Catalog, words: L10n): DrinkMen
         .border(.5.dp, ink.ink.copy(alpha = .18f))) {
         if (page != null) {
             val height = maxWidth * (page.layout.height / page.layout.width).toFloat()
-            MenuArtwork(page, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).size(maxWidth, height), width = 480)
+            MenuArtwork(page, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).size(maxWidth, height), width = PigmentPress.COVER)
         } else {
             // A draft has no page yet: its name on the sheet it will be printed on.
             val card = if (chalk) InkColors.night else InkColors.day

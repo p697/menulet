@@ -1,12 +1,16 @@
 package com.ziweiliu.xiaojiudan.ui.paint
 
+import android.app.ActivityManager
+import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.RectF
 import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.EGLContext
@@ -22,61 +26,198 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.ui.coast.CoastArt
-import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.*
 
 /**
  * Lays, runs and dries the paint of a printed menu and hands it back as ink on clear film, or on its own ground (iOS `PigmentPress`). Preview and
- * export use the same sheet. One thread owns the graphics context and draws one sheet at a time.
+ * export use the same sheet. One thread paints one sheet at a time: the page being looked at first, then covers, then the
+ * neighbours. A sheet nobody waits for any more is put down half done. Dry ones are kept in memory and in the cache folder.
  */
 internal object PigmentPress {
-    /** A dry sheet, and the ink each name is set in where the paint decides it. */
-    class Sheet(val image: ImageBitmap, val inks: List<Pigment> = emptyList(), val spare: Float = 0f)
+    /**
+     * A dry sheet, and the ink each name is set in where the paint decides it. `plain` ones were made without the graphics
+     * device: good enough to look at, not to keep.
+     */
+    class Sheet(val image: ImageBitmap, val inks: List<Pigment> = emptyList(), val spare: Float = 0f, val plain: Boolean = false)
+
+    /** Who asks. The first goes before the others. */
+    enum class Turn { page, cover, ahead }
 
     private data class Key(val order: PrintOrder, val width: Int, val edge: PrintEdge)
-    private val rack = object : LruCache<Key, Sheet>(48 * 1024 * 1024) {
+    private const val MB = 1024 * 1024
+    /** How wide a cover is painted. */
+    const val COVER = 480
+    private val rack = object : LruCache<Key, Sheet>(48 * MB) {
         override fun sizeOf(key: Key, value: Sheet) = value.image.width * value.image.height * 4
     }
-    private val worker = Executors.newSingleThreadExecutor { Thread(it, "pigment press").apply { priority = Thread.MIN_PRIORITY + 2 } }.asCoroutineDispatcher()
+
+    private class Job(val context: Context, val key: Key, var turn: Turn, val number: Int) {
+        val done = CompletableDeferred<Sheet?>()
+        var readers = 0
+        var painting = false
+    }
+    private val line = ArrayList<Job>()
+    private val sketching = Dispatchers.Default.limitedParallelism(2)
+    private var count = 0
+    private val worker = Executors.newSingleThreadExecutor { Thread(it, "pigment press").apply { priority = Thread.MIN_PRIORITY + 2 } }
+    private val shelving = Executors.newSingleThreadExecutor { Thread(it, "pigment shelf").apply { priority = Thread.MIN_PRIORITY } }
     private var bench: PigmentBench? = null
 
     /** Tests ask for the eight-bit path of older graphics. */
     @Volatile internal var coarse = false
     /** Tests take the graphics away. */
     @Volatile internal var broken = false
+    /** Tests keep the press from finishing, to see what a reader sees until it has. */
+    @Volatile internal var held = false
 
-    /** A long image joins many paintings; together they stay within one page's memory. */
-    fun width(paintings: Int) = min(MenuPigments.WIDTH, (MenuPigments.WIDTH * sqrt(3.0 / max(1, paintings))).toInt())
+    // Room
+
+    private var measured = false
+    @Volatile private var widest = MenuPigments.WIDTH
+
+    /** What this phone can spare: a full sheet is eight megabytes, and a small phone gets smaller ones. */
+    private fun measure(context: Context) = synchronized(line) {
+        if (measured) return@synchronized
+        measured = true
+        val manager = context.getSystemService(ActivityManager::class.java)
+        val memory = ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }.totalMem
+        if (manager.isLowRamDevice || memory in 1 until 1_900L * MB) { widest = 720; PigmentPlates.fewer() }
+        rack.resize((memory / 64).coerceIn(16L * MB, 48L * MB).toInt())
+        context.applicationContext.registerComponentCallbacks(object : ComponentCallbacks2 {
+            override fun onConfigurationChanged(configuration: Configuration) = Unit
+            @Deprecated("Deprecated in Java") override fun onLowMemory() = trim(0)
+            @Suppress("DEPRECATION") override fun onTrimMemory(level: Int) = when {
+                level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND || level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL -> trim(0)
+                level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> trim(rack.maxSize() / 3)
+                else -> Unit
+            }
+        })
+    }
+    /** Whether this phone paints smaller sheets than others. */
+    internal fun small(context: Context): Boolean { measure(context); return widest < MenuPigments.WIDTH }
+    private fun trim(size: Int) { rack.trimToSize(size); if (size == 0) PigmentPlates.trim() }
+
+    /** How wide to paint. A long image joins many paintings; together they stay within one page's memory. */
+    fun width(context: Context, paintings: Int): Int { measure(context); return min(widest, (widest * sqrt(3.0 / max(1, paintings))).toInt()) }
 
     fun ready(order: PrintOrder, width: Int, edge: PrintEdge): Sheet? = rack.get(Key(order, width, edge.of(order.style)))
-    internal fun clear() = rack.evictAll()
+    /** The same painting at whatever size it was last finished in, the largest first. */
+    fun near(order: PrintOrder, edge: PrintEdge): Sheet? { val own = edge.of(order.style); return rack.snapshot().entries.filter { it.key.order == order && it.key.edge == own }.maxByOrNull { it.key.width }?.value }
+    /** Off the shelf, in the largest size it was ever finished in. */
+    private fun shelved(context: Context, order: PrintOrder, edge: PrintEdge, above: Int = 0): Sheet? = if (coarse || broken) null else
+        listOf(MenuPigments.WIDTH, 720, COVER).filter { it > above }.firstNotNullOfOrNull { width -> PigmentShelf.find(context, order, width, edge)?.also { rack.put(Key(order, width, edge), it) } }
+    /** For tests: only what is on disk is left. */
+    internal fun forget() { shelving.submit { }.get(); rack.evictAll() }
+    /** For tests: nothing is dry any more, in memory or on disk. */
+    internal fun clear(context: Context) { rack.evictAll(); shelving.submit { PigmentShelf.clear(context) }.get() }
 
-    /** Null when this device cannot paint: the page then prints its names on plain washes, and the press is tried again next time.
-     * Whoever no longer needs a sheet when its turn comes leaves the line. */
-    suspend fun print(context: Context, order: PrintOrder, width: Int, edge: PrintEdge): Sheet? = ready(order, width, edge) ?: withContext(worker) {
-        ready(order, width, edge) ?: run {
-            // The system may have taken a used bench's context away while the app was out of sight. A new one gets another try.
-            val used = bench != null
-            lay(context, order, width, edge) ?: if (used) lay(context, order, width, edge) else null
-        }?.also { rack.put(Key(order, width, edge.of(order.style)), it) }
+    /**
+     * The same picture in a hurry, for the moment until the real one is dry: a window at a third of its size, a flat painting of the
+     * others. It does not wait in line, and it is never kept. One that was finished before, in any size, is better than either.
+     */
+    suspend fun draft(context: Context, order: PrintOrder, edge: PrintEdge): Sheet? = withContext(sketching) {
+        val plan = MenuPigments.plan(order, edge.of(order.style)); val going = coroutineContext; val began = System.nanoTime()
+        try {
+            near(order, edge) ?: shelved(context, order, edge.of(order.style)) ?: when (val work = plan.job) {
+                is PrintJob.Window -> Sheet(PigmentWindow.paint(work, PigmentPlates.stand(context, order, plan, hurry = true), 360, hurry = true) { going.ensureActive() }.asImageBitmap(), plain = true)
+                is PrintJob.Shapes -> Sheet(ShapeEasel.paint(work, 540).asImageBitmap(), plain = true)
+                else -> PlainPaint.paint(order, plan, 540)
+            }.also { Log.d("PigmentPress", "draft ${order.style.name} ${order.drinks.size} ${(System.nanoTime() - began) / 1_000_000} ms") }
+        } catch (left: CancellationException) { throw left } catch (failure: Throwable) {
+            going.ensureActive()
+            Log.w("PigmentPress", "no draft", failure); null
+        }
     }
 
-    private fun lay(context: Context, order: PrintOrder, width: Int, edge: PrintEdge): Sheet? = runCatching {
+    // The line
+
+    /** Null when not even a plain sheet could be made. A reader who leaves takes their order along, begun or not. */
+    suspend fun print(context: Context, order: PrintOrder, width: Int, edge: PrintEdge, turn: Turn = Turn.page): Sheet? {
+        measure(context)
+        val key = Key(order, width, edge.of(order.style))
+        rack.get(key)?.let { return it }
+        val job = synchronized(line) {
+            val same = line.firstOrNull { it.key == key }
+            (same ?: Job(context.applicationContext, key, turn, count++).also { line += it; worker.execute(::next) }).also { it.readers++; if (turn < it.turn) it.turn = turn }
+        }
+        try { return job.done.await() } finally { synchronized(line) { if (--job.readers == 0) line -= job } }
+    }
+
+    private class PutDown : RuntimeException()
+
+    private fun next() {
+        val job = synchronized(line) { line.minWithOrNull(compareBy({ it.turn }, { it.number }))?.also { it.painting = true } } ?: return
+        /** Nobody waits for it any more, or somebody is looking at an empty page while it is painted for later. */
+        fun unwanted() = synchronized(line) { job !in line || job.turn == Turn.ahead && line.any { it.turn < Turn.ahead } }
+        val stopped = AtomicBoolean()
+        val sheet = try { rack.get(job.key) ?: find(job) ?: paint(job) { if (unwanted()) { stopped.set(true); throw PutDown() } } } catch (failure: Throwable) {
+            // Threads may hand the exception back wrapped, so its type says little.
+            if (stopped.get()) {
+                synchronized(line) { job.painting = false; if (job in line) worker.execute(::next) }
+                return
+            }
+            Log.w("PigmentPress", "no sheet", failure)
+            null
+        }
+        if (sheet != null && !sheet.plain) rack.put(job.key, sheet)
+        synchronized(line) { line -= job }
+        job.done.complete(sheet)
+    }
+
+    private fun find(job: Job): Sheet? {
+        fun smaller(sheet: Sheet): Sheet {
+            val from = sheet.image.asAndroidBitmap()
+            return Sheet(Bitmap.createScaledBitmap(from, job.key.width, (from.height.toLong() * job.key.width / from.width).toInt(), true).asImageBitmap(), sheet.inks)
+        }
+        // A cover is the same sheet, only smaller.
+        rack.snapshot().entries.firstOrNull { (key, sheet) -> key.order == job.key.order && key.edge == job.key.edge && key.width > job.key.width && sheet.spare == 0f }?.let { (_, sheet) -> return smaller(sheet) }
+        if (coarse || broken) return null
+        return PigmentShelf.find(job.context, job.key.order, job.key.width, job.key.edge) ?: shelved(job.context, job.key.order, job.key.edge, job.key.width)?.takeIf { it.spare == 0f }?.let(::smaller)
+    }
+
+    private fun paint(job: Job, keep: () -> Unit): Sheet {
+        val (order, width, edge) = job.key; val began = System.nanoTime()
+        while (held) { keep(); Thread.sleep(20) }
+        val plan = MenuPigments.plan(order, edge)
+        fun drawn(width: Int) = when (val work = plan.job) {
+            is PrintJob.Window -> Sheet(PigmentWindow.paint(work, PigmentPlates.stand(job.context, order, plan), width, keep = keep).asImageBitmap())
+            is PrintJob.Shapes -> Sheet(ShapeEasel.paint(work, width).asImageBitmap())
+            // The system may have taken a used bench's context away while the app was out of sight. A new one gets another try.
+            else -> { val used = bench != null; lay(job.context, order, width, edge, keep) ?: (if (used) lay(job.context, order, width, edge, keep) else null) ?: PlainPaint.paint(order, plan, min(width, 720)) }
+        }
+        val sheet = try { drawn(width) } catch (full: OutOfMemoryError) {
+            // Everything else goes first, then half the size: a softer page is still a page.
+            Log.w("PigmentPress", "out of memory at $width")
+            trim(0); System.gc()
+            drawn(width / 2)
+        }
+        sheet.image.prepareToDraw()
+        Log.d("PigmentPress", "${order.style} ${order.drinks.size} at $width${if (sheet.plain) " plain" else ""} ${(System.nanoTime() - began) / 1_000_000} ms")
+        if (!sheet.plain && !coarse) shelving.execute { PigmentShelf.keep(job.context, order, width, edge, sheet) }
+        return sheet
+    }
+
+    private fun lay(context: Context, order: PrintOrder, width: Int, edge: PrintEdge, keep: () -> Unit): Sheet? = try {
         check(!broken) { "no graphics" }
         if (bench?.coarse != coarse) { bench?.release(); bench = null }
         val table = bench ?: PigmentBench(coarse).also { bench = it }
-        val began = System.nanoTime()
-        table.lay(context.applicationContext, order, width, edge).also { Log.d("PigmentPress", "${order.style} ${(System.nanoTime() - began) / 1_000_000} ms") }
-    }.onFailure {
-        Log.w("PigmentPress", "sheet not finished", it)
+        table.lay(context, order, width, edge, keep)
+    } catch (stopped: PutDown) { throw stopped } catch (full: OutOfMemoryError) { throw full } catch (failure: Throwable) {
+        Log.w("PigmentPress", "sheet not finished", failure)
         runCatching { bench?.release() }
         bench = null
-    }.getOrNull()
+        null
+    }
 }
 
 /** The graphics context and everything on it. Only the press's own thread touches it. */
@@ -260,7 +401,11 @@ private class PigmentBench(val coarse: Boolean) {
 
     // Printing
 
-    fun lay(context: Context, order: PrintOrder, width: Int, edge: PrintEdge): PigmentPress.Sheet {
+    /** Asked between the coats of a sheet, and throws when it is no longer wanted. */
+    private var keep: () -> Unit = {}
+
+    fun lay(context: Context, order: PrintOrder, width: Int, edge: PrintEdge, keep: () -> Unit): PigmentPress.Sheet {
+        this.keep = keep
         check(EGL14.eglMakeCurrent(display, surface, surface, glass)) { "context lost: ${EGL14.eglGetError()}" }
         val job = MenuPigments.plan(order, edge).job; val ground = order.ground
         return when (job) {
@@ -271,6 +416,7 @@ private class PigmentBench(val coarse: Boolean) {
             is PrintJob.Swatch -> PigmentPress.Sheet(drops(job.values, width, job.spare, ground).image(), spare = job.spare)
             is PrintJob.Light -> PigmentPress.Sheet(shadows(context, job, width).image())
             is PrintJob.Room -> PigmentPress.Sheet(room(context, job, width).image())
+            is PrintJob.Window, is PrintJob.Shapes -> error("not a wet painting")
         }
     }
 
@@ -288,7 +434,7 @@ private class PigmentBench(val coarse: Boolean) {
             }
             now = next.also { next = now }
             // Give a slow device's screen its turn.
-            if (it % 6 == 5) glFlush()
+            if (it % 6 == 5) { glFlush(); keep() }
         }
         blur(now, spare, next, 2.65f, spread)
         val target = texture((width * wide).toInt(), (width * page[5]).toInt(), paint = false)
@@ -333,19 +479,19 @@ private class PigmentBench(val coarse: Boolean) {
 
     // Long shadows
 
-    private class Film(val dye: Tex, val reach: Tex, val lens: Tex)
+    private class Film(val dye: Tex, val reach: Tex, val lens: Tex, val rim: Float, val mouth: Float)
 
     private fun shadows(context: Context, job: PrintJob.Light, width: Int): Proof = sheet {
         val height = (width * job.height).toInt(); val light = texture(width, height)
-        val films = job.drinks.map { film(context, it) }
+        val films = job.drinks.map { keep(); film(context, it) }
         onto(light, white = true)
         multiplied {
             job.shades.zip(films).forEach { (a, film) ->
                 strip("shade", PigmentShaders.SHADE, a.part(0, 4), job.height.toFloat()) {
                     tex("S", film.dye); tex("B", film.reach); tex("N", film.lens)
-                    set("a", a[4], a[5], a[6], a[7]); set("b", a[8], a[9], a[10], a[11]); set("c", a[12], a[13], a[14], a[15]); set("d", a[16], a[17], a[18])
+                    set("a", a[4], a[5], a[6], a[7]); set("b", a[8], a[9], a[10], a[11]); set("c", a[12], a[13], a[14], a[15]); set("d", a[16], a[17], a[18]); set("cup", a[20], a[21], film.rim, film.mouth)
                 }
-                glFlush()
+                glFlush(); keep()
             }
         }
         val target = texture(width, height, paint = false)
@@ -356,8 +502,8 @@ private class PigmentBench(val coarse: Boolean) {
     /** What one glass does to the light: its colour, how far its edge reaches, and how wide the drink is at every height. */
     private fun film(context: Context, drink: PrintDrink): Film {
         val n = PigmentPlates.SIDE
-        val plate = upload(PigmentPlates.picture(context, drink)); val (matte, profile) = PigmentPlates.cutout(context, drink)
-        val mask = upload(matte); val lens = upload(profile)
+        val plate = upload(PigmentPlates.picture(context, drink)); val cut = PigmentPlates.cutout(context, drink)
+        val mask = upload(cut.matte); val lens = upload(cut.lens)
         val pages = List(8) { texture(n, n) }; val dye = texture(n, n); val reach = texture(n, n); val base = drink.colors.first()
         draw(pages[0], "dye", PigmentShaders.DYE) { tex("S", plate); tex("B", mask) }
         listOf(5f, 14f, 36f).forEachIndexed { i, sigma -> blur(pages[0], pages[1], pages[2 + i], sigma) }
@@ -368,7 +514,7 @@ private class PigmentBench(val coarse: Boolean) {
         }
         listOf(1.5f, 6f, 13f).forEachIndexed { i, sigma -> blur(pages[0], pages[1], pages[5 + i], sigma) }
         draw(reach, "reach", PigmentShaders.REACH) { tex("S", pages[5]); tex("B", pages[6]); tex("T", pages[7]) }
-        return Film(dye, reach, lens)
+        return Film(dye, reach, lens, cut.rim, cut.mouth)
     }
 
     // The room of a group portrait
@@ -376,7 +522,7 @@ private class PigmentBench(val coarse: Boolean) {
     private fun room(context: Context, job: PrintJob.Room, width: Int): Proof = sheet {
         val a = job.values; val height = (width * a[0]).toInt(); val w = width / 2; val h = height / 2
         val cast = texture(w, h, paint = false); val through = texture(w, h); val soft = texture(w, h)
-        val glasses = job.drinks.map { drink -> drink.plate?.let { PigmentPlates.lifted(context, it) }?.let { upload(it.asAndroidBitmap()) } }
+        val glasses = job.drinks.map { drink -> keep(); PigmentPlates.lifted(context, drink)?.let { upload(it.asAndroidBitmap()) } }
         onto(cast, white = true)
         val page = floatArrayOf(0f, 0f, 1f, a[0])
         multiplied {
@@ -405,7 +551,7 @@ private class PigmentBench(val coarse: Boolean) {
 /** The original prints, cut for the press and for the page. */
 internal object PigmentPlates {
     const val SIDE = 256
-    private val lifted = object : LruCache<String, ImageBitmap>(14 * 1024 * 1024) {
+    private val lifted = object : LruCache<String, ImageBitmap>(26 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
     }
 
@@ -437,8 +583,11 @@ internal object PigmentPlates {
         }
     }
 
+    /** `rim` is the row the glass opens at and `mouth` half its width there, in shares of the picture. */
+    class Cutout(val matte: Bitmap, val lens: Bitmap, val rim: Float, val mouth: Float)
+
     /** Object, drink and garnish as three masks, and the half width of the drink row by row. A glass nobody painted gets a plain tumbler's. */
-    fun cutout(context: Context, drink: PrintDrink): Pair<Bitmap, Bitmap> {
+    fun cutout(context: Context, drink: PrintDrink): Cutout {
         val n = SIDE; val cut = drink.cut; val box = drink.box
         val matte = drink.plate?.let { decode(context, "Coast/pour/$it.webp", n) } ?: createBitmap(n, n)
         val painted = drink.plate != null && cut != null
@@ -467,60 +616,181 @@ internal object PigmentPlates {
         val half = even(DoubleArray(n) { max(liquid[it], min(glass[it], widest * 1.06)) }, 3, 2)
         val lens = createBitmap(1, n)
         for (y in 0 until n) lens.setPixel(0, y, Color.rgb((min(1.0, half[y] / .45) * 255).toInt(), (on[y] * 255).toInt(), 0))
-        return matte to lens
+        // The rim is where the glass is first as wide as the drink ever gets.
+        val rim = glass.indexOfFirst { it > widest * .93 }.coerceAtLeast(0)
+        return Cutout(matte, lens, rim / n.toFloat(), min(1.0, widest).toFloat())
     }
 
     /** The painted glass alone, lifted off its own sheet (iOS `MenuPlate.lift`). */
     fun kept(id: String): ImageBitmap? = lifted.get(id)
-    fun lifted(context: Context, id: String): ImageBitmap? = lifted.get(id) ?: lift(context, id)?.also { lifted.put(id, it) }
+    fun lifted(context: Context, id: String, glass: Glassware): ImageBitmap? = lifted.get(id) ?: lift(context, id, glass !in solid, if (PigmentPress.small(context)) 632 else 840)?.also { lifted.put(id, it) }
+    fun lifted(context: Context, drink: PrintDrink): ImageBitmap? = drink.plate?.let { lifted(context, it, drink.glass) }
+    fun trim() { lifted.evictAll(); sketched.evictAll() }
+    private val sketched = LruCache<String, ImageBitmap>(12)
+    fun fewer() = lifted.resize(12 * 1024 * 1024)
+    /** Nothing shows through metal, clay or china. */
+    private val solid = setOf(Glassware.copperMug, Glassware.julep, Glassware.tiki, Glassware.teacup)
 
-    private fun lift(context: Context, id: String): ImageBitmap? {
-        val n = 632; val size = n * n
+    /** A print cut out by its matte alone, small and at once. */
+    fun sketch(context: Context, drink: PrintDrink): ImageBitmap? {
+        val id = drink.plate ?: return null; val n = 256
+        (lifted.get(id) ?: sketched.get(id))?.let { return it }
+        val picture = CoastArt.path(id)?.let { decode(context, it, n) } ?: return null; val matte = decode(context, "Coast/pour/$id.webp", n) ?: return null
+        val ink = IntArray(n * n); val outline = IntArray(n * n)
+        picture.getPixels(ink, 0, n, 0, 0, n, n); matte.getPixels(outline, 0, n, 0, 0, n, n); matte.recycle()
+        for (at in ink.indices) ink[at] = (max(outline[at] shr 16 and 255, outline[at] and 255) shl 24) or (ink[at] and 0xFFFFFF)
+        picture.setHasAlpha(true); picture.setPixels(ink, 0, n, 0, 0, n, n)
+        return picture.asImageBitmap().also { sketched.put(id, it) }
+    }
+
+    /** Every drink of a page with where the whole of its picture lies, in page widths. One nobody painted is built from circles and straight lines. */
+    fun stand(context: Context, order: PrintOrder, plan: PrintPlan, hurry: Boolean = false): List<Pair<Bitmap, RectF>> {
+        val bodies = (plan.job as? PrintJob.Window)?.cups
+        return order.drinks.mapIndexed { i, drink ->
+            // A window is sketched small, so its glasses need not be cut any finer.
+            val print = (if (hurry) sketch(context, drink) else drink.plate?.let { lift(context, it, drink.glass !in solid, 480) })?.asAndroidBitmap(); val at = if (print != null || bodies == null) plan.plates[i] else bodies[i]
+            (print ?: ShapeEasel.cup(drink, 420)) to RectF(at.x.toFloat(), at.y.toFloat(), at.right.toFloat(), at.bottom.toFloat())
+        }
+    }
+
+    /** Averaged twice over `reach` pixels to every side. */
+    internal fun soft(values: FloatArray, w: Int, h: Int, reach: Int): FloatArray {
+        var from = values.copyOf(); var to = FloatArray(values.size)
+        repeat(4) { turn ->
+            val across = turn % 2 == 0; val along = if (across) 1 else w; val jump = if (across) w else 1; val count = if (across) w else h
+            for (line in 0 until if (across) h else w) {
+                val start = line * jump; var sum = 0f
+                for (k in -reach..reach) sum += from[start + k.coerceIn(0, count - 1) * along]
+                for (k in 0 until count) {
+                    to[start + k * along] = sum / (2 * reach + 1)
+                    sum += from[start + min(count - 1, k + reach + 1) * along] - from[start + max(0, k - reach) * along]
+                }
+            }
+            from = to.also { to = from }
+        }
+        return from
+    }
+
+    private fun low(c: Int) = min(c shr 16 and 255, min(c shr 8 and 255, c and 255))
+    private fun high(c: Int) = max(c shr 16 and 255, max(c shr 8 and 255, c and 255))
+
+    private fun lift(context: Context, id: String, clear: Boolean, n: Int): ImageBitmap? {
+        val cut = PaintShelf.silhouette(id)
         val picture = CoastArt.path(id)?.let { decode(context, it, n) } ?: return null
         val matte = decode(context, "Coast/pour/$id.webp", n) ?: return null
-        val ink = IntArray(size); val outline = IntArray(size)
-        picture.getPixels(ink, 0, n, 0, 0, n, n); matte.getPixels(outline, 0, n, 0, 0, n, n)
-        fun low(c: Int) = min(c shr 16 and 255, min(c shr 8 and 255, c and 255))
-        fun high(c: Int) = max(c shr 16 and 255, max(c shr 8 and 255, c and 255))
-        fun body(at: Int) = outline[at] shr 16 and 255
-        fun garnish(at: Int) = outline[at] and 255
-        // The matte is cut a little wide. Walk in from outside across the print's own white paper until the first stroke of
-        // paint, so no pale line follows the glass onto a dark wall.
-        val margin = BooleanArray(size); var front = IntArray(size); var count = 0
-        for (at in 0 until size) if (max(body(at), garnish(at)) < 250) { margin[at] = true; front[count++] = at }
-        var next = IntArray(size)
-        for (step in 0 until max(3, n / 62)) {
+        // Only the part with the drink on it is worked on.
+        val left = cut?.let { max(0, ((it.left - 3) * n / 100).toInt()) } ?: 0; val top = cut?.let { max(0, ((it.top - 3) * n / 100).toInt()) } ?: 0
+        val w = (cut?.let { min(n, ((it.right + 3) * n / 100).toInt()) } ?: n) - left; val h = (cut?.let { min(n, ((it.foot + 3) * n / 100).toInt()) } ?: n) - top
+        if (w < 9 || h < 9) return null
+        val ink = IntArray(w * h); val outline = IntArray(w * h); val alpha = IntArray(w * h) { 255 }
+        picture.getPixels(ink, 0, w, left, top, w, h); matte.getPixels(outline, 0, w, left, top, w, h); matte.recycle()
+        trim(ink, outline, alpha, w, h, n)
+        if (clear && cut != null) clear(ink, outline, alpha, w, h, left, top, n, cut)
+        // Premultiplied, red first, as a bitmap keeps its bytes.
+        val sheet = IntArray(n * n)
+        for (y in 0 until h) for (x in 0 until w) { val at = y * w + x; val c = ink[at]; sheet[(y + top) * n + x + left] = (alpha[at] shl 24) or ((c and 255) shl 16) or (c and 0xFF00) or (c shr 16 and 255) }
+        picture.setHasAlpha(true)
+        picture.copyPixelsFromBuffer(java.nio.IntBuffer.wrap(sheet))
+        return picture.asImageBitmap()
+    }
+
+    /**
+     * The matte is a third of the picture's size, and a wash of colour lies round every glass. So the cut is made again, pixel by
+     * pixel: from outside across that wash, up to the first thing that is not wash; and the wash is taken out of the edge itself.
+     */
+    private fun trim(ink: IntArray, outline: IntArray, alpha: IntArray, w: Int, h: Int, side: Int) {
+        val all = w * h; val deep = max(3, side / 62); val wide = max(3, side / 170)
+        fun cover(at: Int) = max(outline[at] shr 16 and 255, outline[at] and 255)
+        fun garnish(at: Int) = (outline[at] shr 16 and 255) < 128 || (outline[at] and 255) > 128
+        // 0 the drink, 1 paper, 2 the outermost pixels of the drink.
+        val kind = ByteArray(all); val past = ByteArray(all); val ground = FloatArray(all * 3)
+        /** How much of a pixel is not the wash beside it. Foam is lighter than its wash, everything else darker. */
+        fun paint(at: Int, wash: Int): Float {
+            val c = ink[at]; var less = -9f; var more = -999f; var least = 255f
+            for (k in 0..2) { val v = (c shr (16 - k * 8) and 255).toFloat(); val g = ground[wash * 3 + k]; less = max(less, (g - v) / g); more = max(more, v - g); least = min(least, g) }
+            return if ((outline[at] and 255) > 128 && more > 11) max(less, min(1f, (more - 4) / max(12f, 246 - least))) else less
+        }
+        for (at in 0 until all) if (cover(at) < 24) kind[at] = 1
+        var front = IntArray(all); var next = IntArray(all); var count = 0; val lost = ArrayList<Int>()
+        for (y in 2 until h - 2) for (at in y * w + 2 until y * w + w - 2) {
+            if (kind[at] != 1.toByte() || kind[at - 1] != 0.toByte() && kind[at + 1] != 0.toByte() && kind[at - w] != 0.toByte() && kind[at + w] != 0.toByte()) continue
+            var r = 0f; var g = 0f; var b = 0f; var seen = 0
+            for (near in intArrayOf(at, at - 1, at + 1, at - 2, at + 2, at - w, at + w, at - 2 * w, at + 2 * w)) if (kind[near] == 1.toByte()) { val c = ink[near]; r += c shr 16 and 255; g += c shr 8 and 255; b += c and 255; seen++ }
+            ground[at * 3] = max(1f, r / seen); ground[at * 3 + 1] = max(1f, g / seen); ground[at * 3 + 2] = max(1f, b / seen)
+            front[count++] = at
+        }
+        while (count > 0) {
             var found = 0
             for (i in 0 until count) {
-                val at = front[i]; val x = at % n
+                val at = front[i]; val x = at % w
                 for (k in 0 until 4) {
-                    val near = when (k) { 0 -> if (x > 0) at - 1 else -1; 1 -> if (x < n - 1) at + 1 else -1; 2 -> at - n; else -> at + n }
-                    if (near < 0 || near >= size || margin[near] || step >= 2 && body(near) >= 128) continue
-                    margin[near] = true
-                    if (low(ink[near]) > 176) next[found++] = near
+                    val near = when (k) { 0 -> if (x > 0) at - 1 else -1; 1 -> if (x < w - 1) at + 1 else -1; 2 -> at - w; else -> at + w }
+                    if (near < 0 || near >= all || kind[near] != 0.toByte()) continue
+                    if (paint(near, at) >= .11f) { for (c in 0..2) ground[near * 3 + c] = ground[at * 3 + c]; kind[near] = 2; continue }
+                    past[near] = (past[at] + if (cover(near) > 160) 1 else 0).toByte()
+                    // White on white with no line between: there the matte knows better.
+                    val loose = garnish(near)
+                    if (past[near] > if (loose) deep else wide) { if (!loose) lost += near; continue }
+                    for (c in 0..2) ground[near * 3 + c] = max(1f, ground[at * 3 + c] * .8f + (ink[near] shr (16 - c * 8) and 255) * .2f)
+                    kind[near] = 1
+                    next[found++] = near
                 }
             }
             front = next.also { next = front }; count = found
         }
-        val surface = (PaintShelf.surface(id)?.firstOrNull() ?: 0.0) / 100 * n
-        // Premultiplied, red first, as a bitmap keeps its bytes.
-        val out = IntArray(size)
-        for (at in 0 until size) {
-            val c = ink[at]; val red = c shr 16 and 255; val green = c shr 8 and 255; val blue = c and 255
-            if (margin[at]) {
-                val paint = ((250 - low(c)).coerceAtLeast(0) * 255 / 250).coerceAtMost(255); val alpha = min(max(body(at), garnish(at)), paint)
-                fun part(value: Int) = min(alpha, max(0, value - (255 - paint)) * alpha / max(1, paint))
-                out[at] = (alpha shl 24) or (part(blue) shl 16) or (part(green) shl 8) or part(red)
-            } else {
-                // Glass with nothing in it lets half the wall through. Peel and pith are painted, however pale.
-                val y = at / n
-                val open = if (y < surface.toInt() && body(at) > 128 && garnish(at) < 128)
-                    (low(c) * .5 * min(1.0, (surface - y) / (.03 * n)) * ((38 - high(c) + low(c)) / 16.0).coerceIn(0.0, 1.0)).toInt() else 0
-                out[at] = ((255 - open) shl 24) or ((blue - open) shl 16) or ((green - open) shl 8) or (red - open)
+        val reach = wide + 2
+        for (at in lost) {
+            val x = at % w; val y = at / w
+            for (v in max(0, y - reach)..min(h - 1, y + reach)) for (near in v * w + max(0, x - reach)..v * w + min(w - 1, x + reach)) {
+                if (kind[near] != 1.toByte() || cover(near) <= 210) continue
+                fun clean(k: Int) = ((ink[near] shr (16 - k * 8) and 255) / ground[near * 3 + k].coerceAtLeast(1f) * 255).coerceIn(0f, 255f).toInt()
+                kind[near] = 0; ink[near] = Color.rgb(clean(0), clean(1), clean(2))
             }
         }
-        picture.copyPixelsFromBuffer(java.nio.IntBuffer.wrap(out))
-        picture.setHasAlpha(true)
-        return picture.asImageBitmap()
+        // Scissors do not follow every hair of the paper: what sticks out by a pixel or two is cut off.
+        val line = soft(FloatArray(all) { if (kind[it] == 1.toByte()) 0f else 1f }, w, h, 2)
+        for (at in 0 until all) {
+            if (kind[at] == 0.toByte() && line[at] >= .98f) continue
+            val edge = kind[at] == 2.toByte()
+            val own = if (kind[at] == 1.toByte()) 0f else if (edge) (paint(at, at) * 1.3f).coerceIn(0f, 1f) else 1f; val a = min(own, max(0f, (line[at] - .30f) / .28f)).coerceIn(0f, 1f)
+            fun part(k: Int): Int { val v = (ink[at] shr (16 - k * 8) and 255).toFloat(); val mine = if (edge) (v - ground[at * 3 + k] * (1 - own)) / max(.01f, own) else v; return (mine.coerceIn(0f, 255f) * a).toInt() }
+            ink[at] = Color.rgb(part(0), part(1), part(2)); alpha[at] = (a * 255).toInt()
+        }
+    }
+
+    /** Where cream stands over the rim, column by column: it goes on down into the glass, and nothing is seen through it. */
+    private fun heaped(ink: IntArray, outline: IntArray, w: Int, h: Int, side: Int): FloatArray {
+        val columns = BooleanArray(w)
+        for (x in 0 until w) {
+            var run = 0
+            for (y in 0 until h) {
+                val at = y * w + x; val c = ink[at]
+                if ((outline[at] and 255) > 128) run = if (low(c) > 195 && high(c) - low(c) < 60) run + 1 else 0
+                else if ((outline[at] shr 16 and 255) >= 128) { columns[x] = run >= side / 60; break }
+            }
+        }
+        val near = side / 18
+        return FloatArray(w) { x -> (-near..near).maxOf { if (columns.getOrElse(x + it) { false }) min(1f, 2 - 2f * abs(it) / near) else 0f } }
+    }
+
+    /** Glass with nothing in it lets the wall through: over the drink, and under it down to the foot. Its lines and its lights stay. */
+    private fun clear(ink: IntArray, outline: IntArray, alpha: IntArray, w: Int, h: Int, left: Int, top: Int, side: Int, cut: PaintCut) {
+        val surface = cut.profile.firstOrNull()?.takeIf { it.size > 3 } ?: return; val floor = cut.profile.last()
+        val near = soft(FloatArray(w * h) { if (alpha[it] == 255) low(ink[it]).toFloat() else 210f }, w, h, max(2, side / 90)); val unit = 100.0 / side; val heaped = heaped(ink, outline, w, h, side)
+        for (y in 0 until h) {
+            val row = (y + top) * unit; val over = ((surface[0] - row - 1.2) / 3).coerceIn(0.0, 1.0); val under = ((row - floor[0]) / 3).coerceIn(0.0, 1.0)
+            if (over + under <= 0) continue
+            // The far half of the surface lies higher than the drink begins.
+            val up = (row - surface[0]) / max(.4, surface[1] * surface[3])
+            for (at in y * w until (y + 1) * w) {
+                if (alpha[at] != 255 || (outline[at] shr 16 and 255) < 128 || (outline[at] and 255) > 128) continue
+                val c = ink[at]; val dim = low(c); val across = ((at - y * w + left) * unit - surface[2]) / surface[1]
+                val open = max(.5 * over * (1 - heaped[at - y * w]) * ((across * across + up * up - .8) / .25).coerceIn(0.0, 1.0), .66 * under)
+                val light = if (under > 0) ((dim - near[at] - 4) / 26.0).coerceIn(0.0, 1.0) else 0.0
+                // Peel and pith are painted, however pale.
+                val gone = (dim * open * ((38 - high(c) + dim) / 16.0).coerceIn(0.0, 1.0) * (1 - .62 * light)).toInt()
+                ink[at] = c - gone * 0x010101; alpha[at] = 255 - gone
+            }
+        }
     }
 }
