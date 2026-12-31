@@ -27,6 +27,10 @@ enum PageThrow {
         return passes(pull, over: distance) || landing > distance * 0.5 || speed * way >= thrown
     }
 
+    /// The speed that counts for turning. A finger that pulled the page one way and brought it home again only wants it back,
+    /// even where it runs a little past home at the end. `farthest` is the finger's own way, from where it took hold.
+    static func speed(_ speed: CGFloat, at pull: CGFloat, farthest: CGFloat) -> CGFloat { abs(farthest) > 24 && farthest * pull < 0 ? 0 : speed }
+
     /// The first page pulled down, back to where it came from.
     static func leaves(_ pull: CGFloat, speed: CGFloat) -> Bool { pull >= 90 && speed > -120 || pull > 0 && speed >= thrown }
 
@@ -46,6 +50,8 @@ enum PageThrow {
     var holding = false
     /// Where the page lay when it was taken hold of.
     var base: CGFloat = 0
+    /// The farthest this finger has been from there.
+    var farthest: CGFloat = 0
     var ticked = false
 }
 

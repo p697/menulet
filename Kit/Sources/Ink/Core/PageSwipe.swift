@@ -10,6 +10,12 @@ public enum PageSwipe: Equatable, Sendable {
     case cancelled
 }
 
+/// Tells a finger that rests before it lets go from one that throws.
+public enum FingerRest {
+    /// Longer than this without moving, in seconds, is no throw.
+    public static func isRest(_ time: TimeInterval) -> Bool { time > 0.1 }
+}
+
 extension View {
     /// Tells where a finger pulls a page that turns. On a page opened out of a picture, the system would close the
     /// page when it is pulled down and go back when it is pushed aside; it waits for this one, and only keeps a swipe from
@@ -24,13 +30,36 @@ extension View {
 }
 
 #if os(iOS)
+/// A finger that has come to rest lets go without speed. The system would still name the one it last moved with.
+final class RestingPan: UIPanGestureRecognizer {
+    private var moved: TimeInterval = 0
+    private var rested = false
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        rested = false
+        super.touchesBegan(touches, with: event)
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        if let touch = touches.first, touch.location(in: nil) != touch.previousLocation(in: nil) { moved = touch.timestamp }
+        super.touchesMoved(touches, with: event)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        if let touch = touches.first { rested = FingerRest.isRest(touch.timestamp - moved) }
+        super.touchesEnded(touches, with: event)
+    }
+
+    override func velocity(in view: UIView?) -> CGPoint { rested ? .zero : super.velocity(in: view) }
+}
+
 private struct PagePan: UIGestureRecognizerRepresentable {
     let perform: (PageSwipe) -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
 
     func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
-        let pan = UIPanGestureRecognizer()
+        let pan = RestingPan()
         pan.maximumNumberOfTouches = 1
         pan.delegate = context.coordinator
         return pan

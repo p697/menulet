@@ -17,6 +17,15 @@ struct MenuSlideTests {
         #expect(!PageThrow.turns(0, speed: -3_000, over: 400) && !PageThrow.turns(-50, speed: -900, over: 0))
     }
 
+    @Test func aPagePulledAndBroughtBackStays() {
+        #expect(PageThrow.speed(-900, at: -6, farthest: 210) == 0, "Down and up again, a little past home")
+        #expect(PageThrow.speed(900, at: 30, farthest: -200) == 0)
+        #expect(PageThrow.speed(-900, at: -60, farthest: -60) == -900 && PageThrow.speed(-900, at: -60, farthest: 9) == -900)
+        // Without speed, less than a third of the page is not enough.
+        #expect(!PageThrow.turns(-240, speed: 0, over: 860) && PageThrow.turns(-260, speed: 0, over: 860))
+        #expect(FingerRest.isRest(0.8) && !FingerRest.isRest(0.03))
+    }
+
     @Test func thePageHeldBackGivesLessAndLess() {
         let pulls = [40.0, 120, 400, 4_000].map { PageThrow.rubber($0, over: 400) }
         #expect(pulls == pulls.sorted() && pulls[0] < 40 && pulls[3] < 200)

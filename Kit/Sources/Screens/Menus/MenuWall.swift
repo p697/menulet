@@ -41,6 +41,8 @@ public struct MenuWall: View {
     @State private var room: CGFloat = 0
     @State private var covers: [UUID: CGFloat] = [:]
     @State private var shape: CGFloat = 0
+    /// How wide the month came out on a page of its own.
+    @State private var facingWidth: CGFloat = 0
 
     public init(month: MonthPage, menus: [DrinkMenu], catalog: Catalog, evening: Bool, open: [PartyNight] = [], actions: Actions) {
         self.month = month
@@ -114,11 +116,14 @@ public struct MenuWall: View {
     }
 
     private var facing: some View {
-        VStack(spacing: 22) {
+        // The words begin where the picture does, however narrow the page's height makes it.
+        VStack(alignment: .leading, spacing: 22) {
             Button { zoom.from(month.cover) { actions.month() } } label: { MonthPicture(page: month, catalog: catalog).inkZoomSource(month.cover) }
-                .buttonStyle(.plain).frame(maxHeight: .infinity)
+                .buttonStyle(.plain)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { facingWidth = $0 }
+                .frame(maxHeight: .infinity)
                 .accessibilityLabel(L10n.date(month.first.date, template: "LLLL")).accessibilityValue(words).accessibilityIdentifier("menus.month")
-            caption
+            caption.frame(width: facingWidth > 1 ? facingWidth : nil)
         }
         .frame(maxWidth: 420).padding(.horizontal, 30).padding(.vertical, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

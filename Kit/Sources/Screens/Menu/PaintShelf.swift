@@ -78,17 +78,17 @@ private struct ShelfDrag: ViewModifier {
     let slide: (ShelfSlide) -> Void
     let mask: GestureMask
     @GestureState private var held = false
-    @State private var last = (down: CGFloat.zero, speed: CGFloat.zero)
+    @State private var last = (down: CGFloat.zero, speed: CGFloat.zero, time: Date.distantPast)
 
     func body(content: Content) -> some View {
         content.highPriorityGesture(
             DragGesture(minimumDistance: 10, coordinateSpace: .global)
                 .updating($held) { _, held, _ in held = true }
                 .onChanged {
-                    last = ($0.translation.height, $0.velocity.height)
+                    last = ($0.translation.height, $0.velocity.height, $0.time)
                     slide(.moved(last.down))
                 }
-                .onEnded { slide(.let($0.translation.height, speed: $0.velocity.height)) },
+                .onEnded { slide(.let($0.translation.height, speed: FingerRest.isRest($0.time.timeIntervalSince(last.time)) ? 0 : $0.velocity.height)) },
             including: mask)
             .onChange(of: held) { _, held in if !held { slide(.let(last.down, speed: last.speed)) } }
     }

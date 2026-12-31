@@ -476,7 +476,7 @@ struct MenuDeck: View {
         case .began(let across):
             hand.holding = true
             hold = nil
-            hand.ticked = false
+            (hand.ticked, hand.farthest) = (false, 0)
             // A page caught while it still has some way to go is held in the direction it was going.
             hand.across = across ? abs(hand.seen.height) < 24 : abs(hand.seen.width) >= 24
             hand.base = hand.across ? hand.seen.width : hand.seen.height + scroll(of: portion) - hand.scrolled
@@ -484,20 +484,24 @@ struct MenuDeck: View {
                 if case .leaf(let next)? = next(way), around[next] == nil { around[next] = spot(way) }
             }
             pulled(to: hand.base)
-        case .moved(let moved): pulled(to: hand.base + (hand.across ? moved.width : moved.height))
+        case .moved(let moved):
+            let way = hand.across ? moved.width : moved.height
+            if abs(way) > abs(hand.farthest) { hand.farthest = way }
+            pulled(to: hand.base + way)
         case .ended(let moved, let speed):
             hand.holding = false
             let at = hand.base + (hand.across ? moved.width : moved.height), speed = hand.across ? speed.width : speed.height
             let way = way(of: at), next = next(way), distance = distance(way, to: next)
+            let thrown = PageThrow.speed(speed, at: at, farthest: hand.farthest)
             if next == nil, leaves(way) {
-                if PageThrow.leaves(at, speed: speed) {
+                if PageThrow.leaves(at, speed: thrown) {
                     if !hand.ticked { ticks += 1 }
                     // Goes back from where the finger left it.
                     dismiss()
                 } else {
                     withAnimation(PageThrow.settle(-at, speed: speed, reduced: reduced)) { (slide, pull) = (.zero, 0) }
                 }
-            } else if let next, PageThrow.turns(at, speed: speed, over: distance) {
+            } else if let next, PageThrow.turns(at, speed: thrown, over: distance) {
                 if !hand.ticked { ticks += 1 }
                 go(to: next, way, PageThrow.settle((at < 0 ? -1 : 1) * max(0, distance - abs(at)), speed: speed, reduced: reduced))
             } else {

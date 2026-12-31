@@ -36,6 +36,7 @@ public struct MonthScreen: View {
                 .frame(maxWidth: 640).frame(maxWidth: .infinity)
                 .padding(.horizontal, 21).padding(.top, 8).padding(.bottom, 40)
             }
+            .modifier(EndsAboveIndicator())
         } facing: {
             MonthPicture(page: page, catalog: catalog).padding(28).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -171,5 +172,22 @@ public struct YearScreen: View {
         .buttonStyle(.plain).disabled(page.glasses.isEmpty)
         .accessibilityLabel(L10n.date(page.first.date, template: "LLLL"))
         .accessibilityIdentifier("year.month.\(month)")
+    }
+}
+
+/// Lines fade out above the home indicator instead of running under it.
+private struct EndsAboveIndicator: ViewModifier {
+    @Environment(\.isStaticRender) private var isStatic
+
+    func body(content: Content) -> some View {
+        if isStatic { content } else {
+            content.mask {
+                VStack(spacing: 0) {
+                    Rectangle()
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 14)
+                }
+                .ignoresSafeArea(.container, edges: [.top, .horizontal])
+            }
+        }
     }
 }
