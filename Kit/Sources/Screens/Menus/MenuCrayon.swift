@@ -38,6 +38,7 @@ enum CrayonSheet: PictureSheet {
         let table = CrayonTable(drinks, cups, face, from: shape.head * 1080 + 46, to: (shape.height - shape.tail) * 1080 - 4, mirrored: shape.mirrored)
         let places = table.places
         let marks = places.map { MenuPigments.mark($0.drink, x: $0.x, y: $0.foot + 14 + table.name / 2, width: $0.cell - 12, height: table.name, type: table.type, color: ink) }
+        guard !shape.bare else { return MenuPrint(marks: marks, plates: places.map { $0.plate(cups[$0.drink]) }) }
         var crayon = PigmentCrayon(width: shape.width, tall: shape.height)
         let studies = places.enumerated().map { i, place in
             // None stands quite straight, and those at the sides lean inwards, away from the edge.

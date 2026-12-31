@@ -67,7 +67,7 @@ enum LilySheet: PictureSheet {
         let glasses = places.map { place in
             PigmentEasel.Cup(image: cups[place.drink].image, picture: place.picture(cups[place.drink]), body: place.body, color: MenuPigments.voice(drinks[place.drink]))
         }
-        let sheet = PigmentEasel(width: shape.width, tall: shape.height).flatMap { Pond(easel: $0, foot: foot, glasses: glasses, names: words, mirrored: shape.mirrored).paint() }
+        let sheet = shape.easel.flatMap { Pond(easel: $0, foot: foot, glasses: glasses, names: words, mirrored: shape.mirrored).paint() }
         return MenuPrint(sheet: sheet, marks: marks, plates: places.map { $0.plate(cups[$0.drink]) })
     }
 

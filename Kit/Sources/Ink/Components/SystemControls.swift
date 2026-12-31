@@ -59,6 +59,7 @@ public struct InkConfirmButton: View {
 
 private struct PaperBack: ViewModifier {
     let enabled: Bool
+    let action: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.inkTheme) private var theme
 
@@ -68,7 +69,7 @@ private struct PaperBack: ViewModifier {
             .inkToolbar {
                 if enabled {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button { dismiss() } label: {
+                        Button { if let action { action() } else { dismiss() } } label: {
                             Image("StudioBack").renderingMode(.template).resizable()
                                 .frame(width: 22, height: 22)
                                 .flipsForRightToLeftLayoutDirection(true)
@@ -86,5 +87,6 @@ private struct PaperBack: ViewModifier {
 }
 
 public extension View {
-    func paperBack(enabled: Bool = true) -> some View { modifier(PaperBack(enabled: enabled)) }
+    /// `action` goes back a step inside the page instead of leaving it.
+    func paperBack(enabled: Bool = true, action: (() -> Void)? = nil) -> some View { modifier(PaperBack(enabled: enabled, action: action)) }
 }

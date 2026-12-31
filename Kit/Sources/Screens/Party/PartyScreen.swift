@@ -32,6 +32,7 @@ public struct PartyScreen: View {
     let lacking: [Ingredient]
     let catalog: Catalog
     let actions: Actions
+    @State private var way = PartyWay()
     @Environment(\.inkTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduced
 
@@ -41,23 +42,26 @@ public struct PartyScreen: View {
     }
 
     public var body: some View {
-        Group {
-            switch night.stage {
-            case .menu: PartyMenuPage(night: $night, candidates: candidates, lacking: lacking, catalog: catalog, actions: actions)
-            case .ordering: PartyOrderPage(night: $night, catalog: catalog)
-            case .bar: PartyBarPage(night: $night, catalog: catalog, follow: actions.follow)
-            case .closing: PartyClosingPage(night: night, catalog: catalog, keep: actions.keep)
+        let _ = way.goes(to: PartyNight.Stage.allCases.firstIndex(of: night.stage) ?? 0)
+        ZStack {
+            Group {
+                switch night.stage {
+                case .menu: PartyMenuPage(night: $night, candidates: candidates, lacking: lacking, catalog: catalog, actions: actions)
+                case .ordering: PartyOrderPage(night: $night, catalog: catalog)
+                case .bar: PartyBarPage(night: $night, catalog: catalog, follow: actions.follow)
+                case .closing: PartyClosingPage(night: night, catalog: catalog, keep: actions.keep)
+                }
             }
+            .transition(PartyTurn(way: way))
         }
-        .transition(.opacity)
-        .animation(reduced ? nil : .easeOut(duration: 0.24), value: night.stage)
+        .animation(reduced ? .easeOut(duration: 0.2) : .smooth(duration: 0.36), value: night.stage)
         .foregroundStyle(theme.ink)
         .background(PaperBackground())
     }
 }
 
 /// A row of one drink: its glass, its name, a line under it, and whatever stands at the end.
-private struct PartyRow<Mark: View>: View {
+struct PartyRow<Mark: View>: View {
     let recipe: Recipe
     let name: String
     let line: String
@@ -80,7 +84,7 @@ private struct PartyRow<Mark: View>: View {
     }
 }
 
-private struct PartyButton: View {
+struct PartyButton: View {
     let title: String
     let id: String
     var enabled = true
@@ -145,8 +149,6 @@ private struct PartyMenuPage: View {
         MenuPicture(menu: night.menu, catalog: catalog)
             .frame(maxWidth: 600).frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.vertical, 8)
-            .id(night.menu.selectedPosterStyle)
-            .transition(.opacity)
     }
 
     private var controls: some View {
@@ -270,100 +272,15 @@ private struct PartyMenuPage: View {
     }
 }
 
-// MARK: Orders
-
-/// What a friend holds: the drinks, and a place for a name. Nothing here changes the menu.
-private struct PartyOrderPage: View {
-    @Binding var night: PartyNight
-    let catalog: Catalog
-    @State private var name = ""
-    @State private var choice: UUID?
-    @State private var taken: PartyNight.Order?
-    @FocusState private var writing: Bool
-    @Environment(\.inkTheme) private var theme
-    @Environment(\.isOpenSpread) private var isOpenSpread
-
-    var body: some View {
-        if let taken, let drink = night.menu.drinks.first(where: { $0.id == taken.drink }) { thanks(taken, drink) } else { page }
-    }
-
-    private var page: some View {
-        PaperSpread {
-            VStack(spacing: 0) {
-                InkScroll {
-                    VStack(alignment: .leading, spacing: 0) {
-                        if !isOpenSpread {
-                            Text(verbatim: night.menu.displayTitle).font(InkFont.display(29)).accessibilityAddTraits(.isHeader).accessibilityIdentifier("party.menu")
-                        }
-                        ForEach(night.menu.drinks) { drink in
-                            let chosen = choice == drink.id
-                            Button { choice = drink.id; writing = false } label: {
-                                PartyRow(recipe: drink.snapshot.recipe, name: night.menu.drinkName(drink), line: drink.snapshot.recipe.tagline) {
-                                    HandCheck(color: theme.accent, progress: chosen ? 1 : 0).frame(width: 26, height: 26)
-                                }
-                            }
-                            .buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(chosen ? .isSelected : [])
-                            .accessibilityIdentifier("party.want.\(drink.snapshot.recipe.id)")
-                        }
-                    }
-                    .frame(maxWidth: 640).frame(maxWidth: .infinity)
-                    .padding(.horizontal, 21).padding(.top, 10).padding(.bottom, 20)
-                }
-                .scrollDismissesKeyboard(.interactively)
-                // Beside the button, where the keyboard never covers the drink that was picked.
-                TextField(L10n.tr("怎么称呼你"), text: $name).font(InkFont.body(19)).focused($writing).submitLabel(.done)
-                    .textContentType(.nickname).autocorrectionDisabled()
-                    .frame(minHeight: 48).overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.35)).frame(height: 0.8) }
-                    .frame(maxWidth: 420).padding(.horizontal, 21).padding(.bottom, 6).accessibilityIdentifier("party.name")
-                PartyButton(title: L10n.tr("就要这杯"), id: "party.confirm", enabled: choice != nil) {
-                    guard let drink = night.menu.drinks.first(where: { $0.id == choice }) else { return }
-                    night.order(drink, for: name)
-                    taken = night.orders.last
-                    name = ""
-                    choice = nil
-                }
-            }
-        } facing: {
-            MenuPicture(menu: night.menu, catalog: catalog).padding(28).frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .sensoryFeedback(.selection, trigger: choice)
-        .inkToolbar {
-            ToolbarItem(placement: .automatic) {
-                if !night.orders.isEmpty {
-                    Button(L10n.tr("都点好了")) { night.stage = .bar }.font(InkFont.item(17)).accessibilityIdentifier("party.done")
-                }
-            }
-        }
-    }
-
-    private func thanks(_ order: PartyNight.Order, _ drink: DrinkMenu.Drink) -> some View {
-        PaperSpread {
-            VStack(spacing: 14) {
-                Spacer(minLength: 0)
-                if !isOpenSpread { FolioDrink(recipe: drink.snapshot.recipe).frame(maxHeight: 240) }
-                Text(verbatim: L10n.tr("{0}的{1}", order.guest, night.menu.drinkName(drink))).font(InkFont.display(27))
-                    .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader).accessibilityIdentifier("party.thanks")
-                Text(L10n.tr("记下了，把手机给下一位")).font(InkFont.body(17)).foregroundStyle(theme.inkSoft)
-                Spacer(minLength: 0)
-                Button { night.stage = .bar } label: { Text(L10n.tr("都点好了")).font(InkFont.item(18)).foregroundStyle(theme.accent).frame(minHeight: 48).contentShape(.rect) }
-                    .buttonStyle(.plain).accessibilityIdentifier("party.all")
-                PartyButton(title: L10n.tr("下一位"), id: "party.next") { taken = nil }
-            }
-            .padding(.horizontal, 24).frame(maxWidth: .infinity)
-        } facing: {
-            FolioDrink(recipe: drink.snapshot.recipe).padding(50).frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .sensoryFeedback(.success, trigger: order.id)
-    }
-}
-
 // MARK: Behind the bar
 
 private struct PartyBarPage: View {
     @Binding var night: PartyNight
     let catalog: Catalog
     let follow: (PartyNight.Round) -> Void
+    @State private var ticks = 0
     @Environment(\.inkTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.isOpenSpread) private var isOpenSpread
 
     var body: some View {
@@ -397,6 +314,7 @@ private struct PartyBarPage: View {
         } facing: {
             InkScroll { supplies(rounds).padding(28).frame(maxWidth: .infinity, alignment: .leading) }
         }
+        .sensoryFeedback(.impact(weight: .light), trigger: ticks)
     }
 
     private func row(_ round: PartyNight.Round) -> some View {
@@ -409,7 +327,10 @@ private struct PartyBarPage: View {
                 .opacity(done ? 0.45 : 1)
             }
             .buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityIdentifier("party.round.\(round.drink.snapshot.recipe.id)")
-            Button { if done { night.made.remove(round.id) } else { night.made.insert(round.id) } } label: {
+            Button {
+                ticks += 1
+                withAnimation(reduced ? nil : .easeOut(duration: 0.24)) { if done { night.made.remove(round.id) } else { night.made.insert(round.id) } }
+            } label: {
                 TickCircle(isOn: done).frame(width: 48, height: 60).contentShape(.rect)
             }
             .buttonStyle(.plain).accessibilityLabel(L10n.tr("调好了")).accessibilityValue(round.name).accessibilityAddTraits(done ? .isSelected : [])
@@ -445,6 +366,7 @@ private struct PartyClosingPage: View {
     let catalog: Catalog
     let keep: (Set<IngredientID>) -> Void
     @State private var empty: Set<IngredientID> = []
+    @State private var putting = false
     @Environment(\.inkTheme) private var theme
 
     private var bottles: [Ingredient] {
@@ -471,10 +393,56 @@ private struct PartyClosingPage: View {
                     .frame(maxWidth: 640).frame(maxWidth: .infinity)
                     .padding(.horizontal, 21).padding(.top, 14).padding(.bottom, 20)
                 }
-                PartyButton(title: L10n.tr("收好"), id: "party.keep") { keep(empty) }
+                PartyButton(title: L10n.tr("收好"), id: "party.keep", enabled: !putting) {
+                    putting = true
+                    // Writing it all down takes a moment. The button answers first.
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(50))
+                        keep(empty)
+                        putting = false
+                    }
+                }
             }
         } facing: {
             MenuPicture(menu: night.menu, catalog: catalog).padding(28).frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: empty)
+    }
+}
+
+// MARK: From step to step
+
+/// Which way the evening is going. The page that leaves was laid out before anyone knew, so both ask here as they move.
+@MainActor final class PartyWay {
+    private(set) var forward = true
+    private var at: Int?
+    func goes(to step: Int) {
+        if let at, at != step { forward = step > at }
+        at = step
+    }
+    /// The same road once more, for the next friend.
+    func starts() { at = 0 }
+}
+
+/// The next step comes in from the side it lies on, a little way; the paper under it stays.
+struct PartyTurn: Transition {
+    let way: PartyWay
+
+    func body(content: Content, phase: TransitionPhase) -> some View { content.modifier(Shift(way: way, phase: phase)) }
+
+    private struct Shift: ViewModifier {
+        let way: PartyWay
+        let phase: TransitionPhase
+        @Environment(\.layoutDirection) private var direction
+        @Environment(\.isOpenSpread) private var isOpenSpread
+        @Environment(\.accessibilityReduceMotion) private var reduced
+
+        func body(content: Content) -> some View {
+            // An open book has its fold where it is; only what is on the pages changes.
+            let still = reduced || isOpenSpread, side = phase == .willAppear ? 1.0 : phase == .didDisappear ? -1 : 0
+            content
+                .offset(x: still ? 0 : side * (way.forward == (direction == .leftToRight) ? 72 : -72))
+                .opacity(phase.isIdentity ? 1 : 0)
         }
     }
 }

@@ -30,6 +30,7 @@ struct MenuCover: View {
                 // A short page (a draft) runs on into the same sheet below its footer.
                 .background { MenuPaper(paper: menu.selectedPaper).environment(\.inkTheme, menu.selectedPaper.theme) }
                 .clipped()
+                .blankUntilDrawn()
                 .scaleEffect(geometry.size.width / page, anchor: .topLeading)
                 .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
         }

@@ -160,7 +160,7 @@ struct TabStack<Content: View>: View {
                     case .drinkMenu(let id, let ingredients, let source):
                         DrinkMenuContainer(id: id, startsWithIngredients: ingredients).inkZoomDestination(source)
                     case .prints(let id, let source): PrintsContainer(id: id).inkZoomDestination(source)
-                    case .month(let year, let month): MonthContainer(year: year, month: month)
+                    case .month(let year, let month, let source): MonthContainer(year: year, month: month).inkZoomDestination(source)
                     case .year: YearContainer()
                     case .party: PartyContainer()
                     }
