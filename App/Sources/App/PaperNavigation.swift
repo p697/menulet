@@ -1,6 +1,7 @@
 import Catalog
 import Ink
 import SwiftUI
+import UIKit
 
 /// Three destinations, printed on the page. An open book keeps the labels on the browsing side.
 struct PaperNavigation: View {
@@ -9,6 +10,7 @@ struct PaperNavigation: View {
     @Environment(Router.self) private var router
     @Environment(\.inkTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var fold: ClosedRange<CGFloat>?
 
     var body: some View {
@@ -42,16 +44,18 @@ struct PaperNavigation: View {
         let selected = page == target
         return Button {
             guard !selected else { return }
-            switch target {
-            case .mix:
-                router.selectTab(.menu)
-                router.paths[.menu] = []
-            case .colours:
-                if router.tab == .menu {
-                    // On a wide iPad the recipe beside this browser belongs to the same chapter.
-                    router.push(.colours, in: .menu)
-                } else { router.backToColours() }
-            case .menus: router.selectTab(.drinkMenus)
+            PageTurn.fade(over: reduceMotion ? 0 : 0.24) {
+                switch target {
+                case .mix:
+                    router.selectTab(.menu)
+                    router.paths[.menu] = []
+                case .colours:
+                    if router.tab == .menu {
+                        // On a wide iPad the recipe beside this browser belongs to the same chapter.
+                        router.push(.colours, in: .menu)
+                    } else { router.backToColours() }
+                case .menus: router.selectTab(.drinkMenus)
+                }
             }
         } label: {
             Text(verbatim: title)
@@ -72,10 +76,31 @@ struct PaperNavigation: View {
     }
 }
 
+/// The pages printed on the same paper take each other's place where they are. Whether one lies in a stack or beside it is
+/// nothing to be seen, so the change is a cut and the window fades across it.
+@MainActor enum PageTurn {
+    static func fade(over duration: Double, _ change: () -> Void) {
+        if duration > 0 {
+            for case let scene as UIWindowScene in UIApplication.shared.connectedScenes where scene.activationState == .foregroundActive {
+                let fade = CATransition()
+                fade.type = .fade
+                fade.duration = duration
+                fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                scene.keyWindow?.layer.add(fade, forKey: "page")
+            }
+        }
+        var cut = Transaction()
+        cut.disablesAnimations = true
+        withTransaction(cut, change)
+    }
+}
+
 extension View {
     func paperNavigation(_ page: PaperNavigation.Page) -> some View {
         // The painted sheet runs to the foot of the screen, and the three words are printed on it.
         frame(maxWidth: .infinity, maxHeight: .infinity)
             .safeAreaInset(edge: .bottom, spacing: 0) { PaperNavigation(page: page) }
+            // They stay there while something is typed: the keyboard comes over them, it does not lift them into the page.
+            .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 }

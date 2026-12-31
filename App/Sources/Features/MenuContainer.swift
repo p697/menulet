@@ -63,6 +63,7 @@ struct ColourContainer: View {
     @Environment(Router.self) private var router
     @Environment(\.openRecipe) private var openRecipe
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scan: ShelfScan?
     @State private var door: ShelfFlow.Door?
     @State private var removing: CabinetEntry?
@@ -105,12 +106,9 @@ struct ColourContainer: View {
         actions.settings = router.showSettings
         actions.open = { openRecipe($0.id) }
         if router.detailTarget?.inline == true { actions.replaceDetail = { router.selectDetail(.recipe($0.id)) } }
-        // The colour has already run over the page; the first page is what it leaves.
-        actions.picked = {
-            var cut = Transaction()
-            cut.disablesAnimations = true
-            withTransaction(cut) { router.paths[.menu] = [] }
-        }
+        // The colour has already run over the page; the first page is what it leaves. Both are that colour, so it is the glass that
+        // comes up out of it.
+        actions.picked = { PageTurn.fade(over: reduceMotion ? 0 : 0.12) { router.paths[.menu] = [] } }
 
         return actions
     }

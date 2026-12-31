@@ -329,7 +329,12 @@ public struct MenuScreen: View {
     private func enter(_ recipe: Recipe) {
         guard let hand, !reduceMotion, !leaving else { open(recipe); return }
         leaving = true
-        withAnimation(.smooth(duration: 0.3)) { pushed = 1 } completion: { hand(recipe) }
+        roomMark("enter") // ROOMMARK
+        withAnimation(.smooth(duration: 0.3)) { pushed = 1 } completion: {
+            roomMark("landed") // ROOMMARK
+            hand(recipe)
+            roomMark("handed") // ROOMMARK
+        }
     }
 
     /// Pushed far or fast enough the page goes on to the recipe; let go sooner, it comes back down.

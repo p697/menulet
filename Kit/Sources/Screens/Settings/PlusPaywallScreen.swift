@@ -66,10 +66,12 @@ public struct PlusPaywallScreen: View {
                         .multilineTextAlignment(.center)
                         .padding(.top, 24)
                         .accessibilityAddTraits(.isHeader)
-                    Text(verbatim: PlusAccess.paintings.map(\.name).joined(separator: L10n.listSeparator))
-                        .font(InkFont.body(17)).foregroundStyle(theme.accent)
-                        .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
-                        .padding(.top, 10)
+                    // In the largest type there is no room for pictures that could still be made out.
+                    if typeSize.isAccessibilitySize {
+                        Text(verbatim: names).font(InkFont.body(17)).foregroundStyle(theme.inkSoft)
+                            .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
+                            .padding(.top, 10)
+                    }
                     Text(model.purchased ? L10n.tr("全部画法都能用了。") : L10n.tr("你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。"))
                         .font(InkFont.body(16)).foregroundStyle(theme.inkSoft).lineSpacing(4)
                         .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
@@ -89,25 +91,14 @@ public struct PlusPaywallScreen: View {
         .background(PaperBackground())
     }
 
-    /// The menu in front, two other styles behind it.
+    /// Every painting there is to add, each one this very menu.
     private var pictures: some View {
         // A low sheet, as on iPad, still shows every word under them.
-        let width = page > 0 && words > 0 ? min(176, max(104, (page - words - 54) / 1.5)) : 176, scale = width / 176
-        let front = shown, others = PlusAccess.paintings.filter { $0 != front.selectedPosterStyle }.prefix(2)
-        return ZStack {
-            ForEach(Array(others.enumerated()), id: \.element) { place, style in
-                MenuPicture(menu: painted(front, style), catalog: catalog, small: true)
-                    .frame(width: 132 * scale)
-                    // Drawn as one picture with a clear border, so its edges stay smooth once it is tilted.
-                    .padding(12).drawingGroup().padding(-12)
-                    .rotationEffect(.degrees(place == 0 ? -7 : 7))
-                    .offset(x: (place == 0 ? -92 : 92) * scale, y: 16 * scale)
-            }
-            MenuPicture(menu: front, catalog: catalog, small: true).frame(width: width)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityHidden(true)
+        let room = page > 0 && words > 0 ? page - words - 54 : 270
+        return PlusPaintings(menu: shown, catalog: catalog, room: max(190, room))
     }
+
+    private var names: String { PlusAccess.paintings.map(\.name).joined(separator: L10n.listSeparator) }
 
     private var shown: DrinkMenu {
         if let menu, !menu.drinks.isEmpty { return menu }
@@ -115,13 +106,7 @@ public struct PlusPaywallScreen: View {
         for id in ["negroni", "mojito", "espresso_martini", "tequila_sunrise", "blue_lagoon"] {
             if let recipe = catalog.recipe(id) { sample.add(recipe, catalog: catalog) }
         }
-        return painted(sample, PlusAccess.paintings.first ?? .window)
-    }
-
-    private func painted(_ menu: DrinkMenu, _ style: DrinkMenu.PosterStyle) -> DrinkMenu {
-        var menu = menu
-        menu.selectedPosterStyle = style
-        return menu
+        return sample
     }
 
     private var checkout: some View {
@@ -183,6 +168,109 @@ public struct PlusPaywallScreen: View {
             Link(title, destination: URL(string: "https://menulet.app/" + path + (L10n.isChinese ? "?lang=zh-Hans" : ""))!)
                 .frame(minHeight: 44)
         }
+    }
+}
+
+/// The paintings Plus adds, hung close together. Each goes up when it is dry and never before; the first hangs in the middle
+/// and the others around it, so there is no gap among them at any moment.
+struct PlusPaintings: View {
+    let menu: DrinkMenu
+    let catalog: Catalog
+    let room: CGFloat
+    @State private var dry: [DrinkMenu.PosterStyle] = []
+    /// Nothing could be painted here; the names have to do.
+    @State private var failed = false
+    @State private var width: CGFloat = 0
+    @Environment(\.inkTheme) private var theme
+    @Environment(\.layoutDirection) private var direction
+    @Environment(\.isStaticRender) private var isStatic
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let gap: CGFloat = 9
+
+    /// The one it was asked for first.
+    private var styles: [DrinkMenu.PosterStyle] {
+        let asked = menu.selectedPosterStyle
+        return PlusAccess.paintings.filter { $0 == asked } + PlusAccess.paintings.filter { $0 != asked }
+    }
+
+    var body: some View {
+        let rows = Self.rows(of: PlusAccess.paintings.count), styles = isStatic ? printed : dry
+        // Pages are about three quarters as wide as they are high.
+        let widest = CGFloat(rows.map(\.count).max() ?? 1), across = max(width, 280)
+        let height = min((room - Self.gap * CGFloat(rows.count - 1)) / CGFloat(rows.count), (across - Self.gap * (widest - 1)) / widest / 0.75, 132)
+        VStack(spacing: Self.gap) {
+            ForEach(rows.indices, id: \.self) { row in
+                HStack(spacing: Self.gap) {
+                    ForEach(rows[row], id: \.self) { place in
+                        if place < styles.count {
+                            MenuPicture(menu: painted(styles[place]), catalog: catalog, small: true).frame(height: height)
+                                .transition(.opacity.combined(with: .scale(scale: reduceMotion ? 1 : 0.94)))
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity).frame(height: height)
+            }
+        }
+        .overlay {
+            if failed { Text(verbatim: names).font(InkFont.body(17)).foregroundStyle(theme.inkSoft).multilineTextAlignment(.center) }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(names)
+        .accessibilityIdentifier("plus.paintings")
+        .task(id: direction) { await paint() }
+    }
+
+    private var names: String { PlusAccess.paintings.map(\.name).joined(separator: L10n.listSeparator) }
+
+    /// Places in rows, numbered from the middle of the wall outwards.
+    nonisolated static func rows(of count: Int) -> [[Int]] {
+        let short = count / 3, sizes = count % 3 == 1 ? [short, short + 1, short] : count % 3 == 2 ? [short + 1, short, short + 1] : [short, short, short]
+        var spots: [(row: Int, column: Int, away: Double)] = []
+        for (row, size) in sizes.enumerated() {
+            for column in 0..<size { spots.append((row, column, hypot(Double(column) - Double(size - 1) / 2, Double(row - 1) * 1.3))) }
+        }
+        let order = spots.indices.sorted { (spots[$0].away, $0) < (spots[$1].away, $1) }
+        var rows = sizes.map { [Int](repeating: 0, count: $0) }
+        for (number, spot) in order.enumerated() { rows[spots[spot].row][spots[spot].column] = number }
+        return rows
+    }
+
+    private func paint() async {
+        dry = []
+        failed = false
+        // One the system refused, while the app was on its way out, is asked for once more.
+        for _ in 0..<2 {
+            for style in styles where !dry.contains(style) {
+                let page = painted(style)
+                await MenuPainting.dry(page, page.artworkPages(in: catalog).first ?? [], catalog: catalog, mirrored: direction == .rightToLeft, press: .cover)
+                guard !Task.isCancelled else { return }
+                guard let order = order(of: page), MenuPigments.ready(order) != nil else { continue }
+                withAnimation(.easeOut(duration: 0.35)) { dry.append(style) }
+            }
+        }
+        failed = dry.isEmpty
+    }
+
+    /// A proof has no time to wait in.
+    private var printed: [DrinkMenu.PosterStyle] {
+        styles.filter { order(of: painted($0)).map { MenuPigments.print($0).sheet != nil } == true }
+    }
+
+    /// What the page's first sheet is known by once it has been painted.
+    private func order(of menu: DrinkMenu) -> MenuPigments.Order? {
+        guard let drinks = menu.artworkPages(in: catalog).first, !drinks.isEmpty else { return nil }
+        let style = menu.selectedPosterStyle, entries = drinks.prefix(style.capacity).map { MenuEntry($0, in: menu, catalog: catalog) }
+        let sheets = (drinks.count + style.capacity - 1) / style.capacity
+        return MenuCompositionScene(entries: entries, style: style, paper: menu.selectedPaper, credit: style.isPicture ? MenuCredit(menu) : nil)
+            .order(mirrored: direction == .rightToLeft, press: MenuPress.cover.joining(sheets))
+    }
+
+    private func painted(_ style: DrinkMenu.PosterStyle) -> DrinkMenu {
+        var menu = menu
+        menu.selectedPosterStyle = style
+        return menu
     }
 }
 

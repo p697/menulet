@@ -9,12 +9,16 @@ public struct DrinkSummary: Identifiable, Hashable, Sendable {
     public let missing: [Ingredient]
     public let usesSubstitute: Bool
     public let needsConfirmation: [Ingredient]
+    /// Made with what is there, it would not be the colour it is painted in.
+    public let losesColour: Bool
     public var neededCount: Int { missing.count + needsConfirmation.count }
 
     public var id: String { recipe.id }
     public var canMake: Bool { missing.isEmpty && needsConfirmation.isEmpty }
 
-    public init(recipe: Recipe, strength: Strength, missing: [Ingredient], usesSubstitute: Bool, needsConfirmation: [Ingredient] = []) {
+    public init(recipe: Recipe, strength: Strength, missing: [Ingredient], usesSubstitute: Bool, needsConfirmation: [Ingredient] = [],
+                losesColour: Bool = false) {
+        self.losesColour = losesColour
         self.recipe = recipe
         self.strength = strength
         self.missing = missing
@@ -117,7 +121,8 @@ public struct MenuBuilder: Sendable {
             strength: estimator.estimate(recipe),
             missing: match.lines.filter { $0.status == .missing }.compactMap { catalog[$0.item.ingredient] },
             usesSubstitute: match.usesSubstitute,
-            needsConfirmation: match.lines.filter { $0.status.needsConfirmation }.compactMap { catalog[$0.item.ingredient] }
+            needsConfirmation: match.lines.filter { $0.status.needsConfirmation }.compactMap { catalog[$0.item.ingredient] },
+            losesColour: match.losesColour(in: catalog)
         )
     }
 

@@ -41,3 +41,6 @@ private struct InkZoomModifier: ViewModifier {
         #endif
     }
 }
+public func roomMark(_ s: String) { NSLog("ROOMMARK %.3f %@", CACurrentMediaTime(), s) } // ROOMMARK
+import QuartzCore // ROOMMARK
+import Foundation // ROOMMARK

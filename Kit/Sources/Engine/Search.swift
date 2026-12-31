@@ -35,8 +35,11 @@ public struct RecipeSearch: Sendable {
     }
 
     public func search(_ query: String, in recipes: [Recipe]) -> Found {
-        let phrase = L10n.searchKey(query)
+        var phrase = L10n.searchKey(query)
         guard !phrase.isEmpty else { return Found(recipes: recipes, terms: []) }
+        // A pinyin keyboard sets letters it can't read yet apart ("q q z z"). As words, one letter each would be in any drink.
+        let letters = phrase.split(whereSeparator: \.isWhitespace)
+        if letters.count > 1, letters.allSatisfy({ $0.count == 1 && $0.first?.isASCII == true && $0.first?.isLetter == true }) { phrase = letters.joined() }
         let reading = index.reading(of: catalog)
         // Each drink as the text its versions can be found by.
         let drinks = recipes.map { recipe in (recipe, reading.versions(of: recipe, in: catalog)) }

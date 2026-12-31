@@ -254,6 +254,7 @@ extension ShelfActions {
             model.togglePan(ingredient) { removing.wrappedValue = $0 }
         }
         stock = { model.add($0, purchased: false) }
+        unstock = { ids in model.remove(ids.filter { id in model.cabinet.first { $0.id == id }?.isPlain == true }) }
         takePhoto = CameraPicker.isAvailable ? { door.wrappedValue = .camera } : nil
         choosePhoto = { door.wrappedValue = .library }
         bringList = { door.wrappedValue = .list }
