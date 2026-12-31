@@ -90,7 +90,8 @@ final class DrinkMenuFlowTests: XCTestCase {
         app.buttons["menus.add"].tap()
         let all = app.buttons["menu.browse"], cups = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menu.swap.'"))
         XCTAssertTrue(cups.firstMatch.waitForExistence(timeout: 8))
-        for _ in 0..<12 where !all.isHittable { app.scrollViews.containing(NSPredicate(format: "identifier BEGINSWITH 'menu.swap.'")).firstMatch.swipeLeft() }
+        // Asked whether it can be hit while only its edge shows, the row's last button fails the test instead of answering no.
+        for _ in 0..<12 where !(all.exists && app.frame.contains(all.frame)) { app.scrollViews.containing(NSPredicate(format: "identifier BEGINSWITH 'menu.swap.'")).firstMatch.swipeLeft() }
         all.tap()
         XCTAssertTrue(app.buttons["menu.new-special"].waitForExistence(timeout: 5))
         app.buttons["menu.new-special"].tap()
