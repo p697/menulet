@@ -1,16 +1,24 @@
 package com.ziweiliu.xiaojiudan.ui
 
+import android.graphics.Bitmap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ziweiliu.xiaojiudan.CatalogBundle
 import com.ziweiliu.xiaojiudan.MenuletApplication
 import com.ziweiliu.xiaojiudan.core.*
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
@@ -58,5 +66,27 @@ class MenuGalleryTest {
         compose.onNodeWithTag("menus.print").performTouchInput { swipeLeft() }
         compose.onNodeWithContentDescription("保存").performClick()
         compose.runOnIdle { assertEquals(1, saved.size) }
+    }
+
+    /** The two that bring their own ground, as they hang in the gallery: by day, at night, in large type and from right to left. */
+    @Test fun paintingsWithTheirOwnGroundHangInTheGallery() {
+        val drinks = listOf("negroni", "espresso_martini", "pina_colada", "gin_tonic").mapNotNull(bundle.catalog::recipe)
+        val menu = drinks.fold(DrinkMenu.create("晚餐之后")) { all, next -> all.adding(next, bundle.catalog) }
+        var look by mutableStateOf(Triple(MenuPosterStyle.window, "light", "zh-Hans"))
+        val evidence = File(requireNotNull(ApplicationProvider.getApplicationContext<MenuletApplication>().getExternalFilesDir(null)), "press").apply { mkdirs() }
+        compose.setContent {
+            val (style, theme, language) = look; val density = LocalDensity.current
+            CompositionLocalProvider(LocalWords provides L10n(language, bundle.translations), LocalDensity provides Density(density.density, if (language == "ar") 1.7f else 1f),
+                LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                key(look) { MenuletTheme(theme) { MenuGallery(listOf(menu.withPosterStyle(style)), bundle.catalog, emptyMap(), menu.id, {}, {}, {}, {}, {}, {}, {}) { _, _ -> } } }
+            }
+        }
+        for (style in listOf(MenuPosterStyle.window, MenuPosterStyle.shape)) for ((theme, language) in listOf("light" to "zh-Hans", "dark" to "zh-Hans", "light" to "ar")) {
+            compose.runOnIdle { look = Triple(style, theme, language) }
+            // The press works beside the test's own clock.
+            repeat(16) { Thread.sleep(500); compose.mainClock.advanceTimeBy(300); compose.waitForIdle() }
+            compose.onNodeWithTag("menus.print").assertIsDisplayed()
+            compose.onRoot().captureToImage().asAndroidBitmap().let { shot -> File(evidence, "gallery-${style.name}-$theme-$language.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        }
     }
 }

@@ -495,6 +495,8 @@ object MenuPigments {
     /** The width the shadow's soft edge is measured for. */
     const val WIDTH = 1100
 
+    private val stemmed = setOf(Glassware.coupe, Glassware.margarita, Glassware.martini, Glassware.nickAndNora, Glassware.flute, Glassware.wine)
+
     private fun light(order: PrintOrder): PrintPlan {
         val H = order.height; val drinks = order.drinks; val n = drinks.size; val boxes = drinks.map { it.box }
         var lean = tan((if (n <= 2) 19 else if (n == 3) 13 else 10) * PI / 180)
@@ -508,6 +510,9 @@ object MenuPigments {
         // The sun drops no lower than the last name can follow it on the page.
         val last = boxes[n - 1]; val end = x + line - (last.right - last.cx) * s
         lean = min(lean, max(.05, (.955 - end - (last.right - last.left) * s * .40) / ((bottom - ground) * .94)))
+        // A bowl opens towards its rim, which lies furthest out and stays on the page whole.
+        val stems = drinks.map { it.glass in stemmed }
+        if (stems[n - 1]) lean = min(lean, max(.05, (.985 - end - (last.right - last.cx) * s * 1.4) / (bottom - ground)))
         val angle = atan(lean)
         val marks = mutableListOf<PrintMark>(); val plates = mutableListOf<MenuRect>(); val shades = mutableListOf<FloatArray>()
         for ((i, drink) in drinks.withIndex()) {
@@ -528,7 +533,7 @@ object MenuPigments {
             val up = foot - s * .035; val far = (glass + .10) * K * s; val half = s * .62; val tip = cx + lean * far
             shades += listOf(min(cx, tip) - half, up - s * .06 * K, max(cx, tip) + half, up + far, cx, up,
                 start / (K * s), (start + down) / (K * s), type * .62 / s, .62, s, K, lean, box.cx, box.foot - .02,
-                (drink.seed % 97).toDouble(), rough, .35 / (WIDTH * s), glass, H).map(Double::toFloat).toFloatArray()
+                (drink.seed % 97).toDouble(), rough, .35 / (WIDTH * s), glass, H, if (stems[i]) glass * .15 else .0, from * .9).map(Double::toFloat).toFloatArray()
         }
         return PrintPlan(marks, plates, PrintJob.Light(drinks, shades, H))
     }

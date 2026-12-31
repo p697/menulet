@@ -441,7 +441,7 @@ private class PigmentBench(val coarse: Boolean) {
 
     // Long shadows
 
-    private class Film(val dye: Tex, val reach: Tex, val lens: Tex)
+    private class Film(val dye: Tex, val reach: Tex, val lens: Tex, val rim: Float, val mouth: Float)
 
     private fun shadows(context: Context, job: PrintJob.Light, width: Int): Proof = sheet {
         val height = (width * job.height).toInt(); val light = texture(width, height)
@@ -451,7 +451,7 @@ private class PigmentBench(val coarse: Boolean) {
             job.shades.zip(films).forEach { (a, film) ->
                 strip("shade", PigmentShaders.SHADE, a.part(0, 4), job.height.toFloat()) {
                     tex("S", film.dye); tex("B", film.reach); tex("N", film.lens)
-                    set("a", a[4], a[5], a[6], a[7]); set("b", a[8], a[9], a[10], a[11]); set("c", a[12], a[13], a[14], a[15]); set("d", a[16], a[17], a[18])
+                    set("a", a[4], a[5], a[6], a[7]); set("b", a[8], a[9], a[10], a[11]); set("c", a[12], a[13], a[14], a[15]); set("d", a[16], a[17], a[18]); set("cup", a[20], a[21], film.rim, film.mouth)
                 }
                 glFlush(); keep()
             }
@@ -464,8 +464,8 @@ private class PigmentBench(val coarse: Boolean) {
     /** What one glass does to the light: its colour, how far its edge reaches, and how wide the drink is at every height. */
     private fun film(context: Context, drink: PrintDrink): Film {
         val n = PigmentPlates.SIDE
-        val plate = upload(PigmentPlates.picture(context, drink)); val (matte, profile) = PigmentPlates.cutout(context, drink)
-        val mask = upload(matte); val lens = upload(profile)
+        val plate = upload(PigmentPlates.picture(context, drink)); val cut = PigmentPlates.cutout(context, drink)
+        val mask = upload(cut.matte); val lens = upload(cut.lens)
         val pages = List(8) { texture(n, n) }; val dye = texture(n, n); val reach = texture(n, n); val base = drink.colors.first()
         draw(pages[0], "dye", PigmentShaders.DYE) { tex("S", plate); tex("B", mask) }
         listOf(5f, 14f, 36f).forEachIndexed { i, sigma -> blur(pages[0], pages[1], pages[2 + i], sigma) }
@@ -476,7 +476,7 @@ private class PigmentBench(val coarse: Boolean) {
         }
         listOf(1.5f, 6f, 13f).forEachIndexed { i, sigma -> blur(pages[0], pages[1], pages[5 + i], sigma) }
         draw(reach, "reach", PigmentShaders.REACH) { tex("S", pages[5]); tex("B", pages[6]); tex("T", pages[7]) }
-        return Film(dye, reach, lens)
+        return Film(dye, reach, lens, cut.rim, cut.mouth)
     }
 
     // The room of a group portrait
@@ -545,8 +545,11 @@ internal object PigmentPlates {
         }
     }
 
+    /** `rim` is the row the glass opens at and `mouth` half its width there, in shares of the picture. */
+    class Cutout(val matte: Bitmap, val lens: Bitmap, val rim: Float, val mouth: Float)
+
     /** Object, drink and garnish as three masks, and the half width of the drink row by row. A glass nobody painted gets a plain tumbler's. */
-    fun cutout(context: Context, drink: PrintDrink): Pair<Bitmap, Bitmap> {
+    fun cutout(context: Context, drink: PrintDrink): Cutout {
         val n = SIDE; val cut = drink.cut; val box = drink.box
         val matte = drink.plate?.let { decode(context, "Coast/pour/$it.webp", n) } ?: createBitmap(n, n)
         val painted = drink.plate != null && cut != null
@@ -575,7 +578,9 @@ internal object PigmentPlates {
         val half = even(DoubleArray(n) { max(liquid[it], min(glass[it], widest * 1.06)) }, 3, 2)
         val lens = createBitmap(1, n)
         for (y in 0 until n) lens.setPixel(0, y, Color.rgb((min(1.0, half[y] / .45) * 255).toInt(), (on[y] * 255).toInt(), 0))
-        return matte to lens
+        // The rim is where the glass is first as wide as the drink ever gets.
+        val rim = glass.indexOfFirst { it > widest * .93 }.coerceAtLeast(0)
+        return Cutout(matte, lens, rim / n.toFloat(), min(1.0, widest).toFloat())
     }
 
     /** The painted glass alone, lifted off its own sheet (iOS `MenuPlate.lift`). */
