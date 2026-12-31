@@ -26,6 +26,11 @@ class LocalNotesTest {
         assertEquals(pick, LocalNotes(store).pick.value)
     }
 
+    @Test fun theFirstColourIsToldOnce() {
+        assertTrue(LocalNotes(store).isFirstColour())
+        assertFalse(LocalNotes(store).isFirstColour())
+    }
+
     @Test fun aNoteThatCannotBeReadIsNoneAndIsNotThrownAway() {
         store.values += mapOf("party.night.v1" to "{", "month.styles.v1" to "[]", "today.pick.v1" to """{"day":"someday","recipe":"negroni","reason":{"type":"known"}}""")
         val before = store.values.toMap()

@@ -9,6 +9,7 @@ import com.ziweiliu.xiaojiudan.ui.drinking
 import com.ziweiliu.xiaojiudan.ui.pouring
 import com.ziweiliu.xiaojiudan.ui.putAway
 import com.ziweiliu.xiaojiudan.ui.stocking
+import com.ziweiliu.xiaojiudan.ui.takingBack
 import com.ziweiliu.xiaojiudan.ui.togglePaint
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -73,11 +74,15 @@ class MenuletViewModel(application: Application) : AndroidViewModel(application)
     /** A glass was filled by hand: it is today's until another one is. */
     fun pour(recipe: Recipe, words: L10n) = change { update { it.pouring(recipe, words.recipeName(recipe)) } }
 
-    /** "真喝了一杯". `onSaved` runs once the entry is really kept; a drink already written down today counts as kept. */
-    fun drink(recipe: Recipe, catalog: Catalog, words: L10n, onSaved: () -> Unit = {}) = change {
-        update { it.drinking(recipe, words.recipeName(recipe), catalog) }
-        onSaved()
+    /** "真喝了一杯". `onSaved` runs once the entry is really kept, with the one this wrote: none where the drink was written down already. */
+    fun drink(recipe: Recipe, catalog: Catalog, words: L10n, onSaved: (JournalEntry?) -> Unit = {}) = change {
+        var made: JournalEntry? = null
+        update { old -> old.drinking(recipe, words.recipeName(recipe), catalog).also { made = if (it === old) null else it.journal.last() } }
+        onSaved(made)
     }
+
+    /** Only what that tap wrote, and only while nothing was added to it. */
+    fun takeBack(entry: JournalEntry) = change { update { it.takingBack(entry) } }
 
     /** Wets a pan or dries it. A bottle with a brand, a note or a twin is left alone; `rememberPaintToggle` opens it instead. */
     fun togglePan(ingredient: String) = change { update { it.togglePaint(ingredient) } }

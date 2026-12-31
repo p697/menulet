@@ -18,6 +18,8 @@ class L10n(
     /** Keep a complete numeric readout in display order, even inside a right-to-left sentence. */
     fun reading(text: String): String = if (isRTL) "\u2066$text\u2069" else text
     val listSeparator: String get() = when (language) { "zh-Hans", "zh-Hant", "ja" -> "、"; "ar" -> "، "; else -> ", " }
+    /** Between the parts of one short line. */
+    val clauseSeparator: String get() = if (isChinese) "，" else listSeparator
     fun tr(source: String, vararg args: Any?): String = substitute(translate(source), args)
     fun content(source: String): String = Serving.inline(tr(source), ounces, this)
     fun recipeName(recipe: Recipe): String = if (recipe.isPersonal) recipe.name else tr(recipe.name)

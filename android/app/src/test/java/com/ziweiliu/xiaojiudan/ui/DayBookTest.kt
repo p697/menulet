@@ -36,6 +36,17 @@ class DayBookTest {
         BackupValidation.validate(BackupArchive.from(state))
     }
 
+    @Test fun onlyWhatTheTapWroteIsTakenBack() {
+        val before = AppState().pour("negroni", 8).drink("mojito", 9)
+        val after = before.drink("negroni", 10); val made = after.journal.last()
+        assertEquals(before, after.takingBack(made))
+        assertFalse(book(after.takingBack(made)).drunk(today).contains("negroni"))
+        // Something was written to it since.
+        val told = after.copy(journal = after.journal.dropLast(1) + made.copy(note = "很好"))
+        assertSame(told, told.takingBack(made))
+        assertSame(before, before.takingBack(made))
+    }
+
     @Test fun whatWasDrunkStandsBeforeWhatWasPoured() {
         val yesterday = today.adding(-1)
         val state = AppState().pour("gimlet", 8).drink("mojito", 22).drink("negroni", 20).pour("gimlet", 8, yesterday)

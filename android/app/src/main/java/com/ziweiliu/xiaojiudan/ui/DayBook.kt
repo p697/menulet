@@ -87,6 +87,9 @@ private fun AppState.writingDown(recipe: Recipe, title: String, catalog: Catalog
     return copy(journal = journal + JournalEntry(recipe = recipe.id, title = title, date = now.seconds(), note = note, recipeSnapshot = snapshot))
 }
 
+/** Takes back what a tap has just written. An entry that has been changed since, by a word or a photo, stays. */
+internal fun AppState.takingBack(entry: JournalEntry): AppState = if (entry in journal) copy(journal = journal - entry) else this
+
 /** Today's entry for a drink the reader said they had. */
 internal fun AppState.entryToday(recipe: Recipe, catalog: Catalog, zone: ZoneId = ZoneId.systemDefault()): JournalEntry? =
     entryOn(Day.today(zone), recipe, catalog, zone, own = true)
@@ -124,11 +127,24 @@ internal fun dailyPicks(state: AppState, catalog: Catalog, book: DayBook, today:
     return today
 }
 
+/** What was last worked out and what from, so a page that comes back is there at once. Main thread. */
+private class Kept<T : Any> {
+    private var from: List<Any?>? = null
+    /** The last one, whatever it was worked out from. */
+    var value: T? = null; private set
+    fun get(keys: List<Any?>): T? = value?.takeIf { from?.size == keys.size && from!!.indices.all { from!![it] === keys[it] || from!![it] == keys[it] } }
+    fun set(keys: List<Any?>, next: T) { from = keys; value = next }
+}
+private val keptBook = Kept<DayBook>()
+private val keptPicks = Kept<List<DailyPick>>()
+
 /** Null until the journal has been read, which happens off the page. */
 @Composable internal fun rememberDayBook(state: AppState, catalog: Catalog, model: MenuletViewModel): DayBook? {
     val styles by model.notes.monthStyles.collectAsStateWithLifecycle()
-    return produceState<DayBook?>(null, state.pours, state.journal, state.drinkMenus, catalog, styles) {
-        value = withContext(Dispatchers.Default) { DayBook.of(state, catalog, styles) }
+    val from = listOf(state.pours, state.journal, state.drinkMenus, catalog, styles, ZoneId.systemDefault())
+    // A change that has not been worked in yet follows in a moment; an empty page until then would be worse.
+    return produceState(remember { keptBook.value }, from) {
+        value = keptBook.get(from) ?: withContext(Dispatchers.Default) { DayBook.of(state, catalog, styles) }.also { keptBook.set(from, it) }
     }.value
 }
 
@@ -140,8 +156,11 @@ internal fun dailyPicks(state: AppState, catalog: Catalog, book: DayBook, today:
     val climate = remember(LocalConfiguration.current) {
         DailyDrink.climate(Locale.forLanguageTag(LanguageController.systemLanguageTags(context).firstOrNull().orEmpty()).country)
     }
-    return produceState<List<DailyPick>?>(null, state, catalog, book, today, kept, climate) {
-        if (book != null) value = withContext(Dispatchers.Default) { dailyPicks(state, catalog, book, today, kept, climate) }
-            .also { picks -> picks.firstOrNull()?.takeIf { it != kept }?.let(model::keepPick) }
+    val from = listOf(state, catalog, book, today, kept, climate)
+    return produceState(remember { keptPicks.value?.takeIf { it.firstOrNull()?.day == today } }, from) {
+        if (book != null) value = keptPicks.get(from) ?: withContext(Dispatchers.Default) { dailyPicks(state, catalog, book, today, kept, climate) }.also { picks ->
+            keptPicks.set(from, picks)
+            picks.firstOrNull()?.takeIf { it != kept }?.let(model::keepPick)
+        }
     }.value
 }
