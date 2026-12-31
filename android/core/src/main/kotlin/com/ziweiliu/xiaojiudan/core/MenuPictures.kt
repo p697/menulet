@@ -111,7 +111,7 @@ internal object MenuPictures {
     }
 
     /** A drink's own colour at full voice, for things that take their colour from it. */
-    fun voice(drink: PrintDrink): Pigment = rich(MenuPigments.pigment(drink.colors.first()).mix(MenuPigments.pigment(drink.colors.last()), .4), 1.9)
+    fun voice(drink: PrintDrink): Pigment = rich(drink.colors.first().mix(drink.colors.last(), .4), 1.9)
 
     // 彩窗. Light falls through each glass and colours the panes around it.
 

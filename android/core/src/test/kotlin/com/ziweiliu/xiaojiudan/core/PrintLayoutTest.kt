@@ -33,6 +33,18 @@ class PrintLayoutTest {
         }
     }
 
+    /** A drink has one pigment, whatever stands beside it: the hue of what is in its glass, however pale (iOS `everyDrinkIsPaintedInItsOwnHue`). */
+    @Test fun everyDrinkIsPaintedInItsOwnHue() {
+        for (recipe in catalog.drinks) for (hex in recipe.look.colors) {
+            val own = Pigment.of(hex); val voice = own.oklab
+            // Under this a grey has no hue to speak of.
+            if (voice.chroma <= .012) continue
+            val paint = MenuPigments.pigment(own).oklab; val turn = abs((paint.hue - voice.hue + 540 + 360) % 360 - 180)
+            assertTrue(turn < 15, "${recipe.id} $hex ${voice.hue} ${paint.hue}")
+            if (voice.x > .8 && voice.chroma < .075) assertTrue(paint.chroma > voice.chroma, recipe.id)
+        }
+    }
+
     /** Heights of the approved iOS sheets, 440 wide. */
     @Test fun everyPaintingKeepsItsOwnHeight() {
         val expected = mapOf(MenuPosterStyle.dusk to 744.0, MenuPosterStyle.swatch to 744.0, MenuPosterStyle.light to 708.0, MenuPosterStyle.group to 625.0)

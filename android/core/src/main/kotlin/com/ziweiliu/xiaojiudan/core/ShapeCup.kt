@@ -102,17 +102,10 @@ class ShapeCup(val glass: Glassware, val ice: Ice, val garnish: List<Garnish>, c
         /** The middle of a ball of radius `r` whose top is cut off at `mouth`. */
         fun ball(r: Double, mouth: Double, tall: Double) = -tall + sqrt(r * r - mouth * mouth)
 
-        /** OKLab with its own weight for blue, .0515. `Pigment.lab` has .0815 there on purpose, which turns pale greens to gold after a few steps. */
-        private fun lab(color: Pigment): Lab {
-            fun linear(v: Double) = if (v <= .04045) v / 12.92 else ((v + .055) / 1.055).pow(2.4)
-            val r = linear(color.r); val g = linear(color.g); val b = linear(color.b)
-            val l = cbrt(.4122 * r + .5363 * g + .0515 * b); val m = cbrt(.2119 * r + .6807 * g + .1074 * b); val s = cbrt(.0883 * r + .2817 * g + .63 * b)
-            return Lab(.2105 * l + .7936 * m - .0041 * s, 1.978 * l - 2.4286 * m + .4506 * s, .0259 * l + .7828 * m - .8087 * s)
-        }
         private fun paint(light: Double, chroma: Double, hue: Double) = Lab(light, cos(hue) * chroma, sin(hue) * chroma).pigment()
 
         private fun loud(color: Pigment, solid: Boolean): Pigment {
-            val c = lab(color); val chroma = c.chroma; val hue = atan2(c.z, c.y)
+            val c = color.oklab; val chroma = c.chroma; val hue = atan2(c.z, c.y)
             // Pale ones become the pale of a printed poster unless they are cream through and through, and browns let the light in.
             val wanted = if (c.x > .84) (if (solid) max(.085, chroma * 2) else max(.13, chroma * 1.85)) else min(.215, max(chroma, min(chroma * 1.55, .18)))
             // A pale drink with lime in it is greener than it is yellow, or every sour would look the same.
@@ -121,12 +114,12 @@ class ShapeCup(val glass: Glassware, val ice: Ice, val garnish: List<Garnish>, c
         }
         /** Darker without going dull: yellow leans to gold on the way down, or it would turn to mustard, and lime to leaves. */
         private fun deepen(color: Pigment, by: Double, louder: Double): Pigment {
-            val c = lab(color); val hue = atan2(c.z, c.y); val yellow = max(0.0, 1 - abs(hue - 1.6) / .5) * min(1.0, c.chroma / .13)
+            val c = color.oklab; val hue = atan2(c.z, c.y); val yellow = max(0.0, 1 - abs(hue - 1.6) / .5) * min(1.0, c.chroma / .13)
             val lime = if (hue >= 1.72 && hue < 2.4) min(1.0, (hue - 1.72) / .12) else 0.0
             return paint(max(.1, c.x - by * (1 - yellow * .3)), c.chroma * (louder + max(yellow, lime) * .1), hue - yellow * .16 * (1 - lime) + lime * .1)
         }
         private fun deep(color: Pigment) = deepen(color, .09, if (color.lab.x > .8) 1.22 else 1.04)
-        private fun pale(color: Pigment): Pigment { val c = lab(color); return Lab(min(.955, c.x + .05), c.y * .92, c.z * .92).pigment() }
+        private fun pale(color: Pigment): Pigment { val c = color.oklab; return Lab(min(.955, c.x + .05), c.y * .92, c.z * .92).pigment() }
         /** The half of the glass that is turned away from the light. */
         fun shade(color: Pigment): Pigment = deepen(color, color.lab.x * .13, 1.08)
 

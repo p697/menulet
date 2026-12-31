@@ -82,7 +82,7 @@ internal object PigmentPress {
         measured = true
         val manager = context.getSystemService(ActivityManager::class.java)
         val memory = ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }.totalMem
-        if (manager.isLowRamDevice || memory in 1 until 1_900L * MB) widest = 720
+        if (manager.isLowRamDevice || memory in 1 until 1_900L * MB) { widest = 720; PigmentPlates.fewer() }
         rack.resize((memory / 64).coerceIn(16L * MB, 48L * MB).toInt())
         context.applicationContext.registerComponentCallbacks(object : ComponentCallbacks2 {
             override fun onConfigurationChanged(configuration: Configuration) = Unit
@@ -94,6 +94,8 @@ internal object PigmentPress {
             }
         })
     }
+    /** Whether this phone paints smaller sheets than others. */
+    internal fun small(context: Context): Boolean { measure(context); return widest < MenuPigments.WIDTH }
     private fun trim(size: Int) { rack.trimToSize(size); if (size == 0) PigmentPlates.trim() }
 
     /** How wide to paint. A long image joins many paintings; together they stay within one page's memory. */
@@ -513,7 +515,7 @@ private class PigmentBench(val coarse: Boolean) {
 /** The original prints, cut for the press and for the page. */
 internal object PigmentPlates {
     const val SIDE = 256
-    private val lifted = object : LruCache<String, ImageBitmap>(14 * 1024 * 1024) {
+    private val lifted = object : LruCache<String, ImageBitmap>(26 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
     }
 
@@ -588,6 +590,7 @@ internal object PigmentPlates {
     fun lifted(context: Context, id: String, glass: Glassware): ImageBitmap? = lifted.get(id) ?: lift(context, id, glass !in solid)?.also { lifted.put(id, it) }
     fun lifted(context: Context, drink: PrintDrink): ImageBitmap? = drink.plate?.let { lifted(context, it, drink.glass) }
     fun trim() = lifted.evictAll()
+    fun fewer() = lifted.resize(12 * 1024 * 1024)
     /** Nothing shows through metal, clay or china. */
     private val solid = setOf(Glassware.copperMug, Glassware.julep, Glassware.tiki, Glassware.teacup)
 
@@ -622,18 +625,22 @@ internal object PigmentPlates {
     private fun high(c: Int) = max(c shr 16 and 255, max(c shr 8 and 255, c and 255))
 
     private fun lift(context: Context, id: String, clear: Boolean): ImageBitmap? {
-        val n = 632; val size = n * n
+        val n = if (PigmentPress.small(context)) 632 else 840; val cut = PaintShelf.silhouette(id)
         val picture = CoastArt.path(id)?.let { decode(context, it, n) } ?: return null
         val matte = decode(context, "Coast/pour/$id.webp", n) ?: return null
-        val ink = IntArray(size); val outline = IntArray(size)
-        picture.getPixels(ink, 0, n, 0, 0, n, n); matte.getPixels(outline, 0, n, 0, 0, n, n); matte.recycle()
-        val alpha = IntArray(size) { 255 }
-        trim(ink, outline, alpha, n)
-        if (clear) PaintShelf.silhouette(id)?.let { clear(ink, outline, alpha, n, it) }
+        // Only the part with the drink on it is worked on.
+        val left = cut?.let { max(0, ((it.left - 3) * n / 100).toInt()) } ?: 0; val top = cut?.let { max(0, ((it.top - 3) * n / 100).toInt()) } ?: 0
+        val w = (cut?.let { min(n, ((it.right + 3) * n / 100).toInt()) } ?: n) - left; val h = (cut?.let { min(n, ((it.foot + 3) * n / 100).toInt()) } ?: n) - top
+        if (w < 9 || h < 9) return null
+        val ink = IntArray(w * h); val outline = IntArray(w * h); val alpha = IntArray(w * h) { 255 }
+        picture.getPixels(ink, 0, w, left, top, w, h); matte.getPixels(outline, 0, w, left, top, w, h); matte.recycle()
+        trim(ink, outline, alpha, w, h, n)
+        if (clear && cut != null) clear(ink, outline, alpha, w, h, left, top, n, cut)
         // Premultiplied, red first, as a bitmap keeps its bytes.
-        for (at in 0 until size) { val c = ink[at]; ink[at] = (alpha[at] shl 24) or ((c and 255) shl 16) or (c and 0xFF00) or (c shr 16 and 255) }
-        picture.copyPixelsFromBuffer(java.nio.IntBuffer.wrap(ink))
+        val sheet = IntArray(n * n)
+        for (y in 0 until h) for (x in 0 until w) { val at = y * w + x; val c = ink[at]; sheet[(y + top) * n + x + left] = (alpha[at] shl 24) or ((c and 255) shl 16) or (c and 0xFF00) or (c shr 16 and 255) }
         picture.setHasAlpha(true)
+        picture.copyPixelsFromBuffer(java.nio.IntBuffer.wrap(sheet))
         return picture.asImageBitmap()
     }
 
@@ -641,8 +648,8 @@ internal object PigmentPlates {
      * The matte is a third of the picture's size, and a wash of colour lies round every glass. So the cut is made again, pixel by
      * pixel: from outside across that wash, up to the first thing that is not wash; and the wash is taken out of the edge itself.
      */
-    private fun trim(ink: IntArray, outline: IntArray, alpha: IntArray, n: Int) {
-        val all = n * n; val deep = max(3, n / 62); val wide = max(3, n / 170)
+    private fun trim(ink: IntArray, outline: IntArray, alpha: IntArray, w: Int, h: Int, side: Int) {
+        val all = w * h; val deep = max(3, side / 62); val wide = max(3, side / 170)
         fun cover(at: Int) = max(outline[at] shr 16 and 255, outline[at] and 255)
         fun garnish(at: Int) = (outline[at] shr 16 and 255) < 128 || (outline[at] and 255) > 128
         // 0 the drink, 1 paper, 2 the outermost pixels of the drink.
@@ -655,19 +662,19 @@ internal object PigmentPlates {
         }
         for (at in 0 until all) if (cover(at) < 24) kind[at] = 1
         var front = IntArray(all); var next = IntArray(all); var count = 0; val lost = ArrayList<Int>()
-        for (y in 2 until n - 2) for (at in y * n + 2 until y * n + n - 2) {
-            if (kind[at] != 1.toByte() || kind[at - 1] != 0.toByte() && kind[at + 1] != 0.toByte() && kind[at - n] != 0.toByte() && kind[at + n] != 0.toByte()) continue
+        for (y in 2 until h - 2) for (at in y * w + 2 until y * w + w - 2) {
+            if (kind[at] != 1.toByte() || kind[at - 1] != 0.toByte() && kind[at + 1] != 0.toByte() && kind[at - w] != 0.toByte() && kind[at + w] != 0.toByte()) continue
             var r = 0f; var g = 0f; var b = 0f; var seen = 0
-            for (near in intArrayOf(at, at - 1, at + 1, at - 2, at + 2, at - n, at + n, at - 2 * n, at + 2 * n)) if (kind[near] == 1.toByte()) { val c = ink[near]; r += c shr 16 and 255; g += c shr 8 and 255; b += c and 255; seen++ }
+            for (near in intArrayOf(at, at - 1, at + 1, at - 2, at + 2, at - w, at + w, at - 2 * w, at + 2 * w)) if (kind[near] == 1.toByte()) { val c = ink[near]; r += c shr 16 and 255; g += c shr 8 and 255; b += c and 255; seen++ }
             ground[at * 3] = max(1f, r / seen); ground[at * 3 + 1] = max(1f, g / seen); ground[at * 3 + 2] = max(1f, b / seen)
             front[count++] = at
         }
         while (count > 0) {
             var found = 0
             for (i in 0 until count) {
-                val at = front[i]; val x = at % n
+                val at = front[i]; val x = at % w
                 for (k in 0 until 4) {
-                    val near = when (k) { 0 -> if (x > 0) at - 1 else -1; 1 -> if (x < n - 1) at + 1 else -1; 2 -> at - n; else -> at + n }
+                    val near = when (k) { 0 -> if (x > 0) at - 1 else -1; 1 -> if (x < w - 1) at + 1 else -1; 2 -> at - w; else -> at + w }
                     if (near < 0 || near >= all || kind[near] != 0.toByte()) continue
                     if (paint(near, at) >= .11f) { for (c in 0..2) ground[near * 3 + c] = ground[at * 3 + c]; kind[near] = 2; continue }
                     past[near] = (past[at] + if (cover(near) > 160) 1 else 0).toByte()
@@ -683,15 +690,15 @@ internal object PigmentPlates {
         }
         val reach = wide + 2
         for (at in lost) {
-            val x = at % n; val y = at / n
-            for (v in max(0, y - reach)..min(n - 1, y + reach)) for (near in v * n + max(0, x - reach)..v * n + min(n - 1, x + reach)) {
+            val x = at % w; val y = at / w
+            for (v in max(0, y - reach)..min(h - 1, y + reach)) for (near in v * w + max(0, x - reach)..v * w + min(w - 1, x + reach)) {
                 if (kind[near] != 1.toByte() || cover(near) <= 210) continue
                 fun clean(k: Int) = ((ink[near] shr (16 - k * 8) and 255) / ground[near * 3 + k].coerceAtLeast(1f) * 255).coerceIn(0f, 255f).toInt()
                 kind[near] = 0; ink[near] = Color.rgb(clean(0), clean(1), clean(2))
             }
         }
         // Scissors do not follow every hair of the paper: what sticks out by a pixel or two is cut off.
-        val line = soft(FloatArray(all) { if (kind[it] == 1.toByte()) 0f else 1f }, n, n, 2)
+        val line = soft(FloatArray(all) { if (kind[it] == 1.toByte()) 0f else 1f }, w, h, 2)
         for (at in 0 until all) {
             if (kind[at] == 0.toByte() && line[at] >= .98f) continue
             val edge = kind[at] == 2.toByte()
@@ -702,33 +709,33 @@ internal object PigmentPlates {
     }
 
     /** Where cream stands over the rim, column by column: it goes on down into the glass, and nothing is seen through it. */
-    private fun heaped(ink: IntArray, outline: IntArray, n: Int): FloatArray {
-        val columns = BooleanArray(n)
-        for (x in 0 until n) {
+    private fun heaped(ink: IntArray, outline: IntArray, w: Int, h: Int, side: Int): FloatArray {
+        val columns = BooleanArray(w)
+        for (x in 0 until w) {
             var run = 0
-            for (y in 0 until n) {
-                val at = y * n + x; val c = ink[at]
+            for (y in 0 until h) {
+                val at = y * w + x; val c = ink[at]
                 if ((outline[at] and 255) > 128) run = if (low(c) > 195 && high(c) - low(c) < 60) run + 1 else 0
-                else if ((outline[at] shr 16 and 255) >= 128) { columns[x] = run >= n / 60; break }
+                else if ((outline[at] shr 16 and 255) >= 128) { columns[x] = run >= side / 60; break }
             }
         }
-        val near = n / 18
-        return FloatArray(n) { x -> (-near..near).maxOf { if (columns.getOrElse(x + it) { false }) min(1f, 2 - 2f * abs(it) / near) else 0f } }
+        val near = side / 18
+        return FloatArray(w) { x -> (-near..near).maxOf { if (columns.getOrElse(x + it) { false }) min(1f, 2 - 2f * abs(it) / near) else 0f } }
     }
 
     /** Glass with nothing in it lets the wall through: over the drink, and under it down to the foot. Its lines and its lights stay. */
-    private fun clear(ink: IntArray, outline: IntArray, alpha: IntArray, n: Int, cut: PaintCut) {
+    private fun clear(ink: IntArray, outline: IntArray, alpha: IntArray, w: Int, h: Int, left: Int, top: Int, side: Int, cut: PaintCut) {
         val surface = cut.profile.firstOrNull()?.takeIf { it.size > 3 } ?: return; val floor = cut.profile.last()
-        val near = soft(FloatArray(n * n) { if (alpha[it] == 255) low(ink[it]).toFloat() else 210f }, n, n, max(2, n / 90)); val unit = 100.0 / n; val heaped = heaped(ink, outline, n)
-        for (y in 0 until n) {
-            val row = y * unit; val over = ((surface[0] - row - 1.2) / 3).coerceIn(0.0, 1.0); val under = ((row - floor[0]) / 3).coerceIn(0.0, 1.0)
+        val near = soft(FloatArray(w * h) { if (alpha[it] == 255) low(ink[it]).toFloat() else 210f }, w, h, max(2, side / 90)); val unit = 100.0 / side; val heaped = heaped(ink, outline, w, h, side)
+        for (y in 0 until h) {
+            val row = (y + top) * unit; val over = ((surface[0] - row - 1.2) / 3).coerceIn(0.0, 1.0); val under = ((row - floor[0]) / 3).coerceIn(0.0, 1.0)
             if (over + under <= 0) continue
             // The far half of the surface lies higher than the drink begins.
             val up = (row - surface[0]) / max(.4, surface[1] * surface[3])
-            for (at in y * n until (y + 1) * n) {
+            for (at in y * w until (y + 1) * w) {
                 if (alpha[at] != 255 || (outline[at] shr 16 and 255) < 128 || (outline[at] and 255) > 128) continue
-                val c = ink[at]; val dim = low(c); val across = ((at - y * n) * unit - surface[2]) / surface[1]
-                val open = max(.5 * over * (1 - heaped[at - y * n]) * ((across * across + up * up - .8) / .25).coerceIn(0.0, 1.0), .66 * under)
+                val c = ink[at]; val dim = low(c); val across = ((at - y * w + left) * unit - surface[2]) / surface[1]
+                val open = max(.5 * over * (1 - heaped[at - y * w]) * ((across * across + up * up - .8) / .25).coerceIn(0.0, 1.0), .66 * under)
                 val light = if (under > 0) ((dim - near[at] - 4) / 26.0).coerceIn(0.0, 1.0) else 0.0
                 // Peel and pith are painted, however pale.
                 val gone = (dim * open * ((38 - high(c) + dim) / 16.0).coerceIn(0.0, 1.0) * (1 - .62 * light)).toInt()

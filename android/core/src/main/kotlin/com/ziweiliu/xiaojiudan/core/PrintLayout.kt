@@ -167,7 +167,6 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
         private val points = size * design.textScale
         val slack = max(0.0, measure.height(request.copy(text = "国")) - points * tight)
         val height = full - slack
-        val wraps = (measure.preferredWidth(request) ?: (PrintDrink.ems(text) * points)) > room || '\n' in text
         /** Placed so that its letters, not its air, begin at `y`. */
         fun at(role: String, x: Double, y: Double, ink: MenuInk = MenuInk.primary) = MenuTextLayout(role, request, MenuRect(x, y - slack / 2, room, full), ink)
     }
@@ -191,7 +190,7 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
         val size = (72 * room / max(1.0, wide(title, 72.0, MenuFont.poster)) * .985).coerceIn(35.0, 72.0)
         val name = Line(title, size, MenuFont.poster, room, 1.0, leading); val small = if (subtitle.isEmpty()) null else Line(subtitle, 16.5, MenuFont.posterLight, room, 1.1, leading)
         // Han letters hang low in their line, so the first of them starts a little higher and the second line keeps its distance.
-        val gap = if (name.wraps) 12.0 else 15.0
+        val gap = 15.0
         val height = ceil(16 + name.height + (small?.let { it.height + gap } ?: 0.0) + 15)
         return Heading(listOfNotNull(name.at("title", 20.0, top + 16), small?.at("subtitle", 20.0, top + 16 + name.height + gap)), height, max(0.0, height - 120))
     }

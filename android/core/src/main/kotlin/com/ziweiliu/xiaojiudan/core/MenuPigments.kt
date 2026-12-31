@@ -38,6 +38,16 @@ val Pigment.lab: Lab get() {
     return Lab(.2105 * l + .7936 * m - .0041 * s, 1.978 * l - 2.4286 * m + .4506 * s, .0259 * l + .7828 * m - .8087 * s)
 }
 
+/**
+ * OKLab with its own weight for blue, .0515. `lab` has .0815 there on purpose, which moves the hue of a pale drink by up to sixty
+ * degrees and turns pale greens to gold after a few steps. `Lab.pigment` goes back from this one.
+ */
+val Pigment.oklab: Lab get() {
+    val r = linear(r); val g = linear(g); val b = linear(b)
+    val l = cbrt(.4122 * r + .5363 * g + .0515 * b); val m = cbrt(.2119 * r + .6807 * g + .1074 * b); val s = cbrt(.0883 * r + .2817 * g + .63 * b)
+    return Lab(.2105 * l + .7936 * m - .0041 * s, 1.978 * l - 2.4286 * m + .4506 * s, .0259 * l + .7828 * m - .8087 * s)
+}
+
 /** Where a print holds its glass, in shares of its side. The drink runs from its surface to the floor of the glass. */
 data class PlateBox(
     val cx: Double = .5, val top: Double = .12, val foot: Double = .90, val left: Double = .30, val right: Double = .70,
@@ -239,15 +249,15 @@ object MenuPigments {
     private val Lab.pale get() = x > .8 && chroma < .075
 
     /**
-     * A drink that is almost clear still gets a colour: what little hue it has, turned up, like shadows on snow. It is the same
-     * in every style and wherever the drink stands on the menu, never further from the glass than a lean to yellow: cream and
-     * straw turn pink when they are only made stronger.
+     * A drink that is almost clear still gets a colour: what little hue it has, turned up, like shadows on snow. It is the hue in its
+     * glass, the same in every style and wherever the drink stands on the menu. Of the greenish ones the clearest are a little
+     * cooler, or a martini would be the green of a margarita. The clearer the drink, the thinner its paint.
      */
     fun pigment(color: Pigment): Pigment {
-        val c = color.lab
-        fun paint(light: Double, strength: Double, hue: Double) = Lab(light, cos(hue / 57.2958) * strength, sin(hue / 57.2958) * strength).pigment()
-        return if (c.pale) paint(min(c.x, .885), min(.1, .045 + c.chroma), if (c.hue in 30.0..112.0) c.hue + 12 else c.hue)
-            else if (c.x > .86) paint(.85, c.chroma * 1.45, c.hue) else color
+        val c = color.oklab; val hue = (c.hue + 360) % 360
+        fun paint(light: Double, strength: Double, hue: Double) = Lab(light, cos(hue / 57.3) * strength, sin(hue / 57.3) * strength).pigment()
+        return if (c.pale) paint(min(c.x, .90 - c.chroma), min(.1, .045 + c.chroma), if (hue >= 105 && hue < 150) hue + 14 * max(.0, 1 - c.chroma / .05) else hue)
+            else if (c.x > .86) paint(.85, c.chroma * 1.45, hue) else color
     }
 
     /** Dark browns let some warmth through, or they dry like mud. */
@@ -267,7 +277,7 @@ object MenuPigments {
         val sky = drinks.mapIndexed { index, drink ->
             val low = pigment(drink.colors.first()); val high = pigment(drink.colors.last()); val m = (low.lab + high.lab) / 2.0
             val hue = if (m.hue < -65) m.hue + 360 else m.hue
-            Band(index, high, low, m, hue, drink.colors.first().lab.pale, m.chroma >= .026 && hue > 125)
+            Band(index, high, low, m, hue, drink.colors.first().oklab.pale, m.chroma >= .026 && hue > 125)
         }.toMutableList()
         val n = sky.size
         if (n < 2) return sky to 0
