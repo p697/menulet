@@ -10,9 +10,9 @@ import SwiftUI
     let scale: Double
 
     init?(_ menu: DrinkMenu) {
-        guard menu.designOptions.showsTitle else { return nil }
+        guard menu.printsTitle else { return nil }
         title = menu.displayTitle
-        subtitle = menu.subtitle == menu.displayTitle ? "" : menu.subtitle
+        subtitle = menu.displaySubtitle == menu.displayTitle ? "" : menu.displaySubtitle
         scale = menu.designOptions.textScale
     }
 
@@ -49,6 +49,7 @@ import SwiftUI
             echo
         }
         .fixedSize(horizontal: false, vertical: true)
+        .menuLine(.title)
     }
 
     var seal: some View {
@@ -60,6 +61,7 @@ import SwiftUI
             echo.multilineTextAlignment(.trailing)
         }
         .minimumScaleFactor(0.68)
+        .menuLine(.title)
     }
 
     func cutout(_ box: CGRect) -> some View {
@@ -72,6 +74,7 @@ import SwiftUI
         .frame(width: box.width - 2, height: box.height - 2, alignment: .leading)
         .foregroundStyle(Color(hex: "#FDF5DC"))
         .background(Color(hex: "#893A36"))
+        .menuLine(.title)
         .position(x: box.midX, y: box.midY)
     }
 }

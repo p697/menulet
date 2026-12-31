@@ -12,6 +12,9 @@ public struct MenuWall: View {
         public var party: () -> Void
         public var open: (DrinkMenu) -> Void
         public var create: () -> Void
+        /// Goes on with an evening that was never put away, or puts it away.
+        public var resume: (UUID) -> Void = { _ in }
+        public var finish: (UUID) -> Void = { _ in }
         /// The menus put away.
         public var archive: () -> Void = {}
         public init(month: @escaping () -> Void, year: @escaping () -> Void, party: @escaping () -> Void,
@@ -24,8 +27,10 @@ public struct MenuWall: View {
     let menus: [DrinkMenu]
     let archived: Int
     let catalog: Catalog
-    /// Drinks ordered so far in an evening that has not been put away.
-    let evening: Int?
+    /// An evening is under way tonight.
+    let evening: Bool
+    /// Evenings of other days that nobody has put away, the latest first.
+    let open: [PartyNight]
     let actions: Actions
     @Environment(\.inkTheme) private var theme
     @Environment(\.isOpenSpread) private var isOpenSpread
@@ -37,12 +42,13 @@ public struct MenuWall: View {
     @State private var covers: [UUID: CGFloat] = [:]
     @State private var shape: CGFloat = 0
 
-    public init(month: MonthPage, menus: [DrinkMenu], catalog: Catalog, evening: Int?, actions: Actions) {
+    public init(month: MonthPage, menus: [DrinkMenu], catalog: Catalog, evening: Bool, open: [PartyNight] = [], actions: Actions) {
         self.month = month
         self.menus = DrinkMenu.sorted(menus)
         archived = menus.count { $0.isArchived }
         self.catalog = catalog
         self.evening = evening
+        self.open = open
         self.actions = actions
     }
 
@@ -52,6 +58,7 @@ public struct MenuWall: View {
                 InkScroll {
                     VStack(alignment: .leading, spacing: 0) {
                         if !isOpenSpread { now.padding(.bottom, 34) }
+                        if !open.isEmpty { waiting.padding(.bottom, 20) }
                         kept
                     }
                     .frame(maxWidth: 820, alignment: .leading).frame(maxWidth: .infinity)
@@ -84,7 +91,7 @@ public struct MenuWall: View {
     /// A little smaller, when that is all it takes for the first menus to stand above the button with their names whole.
     private func fitted(_ width: CGFloat) -> CGFloat {
         guard room > 0, shape > 0, let row = menus.prefix(2).compactMap({ covers[$0.id] }).max() else { return width }
-        let left = (room - 14 - 34 - 44 - 14 - row - 10) / shape
+        let left = (room - 14 - 34 - 44 - 14 - row - 10 - (open.isEmpty ? 0 : CGFloat(open.count) * 48 + 20)) / shape
         return left < width && left > width * 0.78 ? left : width
     }
 
@@ -115,6 +122,22 @@ public struct MenuWall: View {
         }
         .frame(maxWidth: 420).padding(.horizontal, 30).padding(.vertical, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // MARK: Evenings still open
+
+    private var waiting: some View {
+        VStack(spacing: 0) {
+            ForEach(open, id: \.menu.id) { night in
+                HStack(spacing: 20) {
+                    Text(verbatim: night.name).font(InkFont.item(17)).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                    MenuWord(L10n.tr("接着"), "menus.resume", color: theme.ink) { actions.resume(night.menu.id) }
+                    MenuWord(L10n.tr("收好"), "menus.finish", color: theme.inkSoft) { actions.finish(night.menu.id) }
+                }
+                .frame(minHeight: 48)
+                .accessibilityElement(children: .contain).accessibilityLabel(night.name)
+            }
+        }
     }
 
     // MARK: Kept menus
@@ -171,7 +194,7 @@ public struct MenuWall: View {
 
     private var invite: some View {
         Button(action: actions.party) {
-            Text(evening == nil ? L10n.tr("请朋友来") : L10n.tr("接着今晚的酒单"))
+            Text(evening ? L10n.tr("接着今晚的酒单") : L10n.tr("请朋友来"))
                 // It stays on the page, so at the largest sizes it gives way to what is behind it.
                 .lineLimit(1).minimumScaleFactor(0.5)
                 .frame(maxWidth: 420)
@@ -186,8 +209,10 @@ extension DrinkMenu {
     /// When it was poured, and for whom.
     var occasion: String? {
         guard !DefaultDrinkMenus.isUnedited(self) else { return nil }
-        let when = L10n.date(date ?? modifiedAt, template: "MMMd")
-        guard let guests, !guests.isEmpty else { return when }
-        return when + L10n.clauseSeparator + L10n.tr("和{0}", guests.prefix(3).joined(separator: L10n.listSeparator))
+        // An evening called by its day has said it already.
+        let when = eveningDay == nil ? L10n.date(date ?? modifiedAt, template: "MMMd") : nil
+        let guests = namedGuests.prefix(3), with = guests.isEmpty ? nil : L10n.tr("和{0}", guests.joined(separator: L10n.listSeparator))
+        let words = [when, with].compactMap(\.self).joined(separator: L10n.clauseSeparator)
+        return words.isEmpty ? nil : words
     }
 }

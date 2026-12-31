@@ -10,8 +10,13 @@ struct MenuNameFrames: PreferenceKey {
         struct Spot { let frame: Anchor<CGRect>, glass: Bool }
         var names: [UUID: Anchor<CGRect>] = [:]
         var spots: [UUID: Spot] = [:]
+        /// The menu's own words: its title, and the small lines under everything.
+        var lines: [PrintLine: Anchor<CGRect>] = [:]
+        var stickers: [UUID: Anchor<CGRect>] = [:]
 
-        init(spots: [UUID: Spot] = [:]) { self.spots = spots }
+        init(spots: [UUID: Spot] = [:], lines: [PrintLine: Anchor<CGRect>] = [:], stickers: [UUID: Anchor<CGRect>] = [:]) {
+            (self.spots, self.lines, self.stickers) = (spots, lines, stickers)
+        }
         init(dictionaryLiteral names: (UUID, Anchor<CGRect>)...) { self.names = Dictionary(names, uniquingKeysWith: { _, newest in newest }) }
     }
     static var defaultValue: Value { [:] }
@@ -19,12 +24,29 @@ struct MenuNameFrames: PreferenceKey {
         let next = nextValue()
         value.names.merge(next.names, uniquingKeysWith: { _, newest in newest })
         value.spots.merge(next.spots, uniquingKeysWith: { _, newest in newest })
+        value.lines.merge(next.lines, uniquingKeysWith: { _, newest in newest })
+        value.stickers.merge(next.stickers, uniquingKeysWith: { _, newest in newest })
     }
+}
+
+public enum PrintLine: Hashable { case title, note }
+
+extension View {
+    func menuName(_ drink: UUID) -> some View { anchorPreference(key: MenuNameFrames.self, value: .bounds) { [drink: $0] } }
+    func menuLine(_ line: PrintLine) -> some View { anchorPreference(key: MenuNameFrames.self, value: .bounds) { .init(lines: [line: $0]) } }
 }
 
 extension MenuCompositionScene {
     /// Says where the painting put each drink. Nothing is printed.
-    func places(_ print: MenuPrint) -> some View {
+    @ViewBuilder func places(_ print: MenuPrint) -> some View {
+        if let heading {
+            // It keeps to its strip of the page, and to its own side of that.
+            let width = 440 * (1 - heading.beside)
+            Color.clear.frame(width: width, height: heading.height)
+                .menuLine(.title)
+                .position(x: mirrored ? 440 - width / 2 : width / 2, y: heading.atFoot ? height - heading.height / 2 : heading.height / 2)
+                .allowsHitTesting(false).accessibilityHidden(true)
+        }
         ForEach(spots(print), id: \.drink) { spot in
             Color.clear
                 .frame(width: spot.box.width * 440, height: spot.box.height * 440)

@@ -30,10 +30,12 @@ struct MenuReading: View {
     let menu: DrinkMenu
     let catalog: Catalog
     let drinks: [DrinkMenu.Drink]
+    var chosen: UUID?
     let position: Int
     let count: Int
     let isStart: Bool
     let isEnd: Bool
+    let write: (() -> Void)?
     let select: (DrinkMenu.Drink) -> Void
     let turn: (Bool) -> Void
     @Environment(\.inkTheme) private var theme
@@ -57,12 +59,18 @@ struct MenuReading: View {
 
     private var navigation: some View {
         let first = position == 0 && isStart
-        let create = position + 1 == count && isEnd
+        let last = position + 1 == count && isEnd
         return HStack(alignment: .center, spacing: 3) {
             VStack(alignment: .leading, spacing: 5) {
-                Text(verbatim: menu.displayTitle)
-                    .font(InkFont.title(30))
-                    .lineLimit(2).minimumScaleFactor(0.78)
+                Button { write?() } label: {
+                    Text(verbatim: menu.displayTitle)
+                        .font(InkFont.title(30))
+                        .lineLimit(2).minimumScaleFactor(0.78).multilineTextAlignment(.leading)
+                        .contentShape(.rect)
+                }
+                .disabled(write == nil)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("menus.read-title")
                 Text(verbatim: L10n.count("{0} 杯", menu.drinks.count))
                     .font(InkFont.caption(15)).foregroundStyle(theme.inkSoft)
             }
@@ -75,10 +83,12 @@ struct MenuReading: View {
             .accessibilityLabel(L10n.tr("上一张"))
             .accessibilityIdentifier("menus.previous")
             Button { turn(true) } label: {
-                Image(systemName: create ? "plus" : "arrow.forward")
+                Image(systemName: "arrow.forward")
                     .frame(width: 44, height: 44).contentShape(.rect)
             }
-            .accessibilityLabel(create ? L10n.tr("新建酒单") : L10n.tr("下一张"))
+            .disabled(last)
+            .opacity(last ? 0.3 : 1)
+            .accessibilityLabel(L10n.tr("下一张"))
             .accessibilityIdentifier("menus.next")
         }
         .font(.system(size: 17, weight: .light))
@@ -93,7 +103,7 @@ struct MenuReading: View {
                 entry.watercolour.mask { CoastArt("menu-bloom-0") }
                     .frame(width: 22, height: 22).padding(.top, 3)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: entry.name).font(InkFont.item(21))
+                    Text(verbatim: entry.name).font(InkFont.item(21)).foregroundStyle(chosen == drink.id ? theme.accent : theme.ink)
                     Text(verbatim: entry.composition)
                         .font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
                 }
@@ -103,6 +113,7 @@ struct MenuReading: View {
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(.rect)
         }
+        .accessibilityAddTraits(chosen == drink.id ? .isSelected : [])
         .accessibilityIdentifier("menus.read.\(drink.id)")
     }
 }

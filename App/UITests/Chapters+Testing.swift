@@ -40,6 +40,36 @@ extension XCUIApplication {
         XCTAssertTrue(buttons["menus.more"].wait(for: \.isHittable, toEqual: true, timeout: 10), file: file, line: line)
     }
 
+    /// A new menu starts on the wall of colours: three glasses are picked there, wherever the wall happens to lie.
+    @MainActor func pickThreeDrinks(file: StaticString = #filePath, line: UInt = #line) {
+        buttons["menus.create"].firstMatch.tap()
+        let done = buttons["colours.print-selection"]
+        XCTAssertTrue(done.waitForExistence(timeout: 8), file: file, line: line)
+        for spot in [CGVector(dx: 0.45, dy: 0.68), CGVector(dx: 0.70, dy: 0.50), CGVector(dx: 0.30, dy: 0.35)] {
+            coordinate(withNormalizedOffset: spot).tap()
+        }
+        XCTAssertTrue(done.wait(for: \.isEnabled, toEqual: true, timeout: 5), file: file, line: line)
+    }
+
+    /// The title is written where it is printed.
+    @MainActor func writeTitle(_ words: String, clear: String = "清空", file: StaticString = #filePath, line: UInt = #line) {
+        if !buttons["menu.written"].exists {
+            buttons["menus.more"].tap()
+            XCTAssertTrue(buttons["menus.edit"].waitForExistence(timeout: 5), file: file, line: line)
+            buttons["menus.edit"].tap()
+        }
+        let title = textFields["menu.title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(keyboards.firstMatch.waitForExistence(timeout: 5), file: file, line: line)
+        if buttons[clear].firstMatch.exists { buttons[clear].firstMatch.tap() }
+        title.typeText(words)
+    }
+
+    @MainActor func finishWriting(file: StaticString = #filePath, line: UInt = #line) {
+        buttons["menu.written"].tap()
+        XCTAssertTrue(buttons["menu.written"].waitForNonExistence(timeout: 5), file: file, line: line)
+    }
+
     /// 设置, over the colour card.
     @MainActor func openSettings(file: StaticString = #filePath, line: UInt = #line) {
         go("settings", file: file, line: line)

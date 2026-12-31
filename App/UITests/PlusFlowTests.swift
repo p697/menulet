@@ -39,6 +39,16 @@ final class PlusFlowTests: XCTestCase {
         for _ in 0..<4 where !lily.isHittable { app.buttons["party.style.window"].swipeLeft() }
         lily.tap()
         XCTAssertFalse(app.buttons["plus.restore"].exists)
+        // Sending the invitation asks at the same moment as handing over the menu: when it goes out.
+        app.buttons["party.share"].tap()
+        XCTAssertTrue(app.buttons["menu.share-image"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["plus.restore"].exists)
+        app.buttons["menu.share-image"].tap()
+        XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 10))
+        app.buttons["sheet.close"].tap()
+        XCTAssertTrue(app.buttons["plus.restore"].waitForNonExistence(timeout: 5))
+        if app.buttons["menu.share-image"].exists { app.buttons["关闭"].firstMatch.tap() }
+        XCTAssertTrue(app.buttons["party.order"].wait(for: \.isHittable, toEqual: true, timeout: 5))
         app.buttons["party.order"].tap()
         XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 10))
         inspect(app, name: "Plus painting asked for on the way to a friend")

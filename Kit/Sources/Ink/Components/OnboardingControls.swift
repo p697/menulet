@@ -14,6 +14,7 @@ public struct UnderlineField<Trailing: View>: View {
     let focusOnAppear: Bool
     let axis: Axis
     let lines: ClosedRange<Int>
+    let clearsWhileWriting: Bool
     let trailing: Trailing
     @FocusState private var isFocused: Bool
     @Environment(\.inkTheme) private var theme
@@ -21,10 +22,11 @@ public struct UnderlineField<Trailing: View>: View {
 
     /// - Parameters:
     ///   - label: what VoiceOver calls the field; defaults to the prompt.
+    ///   - clearsWhileWriting: show the cross only on the line being written, where several stand together.
     ///   - focusOnAppear: raise the keyboard as soon as the field shows, for pages whose first job is typing here.
     public init(_ prompt: String, text: Binding<String>, label: String? = nil, systemImage: String? = nil,
                 font: Font = InkFont.item(17), focusOnAppear: Bool = false,
-                axis: Axis = .horizontal, lines: ClosedRange<Int> = 1...1, @ViewBuilder trailing: () -> Trailing) {
+                axis: Axis = .horizontal, lines: ClosedRange<Int> = 1...1, clearsWhileWriting: Bool = false, @ViewBuilder trailing: () -> Trailing) {
         self.prompt = prompt
         _text = text
         self.label = label
@@ -33,6 +35,7 @@ public struct UnderlineField<Trailing: View>: View {
         self.focusOnAppear = focusOnAppear
         self.axis = axis
         self.lines = lines
+        self.clearsWhileWriting = clearsWhileWriting
         self.trailing = trailing()
     }
 
@@ -46,7 +49,7 @@ public struct UnderlineField<Trailing: View>: View {
                         .accessibilityHidden(true)
                 }
                 field
-                if !text.isEmpty {
+                if !text.isEmpty, isFocused || !clearsWhileWriting {
                     Button { text = "" } label: {
                         Image(systemName: "xmark")
                             .font(.system(size: 13, weight: .medium))
@@ -90,9 +93,9 @@ public struct UnderlineField<Trailing: View>: View {
 extension UnderlineField where Trailing == EmptyView {
     public init(_ prompt: String, text: Binding<String>, label: String? = nil, systemImage: String? = nil,
                 font: Font = InkFont.item(17), focusOnAppear: Bool = false,
-                axis: Axis = .horizontal, lines: ClosedRange<Int> = 1...1) {
+                axis: Axis = .horizontal, lines: ClosedRange<Int> = 1...1, clearsWhileWriting: Bool = false) {
         self.init(prompt, text: text, label: label, systemImage: systemImage, font: font, focusOnAppear: focusOnAppear,
-                  axis: axis, lines: lines) { EmptyView() }
+                  axis: axis, lines: lines, clearsWhileWriting: clearsWhileWriting) { EmptyView() }
     }
 }
 

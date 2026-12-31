@@ -81,9 +81,17 @@ enum DrinkMenuSheets {
         })
     }
 
-    @MainActor private static func wall(_ month: MonthPage, _ menus: [DrinkMenu], evening: Int?) -> MenuWall {
-        MenuWall(month: month, menus: menus, catalog: Sample.catalog, evening: evening,
+    @MainActor private static func wall(_ month: MonthPage, _ menus: [DrinkMenu], open: [PartyNight] = []) -> MenuWall {
+        MenuWall(month: month, menus: menus, catalog: Sample.catalog, evening: false, open: open,
                  actions: .init(month: {}, year: {}, party: {}, open: { _ in }, create: {}))
+    }
+
+    /// An evening of another day, never put away.
+    @MainActor private static var open: PartyNight {
+        var menu = DrinkMenu(title: L10n.tr("今晚"), now: Sample.date), night = PartyNight(menu: sample, now: Sample.date)
+        menu.drinks = sample.drinks
+        night.menu = menu
+        return night
     }
 
     @MainActor private static func party(_ stage: PartyNight.Stage) -> PartyScreen {
@@ -96,12 +104,35 @@ enum DrinkMenuSheets {
         return PartyScreen(night: .constant(night), candidates: [], lacking: [], catalog: Sample.catalog, actions: .init())
     }
 
+    /// One menu on its own page.
+    @MainActor private static func deck(_ base: DrinkMenu, style: DrinkMenu.PosterStyle = .window, hold: MenuHold? = nil) -> DrinkMenuLibrary {
+        var menu = base, actions = DrinkMenuLibrary.Actions(open: { _ in }, duplicate: { _ in }, pin: { _ in }, archive: { _ in }, delete: { _ in })
+        menu.selectedPosterStyle = style
+        actions.order = { _ in }
+        actions.pour = {}
+        actions.offered = { _ in
+            let recipes = ["mojito", "paloma", "espresso_martini", "clover_club", "whiskey_sour"].compactMap { Sample.catalog.recipe($0) }
+            return recipes.map { PartyScreen.Candidate(recipe: $0, missing: nil) }
+        }
+        return DrinkMenuLibrary(menus: [menu], catalog: Sample.catalog, start: menu.id, hold: hold, actions: actions)
+    }
+
+    /// The page of a menu with each thing that can be in hand.
+    @MainActor private static var editing: [GallerySheet] {
+        var sheets = GallerySheet.bilingual("menus-page") { Phone(height: 852) { deck(sample) } }
+        sheets += GallerySheet.bilingual("menus-page-drink") { let menu = sample; return Phone(height: 852) { deck(menu, hold: .drink(menu.drinks[1].id)) } }
+        sheets += GallerySheet.bilingual("menus-page-more") { Phone(height: 852) { deck(sample, hold: .more) } }
+        sheets += GallerySheet.bilingual("menus-page-words") { Phone(height: 852) { deck(sample, hold: .words(.title)) } }
+        sheets += GallerySheet.bilingual("menus-page-large") { Phone(height: 852) { deck(sample).environment(\.dynamicTypeSize, .accessibility3) } }
+        return sheets
+    }
+
     @MainActor static var all: [GallerySheet] {
         proofs + GallerySheet.bilingual("menus-wall") {
             var kept = sample; kept.guests = ["Lin", "Mia"]
-            return Phone(height: 1100) { wall(month, [kept] + starters, evening: nil) }
+            return Phone(height: 1100) { wall(month, [kept] + starters) }
         }
-        + GallerySheet.bilingual("menus-wall-new") { Phone(height: 1100) { wall(MonthPage(year: 2026, month: 12), starters, evening: 3) } }
+        + GallerySheet.bilingual("menus-wall-new") { Phone(height: 1100) { wall(MonthPage(year: 2026, month: 12), starters, open: [open]) } }
         + GallerySheet.bilingual("menus-month") {
             Phone(height: 1500) { MonthScreen(page: month, catalog: Sample.catalog, isCurrent: true, repaint: { _ in }) { _ in } }
         }
@@ -111,6 +142,7 @@ enum DrinkMenuSheets {
                            catalog: Sample.catalog, turn: { _ in }) { _ in }
             }
         }
+        + editing
         + GallerySheet.bilingual("party-ordering-first") {
             var menu = sample
             menu.selectedPosterStyle = .window

@@ -26,32 +26,20 @@ final class MenuInteractionFlowTests: XCTestCase {
         XCTAssertTrue(outside.waitForNonExistence(timeout: 5))
     }
 
-    @MainActor func testCreationReopensAndReturnsFromPicking() {
+    /// A new menu has one beginning: the wall of colours. Going back from it leaves nothing behind.
+    @MainActor func testANewMenuStartsOnTheColoursAndLeavesNothingWhenGivenUp() {
         let app = launch()
-        for turn in 1...2 {
-            app.buttons["menus.create"].tap()
-            XCTAssertTrue(app.buttons["menus.create-ingredients"].waitForExistence(timeout: 5))
-            XCTAssertTrue(app.buttons["menus.create-drinks"].isHittable)
-            capture(app, "新建酒单_原生半屏_\(turn)")
-            app.buttons["sheet.close"].tap()
-            XCTAssertTrue(app.buttons["menus.create-ingredients"].waitForNonExistence(timeout: 5))
-        }
+        app.buttons["menus.create"].tap()
+        let done = app.buttons["colours.print-selection"]
+        XCTAssertTrue(done.waitForExistence(timeout: 8))
+        XCTAssertFalse(done.isEnabled)
+        capture(app, "新建酒单_在色谱上挑")
+        app.openChapter(.drinkMenus)
+        XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 8))
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.cover.'")).count, 0)
-        app.buttons["menus.create"].tap()
-        app.buttons["menus.create-drinks"].tap()
-        XCTAssertTrue(app.buttons["menu.new-special"].waitForExistence(timeout: 8))
-        app.buttons["sheet.close"].tap()
-        XCTAssertTrue(app.buttons["menu.manage"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["返回"].waitForExistence(timeout: 5))
-        app.buttons["返回"].tap()
-        XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 5))
-        capture(app, "酒单列表_末尾新建入口")
-        app.buttons["menus.create"].tap()
-        app.buttons["menus.create-ingredients"].tap()
-        XCTAssertTrue(app.buttons["加入酒架原料"].waitForExistence(timeout: 8))
     }
 
-    @MainActor func testRowAndToolbarDeletionCanCancelAndReopen() {
+    @MainActor func testDeletionCanBeCalledOff() {
         let app = launch(seed: true)
         app.openPrint()
         let more = app.buttons["menus.more"]
@@ -62,19 +50,12 @@ final class MenuInteractionFlowTests: XCTestCase {
         more.tap(); app.buttons["menus.delete"].tap()
         XCTAssertTrue(app.staticTexts["删除这份酒单？"].waitForExistence(timeout: 5))
         dismissPopover(app)
-        more.tap(); app.buttons["menus.edit"].tap()
-        XCTAssertTrue(app.buttons["menu.manage"].waitForExistence(timeout: 5))
-        app.buttons["menu.manage"].tap(); app.buttons["删除"].tap()
+        more.tap(); app.buttons["menus.delete"].tap()
         XCTAssertTrue(app.staticTexts["删除这份酒单？"].waitForExistence(timeout: 5))
-        capture(app, "删除确认_详情工具栏锚点")
-        dismissPopover(app)
-        app.buttons["menu.manage"].tap(); app.buttons["删除"].tap()
-        app.buttons["删除"].tap()
+        app.buttons["删除"].firstMatch.tap()
         // Nothing is left of it, and the wall is back.
         XCTAssertTrue(app.buttons["menus.create"].wait(for: \.isHittable, toEqual: true, timeout: 5))
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.cover.'")).count, 0)
-        app.buttons["menus.create"].tap()
-        XCTAssertTrue(app.buttons["menus.create-drinks"].waitForExistence(timeout: 5))
     }
 
     @MainActor func testDraftDiscardAndPasteReplacementStayAtToolbar() {
@@ -100,14 +81,20 @@ final class MenuInteractionFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["写配方"].waitForExistence(timeout: 5))
     }
 
-    @MainActor func testCreationUsesFullSheetAtLargestType() {
-        let app = launch(large: true)
-        app.buttons["menus.create"].tap()
-        XCTAssertTrue(app.buttons["menus.create-ingredients"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["menus.create-drinks"].isHittable)
-        capture(app, "新建酒单_最大辅助字号")
-        app.buttons["menus.create-drinks"].tap()
-        XCTAssertTrue(app.buttons["menu.new-special"].waitForExistence(timeout: 8))
+    /// Letters in a painting do not grow, so at the largest sizes the same page is written out under it and changed there.
+    @MainActor func testTheLargestTypeChangesAMenuFromTheListUnderThePainting() {
+        let app = launch(seed: true, large: true)
+        app.openPrint()
+        let line = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.read.'")).firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 8))
+        XCTAssertTrue(line.isHittable)
+        capture(app, "酒单_最大辅助字号")
+        line.tap()
+        XCTAssertTrue(app.staticTexts["menu.hint"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["menu.drop"].isHittable && app.buttons["menu.name"].isHittable)
+        capture(app, "酒单_最大辅助字号拿起一杯")
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.drink.' AND isSelected == YES")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["menus.add"].wait(for: \.isHittable, toEqual: true, timeout: 5))
     }
 
     @MainActor func testClearingAllDataCanBeCancelled() {

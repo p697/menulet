@@ -134,28 +134,6 @@ struct MenuRecipePicker: View {
     }
 }
 
-struct MenuRecipeSheet: View {
-    let drink: DrinkMenu.Drink
-    let catalog: Catalog
-    let edit: () -> Void
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        NavigationStack {
-            InkScroll {
-                VStack(alignment: .leading, spacing: 22) {
-                    DrinkIllustration(drink.snapshot.recipe).frame(height: 160).frame(maxWidth: .infinity)
-                    Text(drink.snapshot.recipe.name).font(InkFont.display(30))
-                    Text(drink.composition(in: catalog, measures: true)).font(InkFont.body(17))
-                    ForEach(Array(drink.snapshot.recipe.steps.enumerated()), id: \.offset) { index, step in
-                        Text(verbatim: "\(index + 1). " + step).font(InkFont.body(16))
-                    }
-                    Button(L10n.tr("修改配方"), action: edit).buttonStyle(.inkSecondary)
-                }.padding(24)
-            }.background(PaperBackground()).sheetCloseButton { dismiss() }
-        }.localizedInterface().presentationDetents([.large]).presentationBackground { PaperBackground() }
-    }
-}
-
 /// The recipe page adds to a saved menu without changing the recipe or the cabinet.
 struct MenuDestinationPicker: View {
     let recipe: Recipe

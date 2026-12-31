@@ -157,8 +157,6 @@ struct TabStack<Content: View>: View {
                     case .collection(let id, let source): MenuCollectionContainer(collectionID: id).facingDailyDrink().paperBack().inkZoomDestination(source)
                     case .colours: ColourContainer().facingDailyDrink().toolbarVisibility(.hidden, for: .navigationBar)
                     case .find: SearchContainer(query: $searchQuery).facingDailyDrink()
-                    case .drinkMenu(let id, let ingredients, let source):
-                        DrinkMenuContainer(id: id, startsWithIngredients: ingredients).inkZoomDestination(source)
                     case .prints(let id, let source): PrintsContainer(id: id).inkZoomDestination(source)
                     case .month(let year, let month, let source): MonthContainer(year: year, month: month).inkZoomDestination(source)
                     case .year: YearContainer()
