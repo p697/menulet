@@ -148,9 +148,11 @@ struct MenuSlideTests {
         window.contentView = NSHostingView(rootView: cover)
         window.orderBack(nil)
         defer { window.close() }
-        for _ in 0..<600 where wet.last != 0 { try await Task.sleep(for: .milliseconds(50)) }
+        // The cover waits in line behind the page somebody opened meanwhile.
+        let page = Task { await MenuPigments.printed(order(menu, .page)) }
+        for _ in 0..<2_400 where wet.last != 0 { try await Task.sleep(for: .milliseconds(50)) }
         #expect(wet.last == 0 && bare.last == 0)
-        #expect(MenuPigments.ready(order(menu, .cover)) != nil)
+        #expect(await page.value?.sheet != nil)
     }
     #endif
 
