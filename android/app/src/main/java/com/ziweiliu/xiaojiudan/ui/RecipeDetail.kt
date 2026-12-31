@@ -11,6 +11,7 @@ import com.ziweiliu.xiaojiudan.ui.shelf.CarriedGlass
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -109,9 +110,13 @@ import kotlinx.coroutines.launch
     val stage = remember(recipe.id) { CarriedGlass.take(recipe.id) ?: if (drink != null && shared.drink?.id == recipe.id) shared else PaintStage(context.applicationContext) }
     val motion = rememberMotionAllowed()
     val arrived = remember { Animatable(if (drink == null || !motion) 1f else 0f) }
+    // The first page hands its glass over just before it lands, and the words come up as it does.
+    val from = remember { RecipeStand.from.takeIf { drink != null && RecipeStand.handed == recipe.id }.also { RecipeStand.from = null } }
+    val landing = remember { Animatable(if (from == null) 1f else 0f) }
     LaunchedEffect(stage, drink) {
         if (drink == null) return@LaunchedEffect
         stage.show(drink, if (arrived.value > 0) PaintMotion.Entrance.Painted else PaintMotion.Entrance.Wet)
+        launch { landing.animateTo(1f, tween(220, easing = LinearOutSlowInEasing)) }
         arrived.animateTo(1f, tween(240))
     }
     val scroll = rememberScrollState()
@@ -126,7 +131,7 @@ import kotlinx.coroutines.launch
     // The sheet lies behind the page, bars included, and rides along as the page scrolls.
     if (drink != null) PaintCanvas(stage, drink, Modifier.fillMaxSize().graphicsLayer {
         if (!beside) { translationY = -scroll.value.toFloat(); alpha = if (scroll.value > fade) 0f else 1f }
-    }) { shown, _ -> PaintStand.of(shown, stand, fade, 0f, density) }
+    }) { shown, _ -> PaintStand.of(shown, stand, fade, 0f, density).let { from?.toward(it, landing.value) ?: it } }
     // Once the page moves, the bar is paper again and the glass goes under it.
     if (drink != null && !beside) Spacer(Modifier.fillMaxWidth().height(with(density) { room.top.toDp() } + RecipeStand.BAR.dp).graphicsLayer {
         alpha = (scroll.value / (48 * density.density)).coerceIn(0f, 1f)

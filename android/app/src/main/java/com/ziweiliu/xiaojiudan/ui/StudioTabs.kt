@@ -22,7 +22,7 @@ import com.ziweiliu.xiaojiudan.ui.ink.*
 import com.ziweiliu.xiaojiudan.ui.paint.PaintStage
 import com.ziweiliu.xiaojiudan.ui.paint.PaintStroke
 
-internal val studioTabs = linkedMapOf("menu" to "调酒", "colours" to "色谱", "drinkMenus" to "酒单")
+internal val studioTabs = linkedMapOf("menu" to "今天", "colours" to "色谱", "drinkMenus" to "酒单")
 
 /** A single stroke below the current page. Keep the same baseline as the page changes. */
 @Composable internal fun StudioTabs(current: String, navigate: (String) -> Unit) {
