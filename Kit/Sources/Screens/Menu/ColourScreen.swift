@@ -267,10 +267,11 @@ public struct ColourScreen: View {
                     Text(verbatim: emptyNote).font(InkFont.body(15)).foregroundStyle(theme.inkSoft).minimumScaleFactor(0.7)
                         .padding(.horizontal, 19).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
-                if offersEveryday {
+                if offersEveryday, rise == 0 {
                     EverydayOffer(supply: supply, actions: actions.shelf, stocked: $stocked) { answeredEveryday = true }
-                        // The open shelf lies over it and makes the same offer.
-                        .accessibilityHidden(shelving)
+                } else if offersEveryday {
+                    // The open shelf lies over this place and makes the same offer.
+                    Color.clear.frame(height: EverydayOffer.height)
                 }
                 switch light {
                 case .ready:

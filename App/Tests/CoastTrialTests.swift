@@ -250,7 +250,7 @@ import Testing
                 let shelf = Catalog(ingredients: Array(base.ingredients.values), products: base.products, recipes: base.recipes + [source, saved])
                 let again = CoastSession(catalog: shelf, owned: [], recipe: saved, defaults: defaults)
                 again.togglePractice()
-                again.receive(.measure("gin", 24))
+                again.receive(.measure("gin", 18))
                 again.settle()
                 #expect(again.personalRecipe(id: "personal_more", name: "More", in: shelf)?.glass == glass)
                 again.leave()
