@@ -283,6 +283,7 @@ public struct RecipeRecord: View {
                         .frame(minWidth: 44, minHeight: 44)
                         .buttonStyle(.inkQuiet)
                         .disabled(validPartSize == nil)
+                        .accessibilityIdentifier("recipe.part.done")
                     }
                 }
                 .padding(.vertical, 8)

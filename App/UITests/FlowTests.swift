@@ -349,7 +349,8 @@ final class OunceFlowTests: XCTestCase {
         for ingredient in ["gin", "campari", "sweet_vermouth"] {
             let row = app.buttons["recipe.ingredient." + ingredient]
             XCTAssertTrue(row.waitForExistence(timeout: 10))
-            XCTAssertTrue(row.label.hasSuffix("1液盎司"), row.label)
+            // The amount follows the name; whether it is at home may follow the amount.
+            XCTAssertTrue(row.label.contains("、1液盎司"), row.label)
         }
         // Nothing on the page, printed or spoken, still gives an amount in millilitres.
         let metric = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "(?s).*\\d[ \u{A0}]?(ml|毫升).*")).firstMatch
