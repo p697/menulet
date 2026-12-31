@@ -158,7 +158,7 @@ internal class DayGlassViews(private val context: Context, private val snapshot:
     }
 
     private fun RemoteViews.ink(id: Int, day: Int, night: Int) {
-        if (turns && Build.VERSION.SDK_INT >= 31) setColorInt(id, "setColorFilter", day, night) else setInt(id, "setColorFilter", if (nightNow) night else day)
+        if (turns) setColorInt(id, "setColorFilter", day, night) else setInt(id, "setColorFilter", if (nightNow) night else day)
     }
 
     private companion object {
