@@ -110,9 +110,12 @@ internal fun DrawScope.paintBlankPrint(page: PreparedMenuPage, onto: InkColors?)
     val names = layout.entries.flatMapTo(HashSet()) { it.texts }
     // On its own page the paper is already there.
     if (onto == null) drawRect(layout.sheetColor, size = Size(layout.width.toFloat(), layout.height.toFloat()))
-    if (layout.template == MenuPosterStyle.window) layout.paintings.forEach { dimWindow(it); windowFrame(it) }
+    // The names of a window stand on plates of their own, so they are there before the glass is.
+    val leaded = layout.template == MenuPosterStyle.window
+    if (leaded) { layout.paintings.forEach { dimWindow(it); windowFrame(it) }; layout.entries.forEach { leadPlate(it.bounds) } }
     page.text.forEach { (text, measured) ->
-        if (text !in names && text.role != "rowName") drawText(measured, color = layout.credit(text) ?: layout.sheetInk.copy(alpha = if (text.role == "subtitle") .8f else 1f),
+        if (leaded && text in names) drawText(measured, color = leadType, topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
+        else if (text !in names && text.role != "rowName") drawText(measured, color = layout.credit(text) ?: layout.sheetInk.copy(alpha = if (text.role == "subtitle") .8f else 1f),
             topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
     }
 }

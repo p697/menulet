@@ -18,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ziweiliu.xiaojiudan.CatalogBundle
 import com.ziweiliu.xiaojiudan.MenuletApplication
 import com.ziweiliu.xiaojiudan.core.*
+import com.ziweiliu.xiaojiudan.ui.paint.PigmentPress
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -68,12 +69,38 @@ class MenuGalleryTest {
         compose.runOnIdle { assertEquals(1, saved.size) }
     }
 
+    private val evidence by lazy { File(requireNotNull(ApplicationProvider.getApplicationContext<MenuletApplication>().getExternalFilesDir(null)), "press").apply { mkdirs() } }
+    private fun keep(name: String) = compose.onRoot().captureToImage().asAndroidBitmap().also { shot -> File(evidence, "$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+
+    /** Until a painting is dry its reader sees the same picture made in a hurry, never an empty ground. */
+    @Test fun aPaintingThatTakesLongIsNeverAnEmptyPage() {
+        val drinks = listOf("negroni", "espresso_martini", "pina_colada", "gin_tonic").mapNotNull(bundle.catalog::recipe)
+        val menu = drinks.fold(DrinkMenu.create("晚餐之后")) { all, next -> all.adding(next, bundle.catalog) }
+        var style by mutableStateOf(MenuPosterStyle.window)
+        PigmentPress.clear(ApplicationProvider.getApplicationContext()); PigmentPress.held = true
+        try {
+            compose.setContent {
+                CompositionLocalProvider(LocalWords provides L10n("zh-Hans", bundle.translations)) {
+                    key(style) { MenuletTheme("light") { MenuGallery(listOf(menu.withPosterStyle(style)), bundle.catalog, emptyMap(), menu.id, {}, {}, {}, {}, {}, {}, {}) { _, _ -> } } }
+                }
+            }
+            for (next in listOf(MenuPosterStyle.window, MenuPosterStyle.dusk, MenuPosterStyle.light, MenuPosterStyle.group, MenuPosterStyle.swatch)) {
+                compose.runOnIdle { style = next }
+                compose.waitUntil(60_000) { compose.onAllNodesWithTag("menus.artwork.draft", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
+                compose.mainClock.advanceTimeBy(600); compose.waitForIdle()
+                val shot = keep("waiting-${next.name}")
+                val colours = (0 until 400).map { shot.getPixel(shot.width * (it % 20 + 1) / 22, shot.height * (it / 20 + 1) / 44) shr 4 and 0x0F0F0F }.toSet()
+                assertTrue("$next shows ${colours.size} colours", colours.size > 6)
+            }
+        } finally { PigmentPress.held = false }
+        compose.waitUntil(120_000) { compose.onAllNodesWithTag("menus.artwork.dry", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
+    }
+
     /** The two that bring their own ground, as they hang in the gallery: by day, at night, in large type and from right to left. */
     @Test fun paintingsWithTheirOwnGroundHangInTheGallery() {
         val drinks = listOf("negroni", "espresso_martini", "pina_colada", "gin_tonic").mapNotNull(bundle.catalog::recipe)
         val menu = drinks.fold(DrinkMenu.create("晚餐之后")) { all, next -> all.adding(next, bundle.catalog) }
         var look by mutableStateOf(Triple(MenuPosterStyle.window, "light", "zh-Hans"))
-        val evidence = File(requireNotNull(ApplicationProvider.getApplicationContext<MenuletApplication>().getExternalFilesDir(null)), "press").apply { mkdirs() }
         compose.setContent {
             val (style, theme, language) = look; val density = LocalDensity.current
             CompositionLocalProvider(LocalWords provides L10n(language, bundle.translations), LocalDensity provides Density(density.density, if (language == "ar") 1.7f else 1f),
@@ -83,10 +110,8 @@ class MenuGalleryTest {
         }
         for (style in listOf(MenuPosterStyle.window, MenuPosterStyle.shape)) for ((theme, language) in listOf("light" to "zh-Hans", "dark" to "zh-Hans", "light" to "ar")) {
             compose.runOnIdle { look = Triple(style, theme, language) }
-            // The press works beside the test's own clock.
-            repeat(16) { Thread.sleep(500); compose.mainClock.advanceTimeBy(300); compose.waitForIdle() }
-            compose.onNodeWithTag("menus.print").assertIsDisplayed()
-            compose.onRoot().captureToImage().asAndroidBitmap().let { shot -> File(evidence, "gallery-${style.name}-$theme-$language.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            compose.waitUntil(120_000) { compose.onAllNodesWithTag("menus.artwork.dry", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
+            keep("gallery-${style.name}-$theme-$language")
         }
     }
 }

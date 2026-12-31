@@ -140,6 +140,18 @@ private suspend fun pagePlates(context: Context, page: PreparedMenuPage, exporti
     return PagePlates(withContext(CoastArt.worker) { pagePictures(context, page, exporting) }, sheets)
 }
 
+/** The page as it stands until its paint is dry: the same places and colours, made in a moment. */
+private suspend fun draftPlates(context: Context, page: PreparedMenuPage, edge: PrintEdge): PagePlates? {
+    val layout = page.layout
+    val sheets = layout.paintings.map { PigmentPress.draft(context, it.order, edge) ?: return null }
+    if (sheets.isEmpty()) return null
+    val standing = layout.template == MenuPosterStyle.group || layout.template == MenuPosterStyle.light
+    val glasses = if (!standing) emptyMap() else withContext(CoastArt.worker) {
+        layout.paintings.flatMap { painting -> painting.order.drinks.mapIndexedNotNull { i, drink -> PigmentPlates.sketch(context, drink)?.let { layout.entries[painting.first + i].entry.id to it } } }.toMap()
+    }
+    return PagePlates(glasses, sheets)
+}
+
 /** What is already dry, so leafing back to a page never waits. */
 private fun dryPlates(context: Context, page: PreparedMenuPage, edge: PrintEdge, width: Int): PagePlates? {
     val layout = page.layout
@@ -211,8 +223,19 @@ internal fun DrawScope.paintMenuPage(
     var prepared by remember { mutableStateOf(dryPlates(context, sheet, edge, width)?.let { sheet to it }) }
     var laid by remember { mutableStateOf(prepared?.let { Triple(sheet, edge, width) }) }
     val drying = remember { Animatable(if (prepared == null) 0f else 1f) }
+    var draft by remember { mutableStateOf<Pair<PreparedMenuPage, PagePlates>?>(null) }
+    val coming = remember { Animatable(0f) }
     var absences by remember { mutableIntStateOf(0) }
     LifecycleStartEffect(Unit) { onStopOrDispose { absences++ } }
+    LaunchedEffect(sheet, edge) {
+        if (prepared != null || !sheet.layout.template.isPrint) return@LaunchedEffect
+        // Wet paint is mostly dry before anybody misses it; a window is not, and an empty one looks broken.
+        if (!sheet.layout.template.isPicture) delay(500)
+        val quick = if (prepared == null) draftPlates(context, sheet, edge) else null
+        if (quick == null || prepared != null) return@LaunchedEffect
+        draft = sheet to quick
+        if (motion) coming.animateTo(1f, tween(220)) else coming.snapTo(1f)
+    }
     LaunchedEffect(sheet, edge, width, absences) {
         val wanted = Triple(sheet, edge, width)
         // The system may refuse to paint while the app is leaving the screen. Ask once more, and again on its return.
@@ -224,24 +247,29 @@ internal fun DrawScope.paintMenuPage(
                 if (plates.finished) laid = wanted
             }
             if (motion) drying.animateTo(1f, tween(350)) else drying.snapTo(1f)
+            draft = null
             if (laid == wanted) break
         }
     }
-    Canvas(modifier) {
+    val dried by remember { derivedStateOf { drying.value == 1f } }
+    val state = if (dried && laid == Triple(sheet, edge, width)) "dry" else if (draft != null) "draft" else "wet"
+    Canvas(modifier.testTag("menus.artwork.$state")) {
         // The paint dries onto a sheet that already carries its title, so a slow first print is never an empty screen.
         val dry = drying.value
         if (dry < 1f && sheet.layout.template.isPrint) withTransform({ scale(size.width / sheet.layout.width.toFloat(), size.height / sheet.layout.height.toFloat(), Offset.Zero) }) {
             paintBlankPrint(sheet, onto.takeIf { !sheet.layout.template.isPicture })
         }
-        prepared?.let { (ready, plates) ->
-            if (dry >= 1f) return@let paintMenuPage(ready, plates, onto)
+        fun lay(ready: PreparedMenuPage, plates: PagePlates, cover: Float) {
+            if (cover >= 1f) return paintMenuPage(ready, plates, onto)
             val beside = size.width * edge.of(ready.layout.template).spare.toFloat()
             drawIntoCanvas { canvas ->
-                canvas.saveLayer(androidx.compose.ui.geometry.Rect(-beside, 0f, size.width + beside, size.height), Paint().apply { alpha = dry })
+                canvas.saveLayer(androidx.compose.ui.geometry.Rect(-beside, 0f, size.width + beside, size.height), Paint().apply { alpha = cover })
                 paintMenuPage(ready, plates, onto)
                 canvas.restore()
             }
         }
+        if (dry < 1f) draft?.let { (ready, plates) -> lay(ready, plates, coming.value) }
+        prepared?.let { (ready, plates) -> lay(ready, plates, dry) }
     }
 }
 

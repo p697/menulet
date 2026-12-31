@@ -26,7 +26,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.ui.coast.CoastArt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -61,6 +65,7 @@ internal object PigmentPress {
         var painting = false
     }
     private val line = ArrayList<Job>()
+    private val sketching = Dispatchers.Default.limitedParallelism(2)
     private var count = 0
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "pigment press").apply { priority = Thread.MIN_PRIORITY + 2 } }
     private val shelving = Executors.newSingleThreadExecutor { Thread(it, "pigment shelf").apply { priority = Thread.MIN_PRIORITY } }
@@ -70,6 +75,8 @@ internal object PigmentPress {
     @Volatile internal var coarse = false
     /** Tests take the graphics away. */
     @Volatile internal var broken = false
+    /** Tests keep the press from finishing, to see what a reader sees until it has. */
+    @Volatile internal var held = false
 
     // Room
 
@@ -104,6 +111,24 @@ internal object PigmentPress {
     fun ready(order: PrintOrder, width: Int, edge: PrintEdge): Sheet? = rack.get(Key(order, width, edge.of(order.style)))
     /** For tests: nothing is dry any more, in memory or on disk. */
     internal fun clear(context: Context) { rack.evictAll(); shelving.submit { PigmentShelf.clear(context) }.get() }
+
+    /**
+     * The same picture in a hurry, for the moment until the real one is dry: a window at a third of its size, a flat painting of the
+     * others. It does not wait in line, and it is never kept.
+     */
+    suspend fun draft(context: Context, order: PrintOrder, edge: PrintEdge): Sheet? = withContext(sketching) {
+        val plan = MenuPigments.plan(order, edge.of(order.style)); val going = coroutineContext
+        try {
+            when (val work = plan.job) {
+                is PrintJob.Window -> Sheet(PigmentWindow.paint(work, PigmentPlates.stand(context, order, plan, hurry = true), 420) { going.ensureActive() }.asImageBitmap(), plain = true)
+                is PrintJob.Shapes -> Sheet(ShapeEasel.paint(work, 540).asImageBitmap(), plain = true)
+                else -> PlainPaint.paint(order, plan, 540)
+            }
+        } catch (left: CancellationException) { throw left } catch (failure: Throwable) {
+            going.ensureActive()
+            Log.w("PigmentPress", "no draft", failure); null
+        }
+    }
 
     // The line
 
@@ -152,6 +177,7 @@ internal object PigmentPress {
 
     private fun paint(job: Job, keep: () -> Unit): Sheet {
         val (order, width, edge) = job.key; val began = System.nanoTime()
+        while (held) { keep(); Thread.sleep(20) }
         val plan = MenuPigments.plan(order, edge)
         fun drawn(width: Int) = when (val work = plan.job) {
             is PrintJob.Window -> Sheet(PigmentWindow.paint(work, PigmentPlates.stand(job.context, order, plan), width, keep).asImageBitmap())
@@ -587,18 +613,31 @@ internal object PigmentPlates {
 
     /** The painted glass alone, lifted off its own sheet (iOS `MenuPlate.lift`). */
     fun kept(id: String): ImageBitmap? = lifted.get(id)
-    fun lifted(context: Context, id: String, glass: Glassware): ImageBitmap? = lifted.get(id) ?: lift(context, id, glass !in solid)?.also { lifted.put(id, it) }
+    fun lifted(context: Context, id: String, glass: Glassware): ImageBitmap? = lifted.get(id) ?: lift(context, id, glass !in solid, if (PigmentPress.small(context)) 632 else 840)?.also { lifted.put(id, it) }
     fun lifted(context: Context, drink: PrintDrink): ImageBitmap? = drink.plate?.let { lifted(context, it, drink.glass) }
     fun trim() = lifted.evictAll()
     fun fewer() = lifted.resize(12 * 1024 * 1024)
     /** Nothing shows through metal, clay or china. */
     private val solid = setOf(Glassware.copperMug, Glassware.julep, Glassware.tiki, Glassware.teacup)
 
+    /** A print cut out by its matte alone, small and at once. */
+    fun sketch(context: Context, drink: PrintDrink): ImageBitmap? {
+        val id = drink.plate ?: return null; val n = 256
+        lifted.get(id)?.let { return it }
+        val picture = CoastArt.path(id)?.let { decode(context, it, n) } ?: return null; val matte = decode(context, "Coast/pour/$id.webp", n) ?: return null
+        val ink = IntArray(n * n); val outline = IntArray(n * n)
+        picture.getPixels(ink, 0, n, 0, 0, n, n); matte.getPixels(outline, 0, n, 0, 0, n, n); matte.recycle()
+        for (at in ink.indices) ink[at] = (max(outline[at] shr 16 and 255, outline[at] and 255) shl 24) or (ink[at] and 0xFFFFFF)
+        picture.setHasAlpha(true); picture.setPixels(ink, 0, n, 0, 0, n, n)
+        return picture.asImageBitmap()
+    }
+
     /** Every drink of a page with where the whole of its picture lies, in page widths. One nobody painted is built from circles and straight lines. */
-    fun stand(context: Context, order: PrintOrder, plan: PrintPlan): List<Pair<Bitmap, RectF>> {
+    fun stand(context: Context, order: PrintOrder, plan: PrintPlan, hurry: Boolean = false): List<Pair<Bitmap, RectF>> {
         val bodies = (plan.job as? PrintJob.Window)?.cups
         return order.drinks.mapIndexed { i, drink ->
-            val print = lifted(context, drink)?.asAndroidBitmap(); val at = if (print != null || bodies == null) plan.plates[i] else bodies[i]
+            // A window is sketched small, so its glasses need not be cut any finer.
+            val print = (if (hurry) sketch(context, drink) else drink.plate?.let { lift(context, it, drink.glass !in solid, 480) })?.asAndroidBitmap(); val at = if (print != null || bodies == null) plan.plates[i] else bodies[i]
             (print ?: ShapeEasel.cup(drink, 420)) to RectF(at.x.toFloat(), at.y.toFloat(), at.right.toFloat(), at.bottom.toFloat())
         }
     }
@@ -624,8 +663,8 @@ internal object PigmentPlates {
     private fun low(c: Int) = min(c shr 16 and 255, min(c shr 8 and 255, c and 255))
     private fun high(c: Int) = max(c shr 16 and 255, max(c shr 8 and 255, c and 255))
 
-    private fun lift(context: Context, id: String, clear: Boolean): ImageBitmap? {
-        val n = if (PigmentPress.small(context)) 632 else 840; val cut = PaintShelf.silhouette(id)
+    private fun lift(context: Context, id: String, clear: Boolean, n: Int): ImageBitmap? {
+        val cut = PaintShelf.silhouette(id)
         val picture = CoastArt.path(id)?.let { decode(context, it, n) } ?: return null
         val matte = decode(context, "Coast/pour/$id.webp", n) ?: return null
         // Only the part with the drink on it is worked on.
