@@ -121,10 +121,10 @@ public struct PaintTouch: UIGestureRecognizerRepresentable {
     public enum Kind { case hold, swipe, tap, lift }
     let kind: Kind
     let stage: PaintStage
-    let turn: ((Double, Double) -> Void)?
+    let turn: ((Double) -> Void)?
     let lift: ((PaintLift) -> Void)?
 
-    public init(_ kind: Kind, stage: PaintStage, turn: ((Double, Double) -> Void)? = nil, lift: ((PaintLift) -> Void)? = nil) {
+    public init(_ kind: Kind, stage: PaintStage, turn: ((Double) -> Void)? = nil, lift: ((PaintLift) -> Void)? = nil) {
         self.kind = kind
         self.stage = stage
         self.turn = turn
@@ -135,6 +135,13 @@ public struct PaintTouch: UIGestureRecognizerRepresentable {
         var kind = Kind.tap
         /// This drag began in the drink, and slowly.
         var isStirring = false
+        /// A finger is down, though not yet for long enough to pour.
+        var touched: (() -> Void)?
+
+        public func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            touched?()
+            return true
+        }
 
         public func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
@@ -161,6 +168,7 @@ public struct PaintTouch: UIGestureRecognizerRepresentable {
             recognizer = pan
         }
         context.coordinator.kind = kind
+        if kind == .hold { context.coordinator.touched = { [weak stage] in stage?.ready() } }
         recognizer.delegate = context.coordinator
         return recognizer
     }
@@ -189,9 +197,7 @@ public struct PaintTouch: UIGestureRecognizerRepresentable {
             switch pan.state {
             case .began, .changed: stage.drag(offset)
             case .ended:
-                stage.endDrag()
-                let speed = pan.velocity(in: pan.view).x / width, thrown = offset + speed * 0.12
-                if abs(thrown) > 0.2 { turn?(thrown < 0 ? 1 : -1, thrown * speed > 0 ? abs(speed) : 0) }
+                if let way = stage.endDrag(offset, speed: pan.velocity(in: pan.view).x / width) { turn?(way) }
             default: stage.endDrag()
             }
         } else if kind == .tap {
@@ -218,8 +224,8 @@ public enum PaintLift { case moved(CGFloat), `let`(CGFloat, speed: CGFloat) }
 
 extension View {
     /// The glass answers to touch: hold to pour, tap to nudge it, and swipe for another where there is one. `turn` takes the
-    /// direction and how fast the glass was thrown, in page widths a second.
-    @ViewBuilder public func paintTouches(_ stage: PaintStage, turn: ((Double, Double) -> Void)? = nil, lift: ((PaintLift) -> Void)? = nil) -> some View {
+    /// direction.
+    @ViewBuilder public func paintTouches(_ stage: PaintStage, turn: ((Double) -> Void)? = nil, lift: ((PaintLift) -> Void)? = nil) -> some View {
         #if os(iOS)
         contentShape(.rect)
             .gesture(PaintTouch(.tap, stage: stage))

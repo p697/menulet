@@ -17,7 +17,7 @@ struct CoastRoom: View {
     var body: some View {
         Group {
             if let session {
-                CoastCounter(game: session, close: { dismiss() })
+                CoastCounter(game: session, close: { if !session.returnToFinished() { dismiss() } })
             } else {
                 BarInk.ivory.ignoresSafeArea()
             }
@@ -30,7 +30,8 @@ struct CoastRoom: View {
                 case .letter(let letter): game.read(letter)
                 case .freestyle: game.freestyle()
                 case nil:
-                    if recipe == nil && game.visiting { game.freestyle() }
+                    // Mixing one's own always opens there, whichever table was left last. The others keep their glasses.
+                    if recipe == nil { game.freestyle() }
                 }
                 session = game
             }

@@ -54,6 +54,29 @@ import Testing
         }
     }
 
+    /// From the last drops to the finished picture nothing jumps: no frame takes a much larger step than those around it.
+    @Test(arguments: ["mojito", "negroni", "espresso_martini", "whiskey_sour"]) func theEndOfAPourIsOneChange(_ id: String) async throws {
+        guard let press = try PourPress() else { return }
+        let recipe = try #require(Catalog.shared.recipe(id)), drink = try #require(PaintDrink.of(recipe, catalog: .shared))
+        let ending = try await press.ending(drink)
+        // From the moment the picture starts to come up: the paper follows without a jump, and the glass changes in one wave
+        // instead of settling and then moving again.
+        let steps = Array(ending.steps.drop { $0.gate <= 0 }.dropFirst(2)), paper = steps.map(\.ground).max() ?? 0
+        #expect(paper < 0.11, "\(id): the paper jumps by \(paper)")
+        let means = stride(from: 0, to: max(0, steps.count - 11), by: 12).map { from in steps[from..<from + 12].reduce(0) { $0 + $1.glass } / 12 }
+        if let peak = means.indices.max(by: { means[$0] < means[$1] }) {
+            for (before, after) in zip(means[peak...], means[peak...].dropFirst()) {
+                #expect(after <= before * 1.15 + 0.05, "\(id): it changes a second time, \(before) then \(after)")
+            }
+        }
+        if let folder = ProcessInfo.processInfo.environment["POUR_ENDING"] {
+            try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+            try PourPress.strip(ending.pictures, to: URL(filePath: folder).appending(path: "\(id).png"))
+            try ending.steps.enumerated().map { "\($0.offset),\($0.element.glass),\($0.element.ground),\($0.element.note)" }.joined(separator: "\n")
+                .write(toFile: folder + "/\(id).csv", atomically: true, encoding: .utf8)
+        }
+    }
+
     /// A level surface is level whichever way the phone was held when it came to rest.
     @Test func aStillGlassIsLevel() {
         let stage = PaintStage()
@@ -229,6 +252,48 @@ final class PourPress: @unchecked Sendable {
         rest(0.75); shoot()
         rest(6); shoot()
         return moments.map { frames[$0] }
+    }
+
+    struct Step { let glass, ground, gate: Double, note: String }
+
+    /// Every frame from the last tenth of a pour until the glass is still: how much each changes, in the glass and round it.
+    @MainActor func ending(_ drink: PaintDrink) async throws -> (steps: [Step], pictures: [CGImage]) {
+        let image = await PaintSheet.load(drink.id), sheet = try texture(#require(image)), side = 240
+        let glass = PourGlass(drink)
+        glass.isHandheld = true
+        glass.hold(at: nil)
+        while glass.poured < 0.9 { _ = glass.step(1 / 60, held: true, auto: false); _ = glass.drain() }
+        var last: [UInt8]?, steps: [Step] = [], pictures: [CGImage] = [], after = 0
+        for n in 0..<600 {
+            let moves = glass.step(1 / 60, held: glass.poured < 1, auto: false)
+            let cues = glass.drain()
+            if glass.poured >= 1 { after += 1 }
+            let frame = Self.frame(glass, side: CGFloat(side), light: .noon, scale: 1), page = try run(frame, sheet, width: side, height: side, scale: 1)
+            if let last {
+                var inside = 0.0, outside = 0.0, a = 0, b = 0
+                for y in 0..<side { for x in 0..<side {
+                    let i = (y * side + x) * 4, d = Double((0..<3).reduce(0) { $0 + abs(Int(page[i + $1]) - Int(last[i + $1])) }) / 3
+                    let row = Double(y) / Double(side) * 100, far = abs(Double(x) / Double(side) * 100 - drink.cut.cx)
+                    if row > drink.cut.top, row < drink.cut.foot, far < drink.cut.halfWidth(at: row) + 3 { inside += d; a += 1 } else { outside += d; b += 1 }
+                } }
+                steps.append(Step(glass: inside / Double(max(1, a)), ground: outside / Double(max(1, b)), gate: glass.gate,
+                                  note: String(format: "poured %.3f gate %.3f loose %.2f damp %.2f wash %.2f finish %.2f %@", glass.poured, glass.gate, glass.loose, glass.damp, glass.wash, glass.finish, "\(cues)")))
+            }
+            last = page
+            if n % 9 == 0 { pictures.append(try picture(Self.frame(glass, side: CGFloat(Self.tile), light: .noon, scale: 2), sheet)) }
+            if !moves, after > 10 { break }
+        }
+        return (steps, pictures)
+    }
+
+    static func strip(_ tiles: [CGImage], to url: URL) throws {
+        let columns = 10, rows = (tiles.count + columns - 1) / columns, side = tile
+        let page = try #require(CGContext(data: nil, width: columns * side, height: rows * side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        for (n, tile) in tiles.enumerated() { page.draw(tile, in: CGRect(x: n % columns * side, y: page.height - (n / columns + 1) * side, width: side, height: side)) }
+        let file = try #require(CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil))
+        CGImageDestinationAddImage(file, try #require(page.makeImage()), nil)
+        #expect(CGImageDestinationFinalize(file))
     }
 
     /// Ink in place of the drink, no ice and no marks: only where the paint goes is left to see.
