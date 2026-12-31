@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_recovery_open">Menulet を開く</string>
     <string name="app_name">Menulet</string>
+    <string name="widget_name">今日の一杯</string>
+    <string name="widget_description">毎日、空のグラスがひとつ。タップして注ぎましょう。</string>
 </resources>

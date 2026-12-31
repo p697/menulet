@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_recovery_open">Menulet खोलें</string>
     <string name="app_name">Menulet</string>
+    <string name="widget_name">आज का गिलास</string>
+    <string name="widget_description">हर दिन एक खाली गिलास। भरने के लिए टैप करें।</string>
 </resources>

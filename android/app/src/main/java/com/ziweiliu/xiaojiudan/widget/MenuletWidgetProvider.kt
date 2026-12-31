@@ -6,20 +6,12 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
-import com.ziweiliu.xiaojiudan.ui.coast.CoastPrint
-import com.ziweiliu.xiaojiudan.ui.coast.fitPrint
 import android.content.Intent
-import android.content.res.Configuration
-import android.graphics.Bitmap
+import android.os.Build
 import android.os.Bundle
+import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Canvas
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import com.ziweiliu.xiaojiudan.R
 import java.time.LocalDate
 import java.time.ZoneId
@@ -31,6 +23,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 
+/** "今天这杯" on the home screen (iOS `DailyGlassWidget`). Its name and its links are older than what it shows: a widget already placed has to stay. */
 class MenuletWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) = updateAsync(context, appWidgetIds)
 
@@ -59,10 +52,10 @@ class MenuletWidgetProvider : AppWidgetProvider() {
                 // This is bounded local IO. A queue cannot hold a broadcast PendingResult indefinitely.
                 withTimeout(8_000) {
                     updateMutex.withLock {
-                        val snapshot = WidgetRepository(app).load()
+                        val snapshot = WidgetRepository(app).load(placed = ids.isNotEmpty())
                         if (ids.isNotEmpty()) {
-                            val artwork = snapshot.featured?.let { renderArtwork(app, snapshot) }
-                            ids.forEach { id -> manager.updateAppWidget(id, views(app, manager, id, snapshot, artwork)) }
+                            val glass = DayGlassViews(app, snapshot)
+                            ids.forEach { id -> manager.updateAppWidget(id, views(app, manager, id, glass)) }
                             scheduleTomorrow(app)
                         }
                         // A locked user or launcher rate limit must not undo a successful widget update.
@@ -70,7 +63,7 @@ class MenuletWidgetProvider : AppWidgetProvider() {
                     }
                 }
             } catch (_: Exception) {
-                // Unreadable storage is not an empty cabinet; omit counts rather than show invented zeros.
+                // Records that cannot be read say nothing about today: only the way into the app is left.
                 ids.forEach { id -> runCatching { manager.updateAppWidget(id, recoveryViews(app, id)) } }
             } finally {
                 pending.finish()
@@ -82,59 +75,25 @@ class MenuletWidgetProvider : AppWidgetProvider() {
         private val updates = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val updateMutex = Mutex()
 
-        private fun views(context: Context, manager: AppWidgetManager, id: Int, snapshot: WidgetSnapshot, artwork: Bitmap?): RemoteViews {
+        /** One set of views for each size the launcher may give this widget. */
+        private fun views(context: Context, manager: AppWidgetManager, id: Int, glass: DayGlassViews): RemoteViews {
             val options = manager.getAppWidgetOptions(id)
-            val compact = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) < 220 || options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 180) < 150
-            val night = snapshot.theme == "dark" || (snapshot.theme == "system" && context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
-            val ink = if (night) 0xFFF2EBDD.toInt() else 0xFF2E443C.toInt()
-            val muted = if (night) 0xFFB3BCAF.toInt() else 0xFF758173.toInt()
-            val words = snapshot.words
-            val recipe = snapshot.featured
-            return RemoteViews(context.packageName, if (compact) R.layout.menulet_widget_compact else R.layout.menulet_widget).apply {
-                setInt(R.id.widget_root, "setBackgroundResource", if (night) R.drawable.widget_background_dark else R.drawable.widget_background)
-                setInt(R.id.widget_root, "setLayoutDirection", if (words.isRTL) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
-                setTextViewText(R.id.widget_heading, snapshot.heading)
-                setTextViewText(R.id.widget_recipe, recipe?.let(words::recipeName) ?: "Menulet")
-                setTextViewText(R.id.widget_tagline, recipe?.let { words.recipeContent(it, it.tagline) }.orEmpty())
-                setTextViewText(R.id.widget_ready, words.count("今晚能调 {0} 杯", snapshot.readyCount))
-                setTextViewText(R.id.widget_almost, words.count("只差一样的 {0} 杯", snapshot.almostCount))
-                setTextViewText(R.id.widget_open, words.tr(if (snapshot.hasCabinet) "查看配方" else "先整理一下酒柜"))
-                setTextViewText(R.id.widget_bar, words.tr("我的酒柜"))
-                listOf(R.id.widget_recipe, R.id.widget_ready, R.id.widget_open, R.id.widget_bar).forEach { setTextColor(it, ink) }
-                listOf(R.id.widget_heading, R.id.widget_tagline, R.id.widget_almost).forEach { setTextColor(it, muted) }
-                setViewVisibility(R.id.widget_ready, View.VISIBLE)
-                setViewVisibility(R.id.widget_almost, if (compact) View.GONE else View.VISIBLE)
-                if (artwork != null) { setImageViewBitmap(R.id.widget_art, artwork); setViewVisibility(R.id.widget_art, View.VISIBLE) }
-                else setViewVisibility(R.id.widget_art, View.GONE)
-                setContentDescription(R.id.widget_art, recipe?.let(words::recipeName).orEmpty())
-                val recipeIntent = recipe?.let { pendingActivity(context, id, MenuletShortcuts.recipeUri(it.id)) }
-                    ?: pendingActivity(context, id, MenuletShortcuts.tabUri("menu"))
-                setOnClickPendingIntent(R.id.widget_root, recipeIntent)
-                setOnClickPendingIntent(R.id.widget_recipe, recipeIntent)
-                setOnClickPendingIntent(R.id.widget_art, recipeIntent)
-                setOnClickPendingIntent(R.id.widget_open, if (snapshot.hasCabinet) recipeIntent else pendingActivity(context, id, MenuletShortcuts.tabUri("cabinet")))
-                setOnClickPendingIntent(R.id.widget_bar, pendingActivity(context, id, MenuletShortcuts.tabUri("cabinet")))
+            fun size(key: String, otherwise: Int) = options.getInt(key).takeIf { it > 0 } ?: otherwise
+            fun view(width: Float, height: Float) = glass.of(width, height).apply {
+                setOnClickPendingIntent(R.id.widget_root, pendingActivity(context, id, MenuletShortcuts.tabUri("menu")))
             }
+            @Suppress("DEPRECATION")
+            val sizes = if (Build.VERSION.SDK_INT >= 31) options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES).orEmpty().distinct().take(4) else emptyList()
+            if (sizes.isNotEmpty() && Build.VERSION.SDK_INT >= 31) return RemoteViews(sizes.associateWith { view(it.width, it.height) })
+            val narrow = size(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250).toFloat(); val low = size(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 180).toFloat()
+            return RemoteViews(view(size(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 250).toFloat(), low), view(narrow, size(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180).toFloat()))
         }
 
         private fun recoveryViews(context: Context, id: Int) = RemoteViews(context.packageName, R.layout.menulet_widget_compact).apply {
-            setTextViewText(R.id.widget_heading, "MENULET")
-            setTextViewText(R.id.widget_recipe, "Menulet")
-            setTextViewText(R.id.widget_open, context.getString(R.string.widget_recovery_open))
-            listOf(R.id.widget_ready, R.id.widget_almost, R.id.widget_tagline, R.id.widget_art, R.id.widget_bar).forEach { setViewVisibility(it, View.GONE) }
-            val pending = pendingActivity(context, id, MenuletShortcuts.tabUri("menu"))
-            setOnClickPendingIntent(R.id.widget_root, pending); setOnClickPendingIntent(R.id.widget_open, pending)
-        }
-
-        private fun renderArtwork(context: Context, snapshot: WidgetSnapshot): Bitmap {
-            val recipe = requireNotNull(snapshot.featured)
-            // A single bounded 280 KiB bitmap; full updates replace images rather than retaining partial actions.
-            val bitmap = Bitmap.createBitmap(224, 320, Bitmap.Config.ARGB_8888)
-            val plate = CoastPrint.load(context, recipe, small = true) ?: return bitmap
-            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap.asImageBitmap()), Size(224f, 320f)) {
-                fitPrint(plate, size)
-            }
-            return bitmap
+            (DayGlassViews.LINES + R.id.widget_art).forEach { setViewVisibility(it, View.GONE) }
+            setViewVisibility(R.id.widget_message, View.VISIBLE)
+            setTextViewText(R.id.widget_message, context.getString(R.string.widget_recovery_open))
+            setOnClickPendingIntent(R.id.widget_root, pendingActivity(context, id, MenuletShortcuts.tabUri("menu")))
         }
 
         private fun pendingActivity(context: Context, id: Int, uri: android.net.Uri) = PendingIntent.getActivity(context, id,
@@ -145,7 +104,7 @@ class MenuletWidgetProvider : AppWidgetProvider() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
         private fun scheduleTomorrow(context: Context) {
-            // RTC is deliberately non-waking and inexact: a decorative daily pick must not wake the device.
+            // RTC is deliberately non-waking and inexact: an empty glass must not wake the device.
             val tomorrow = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
             context.getSystemService(AlarmManager::class.java)?.set(AlarmManager.RTC, tomorrow, refreshIntent(context))
         }
