@@ -28,8 +28,8 @@ internal object PaintShelf {
     @Volatile private var rests: Map<String, PaintRest> = emptyMap()
     private val mixed = HashMap<String, PaintDrink>()
 
-    /** Read once by the shared catalog loader, off the main thread: `pour.json` and `rest.json`. */
-    fun load(cut: String, rest: String) { cuts = PaintCut.load(cut); rests = PaintRest.load(rest) }
+    /** Read once by the shared catalog loader, off the main thread: `pour.json`, `cups.json` and `rest.json`. */
+    fun load(cut: String, shapes: String, rest: String) { cuts = PaintCut.load(cut, shapes); rests = PaintRest.load(rest) }
 
     /** An edited recipe has no print, so its id never answers for another. Main thread. */
     fun of(recipe: Recipe, catalog: Catalog): PaintDrink? {

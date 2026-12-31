@@ -52,7 +52,7 @@ class PigmentPressTest {
         "six" to listOf("blue_hawaii", "bramble", "whiskey_sour", "mojito", "negroni", "pina_colada"),
     )
 
-    private val painted = MenuPosterStyle.pigments + MenuPosterStyle.window + MenuPosterStyle.shape
+    private val painted = MenuPosterStyle.pigments + MenuPosterStyle.window + MenuPosterStyle.shape + MenuPosterStyle.field + MenuPosterStyle.curtain + MenuPosterStyle.night + MenuPosterStyle.mobile + MenuPosterStyle.impasto + MenuPosterStyle.memphis
 
     @After fun restore() { PigmentPress.coarse = false; PigmentPress.broken = false; PigmentPress.clear(context) }
 
@@ -73,7 +73,7 @@ class PigmentPressTest {
             }
         }
         compose.waitForIdle()
-        assertEquals(36, pages.size)
+        assertEquals(painted.size * menus.size, pages.size)
         pages.forEach { (name, laid) ->
             val painting = laid.single().layout.paintings.single()
             val file = runBlocking { MenuImageExporter.export(context, laid, false) }.single()
@@ -301,6 +301,17 @@ class PigmentPressTest {
         }
         compose.waitForIdle()
         pages.forEach { (name, laid) -> runBlocking { MenuImageExporter.export(context, laid, false) }.first().let { it.copyTo(File(evidence, "words-$name.png"), overwrite = true); it.delete() } }
+    }
+
+    /** A drink nobody painted is drawn whole: no line of it is cut off where its picture ends. */
+    @Test fun aGlassBuiltWithCompassesIsWhole() {
+        val base = requireNotNull(bundle.catalog.recipe("negroni"))
+        for (glass in Glassware.entries) {
+            val own = PrintDrink.of(MenuEntry("own", base.copy(id = "own", glass = glass, garnish = emptyList()), "own", null, null, "", "", false, null), null)
+            val picture = ShapeEasel.cup(own, 420)
+            fun solid(x: Int, y: Int) = picture.getPixel(x, y) ushr 24 > 128
+            assertTrue("$glass", (0 until picture.height).none { solid(0, it) || solid(picture.width - 1, it) } && (0 until picture.width).none { solid(it, 0) })
+        }
     }
 
     /** Every glass on a dark wall: no paper round it, and the wall shows through its stem. */

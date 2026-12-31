@@ -3,7 +3,9 @@ package com.ziweiliu.xiaojiudan.ui.paint
 import android.graphics.*
 import androidx.core.graphics.createBitmap
 import com.ziweiliu.xiaojiudan.core.*
-import java.util.stream.IntStream
+import com.ziweiliu.xiaojiudan.core.PigmentGrain.grain
+import com.ziweiliu.xiaojiudan.core.PigmentGrain.smooth
+import com.ziweiliu.xiaojiudan.core.PigmentGrain.speckle
 import kotlin.math.*
 
 /**
@@ -70,7 +72,7 @@ internal object PigmentWindow {
         for (y in 0 until h) { reach(y * w); reach(y * w + w - 1) }
         var next = 0
         while (next < count) { val i = line[next++]; val x = i % w; if (x > 0) reach(i - 1); if (x < w - 1) reach(i + 1); if (i >= w) reach(i - w); if (i < w * (h - 1)) reach(i + w) }
-        val even = PigmentPlates.soft(FloatArray(w * h) { if (wall[it]) 0f else 1f }, w, h, 1)
+        val even = PigmentGrain.soft(FloatArray(w * h) { if (wall[it]) 0f else 1f }, w, h, 1)
         val far = 7; val unit = 1080f / w
         val shore = FloatArray(w * h) { if (even[it] > .5f) far * unit else -far * unit }
         for (y in 1 until h - 1) for (x in 1 until w - 1) {
@@ -112,21 +114,9 @@ internal object PigmentWindow {
         return all
     }
 
-    private val speckles = PigmentDice(5).let { dice -> FloatArray(65_536) { dice.next().toFloat() } }
-    private fun speckle(i: Int) = speckles[i and 65535]
-    /** Smooth noise, 0 to 1. */
-    private fun grain(x: Float, y: Float): Float {
-        // Everything on a page lies well above this, so cutting off is rounding down.
-        val i = (x + 4096).toInt() - 4096; val j = (y + 4096).toInt() - 4096; val u = x - i; val v = y - j
-        val s = u * u * (3 - 2 * u); val t = v * v * (3 - 2 * v); val top = (j and 255) shl 8; val low = (j + 1 and 255) shl 8; val left = i and 255; val right = i + 1 and 255
-        val a = speckles[top or left]; val c = speckles[low or left]
-        return (a + (speckles[top or right] - a) * s) * (1 - t) + (c + (speckles[low or right] - c) * s) * t
-    }
-    private fun step(a: Float, b: Float, v: Float): Float { val t = ((v - a) / (b - a)).coerceIn(0f, 1f); return t * t * (3 - 2 * t) }
-
     private fun lead(job: PrintJob.Window, big: Pieces, small: Pieces, shore: FloatArray, w: Int, h: Int, width: Int, hurry: Boolean, keep: () -> Unit): Bitmap {
         val height = (width * job.height).roundToInt(); val image = createBitmap(width, height); val tall = 48; val bands = (height + tall - 1) / tall; val lock = Any()
-        IntStream.range(0, bands).let { if (hurry) it else it.parallel() }.forEach { band ->
+        PigmentGrain.rows(bands, hurry) { band ->
             keep()
             val from = band * tall; val count = min(tall, height - from); val out = IntArray(width * count)
             for (row in 0 until count) glaze(out, row * width, row + from, width, big, small, shore, w, h)
@@ -155,7 +145,7 @@ internal object PigmentWindow {
                 if (e < a) { b = a; a = e; best = n } else if (e < b) b = e
             } }
             val apart = sqrt(b) - sqrt(a)
-            var bar = if (inside) step(1.6f, 4.4f, apart) else step(3.6f, 7.4f, apart)
+            var bar = if (inside) smooth(1.6f, 4.4f, apart) else smooth(3.6f, 7.4f, apart)
             if (edge < soft) bar *= (edge + soft) / (2 * soft)
             if (bar <= 0f) { out[start + column] = LEAD; continue }
             // Blown and then rolled flat, every piece keeps the pull of it: long bent streaks, in each its own way.
