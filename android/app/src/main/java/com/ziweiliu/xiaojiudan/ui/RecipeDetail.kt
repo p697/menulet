@@ -6,6 +6,7 @@ import com.ziweiliu.xiaojiudan.ProductEvent
 import com.ziweiliu.xiaojiudan.ui.art.mixing.rememberMotionAllowed
 import com.ziweiliu.xiaojiudan.ui.coast.triedRecipe
 import com.ziweiliu.xiaojiudan.ui.paint.*
+import com.ziweiliu.xiaojiudan.ui.shelf.CarriedGlass
 
 import android.content.Intent
 import android.net.Uri
@@ -106,7 +107,7 @@ import kotlinx.coroutines.launch
     // The drink as paint, where there is a print to paint it on. The first page's glass comes along with its paint as it was left.
     val drink = remember(recipe, catalog) { PaintShelf.of(recipe, catalog) }
     val shared = remember { PaintStage.shared(context) }
-    val stage = remember(recipe.id) { if (drink != null && shared.drink?.id == recipe.id) shared else PaintStage(context.applicationContext) }
+    val stage = remember(recipe.id) { CarriedGlass.take(recipe.id) ?: if (drink != null && shared.drink?.id == recipe.id) shared else PaintStage(context.applicationContext) }
     val motion = rememberMotionAllowed()
     val arrived = remember { Animatable(if (drink == null || !motion) 1f else 0f) }
     // The first page hands its glass over just before it lands, and the words come up as it does.
