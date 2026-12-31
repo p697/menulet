@@ -13,6 +13,9 @@ import json, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(HERE + '/../../..'); ART = 'Kit/Sources/Ink/Resources/Coast/'
 
+# Cream that stands on the glass and ends at its mouth: followed further down it would take the top of the wall along.
+CREAM = {'bourbon_lift'}
+
 def run(script, *args): subprocess.run([sys.executable, f'{HERE}/{script}', *args], check=True)
 def old(commit, path): return subprocess.run(['git', '-C', ROOT, 'show', f'{commit}:{ART}{path}'], check=True, capture_output=True).stdout
 
@@ -32,5 +35,5 @@ if __name__ == '__main__':
     else: run('cut.py', proof, '--write', *ids)
     run('patch.py', *ids)
     if not commit: run('../pour-rest/place.py', proof, '--write', *ids)
-    rest = json.load(open(book)); dressed = [i for i in (ids or sorted(rest)) if rest[i].get('fruit')]
+    rest = json.load(open(book)); dressed = [i for i in (ids or sorted(rest)) if rest[i].get('fruit') and i not in CREAM]
     if dressed: run('garnish.py', proof, '--write', *dressed)

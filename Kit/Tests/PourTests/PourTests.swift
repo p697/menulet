@@ -292,6 +292,7 @@ final class PourPress: @unchecked Sendable {
         glass.isHandheld = true
         glass.hold(at: nil)
         while glass.poured < 0.9 { _ = glass.step(1 / 60, held: true, auto: false); _ = glass.drain() }
+        func nods(_ box: [Double], _ x: Double, _ y: Double) -> Bool { x > box[0] - 0.04 && x < box[2] + 0.04 && y > box[1] - 0.04 && y < box[3] + 0.04 }
         var last: [UInt8]?, steps: [Step] = [], pictures: [CGImage] = [], after = 0
         for n in 0..<600 {
             let moves = glass.step(1 / 60, held: glass.poured < 1, auto: false)
@@ -303,7 +304,9 @@ final class PourPress: @unchecked Sendable {
                 for y in 0..<side { for x in 0..<side {
                     let i = (y * side + x) * 4, d = Double((0..<3).reduce(0) { $0 + abs(Int(page[i + $1]) - Int(last[i + $1])) }) / 3
                     let row = Double(y) / Double(side) * 100, far = abs(Double(x) / Double(side) * 100 - drink.cut.cx)
-                    if row > drink.cut.top, row < drink.cut.foot, far < drink.cut.halfWidth(at: row) + 3 { inside += d; a += 1 } else { outside += d; b += 1 }
+                    if row > drink.cut.top, row < drink.cut.foot, far < drink.cut.halfWidth(at: row) + 3 { inside += d; a += 1 }
+                    // A sprig nods once or twice where it has landed; that is no jump of the paper.
+                    else if !drink.rest.fruit.contains(where: { nods($0, Double(x) / Double(side), Double(y) / Double(side)) }) { outside += d; b += 1 }
                 } }
                 steps.append(Step(glass: inside / Double(max(1, a)), ground: outside / Double(max(1, b)), gate: glass.gate,
                                   note: String(format: "poured %.3f gate %.3f loose %.2f damp %.2f wash %.2f finish %.2f %@", glass.poured, glass.gate, glass.loose, glass.damp, glass.wash, glass.finish, "\(cues)")))
