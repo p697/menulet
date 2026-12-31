@@ -51,9 +51,11 @@ import com.ziweiliu.xiaojiudan.ui.coast.BarMode
 import com.ziweiliu.xiaojiudan.ui.coast.PersonalBook
 import com.ziweiliu.xiaojiudan.ui.coast.HouseOrders
 import com.ziweiliu.xiaojiudan.ui.party.EveningRoute
+import com.ziweiliu.xiaojiudan.ui.shelf.ColourLight
 import com.ziweiliu.xiaojiudan.ui.shelf.ColourScreen
 import com.ziweiliu.xiaojiudan.ui.shelf.ColourWays
 import com.ziweiliu.xiaojiudan.ui.shelf.ShelfRoute
+import com.ziweiliu.xiaojiudan.ui.shelf.rememberColourLights
 import com.ziweiliu.xiaojiudan.ui.today.PourKeeper
 import com.ziweiliu.xiaojiudan.ui.today.TodayRoute
 import com.ziweiliu.xiaojiudan.ui.wall.ArchiveRoute
@@ -96,6 +98,7 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
         MenuletTheme(state.settings.theme) {
             PourKeeper(catalog = bundle.catalog, model)
             var tab by rememberSaveable { mutableStateOf("menu") }
+            var light by rememberSaveable { mutableStateOf(ColourLight.All) }
             var route by rememberSaveable { mutableStateOf("") }
             var recipeOrigin by rememberSaveable { mutableStateOf("") }
             var coastEntry by rememberSaveable { mutableStateOf<String?>(null) }
@@ -312,6 +315,7 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
                 "editJournal" -> "journalDetail"
                 "privacy", "licenses", "plus" -> "settings"
                 "month" -> monthOrigin
+                "album" -> "search"
                 else -> ""
             } }
             // The utilities behind the colour sheet return to it. The primary pages return home.
@@ -352,7 +356,7 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
                     Box(Modifier.fillMaxSize().then(if (painted) Modifier else Modifier.padding(padding))) {
                         when (route) {
                             "album" -> workflowState.SaveableStateProvider("album") {
-                                AlbumScreen(bundle.catalog, state, onBack = { route = "" },
+                                AlbumScreen(bundle.catalog, state, onBack = { route = "search" },
                                     onRecipe = ::openRecipe, onVolume = ::openVolume)
                             }
                             "volume" -> workflowState.SaveableStateProvider("volume") {
@@ -369,7 +373,8 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
                                     openRecipe(id)
                                 }, onShareCard = { made, original -> share(made, original = original) })
                             "search" -> tabState.SaveableStateProvider("search") {
-                                SearchScreen(catalog, state, personal, ::openRecipe, onBack = { route = "" })
+                                SearchScreen(catalog, state, personal, ::openRecipe, onBack = { route = "" }, lights = rememberColourLights(menu, catalog, state),
+                                    onLight = { light = it; tab = "colours"; route = "" }, onAlbum = { route = "album" })
                             }
                             "recipe" -> if (recipe == null) Column { PageBar(tr("配方"), { route = "" }); EmptyMessage(tr("找不到这份配方"), tr("配方可能已被删除。")) } else recipe.let { RecipeDetail(it, readingCatalog, state, model, padding,
                                 onBack = { route = recipeOrigin }, onMix = if (snapshot == null) { { enterBar(it.id) } } else null, onFollow = { count -> prepare(snapshot?.copy(servings = count) ?: captureFollowSnapshot(it, catalog, state, count)) },
@@ -454,14 +459,13 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
                                 "drinkMenus" -> WallRoute(catalog, state, model, onMonth = { openMonth(it.id, "") }, onYear = { workflowState.removeState("year"); route = "year" }, onEvening = { route = "evening" },
                                     onPrint = { selectedPrint = it; route = "prints" }, onEdit = { openPoster(it) }, onCabinet = { switchTab("cabinet") },
                                     create = { draft, panel -> startMenu(MenuDocument.create(draft).encode(), panel) }, onArchive = { route = "archive" })
-                                "journal" -> JournalScreen(catalog, state, model, onEntry = ::showJournal, onNew = { log(null, "", true) })
+                                "journal" -> JournalScreen(catalog, state, model, onEntry = ::showJournal, onNew = { log(null, "", true) }, onVolume = ::openVolume)
                                 "shelf" -> key(shelf) { ShelfPage(shelf, menu, catalog, state, ::openRecipe, onBack = ::leaveChapter,
                                     onCabinet = { tab = "cabinet"; route = "ingredients" }, onNextBottle = { route = "nextBottle" }, onSearch = { route = "search" },
                                     onWrite = { selectedRecipe = ""; recipeOrigin = ""; snapshots["history"] = null; route = "editRecipe" }) }
-                                "colours" -> ColourScreen(menu, catalog, state, model, remember(state.journal, catalog) { hadCocktails(state, catalog) }, padding, ColourWays(
+                                "colours" -> ColourScreen(menu, catalog, state, model, light, { light = it }, padding, ColourWays(
                                     recipe = ::openRecipe, counter = { enterBar(mode = BarMode.Free) }, search = { route = "search" }, journal = { switchTab("journal") },
-                                    volume = ::openVolume, album = { route = "album" }, settings = { route = "settings" }, bringList = { route = "scan" },
-                                    menu = { draft -> startMenu(MenuDocument.create(draft).encode()) }))
+                                    settings = { route = "settings" }, bringList = { route = "scan" }))
                                 else -> TodayRoute(catalog, state, menu, model, padding, ::openRecipe, onCounter = { enterBar(mode = BarMode.Free) }, onEntry = ::showJournal, onMonth = { Day.today().let { openMonth(MonthPage.idOf(it.year, it.month), "") } })
                             } }
                         }
@@ -483,12 +487,5 @@ private val chapters = setOf("cabinet", "journal")
         .heightIn(min = 50.dp).padding(horizontal = 19.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(Icons.AutoMirrored.Outlined.ArrowBack, null, Modifier.size(20.dp), tint = ink.ink)
         Text(tr("色谱"), style = LocalInkType.current.body(17f), color = ink.ink)
-    }
-}
-
-/** The cocktails in the journal: whose drops keep their colour under "我喝过的". */
-private fun hadCocktails(state: AppState, catalog: Catalog): Set<String> = state.journal.mapNotNullTo(mutableSetOf()) { entry ->
-    entry.recipe?.let(catalog::recipe)?.colourKey ?: entry.recipeSnapshot?.let {
-        runCatching { StorageJson.format.decodeFromJsonElement(RecipeSnapshot.serializer(), it).recipe.colourKey }.getOrNull()
     }
 }

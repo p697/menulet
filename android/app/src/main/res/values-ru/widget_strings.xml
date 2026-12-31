@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_recovery_open">Открыть Menulet</string>
     <string name="app_name">Menulet</string>
+    <string name="widget_name">Бокал дня</string>
+    <string name="widget_description">Каждый день пустой бокал. Нажмите, чтобы наполнить.</string>
 </resources>

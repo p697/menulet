@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -42,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.AppState
 import com.ziweiliu.xiaojiudan.ui.ink.*
+import com.ziweiliu.xiaojiudan.ui.shelf.ColourLight
+import com.ziweiliu.xiaojiudan.ui.shelf.ColourLights
 import kotlinx.serialization.json.*
 
 /** A visual filter on the search page, as iOS `SearchFilter`: a base spirit, a colour or a strength. */
@@ -77,11 +80,12 @@ private sealed interface SearchFilter {
 }
 
 /**
- * "找一杯" (iOS `SearchScreen`): the search field, what the cabinet allows, then, with nothing asked yet, ways to browse:
- * recent searches, the base spirits on a shelf, taste words, colour dabs, occasions and strengths, each with how many
+ * "找一杯" (iOS `SearchScreen`): the search field, what the cabinet allows, then, with nothing asked yet, the card's rarer
+ * lights (what was had, liked, made up, and what has no alcohol) and ways to browse: recent searches, the base spirits on a shelf, taste words, colour dabs, occasions and strengths, each with how many
  * drinks it finds. A taste or an occasion is searched as a word; a spirit, colour or strength narrows the results.
  */
-@Composable fun SearchScreen(catalog: Catalog, state: AppState, personal: List<Recipe>, onRecipe: (String) -> Unit, onBack: (() -> Unit)? = null) {
+@Composable internal fun SearchScreen(catalog: Catalog, state: AppState, personal: List<Recipe>, onRecipe: (String) -> Unit, onBack: (() -> Unit)? = null,
+    lights: ColourLights, onLight: (ColourLight) -> Unit, onAlbum: () -> Unit) {
     val words = LocalWords.current
     val ink = LocalInk.current
     val focus = LocalFocusManager.current
@@ -162,6 +166,14 @@ private sealed interface SearchFilter {
                 InkButton(words.tr(if (adjusting) "收起筛选" else "调整筛选"), { adjusting = !adjusting; focus.clearFocus() }, kind = InkButtonKind.Quiet)
             }
         }
+        if (!active) item("lights") {
+            Column(Modifier.padding(top = 10.dp)) {
+                for (light in listOf(ColourLight.Mine, ColourLight.Liked, ColourLight.Creations, ColourLight.Zero)) {
+                    val count = lights.count(light)
+                    if (count > 0 || light == ColourLight.Mine || light == ColourLight.Liked) SearchWay(words.tr(light.title), count.toString(), "light." + light.name, 71L + light.name.length) { focus.clearFocus(); onLight(light) }
+                }
+            }
+        }
         if (showFilters) {
             if (recent.isNotEmpty()) item("recent") {
                 BrowseGroup(words.tr("最近搜索"), "Recent searches") {
@@ -211,6 +223,7 @@ private sealed interface SearchFilter {
                 }
             }
         }
+        if (!active) item("album") { SearchWay(words.tr("鸡尾酒画册"), null, "search.album", 83L, Modifier.padding(top = 30.dp), onAlbum) }
         if (active) {
             if (found.isEmpty()) item("empty") {
                 val filtered = filter != null || chosen != SearchAvailability.all
@@ -227,6 +240,20 @@ private sealed interface SearchFilter {
                 items(found, key = { "result-${it.id}" }) { drink -> MenuLine(drink, catalog) { record(query); onRecipe(drink.id) } }
             }
         }
+    }
+}
+
+/** A line that leads somewhere else, with how much is there. */
+@Composable private fun SearchWay(title: String, note: String?, tag: String, seed: Long, modifier: Modifier = Modifier, go: () -> Unit) {
+    val ink = LocalInk.current
+    val type = LocalInkType.current
+    Column(modifier) {
+        Row(Modifier.fillMaxWidth().testTag(tag).clickable(role = Role.Button, onClick = go).heightIn(min = 50.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, Modifier.weight(1f).alignByBaseline(), style = type.item(19f), color = ink.ink)
+            if (note != null) Text(note, Modifier.alignByBaseline(), style = type.body(16f), color = ink.inkSoft)
+        }
+        HandRule(seed = seed, color = ink.inkFaint)
     }
 }
 

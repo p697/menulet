@@ -20,8 +20,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -72,8 +72,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** Where the card leads. */
 internal class ColourWays(
-    val recipe: (String) -> Unit, val counter: () -> Unit, val search: () -> Unit, val journal: () -> Unit, val volume: () -> Unit,
-    val album: () -> Unit, val settings: () -> Unit, val bringList: () -> Unit, val menu: (DrinkMenu) -> Unit,
+    val recipe: (String) -> Unit, val counter: () -> Unit, val search: () -> Unit, val journal: () -> Unit, val settings: () -> Unit, val bringList: () -> Unit,
 )
 
 /** A glass on its way from the card to its recipe: the drop that ran over the page draws back into it there. */
@@ -93,37 +92,24 @@ private const val FOOT = 10f
  * it. Slide a finger over the sheet to read the names, lift it and that colour runs until it is the drink's page; slide off to
  * leave it. In another light every drop keeps its row and its column, and what the light has nothing to say about dries.
  */
-@Composable internal fun ColourScreen(menu: HomeMenu, catalog: Catalog, state: AppState, model: MenuletViewModel, had: Set<String>, insets: PaddingValues, ways: ColourWays) {
+@Composable internal fun ColourScreen(menu: HomeMenu, catalog: Catalog, state: AppState, model: MenuletViewModel, light: ColourLight, onLight: (ColourLight) -> Unit, insets: PaddingValues, ways: ColourWays) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val words = LocalWords.current
     val reading = remember { context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true }
-    val lights = remember(menu, catalog, had, state.favorites) { ColourLights(menu.ready, menu.drinks.map { it.recipe }, state.favoriteRecipeIDs.mapNotNull(catalog::recipe), had) }
-    var light by rememberSaveable { mutableStateOf(ColourLight.All) }
+    val lights = rememberColourLights(menu, catalog, state)
     var shelving by rememberSaveable { mutableStateOf(false) }
-    if (light == ColourLight.Creations && lights.count(light) == 0) light = ColourLight.All
+    // 找酒 can turn on another light while the shelf is open, and the last creation can be thrown away in its own.
+    if (light != ColourLight.Ready) shelving = false
+    if (light == ColourLight.Creations && lights.count(light) == 0) SideEffect { onLight(ColourLight.All) }
     val host = rememberShelfHost(catalog, state, menu, model, ways.bringList)
     val shelf = rememberShelfState()
-    fun turn(to: ColourLight) { light = to; shelving = false }
-    fun open() { light = ColourLight.Ready; shelving = true }
+    fun turn(to: ColourLight) { onLight(to); shelving = false }
+    fun open() { onLight(ColourLight.Ready); shelving = true }
     fun close() { shelving = false; shelf.stocked = emptyList(); shelf.pointed = null; shelf.leaveSearch(); host.actions.closePhoto() }
     BackHandler(shelving, ::close)
 
-    var selecting by rememberSaveable { mutableStateOf(false) }
-    if (selecting) ReadyMenuPicker(lights.shown(ColourLight.Ready), catalog, state.cabinetIngredientIDs, { selecting = false }) { selecting = false; ways.menu(it) }
-    val more = @Composable { dismiss: () -> Unit ->
-        for (item in listOf(ColourLight.Mine, ColourLight.Liked, ColourLight.Creations, ColourLight.Zero)) {
-            val count = lights.count(item)
-            if (count > 0 || item == ColourLight.Mine || item == ColourLight.Liked)
-                PaperMenuItem(words.tr(item.title), "colours.light." + item.name, note = count.toString(), isOn = light == item) { dismiss(); turn(item) }
-        }
-        HandRule(Modifier.padding(horizontal = 18.dp, vertical = 4.dp), color = LocalInk.current.inkFaint)
-        if (lights.count(ColourLight.Ready) > 0) PaperMenuItem(words.tr("制作酒单"), "colours.create-menu") { dismiss(); selecting = true }
-        PaperMenuItem(words.tr("个人配方"), "colours.volume") { dismiss(); ways.volume() }
-        PaperMenuItem(words.tr("鸡尾酒画册"), "colours.album") { dismiss(); ways.album() }
-        PaperMenuItem(words.tr("设置"), "colours.settings") { dismiss(); ways.settings() }
-    }
-    val heading = @Composable { recipe: Recipe? -> ColourHeading(recipe, light, lights, shelving, ways.search, more, ::turn) }
+    val heading = @Composable { recipe: Recipe? -> ColourHeading(recipe, light, lights, shelving, ways, ::turn) }
     val ledge = @Composable { modifier: Modifier, slide: ((ShelfSlide) -> Unit)? -> CardLedge(light, lights, host, ways, modifier, slide, ::open) }
     val box = @Composable { modifier: Modifier, slide: ((ShelfSlide) -> Unit)? -> PaintShelfPage(host.pans, host.supply, host.suggested, host.photo, host.actions, ::close, modifier, shelf, slide) }
 
@@ -328,9 +314,8 @@ private fun ledgeHeight(light: ColourLight, lights: ColourLights): Float = when 
     }
 }
 
-/** Two lights to switch between; a rarer one takes the second place while it is on. Under a finger, the drink it points at. */
-@Composable private fun ColourHeading(recipe: Recipe?, light: ColourLight, lights: ColourLights, shelving: Boolean, onSearch: () -> Unit,
-    more: @Composable (() -> Unit) -> Unit, turn: (ColourLight) -> Unit) {
+/** Two lights to switch between; a rarer one, turned on from 找酒, takes the second place while it is on. Under a finger, the drink it points at. */
+@Composable private fun ColourHeading(recipe: Recipe?, light: ColourLight, lights: ColourLights, shelving: Boolean, ways: ColourWays, turn: (ColourLight) -> Unit) {
     val ink = LocalInk.current
     val type = LocalInkType.current
     val words = LocalWords.current
@@ -379,12 +364,8 @@ private fun ledgeHeight(light: ColourLight, lights: ColourLights): Float = when 
             }
             // The open shelf has a magnifier and a count of its own.
             if (!shelving) {
-                ShelfGlyph(Icons.Outlined.Search, words.tr("找酒"), "colours.search", act = onSearch)
-                var open by remember { mutableStateOf(false) }
-                Box {
-                    ShelfGlyph(Icons.Outlined.MoreHoriz, words.tr("更多"), "colours.more") { open = true }
-                    PaperMenu(open, { open = false }) { more { open = false } }
-                }
+                ShelfGlyph(Icons.Outlined.Search, words.tr("找酒"), "colours.search", act = ways.search)
+                ShelfGlyph(Icons.Outlined.Settings, words.tr("设置"), "colours.settings", act = ways.settings)
             }
         }
     }

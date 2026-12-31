@@ -114,6 +114,8 @@ data class RecipeEditorDraft(
         val changed = pending.map { if (it.id == id) it.copy(ingredient = ingredient) else it }
         return resolved(changed, words)
     }
+    /** What the reader wrote for one part, in the unit the recipe is written in, in millilitres. */
+    fun partSize(typed: String): Double? = L10n.decimal(typed)?.let { if (ounces) it * Serving.millilitresPerOunce else it }
     fun resolveParts(millilitres: Double, words: L10n): RecipeEditorDraft {
         if (!millilitres.isFinite() || millilitres <= 0 || pending.any { it.parts != null && it.line().resolvedAmount(millilitres) == null }) return this
         return resolved(pending.map { if (it.parts != null) it.copy(amount = it.line().resolvedAmount(millilitres), parts = null) else it }, words)

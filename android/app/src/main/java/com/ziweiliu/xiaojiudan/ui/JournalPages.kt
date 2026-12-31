@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -299,7 +300,7 @@ private fun monthTitle(month: YearMonth, words: L10n): String =
  * day something was made; then every entry, newest first, under its month and day. A sticker takes the timeline to
  * its day; entries open from their rows.
  */
-@Composable fun JournalScreen(catalog: Catalog, state: AppState, model: MenuletViewModel, onEntry: (JournalEntry) -> Unit, onNew: () -> Unit) {
+@Composable fun JournalScreen(catalog: Catalog, state: AppState, model: MenuletViewModel, onEntry: (JournalEntry) -> Unit, onNew: () -> Unit, onVolume: () -> Unit) {
     val words = LocalWords.current
     val ink = LocalInk.current
     val type = LocalInkType.current
@@ -337,6 +338,8 @@ private fun monthTitle(month: YearMonth, words: L10n): String =
                     Modifier.weight(1f).padding(top = 6.dp))
                 IconButton(onClick = onNew, Modifier.offset(x = 12.dp)) { Icon(Icons.Outlined.EditNote, tr("记一杯"), tint = ink.ink) }
             }
+            // One's own recipes, notes and practice, whether or not anything is written down here yet.
+            InkButton(words.tr("我的酒谱"), onVolume, Modifier.padding(top = 6.dp).offset(x = (-12).dp).testTag("journal.volume"), InkButtonKind.Quiet, Icons.Outlined.Bookmark)
         }
         if (entries.isEmpty()) { item("empty") { JournalEmptyCard(catalog, onNew) }; return@LazyColumn }
         item("calendar") {

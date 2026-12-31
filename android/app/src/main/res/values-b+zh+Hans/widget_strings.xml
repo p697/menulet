@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_recovery_open">打开 Menulet</string>
     <string name="app_name">小酒单</string>
+    <string name="widget_name">今天这杯</string>
+    <string name="widget_description">每天一只空杯，点开把它倒满。</string>
 </resources>
