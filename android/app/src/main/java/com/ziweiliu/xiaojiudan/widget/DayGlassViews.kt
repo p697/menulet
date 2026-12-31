@@ -32,7 +32,7 @@ internal enum class GlassPlace { Small, Tall, Wide;
     companion object {
         fun of(width: Float, height: Float): GlassPlace = when {
             width >= 200 && width > height * 1.25f -> Wide
-            width >= 170 && height >= 210 -> Tall
+            width >= 220 && height >= 240 -> Tall
             else -> Small
         }
     }
@@ -98,7 +98,7 @@ internal class DayGlassViews(private val context: Context, private val snapshot:
         val english = drink?.nameEn?.takeIf { it.isNotEmpty() && words.showsEnglishEcho(it, name) }?.let { set(R.id.widget_english, it, 14f, face("InstrumentSerif-Italic.ttf", Typeface.SERIF), SOFT, SOFT_NIGHT) }
         val about = drink?.let { words.recipeContent(it, it.tagline) }?.takeIf(String::isNotBlank)
         val choices = buildList {
-            if (about != null) for (lines in listOf(2, 1)) add(listOfNotNull(label, title, english, set(R.id.widget_tagline, about, 13f, body, SOFT, SOFT_NIGHT, lines)))
+            if (about != null) for (lines in listOf(3, 2)) add(listOfNotNull(label, title, english, set(R.id.widget_tagline, about, 13f, body, SOFT, SOFT_NIGHT, lines)))
             add(listOfNotNull(label, title, english)); add(listOf(label, title)); add(listOf(title))
         }
         return (choices.firstOrNull { lines -> lines.sumOf { it.second.print.height } / density + 3 * lines.size + 5 <= height } ?: choices.last()).toMap()
@@ -135,12 +135,13 @@ internal class DayGlassViews(private val context: Context, private val snapshot:
             .setTextDirection(if (words.isRTL) TextDirectionHeuristics.RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR)
             .setAlignment(if (center) Layout.Alignment.ALIGN_CENTER else Layout.Alignment.ALIGN_NORMAL)
             .setLineSpacing(0f, 1.08f).setIncludePad(false)
+            .apply { if (Build.VERSION.SDK_INT >= 28) setUseLineSpacingFromFallbacks(true) }
             .apply { if (Build.VERSION.SDK_INT >= 29) setBreakStrategy(LineBreaker.BREAK_STRATEGY_BALANCED) }.build()
         val shown = 0 until layout.lineCount
-        // Slanted and Arabic letters reach a little past their own width.
+        // Slanted and Arabic letters reach a little past their own width, and below their line.
         val slack = 2 * density
         val left = max(0f, shown.minOf(layout::getLineLeft) - slack); val right = min(room.toFloat(), shown.maxOf(layout::getLineRight) + slack)
-        return createBitmap(max(1, ceil(right - left).toInt()), max(1, layout.height)).apply {
+        return createBitmap(max(1, ceil(right - left).toInt()), layout.height + slack.toInt()).apply {
             density = metrics.densityDpi
             Canvas(this).apply { translate(-left, 0f); layout.draw(this) }
         }

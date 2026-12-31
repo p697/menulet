@@ -32,7 +32,7 @@ class DayGlassViewsTest {
             assertEquals(true, shown(R.id.widget_tagline))
             val label = (tall.findViewById<ImageView>(R.id.widget_label).drawable as BitmapDrawable).bitmap
             assertTrue("Its smallest line can be read", label.height >= 12 * app.resources.displayMetrics.density)
-            views.of(130f, 130f).reapply(app, tall)
+            views.of(172f, 224f).reapply(app, tall)
             assertEquals(listOf(false, true, false, false), DayGlassViews.LINES.map(::shown))
             assertEquals(true, shown(R.id.widget_art))
         }
