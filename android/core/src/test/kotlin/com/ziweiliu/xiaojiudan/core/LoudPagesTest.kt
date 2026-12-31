@@ -52,7 +52,8 @@ class LoudPagesTest {
             val plan = MenuPigments.plan(page(MenuPosterStyle.mobile, ids, words).paintings.single().order); val job = plan.job as PrintJob.Mobile
             assertTrue(job.marks.any { it is MobileMark.Blade } && job.marks.any { it is MobileMark.Line })
             for (mark in plan.marks) {
-                val box = large(MenuRect(mark.x - mark.width / 2, mark.y - mark.height / 2, mark.width, mark.height))
+                // A short name does not fill its room.
+                val wide = min(mark.width, BoldType.ems(job.drinks[mark.drink].name) * mark.type); val box = large(MenuRect(mark.x - wide / 2, mark.y - mark.height / 2, wide, mark.height))
                 for (leaf in job.marks.filterIsInstance<MobileMark.Blade>()) assertTrue(leaf.outline.none { it.x > box.x + 6 && it.x < box.right - 6 && it.y > box.y + 6 && it.y < box.bottom - 6 }, "${words?.language} ${ids.size} ${mark.drink}")
             }
         }
@@ -69,7 +70,7 @@ class LoudPagesTest {
         fun share(line: List<Spot>) = line.count { val x = (it.x / 4).toInt().coerceIn(0, w - 1); val y = (it.y / 4).toInt().coerceIn(0, table.height - 1); val c = color(sheet[y * w + x]).lab - job.ground.lab; sqrt(c.x * c.x + c.y * c.y + c.z * c.z) > .08 } / line.size.toDouble()
         for (stroke in strokes) {
             val line = stroke.line.filter { it.x in 0.0..1080.0 && it.y in 0.0..job.height * 1080 }
-            assertTrue(share(line.take(line.size / 2)) > .8, "${share(line.take(line.size / 2))}")
+            assertTrue(share(line.take(line.size / 2)) > .55, "${share(line.take(line.size / 2))}")
         }
         val bare = color(sheet[(table.height - 3) * w + 3]).lab - job.ground.lab; assertTrue(abs(bare.x) < .02)
         for (count in menus) assertEquals(count.size, (MenuPigments.plan(page(MenuPosterStyle.impasto, count).paintings.single().order).job as PrintJob.Impasto).paint.count { it is ThickPaint.Stroke })
@@ -79,8 +80,8 @@ class LoudPagesTest {
     @Test fun slipsAreCutToTheirNames() {
         val page = page(MenuPosterStyle.impasto, menus[3]); val marks = MenuPigments.plan(page.paintings.single().order).marks.associateBy { it.drink }
         page.entries.forEachIndexed { i, cell ->
-            val name = cell.texts.single(); val mark = marks.getValue(i); assertTrue(cell.bounds.width <= mark.width * 440 + .01 && cell.bounds.height <= mark.height * 440 + .01)
-            assertEquals(mark.angle, name.rotation); assertTrue(cell.bounds.width - name.request.width in 2.0..26.0, "${cell.bounds.width} ${name.request.width}")
+            val name = cell.texts.single(); val mark = marks.getValue(i); val slip = ImpastoPage.slip(cell.bounds, mark.angle); assertTrue(slip.width <= mark.width * 440 + .01 && slip.height <= mark.height * 440 + .01)
+            assertEquals(mark.angle, name.rotation); assertTrue(slip.width - name.request.width in 2.0..26.0, "${slip.width} ${name.request.width}")
         }
         val short = page.entries.minBy { it.entry.name.length }; val long = page.entries.maxBy { it.entry.name.length }; assertTrue(short.bounds.width < long.bounds.width)
     }

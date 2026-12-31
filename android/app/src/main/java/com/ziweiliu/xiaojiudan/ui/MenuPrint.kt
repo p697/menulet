@@ -125,7 +125,7 @@ private fun DrawScope.dimImpasto(painting: MenuPainting, job: PrintJob.Impasto) 
 /** The slips of 一笔, torn off by hand: no two sides quite parallel. */
 private fun DrawScope.slips(layout: MenuPageLayout) = layout.paintings.forEach { painting ->
     for (mark in MenuPigments.plan(painting.order).marks) {
-        val box = layout.entries[painting.first + mark.drink].bounds; val dice = PigmentDice(mark.drink + 7); val left = box.x.toFloat(); val top = box.y.toFloat(); val right = box.right.toFloat(); val low = box.bottom.toFloat()
+        val box = ImpastoPage.slip(layout.entries[painting.first + mark.drink].bounds, mark.angle); val dice = PigmentDice(mark.drink + 7); val left = box.x.toFloat(); val top = box.y.toFloat(); val right = box.right.toFloat(); val low = box.bottom.toFloat()
         val slip = Path().apply {
             listOf(left to top, right to top, right to low, left to low).forEachIndexed { i, (x, y) -> val u = x + (dice.next().toFloat() - .5f) * 3; val v = y + (dice.next().toFloat() - .5f) * 2.4f; if (i == 0) moveTo(u, v) else lineTo(u, v) }
             close()

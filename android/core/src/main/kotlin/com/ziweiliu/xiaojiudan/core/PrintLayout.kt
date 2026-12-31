@@ -290,8 +290,12 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
         val cells = plan.marks.map { mark ->
             val entry = entries[mark.drink]; val most = mark.width * width; val tall = mark.height * width; val x = mark.x * width; val at = plan.plates[mark.drink]
             val text = snug(lettered(entry.name, most - inset * 2, tall - 4, mark.type * width, MenuAlignment.center, MenuFont.poster))
-            val wide = min(most, text.bounds.width + inset * 2 + 2); val high = min(tall, text.bounds.height + 4); val y = painting.top + mark.y * width - (tall - high) / 2
-            MenuEntryLayout(entry, MenuRect(x - wide / 2, y - high / 2, wide, high), MenuRect(at.x * width, painting.top + at.y * width, at.width * width, at.height * width), listOf(text.centred(x, y, mark.angle)))
+            val wide = min(most, text.bounds.width + inset * 2 + 2)
+            // Arabic and Thai hang further below their line than others.
+            val high = min(tall, text.bounds.height + if (entry.name.any { it.code in 0x590..0xE7F }) 9 else 4); val y = painting.top + mark.y * width - (tall - high) / 2
+            val turn = Math.toRadians(abs(mark.angle)); val w = cos(turn) * wide + sin(turn) * high; val h = sin(turn) * wide + cos(turn) * high
+            // The box around the turned slip; `ImpastoPage.slip` finds the slip in it again.
+            MenuEntryLayout(entry, MenuRect(x - w / 2, y - h / 2, w, h), MenuRect(at.x * width, painting.top + at.y * width, at.width * width, at.height * width), listOf(text.centred(x, y, mark.angle)))
         }
         return MenuRowLayout(MenuRect(0.0, painting.top, width, painting.height), cells.sortedBy { entries.indexOf(it.entry) })
     }

@@ -18,6 +18,13 @@ object ImpastoPage {
     /** One drink has the whole page to itself: down in two great bends, in shares of the page below the title. */
     private val bends = listOf(.065 to .06, .39 to -.03, .79 to .03, .833 to .24, .52 to .36, .185 to .48, .176 to .76, .52 to .95, .954 to .8)
 
+    /** A slip as it lay before it was turned by `angle`, from the box around it. */
+    fun slip(box: MenuRect, angle: Double): MenuRect {
+        val turn = Math.toRadians(abs(angle)); val c = cos(turn); val s = sin(turn); val whole = c * c - s * s
+        val wide = (box.width * c - box.height * s) / whole; val high = (box.height * c - box.width * s) / whole
+        return MenuRect(box.x + (box.width - wide) / 2, box.y + (box.height - high) / 2, wide, high)
+    }
+
     internal fun plan(order: PrintOrder): PrintPlan {
         val drinks = order.drinks; val n = drinks.size; val top = order.head * 1080 + 8; val bottom = (order.height - order.tail) * 1080 - 26
         val group = Group(drinks, top, bottom); fun turned(box: MenuRect) = if (order.mirrored) box.copy(x = 1080 - box.right) else box
