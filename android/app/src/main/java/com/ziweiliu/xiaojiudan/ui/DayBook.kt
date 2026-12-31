@@ -13,6 +13,7 @@ import com.ziweiliu.xiaojiudan.platform.LanguageController
 import com.ziweiliu.xiaojiudan.ui.paint.PaintShelf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonObject
 import java.time.Instant
 import java.time.ZoneId
@@ -26,7 +27,7 @@ internal data class DayBook(
     val days: Map<Day, DayMark>,
     /** Newest first; only months with something in them. */
     val months: List<MonthPage>,
-    /** The recipes in each day's journal. */
+    /** The recipes each day's journal says the reader had themselves. What an evening served is not among them. */
     private val drunk: Map<Day, Set<String>>,
 ) {
     fun drunk(day: Day): Set<String> = drunk[day].orEmpty()
@@ -37,23 +38,19 @@ internal data class DayBook(
         private val amber = listOf("#C98B45")
 
         fun of(state: AppState, catalog: Catalog, styles: Map<String, String> = emptyMap(), zone: ZoneId = ZoneId.systemDefault()): DayBook {
-            val days = mutableMapOf<Day, DayMark>()
-            val all = mutableListOf<DayMark>()
-            for (pour in state.pours) {
-                val day = Day.parse(pour.day) ?: continue
-                val mark = DayMark(day, pour.title, catalog.recipe(pour.recipe), pour.colors, isDrunk = false)
-                days[day] = mark; all += mark
-            }
-            val drunk = mutableMapOf<Day, MutableSet<String>>()
-            val settled = mutableSetOf<Day>()
             // Newest first: the last drink of a day is the one left standing.
-            for ((date, entry) in state.journal.map { Instant.parse(it.date) to it }.sortedByDescending { it.first }) {
-                val day = Day.of(date, zone)
-                val recipe = entry.recordedRecipe(catalog)
-                all += DayMark(day, entry.title, recipe, recipe?.look?.colors.orEmpty(), isDrunk = true)
-                recipe?.let { drunk.getOrPut(day, ::mutableSetOf) += it.id }
-                if (settled.add(day)) days[day] = DayMark(day, entry.title, recipe, recipe?.look?.colors ?: days[day]?.colors ?: amber, isDrunk = true)
-            }
+            val lines = state.journal.map { entry -> Triple(entry, entry.recordedRecipe(catalog), Instant.parse(entry.date)) }.sortedByDescending { it.third }
+            val evenings = state.keptEvenings(zone).lines(lines.map { (entry, recipe, at) -> JournalLine(entry.id, recipe?.id, at, entry.note) })
+            val drunk = mutableMapOf<Day, MutableSet<String>>()
+            val all = lines.map { (entry, recipe, at) ->
+                val day = Day.of(at, zone)
+                val served = entry.id in evenings
+                if (!served) recipe?.let { drunk.getOrPut(day, ::mutableSetOf) += it.id }
+                DayMark(day, entry.title, recipe, recipe?.look?.colors.orEmpty(), isDrunk = !served, isServed = served)
+            } + state.pours.asReversed().mapNotNull { pour -> Day.parse(pour.day)?.let { DayMark(it, pour.title, catalog.recipe(pour.recipe), pour.colors, isDrunk = false) } }
+            // The reader's own words may name a drink nobody has a colour for: it borrows that of the glass poured that day.
+            val poured = all.filter { !it.isDrunk && !it.isServed }.associateBy { it.day }
+            val days = DayMark.standing(all).mapValues { (day, mark) -> if (mark.isDrunk && mark.recipe == null) mark.copy(colors = poured[day]?.colors ?: amber) else mark }
             val months = MonthPage.pages(all).map { page ->
                 MenuPosterStyle.entries.firstOrNull { it.name == styles[page.id.toString()] }?.let { page.copy(style = it) } ?: page
             }
@@ -74,11 +71,18 @@ internal fun AppState.pouring(recipe: Recipe, title: String, now: Instant = Inst
     return copy(pours = pours.filterNot { it.day == day } + PourRecord(day, recipe.id, title, recipe.look.colors, now.seconds()))
 }
 
-/** "真喝了一杯": one entry a day for a drink, to which a photo or a line can be added later. */
-internal fun AppState.drinking(recipe: Recipe, title: String, catalog: Catalog, servings: Int = 1, note: String = "",
-    now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): AppState {
-    val today = Day.of(now, zone)
-    if (journal.any { Day.of(Instant.parse(it.date), zone) == today && it.recordedRecipe(catalog)?.id == recipe.id }) return this
+/**
+ * "真喝了一杯": one entry a day for a drink, to which a photo or a line can be added later. Having served it to friends
+ * does not count as having had one.
+ */
+internal fun AppState.drinking(recipe: Recipe, title: String, catalog: Catalog, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): AppState =
+    if (entryOn(Day.of(now, zone), recipe, catalog, zone, own = true) != null) this else writingDown(recipe, title, catalog, 1, "", now)
+
+/** What was made for friends, unless that day's journal already has the drink. */
+internal fun AppState.serving(recipe: Recipe, title: String, catalog: Catalog, servings: Int, note: String, now: Instant, zone: ZoneId): AppState =
+    if (entryOn(Day.of(now, zone), recipe, catalog, zone, own = false) != null) this else writingDown(recipe, title, catalog, servings, note, now)
+
+private fun AppState.writingDown(recipe: Recipe, title: String, catalog: Catalog, servings: Int, note: String, now: Instant): AppState {
     val snapshot = StorageJson.format.encodeToJsonElement(RecipeSnapshot.serializer(), captureFollowSnapshot(recipe, catalog, this, servings)).jsonObject
     return copy(journal = journal + JournalEntry(recipe = recipe.id, title = title, date = now.seconds(), note = note, recipeSnapshot = snapshot))
 }
@@ -87,10 +91,18 @@ internal fun AppState.drinking(recipe: Recipe, title: String, catalog: Catalog, 
 internal fun AppState.takingBack(entry: JournalEntry): AppState = if (entry in journal) copy(journal = journal - entry) else this
 
 /** Today's entry for a drink the reader said they had. */
-internal fun AppState.entryToday(recipe: Recipe, catalog: Catalog, zone: ZoneId = ZoneId.systemDefault()): JournalEntry? {
-    val today = Day.today(zone)
-    return journal.firstOrNull { Day.of(Instant.parse(it.date), zone) == today && it.recordedRecipe(catalog)?.id == recipe.id }
+internal fun AppState.entryToday(recipe: Recipe, catalog: Catalog, zone: ZoneId = ZoneId.systemDefault()): JournalEntry? =
+    entryOn(Day.today(zone), recipe, catalog, zone, own = true)
+
+private fun AppState.entryOn(day: Day, recipe: Recipe, catalog: Catalog, zone: ZoneId, own: Boolean): JournalEntry? {
+    val found = journal.filter { Day.of(Instant.parse(it.date), zone) == day && it.recordedRecipe(catalog)?.id == recipe.id }
+    if (!own || found.isEmpty()) return found.firstOrNull()
+    val evenings = keptEvenings(zone).lines(found.map { JournalLine(it.id, recipe.id, Instant.parse(it.date), it.note) })
+    return found.firstOrNull { it.id !in evenings }
 }
+
+/** The menus that had their evening. One that cannot be read says nothing about any entry. */
+private fun AppState.keptEvenings(zone: ZoneId) = KeptEvenings(drinkMenus.filter { it["guests"] is JsonArray }.mapNotNull { runCatching { MenuDocument.decode(it).menu }.getOrNull() }, zone)
 
 /** Swift reads an archive's dates to the second. */
 internal fun Instant.seconds(): String = truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString()
@@ -129,7 +141,7 @@ private val keptPicks = Kept<List<DailyPick>>()
 /** Null until the journal has been read, which happens off the page. */
 @Composable internal fun rememberDayBook(state: AppState, catalog: Catalog, model: MenuletViewModel): DayBook? {
     val styles by model.notes.monthStyles.collectAsStateWithLifecycle()
-    val from = listOf(state.pours, state.journal, catalog, styles, ZoneId.systemDefault())
+    val from = listOf(state.pours, state.journal, state.drinkMenus, catalog, styles, ZoneId.systemDefault())
     // A change that has not been worked in yet follows in a moment; an empty page until then would be worse.
     return produceState(remember { keptBook.value }, from) {
         value = keptBook.get(from) ?: withContext(Dispatchers.Default) { DayBook.of(state, catalog, styles) }.also { keptBook.set(from, it) }

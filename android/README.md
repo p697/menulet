@@ -115,6 +115,9 @@ Room 原子存储用户数据，ISO 8601 日期与 UUID 兼容 iOS schema 1。�
 - 倒过的酒是 `AppState.pours`，每天一条，和 iOS 备份同名同格式，导入时本机已有的那天不动。
 - 正在请的这一晚、每个月的画法和今天定下的那杯在 `data/LocalNotes.kt`，清空数据时一起清掉。
 - 每一页的画面（如 `ui/today/TodayPage.kt`）只收状态和回调，旁边的 `…Route.kt` 负责取数据。倒酒、记一杯、收场这些写入在 `ui/DayBook.kt` 和 `ui/Evening.kt`，由 `MenuletViewModel` 调用。
+- 请客收场分两步，次序不能换：酒单、调过的酒和喝空的瓶子先一次写完，写成了才放下这一晚（`LocalNotes.putAway`）。
+- 请客调的酒只填空着的日子，不盖掉自己当天倒过或喝过的那杯的颜色。哪几条是请客留下的，`core/KeptEvenings.kt` 从收好的酒单认出来，不另存标记；那张酒单删掉后就认不出了，会当成自己喝的。
+- 点单页将来换成在画上点杯子，只换 `ui/party/PartyOrderPage.kt` 里的 `OrderChoices`。
 
 ## Menulet Plus
 
