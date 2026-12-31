@@ -52,7 +52,7 @@ class PigmentPressTest {
         "six" to listOf("blue_hawaii", "bramble", "whiskey_sour", "mojito", "negroni", "pina_colada"),
     )
 
-    private val painted = MenuPosterStyle.pigments + MenuPosterStyle.window + MenuPosterStyle.shape + MenuPosterStyle.field + MenuPosterStyle.curtain + MenuPosterStyle.night
+    private val painted = MenuPosterStyle.pigments + MenuPosterStyle.window + MenuPosterStyle.shape + MenuPosterStyle.field + MenuPosterStyle.curtain + MenuPosterStyle.night + MenuPosterStyle.mobile + MenuPosterStyle.impasto + MenuPosterStyle.memphis
 
     @After fun restore() { PigmentPress.coarse = false; PigmentPress.broken = false; PigmentPress.clear(context) }
 

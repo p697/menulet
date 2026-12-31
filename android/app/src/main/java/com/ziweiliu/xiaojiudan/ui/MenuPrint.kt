@@ -13,6 +13,7 @@ import com.ziweiliu.xiaojiudan.ui.coast.CoastArt
 import com.ziweiliu.xiaojiudan.ui.coast.fitPrint
 import com.ziweiliu.xiaojiudan.ui.ink.InkColors
 import com.ziweiliu.xiaojiudan.ui.ink.PaperGrain
+import com.ziweiliu.xiaojiudan.ui.paint.MemphisEasel
 import com.ziweiliu.xiaojiudan.ui.paint.PaintShelf
 import com.ziweiliu.xiaojiudan.ui.paint.PigmentPress
 import kotlin.math.*
@@ -80,7 +81,60 @@ private fun DrawScope.dim(painting: MenuPainting) = when (val job = MenuPigments
     is PrintJob.Field -> dimFields(painting, job)
     is PrintJob.Curtain -> dimCurtain(painting, job)
     is PrintJob.Night -> dimNight(painting, job)
+    is PrintJob.Mobile -> hangMobile(painting, job)
+    is PrintJob.Impasto -> dimImpasto(painting, job)
+    is PrintJob.Memphis -> flatMemphis(painting, job)
     else -> Unit
+}
+
+/** 悬 is lines and flat shapes, so all of it hangs there at once. */
+private fun DrawScope.hangMobile(painting: MenuPainting, job: PrintJob.Mobile) {
+    val unit = MenuLayoutPlanner.width.toFloat() / 1080
+    withTransform({ translate(0f, painting.top.toFloat()); scale(unit, unit, Offset.Zero) }) {
+        fun Spot.at() = Offset(x.toFloat(), y.toFloat())
+        drawRect(job.ground.color, Offset.Zero, Size(1080f, painting.height.toFloat() / unit))
+        for (mark in job.marks) when (mark) {
+            is MobileMark.Blade -> drawPath(Path().apply { mark.outline.forEachIndexed { i, p -> if (i == 0) moveTo(p.x.toFloat(), p.y.toFloat()) else lineTo(p.x.toFloat(), p.y.toFloat()) }; close() }, mark.color.color)
+            is MobileMark.Line -> drawLine(mark.color.color, mark.from.at(), mark.to.at(), mark.weight.toFloat(), StrokeCap.Round, alpha = mark.alpha.toFloat())
+            is MobileMark.Dot -> drawCircle(mark.color.color, mark.radius.toFloat(), mark.at.at())
+            is MobileMark.Eye -> drawCircle(mark.color.color, mark.radius.toFloat(), mark.at.at(), style = Stroke(mark.weight.toFloat()))
+        }
+    }
+}
+
+/** All of 孟菲斯 but its glasses is flat shapes, so it is there at once. */
+private fun DrawScope.flatMemphis(painting: MenuPainting, job: PrintJob.Memphis) {
+    val unit = MenuLayoutPlanner.width.toFloat() / 1080
+    withTransform({ translate(0f, painting.top.toFloat()); scale(unit, unit, Offset.Zero) }) {
+        drawRect(job.ground.color, Offset.Zero, Size(1080f, painting.height.toFloat() / unit))
+        // What runs off its sides ends there.
+        clipRect(0f, 0f, 1080f, painting.height.toFloat() / unit) { drawIntoCanvas { canvas -> job.marks.forEach { MemphisEasel.lay(canvas.nativeCanvas, it) } } }
+    }
+}
+
+/** Where the brush of 一笔 is going to go, in thin colour. */
+private fun DrawScope.dimImpasto(painting: MenuPainting, job: PrintJob.Impasto) {
+    val unit = MenuLayoutPlanner.width.toFloat() / 1080
+    withTransform({ translate(0f, painting.top.toFloat()); scale(unit, unit, Offset.Zero) }) {
+        drawRect(job.ground.color, Offset.Zero, Size(1080f, painting.height.toFloat() / unit))
+        for (mark in job.paint) if (mark is ThickPaint.Stroke) drawPath(Path().apply { mark.line.forEachIndexed { i, p -> if (i == 0) moveTo(p.x.toFloat(), p.y.toFloat()) else lineTo(p.x.toFloat(), p.y.toFloat()) } },
+            mark.colors[0].color, alpha = .5f, style = Stroke((mark.half * 1.7).toFloat(), join = StrokeJoin.Round))
+    }
+}
+
+/** The slips of 一笔, torn off by hand: no two sides quite parallel. */
+private fun DrawScope.slips(layout: MenuPageLayout) = layout.paintings.forEach { painting ->
+    for (mark in MenuPigments.plan(painting.order).marks) {
+        val box = layout.entries[painting.first + mark.drink].bounds; val dice = PigmentDice(mark.drink + 7); val left = box.x.toFloat(); val top = box.y.toFloat(); val right = box.right.toFloat(); val low = box.bottom.toFloat()
+        val slip = Path().apply {
+            listOf(left to top, right to top, right to low, left to low).forEachIndexed { i, (x, y) -> val u = x + (dice.next().toFloat() - .5f) * 3; val v = y + (dice.next().toFloat() - .5f) * 2.4f; if (i == 0) moveTo(u, v) else lineTo(u, v) }
+            close()
+        }
+        rotate(mark.angle.toFloat(), Offset((left + right) / 2, (top + low) / 2)) {
+            translate(1f, 2f) { drawPath(slip, Color.Black, alpha = .16f); for (soft in listOf(1.2f, 2.8f)) drawPath(slip, Color.Black, alpha = .09f, style = Stroke(soft, join = StrokeJoin.Round)) }
+            drawPath(slip, Color(0xFF141416))
+        }
+    }
 }
 
 /** The room with only its lamp lit. */
@@ -168,6 +222,9 @@ private val MenuPageLayout.sheetInk get() = if (palette.dark) ivory else if (tem
 private fun MenuPageLayout.credit(text: MenuTextLayout): Color? = if (text !in header) null else when (template) {
     MenuPosterStyle.window -> if (text.role == "subtitle") leadType.copy(alpha = .88f) else leadType
     MenuPosterStyle.shape -> Color(0xFF15161B)
+    MenuPosterStyle.mobile -> Color(if (text.role == "subtitle") 0xFF17171A else 0xFFE0301E)
+    MenuPosterStyle.impasto -> Color(0xFF141416)
+    MenuPosterStyle.memphis -> Color(0xFF14121A)
     MenuPosterStyle.night -> Color(if (text.role == "subtitle") 0xFFDDBF85 else 0xFFF6EBD2)
     MenuPosterStyle.field -> Color(0xFFFFF1DC).copy(alpha = if (text.role == "subtitle") .86f else 1f)
     else -> null
@@ -196,6 +253,7 @@ internal fun DrawScope.paintBlankPrint(page: PreparedMenuPage, onto: InkColors?)
         MenuPigments.plan(painting.order).marks.forEach { mark -> layout.entries[painting.first + mark.drink].texts.forEach { early[it] = if (it.role == "echo") artColor(layout.palette.gold) else mark.color.color } }
     }
     if (layout.template == MenuPosterStyle.night) captionRules(layout)
+    if (layout.template == MenuPosterStyle.impasto) slips(layout)
     page.text.forEach { (text, measured) ->
         if (text in early) lay(text, measured, early.getValue(text))
         else if (leaded && text in names) drawText(measured, color = leadType, topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
@@ -261,6 +319,7 @@ internal fun DrawScope.paintPrint(page: PreparedMenuPage, plates: PagePlates, on
             }
             MenuPosterStyle.window -> { layout.paintings.forEach { windowFrame(it) }; cells.forEach { leadPlate(it.bounds) } }
             MenuPosterStyle.night -> captionRules(layout)
+            MenuPosterStyle.impasto -> slips(layout)
             else -> Unit
         }
         // On the page it lies on, the sheet carries that page's own grain, so no edge shows between them.

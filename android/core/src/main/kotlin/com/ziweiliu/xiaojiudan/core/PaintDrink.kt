@@ -36,9 +36,10 @@ class PaintRandom(private var state: ULong) {
 /**
  * What `scripts/android/cup_outlines.py` measured on a painted glass, in shares of its painted width: the middle and the width of its
  * foot, the colour of the drink in it, and in `rows` two letters for each of 48 rows from the top, where the glass begins and ends.
+ * `grip` is half its rim, then in shares of its painted height how far down that lies, and the highest thing over the middle of the glass.
  */
 @Serializable
-data class CupShape(val axis: Double, val stance: Double, val color: String, val rows: String)
+data class CupShape(val axis: Double, val stance: Double, val color: String, val rows: String, val grip: List<Double> = emptyList())
 
 /** What `scripts/animation/pour-masks/cut.py` measured on a print, in hundredths of its side. */
 @Serializable

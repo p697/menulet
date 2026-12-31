@@ -2,7 +2,8 @@
 """Measure the outline and the colour of every painted glass, for Android's menu styles.
 
 Android composes a page before it opens any picture, so what iOS reads off the prints while painting is measured here once:
-how far a glass reaches to either side in each of 48 rows, where its foot stands, and the colour of the drink in it.
+how far a glass reaches to either side in each of 48 rows, where its foot stands, how it is held by its rim, and the
+colour of the drink in it.
 Run it again whenever a print, its matte or `pour.json` changes:  python3 scripts/android/cup_outlines.py
 """
 
@@ -35,6 +36,30 @@ def body_of(cut: dict, glass: str) -> float:
     return min(1.0, max(0.4, (deep * widest * slender) ** 0.5 / ((cut["foot"] - cut["top"]) / 100)))
 
 
+def grip_of(picture: Image.Image, box: tuple, axis: float) -> list:
+    """How the glass is held in 悬 (iOS `MobileGrip`): half its rim and how far down that lies, and the highest thing over its middle."""
+    wide = 200
+    high = max(1, round(wide * (box[3] - box[1]) / (box[2] - box[0])))
+    alpha = picture.getchannel("A").resize((wide, high), Image.BOX, box=box).load()
+    middle = axis * wide
+
+    def reach(share: float) -> float:
+        y = min(high - 1, max(0, int(share * high)))
+        solid = [x for x in range(wide) if alpha[x, y] > 60]
+        return max(0.0, min(middle - solid[0], solid[-1] + 1 - middle)) if solid else 0.0
+
+    # The rim is where the glass has reached its width and keeps it; a balloon goes on growing from there, but slowly.
+    widest = max(reach(0.1 + 0.02 * step) for step in range(30))
+    rim = 0.0
+    while rim < 0.6 and (reach(rim) < widest * 0.6 or max(reach(rim + 0.02), reach(rim + 0.04)) > reach(rim) * 1.08):
+        rim += 0.005
+    beside = range(max(0, int(middle) - wide // 40), min(wide - 1, int(middle) + wide // 40) + 1)
+    crown = 0.0
+    while crown < rim and not any(alpha[x, min(high - 1, int(crown * high))] > 60 for x in beside):
+        crown += 0.005
+    return [round(max(reach(rim), 1.0) / wide, 3), round(rim, 3), round(min(crown, rim), 3)]
+
+
 def measure(name: str, cut: dict, glass: str) -> dict:
     side = 960
     art = next(path for path in (COAST / f"{name}.jpg", COAST / "plates" / f"{name}.webp", COAST / f"{name}.webp") if path.exists())
@@ -64,6 +89,7 @@ def measure(name: str, cut: dict, glass: str) -> dict:
     color = [round(value / total) if total else 184 for value in sums]
     return {
         "axis": round(axis, 3), "stance": round(right - left, 3), "color": "#%02X%02X%02X" % tuple(color),
+        "grip": grip_of(picture, box, axis),
         "rows": "".join("--" if row is None else ALPHABET[row[0]] + ALPHABET[row[1]] for row in rows),
     }
 

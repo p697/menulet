@@ -99,6 +99,9 @@ data class MenuPalette(val paper: String, val shade: String, val ink: String, va
             MenuPosterStyle.field -> forPaper(MenuPaper.chalkboard).copy(paper = "#2A0E1E", ink = "#FAF6EB")
             MenuPosterStyle.night -> forPaper(MenuPaper.chalkboard).copy(paper = "#081A16", ink = "#F6EBD2", gold = "#DDBF85")
             MenuPosterStyle.curtain -> forPaper(MenuPaper.ivory).copy(paper = "#F7F1E4", ink = "#1D2A26")
+            MenuPosterStyle.mobile -> forPaper(MenuPaper.ivory).copy(paper = "#F3ECDD", ink = "#173A34")
+            MenuPosterStyle.memphis -> forPaper(MenuPaper.ivory).copy(paper = "#FCE4E0", ink = "#173A34")
+            MenuPosterStyle.impasto -> forPaper(MenuPaper.ivory).copy(paper = "#F3EDE1", ink = "#173A34")
             else -> forPaper(paper)
         }
     }

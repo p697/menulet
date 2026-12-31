@@ -165,6 +165,9 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
             MenuPosterStyle.field -> signed(top, title, subtitle)
             MenuPosterStyle.curtain -> footed(top, title, subtitle)
             MenuPosterStyle.night -> lit(top, title, subtitle)
+            MenuPosterStyle.mobile -> stamped(top, title, subtitle)
+            MenuPosterStyle.impasto -> pressed(top, title, subtitle)
+            MenuPosterStyle.memphis -> awned(top, title, subtitle)
             else -> poster(top, title, subtitle)
         }
     }
@@ -251,6 +254,60 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
         return MenuRowLayout(MenuRect(0.0, painting.top, width, painting.height), cells.sortedBy { entries.indexOf(it.entry) })
     }
 
+    /** 悬: in red at the foot, as large as one line allows. One that has to break is set a little smaller where that saves it a last line of its own. */
+    private fun stamped(top: Double, title: String, subtitle: String): Heading {
+        val room = 402.0; val x = (width - room) / 2
+        fun settle(text: String, most: Double, least: Double, font: MenuFont): Line {
+            fun line(size: Double) = Line(text, size, font, room, 1.12, leading)
+            val first = line((most * room / max(1.0, wide(text, most, font)) * .985).coerceIn(least, most)); val one = line(first.size).let { it.full - measure.height(request("国", room, it.size, leading, font)) < 1 }
+            if (one) return first
+            val fewest = line(first.size * .88); fun lines(line: Line) = (line.full / measure.height(request("国", room, line.size, leading, font))).roundToInt()
+            return generateSequence(first.size) { it - .5 }.takeWhile { it > first.size * .88 }.map(::line).firstOrNull { lines(it) <= lines(fewest) } ?: fewest
+        }
+        val name = settle(title, 66.0, 35.0, MenuFont.poster); val small = if (subtitle.isEmpty()) null else settle(subtitle, 17.0, 16.5, MenuFont.posterLight)
+        val taken = name.height + (small?.let { it.height + 6 } ?: 0.0); val height = ceil(taken + 6); val extra = max(0.0, height - 62); val y = top + PICTURE + extra - 6 - taken
+        return Heading(listOfNotNull(name.at("title", x, y), small?.at("subtitle", x, y + name.height + 6)), 9.0, extra, tail = height)
+    }
+
+    /** 一笔: as heavy as the paint under it. */
+    private fun pressed(top: Double, title: String, subtitle: String): Heading {
+        val room = 398.0; val x = (width - room) / 2; fun size(text: String, most: Double, least: Double) = (most * room / max(1.0, wide(text, most, MenuFont.poster)) * .985).coerceIn(least, most)
+        val name = Line(title, size(title, 66.0, 33.0), MenuFont.poster, room, 1.12, leading); val small = if (subtitle.isEmpty()) null else Line(subtitle, size(subtitle, 16.0, 14.5), MenuFont.poster, room, 1.2, leading)
+        val height = ceil(15 + name.height + (small?.let { it.height + 4 } ?: 0.0) + 7)
+        return Heading(listOfNotNull(name.at("title", x, top + 15), small?.at("subtitle", x, top + 15 + name.height + 4)), height, max(0.0, height - 114))
+    }
+
+    /** 孟菲斯: on the yellow head, whose teeth hang down below it. */
+    private fun awned(top: Double, title: String, subtitle: String): Heading {
+        val room = 396.0; val x = (width - room) / 2; val name = Line(title, (66 * room / max(1.0, wide(title, 66.0, MenuFont.poster)) * .985).coerceIn(33.0, 66.0), MenuFont.poster, room, 1.14, leading)
+        val small = if (subtitle.isEmpty()) null else Line(subtitle, 16.0, MenuFont.poster, room, 1.2, leading); val height = ceil(14 + name.height + (small?.let { it.height + 3 } ?: 0.0) + 9) + MemphisPage.TEETH
+        return Heading(listOfNotNull(name.at("title", x, top + 14), small?.at("subtitle", x, top + 14 + name.height + 3)), height, max(0.0, height - 116))
+    }
+
+    /** 一笔: every name on a slip of black paper, no wider than it has to be. */
+    private fun slipped(entries: List<MenuEntry>, painting: MenuPainting): MenuRowLayout {
+        val plan = MenuPigments.plan(painting.order); val inset = 11.0
+        val cells = plan.marks.map { mark ->
+            val entry = entries[mark.drink]; val most = mark.width * width; val tall = mark.height * width; val x = mark.x * width; val at = plan.plates[mark.drink]
+            val text = snug(lettered(entry.name, most - inset * 2, tall - 4, mark.type * width, MenuAlignment.center, MenuFont.poster))
+            val wide = min(most, text.bounds.width + inset * 2 + 2); val high = min(tall, text.bounds.height + 4); val y = painting.top + mark.y * width - (tall - high) / 2
+            MenuEntryLayout(entry, MenuRect(x - wide / 2, y - high / 2, wide, high), MenuRect(at.x * width, painting.top + at.y * width, at.width * width, at.height * width), listOf(text.centred(x, y, mark.angle)))
+        }
+        return MenuRowLayout(MenuRect(0.0, painting.top, width, painting.height), cells.sortedBy { entries.indexOf(it.entry) })
+    }
+
+    /** As wide as its writing. Two lines come out as alike as they can. */
+    private fun snug(text: MenuTextLayout): MenuTextLayout {
+        val request = text.request; fun wide(part: String) = measure.preferredWidth(request.copy(text = part)); val whole = wide(request.text) ?: return text
+        fun narrowed(to: Double): MenuTextLayout { val own = request.copy(width = min(request.width, ceil(to) + 1)); return text.copy(request = own, bounds = text.bounds.copy(width = own.width, height = measure.height(own))) }
+        if (whole <= request.width && '\n' !in request.text) return narrowed(whole)
+        val name = request.text; val letters = name.codePoints().toArray()
+        val spaces = name.indices.filter { name[it] == ' ' }
+        val half = if (spaces.isNotEmpty()) spaces.minOf { max(wide(name.take(it)) ?: whole, wide(name.drop(it + 1)) ?: whole) }
+            else if (letters.size < 2) return text else wide(String(letters, 0, (letters.size + 1) / 2)) ?: return text
+        return narrowed(half).takeIf { it.bounds.height <= text.bounds.height + .5 } ?: text
+    }
+
     /** 色幕: large, on the plain foot under the hangings. */
     private fun footed(top: Double, title: String, subtitle: String): Heading {
         val room = 392.0; val font = MenuFont.marker
@@ -332,6 +389,7 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
         if (style == MenuPosterStyle.field) return fielded(entries, painting)
         if (style == MenuPosterStyle.curtain) return hanging(entries, painting)
         if (style == MenuPosterStyle.night) return captioned(entries, painting)
+        if (style == MenuPosterStyle.impasto) return slipped(entries, painting)
         val plan = MenuPigments.plan(painting.order); val marks = plan.marks.withIndex().associateBy { it.value.drink }
         val font = if (style == MenuPosterStyle.window) MenuFont.sign else MenuFont.poster
         val cells = entries.mapIndexed { i, entry ->

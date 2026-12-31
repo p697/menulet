@@ -6,7 +6,11 @@ import kotlin.math.*
  * How far a glass reaches to either side at every height (iOS `CupOutline` and `CurtainCup`), so that glasses can stand close and a name
  * beside a stem. In shares of the painted part of its picture, from the top down; a row with nothing in it has no sides.
  */
-class CupOutline(val sides: List<ClosedFloatingPointRange<Double>?>, /** The middle of its foot, and how wide that is. */ val axis: Double, val stance: Double, /** The drink itself, without what hangs on the rim. */ val color: Pigment) {
+class CupOutline(val sides: List<ClosedFloatingPointRange<Double>?>, /** The middle of its foot, and how wide that is. */ val axis: Double, val stance: Double, /** The drink itself, without what hangs on the rim. */ val color: Pigment,
+                 /** How it is held. */ val grip: Grip = Grip(.4, .1, .1)) {
+    /** Half its rim in shares of its width, and in shares of its height how far down that lies and the highest thing over its middle, where a thread comes down. */
+    class Grip(val half: Double, val rim: Double, val crown: Double)
+
     /** Its left and right ends between two heights, when it stands in `box`; null above and below it. */
     fun reach(box: MenuRect, from: Double, to: Double): ClosedFloatingPointRange<Double>? {
         val step = box.height / ROWS; val first = max(0, ceil((from - box.y) / step - 1).toInt()); val last = min(ROWS - 1, floor((to - box.y) / step).toInt())
@@ -32,7 +36,8 @@ class CupOutline(val sides: List<ClosedFloatingPointRange<Double>?>, /** The mid
 
         private fun read(shape: CupShape): CupOutline {
             fun place(letter: Char) = (if (letter >= 'a') letter - 'a' + 26 else letter - 'A') / ROWS.toDouble()
-            return CupOutline(shape.rows.chunked(2).map { if (it == "--") null else place(it[0])..place(it[1]) }, shape.axis, shape.stance, Pigment.of(shape.color))
+            return CupOutline(shape.rows.chunked(2).map { if (it == "--") null else place(it[0])..place(it[1]) }, shape.axis, shape.stance, Pigment.of(shape.color),
+                shape.grip.takeIf { it.size == 3 }?.let { (half, rim, crown) -> Grip(half, rim, crown) } ?: Grip(.4, .1, .1))
         }
 
         /** Nobody painted it, so it is built with a ruler and a pair of compasses. */
@@ -47,7 +52,9 @@ class CupOutline(val sides: List<ClosedFloatingPointRange<Double>?>, /** The mid
                     !cup.vessel.stem || up > bowl -> side(cup.half)
                     else -> side(if (up < cup.tall * .11) foot else .04)
                 }
-            }, middle, foot * 2 / wide, drink.colors.first().mix(drink.colors.last(), .4))
+            }, middle, foot * 2 / wide, drink.colors.first().mix(drink.colors.last(), .4),
+                // What hangs on the rim hangs at its sides; only steam and heaped ice stand over the middle.
+                Grip(cup.vessel.rim / wide, cup.top / tall, if (drink.ice == Ice.hot || drink.ice == Ice.crushed && cup.vessel.wall != null) 0.0 else cup.top / tall))
         }
     }
 }

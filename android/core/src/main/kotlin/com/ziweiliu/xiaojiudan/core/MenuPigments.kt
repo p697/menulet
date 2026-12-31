@@ -172,6 +172,12 @@ sealed interface PrintJob {
     /** `seats` from the back of the room to the front. `edge` is the far edge of the counter, `crown` and `radius` are the golden arc, `lamp` is how high the light hangs. In 1/1080 of the page's width. */
     class Night internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val seats: List<NightRoom.Seat>,
         val edge: Double, val crown: Double, val radius: Double, val lamp: Double, override val height: Double) : Standing
+    /** Everything is a line or a flat shape; the glasses hang in front of them. */
+    class Mobile internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val marks: List<MobileMark>, override val height: Double) : Standing
+    /** Strokes and drops in the order they went down. */
+    class Impasto internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val paint: List<ThickPaint.Mark>, override val height: Double) : Standing
+    /** Shapes and squiggles from the back to the front; the glasses are set in front of all but the last two, which are the page's yellow head. */
+    class Memphis internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val marks: List<MemphisMark>, override val height: Double) : Standing
     /** `size` is one highball, in 1/1080 of the page's width. */
     class Shapes internal constructor(val tiles: List<ShapePage.Tile>, val size: Double, val height: Double) : PrintJob
 }
@@ -256,6 +262,9 @@ object MenuPigments {
             MenuPosterStyle.field -> FieldPage.plan(order)
             MenuPosterStyle.curtain -> CurtainPage.plan(order)
             MenuPosterStyle.night -> NightPage.plan(order)
+            MenuPosterStyle.mobile -> MobilePage.plan(order)
+            MenuPosterStyle.memphis -> MemphisPage.plan(order)
+            MenuPosterStyle.impasto -> ImpastoPage.plan(order)
             else -> dusk(order, edge)
         }
         synchronized(rack) { rack[key] = plan }

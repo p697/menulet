@@ -129,6 +129,10 @@ internal object PigmentPress {
         val plan = MenuPigments.plan(order, edge.of(order.style)); val going = coroutineContext; val began = System.nanoTime()
         try {
             near(order, edge) ?: shelved(context, order, edge.of(order.style)) ?: when (val work = plan.job) {
+                // Everything on it is drawn while it waits; a small one would only be a softer one.
+                is PrintJob.Mobile -> null
+                is PrintJob.Memphis -> Sheet(MemphisEasel.paint(work, 540, { going.ensureActive() }) { PigmentPlates.standing(context, order, plan, it, hurry = true) }.asImageBitmap(), plain = true)
+                is PrintJob.Impasto -> Sheet(ImpastoEasel.paint(work, 360, hurry = true, { going.ensureActive() }) { PigmentPlates.standing(context, order, plan, it, hurry = true) }.asImageBitmap(), plain = true)
                 is PrintJob.Window -> Sheet(PigmentWindow.paint(work, PigmentPlates.stand(context, order, plan, hurry = true), 360, hurry = true) { going.ensureActive() }.asImageBitmap(), plain = true)
                 is PrintJob.Shapes -> Sheet(ShapeEasel.paint(work, 540).asImageBitmap(), plain = true)
                 is PrintJob.Night -> Sheet(NightEasel.paint(work, 360, hurry = true, { going.ensureActive() }) { PigmentPlates.lit(context, order, plan, it, hurry = true) }.asImageBitmap(), plain = true)
@@ -196,6 +200,9 @@ internal object PigmentPress {
             is PrintJob.Window -> Sheet(PigmentWindow.paint(work, PigmentPlates.stand(job.context, order, plan), width, keep = keep).asImageBitmap())
             is PrintJob.Shapes -> Sheet(ShapeEasel.paint(work, width).asImageBitmap())
             is PrintJob.Night -> Sheet(NightEasel.paint(work, width, keep = keep) { PigmentPlates.lit(job.context, order, plan, it) }.asImageBitmap())
+            is PrintJob.Impasto -> Sheet(ImpastoEasel.paint(work, width, keep = keep) { PigmentPlates.standing(job.context, order, plan, it) }.asImageBitmap())
+            is PrintJob.Memphis -> Sheet(MemphisEasel.paint(work, width, keep) { PigmentPlates.standing(job.context, order, plan, it) }.asImageBitmap())
+            is PrintJob.Mobile -> Sheet(MobileEasel.paint(work, width, keep) { PigmentPlates.standing(job.context, order, plan, it) }.asImageBitmap())
             is PrintJob.Curtain -> Sheet(CurtainEasel.paint(work, width, keep = keep) { PigmentPlates.standing(job.context, order, plan, it) }.asImageBitmap())
             is PrintJob.Field -> FieldEasel.paint(work, width, keep = keep) { PigmentPlates.standing(job.context, order, plan, it) }.let { (page, inks) -> Sheet(page.asImageBitmap(), inks) }
             // The system may have taken a used bench's context away while the app was out of sight. A new one gets another try.
