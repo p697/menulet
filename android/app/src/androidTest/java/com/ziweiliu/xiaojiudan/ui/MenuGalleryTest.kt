@@ -19,6 +19,7 @@ import com.ziweiliu.xiaojiudan.CatalogBundle
 import com.ziweiliu.xiaojiudan.MenuletApplication
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.ui.paint.PigmentPress
+import com.ziweiliu.xiaojiudan.ui.party.*
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -96,7 +97,24 @@ class MenuGalleryTest {
         compose.waitUntil(120_000) { compose.onAllNodesWithTag("menus.artwork.dry", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
     }
 
-    /** The two that bring their own ground, as they hang in the gallery: by day, at night, in large type and from right to left. */
+    /** A new evening is painted as a window: whole, by day and by night. */
+    @Test fun tonightHangsAsAWindow() {
+        val drinks = listOf("negroni", "espresso_martini", "pina_colada", "gin_tonic").mapNotNull(bundle.catalog::recipe)
+        val night = PartyNight(drinks.fold(DrinkMenu.create("今晚").withPosterStyle(MenuPosterStyle.window)) { all, next -> all.adding(next, bundle.catalog) })
+        var theme by mutableStateOf("light")
+        compose.setContent {
+            CompositionLocalProvider(LocalWords provides L10n("zh-Hans", bundle.translations)) {
+                key(theme) { MenuletTheme(theme) { EveningScreen(night, {}, emptyList(), emptyList(), night.menu.catalog(bundle.catalog), false, EveningActions(invite = {}, keep = {}), onBack = {}, shelf = EveningShelf()) } }
+            }
+        }
+        for (next in listOf("light", "dark")) {
+            compose.runOnIdle { theme = next }
+            compose.waitUntil(120_000) { compose.onAllNodesWithTag("menus.artwork.dry", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
+            keep("tonight-window-$next")
+        }
+    }
+
+    /** The two that bring their own ground, and the one with long shadows, as they hang in the gallery: by day, at night, in large type and from right to left. */
     @Test fun paintingsWithTheirOwnGroundHangInTheGallery() {
         val drinks = listOf("negroni", "espresso_martini", "pina_colada", "gin_tonic").mapNotNull(bundle.catalog::recipe)
         val menu = drinks.fold(DrinkMenu.create("晚餐之后")) { all, next -> all.adding(next, bundle.catalog) }
@@ -108,7 +126,7 @@ class MenuGalleryTest {
                 key(look) { MenuletTheme(theme) { MenuGallery(listOf(menu.withPosterStyle(style)), bundle.catalog, emptyMap(), menu.id, {}, {}, {}, {}, {}, {}, {}) { _, _ -> } } }
             }
         }
-        for (style in listOf(MenuPosterStyle.window, MenuPosterStyle.shape)) for ((theme, language) in listOf("light" to "zh-Hans", "dark" to "zh-Hans", "light" to "ar")) {
+        for (style in listOf(MenuPosterStyle.window, MenuPosterStyle.shape, MenuPosterStyle.light)) for ((theme, language) in listOf("light" to "zh-Hans", "dark" to "zh-Hans", "light" to "ar")) {
             compose.runOnIdle { look = Triple(style, theme, language) }
             compose.waitUntil(120_000) { compose.onAllNodesWithTag("menus.artwork.dry", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
             keep("gallery-${style.name}-$theme-$language")
