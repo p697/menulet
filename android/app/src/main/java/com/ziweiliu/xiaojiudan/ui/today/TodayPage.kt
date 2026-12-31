@@ -201,6 +201,8 @@ internal class TodayActions(
         if (old != null && (old.isDrunk || old.recipe?.id == drink.id)) return@LaunchedEffect
         val isFirst = actions.isFirstColour()
         try {
+            // Settled while the fruit still falls and the line is hidden, so it never comes up through another.
+            isTelling = isFirst
             if (motion) {
                 held = HeldMark(old)
                 flight.snapTo(0f)
@@ -211,7 +213,11 @@ internal class TodayActions(
                 delay(260)
                 landed = false
             }
-            if (isFirst) { isTelling = true; delay(4_000) }
+            if (isFirst) {
+                // Counted from when it can be read.
+                snapshotFlow { stage.isBusy }.first { !it }
+                delay(4_000)
+            }
         } finally { bead = null; held = null; landed = false; isTelling = false }
     }
     val shownMarks = held?.let { before -> if (before.mark == null) marks - day else marks + (day to before.mark) } ?: marks
