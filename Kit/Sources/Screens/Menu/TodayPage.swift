@@ -171,7 +171,7 @@ struct MonthStrip: View {
         guard let mark = page.marks[day] else {
             return page.date(day) + L10n.clauseSeparator + (day == page.day ? L10n.tr("今天还没倒") : L10n.tr("空着"))
         }
-        return [page.date(day), mark.recipe?.name ?? mark.title, mark.isDrunk ? L10n.tr("喝过") : nil].compactMap { $0 }.joined(separator: L10n.clauseSeparator)
+        return [page.date(day), mark.recipe?.name ?? mark.title, mark.isDrunk && !mark.isServed ? L10n.tr("喝过") : nil].compactMap { $0 }.joined(separator: L10n.clauseSeparator)
     }
 
     private func point(at x: CGFloat) {

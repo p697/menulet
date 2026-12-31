@@ -143,7 +143,7 @@ extension MenuPigments {
         }
         let corners = [(0.083, 0.292), (0.926, 0.264), (0.056, 0.694), (0.963, 0.736), (0.5, 0.556), (0.278, 0.958), (0.759, 0.972)]
         let walls = corners.enumerated().map { i, at in PigmentPress.Glow(x: at.0, y: at.1 * H, r: 0.389, color: panes[i % panes.count]) }
-        let sheet = PigmentPress.shared?.window(ground: RGB(hex: "#22338F"), glows: walls + glows, cups: pictures, coarse: (n > 3 ? 104 : 124) * px,
+        let sheet = shape.bare ? nil : PigmentPress.shared?.window(ground: RGB(hex: "#22338F"), glows: walls + glows, cups: pictures, coarse: (n > 3 ? 104 : 124) * px,
                                                 fine: (n > 3 ? 46 : 60) * px, seed: shape.seed, width: shape.width, height: H)
         return MenuPrint(sheet: sheet, marks: marks, plates: plates, whole: whole)
     }

@@ -224,6 +224,15 @@ internal fun DrawScope.paintMenuPage(
     }
 }
 
+/** The last drafts shown, by the very sheet they were made for: a picture left before it was dry comes back as it was seen. */
+private val drafts = kotlin.collections.ArrayDeque<Triple<PreparedMenuPage, PrintEdge, PagePlates>>()
+private fun keptDraft(sheet: PreparedMenuPage, edge: PrintEdge) = drafts.firstOrNull { it.first === sheet && it.second == edge }?.third
+private fun keepDraft(sheet: PreparedMenuPage, edge: PrintEdge, plates: PagePlates) {
+    drafts.removeAll { it.first === sheet && it.second == edge }
+    drafts.addLast(Triple(sheet, edge, plates))
+    if (drafts.size > 6) drafts.removeFirst()
+}
+
 /**
  * A page as printed. `onto` is the paper it lies on when that is its own; `edge` is how far its paint then stops short of it.
  * Without its `ground` nothing is drawn before the glasses stand, so what is behind shows until then. `onDry` is told once
@@ -238,7 +247,7 @@ internal fun DrawScope.paintMenuPage(
     var prepared by remember { mutableStateOf(dryPlates(context, sheet, edge, width)?.let { sheet to it }) }
     var laid by remember { mutableStateOf(prepared?.let { Triple(sheet, edge, width) }) }
     val drying = remember { Animatable(if (prepared == null) 0f else 1f) }
-    var draft by remember { mutableStateOf(if (prepared == null) dryPlates(context, sheet, edge, null)?.let { sheet to it } else null) }
+    var draft by remember { mutableStateOf(if (prepared == null) (dryPlates(context, sheet, edge, null) ?: keptDraft(sheet, edge))?.let { sheet to it } else null) }
     val coming = remember { Animatable(if (draft == null) 0f else 1f) }
     var under by remember { mutableStateOf<Pair<PreparedMenuPage, PagePlates>?>(null) }
     var absences by remember { mutableIntStateOf(0) }
@@ -254,6 +263,7 @@ internal fun DrawScope.paintMenuPage(
         under = draft
         coming.snapTo(0f)
         draft = sheet to quick
+        keepDraft(sheet, edge, quick)
         if (motion) coming.animateTo(1f, tween(220)) else coming.snapTo(1f)
     }
     LaunchedEffect(sheet, edge, width, absences) {
@@ -271,7 +281,7 @@ internal fun DrawScope.paintMenuPage(
             if (prepared == null) continue
             if (motion) drying.animateTo(1f, tween(350)) else drying.snapTo(1f)
             draft = null; under = null
-            if (laid == wanted) { told(); break }
+            if (laid == wanted) { drafts.removeAll { it.first === sheet }; told(); break }
         }
     }
     val dried by remember { derivedStateOf { drying.value == 1f } }

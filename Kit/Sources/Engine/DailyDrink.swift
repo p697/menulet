@@ -230,9 +230,12 @@ public struct DayMark: Hashable, Sendable {
     public let recipe: Recipe?
     /// The colours of what was in the glass, top first.
     public let colors: [String]
+    /// It is in the journal, so it was really made.
     public let isDrunk: Bool
+    /// Made for friends on an evening. Who drank it is not known, so nothing says that the reader did.
+    public let isServed: Bool
 
-    public init(day: Day, title: String, recipe: Recipe?, colors: [String], isDrunk: Bool) {
-        (self.day, self.title, self.recipe, self.colors, self.isDrunk) = (day, title, recipe, colors, isDrunk)
+    public init(day: Day, title: String, recipe: Recipe?, colors: [String], isDrunk: Bool, isServed: Bool = false) {
+        (self.day, self.title, self.recipe, self.colors, self.isDrunk, self.isServed) = (day, title, recipe, colors, isDrunk, isServed)
     }
 }

@@ -8,6 +8,7 @@
       {"source": "一共 {0} 杯 · 最常调 {1}", "contexts": ["Journal header with the drink logged most often ({1}, a drink name). en: 8 drinks logged · Your go-to: {1}"]},
       {"source": "喝过 {0} 种", "contexts": ["Menus page, beside this month's picture, and on the page of a past month: how many different drinks the reader has drunk that month. en: 5 drinks tasted"]},
       {"source": "倒过 {0} 种", "contexts": ["Menus page, beside this month's picture, when glasses were poured in the app but none was drunk yet: how many different drinks. en: 3 drinks poured"]},
+      {"source": "调过 {0} 种", "contexts": ["The same places, in a month when the reader also served friends for an evening: how many different drinks were made, whoever drank them. en: 5 drinks made"]},
       {"source": "今晚调了 {0} 杯", "contexts": ["Heading when an evening with friends ends: how many glasses the host made. en: 7 drinks made tonight"]},
       {"source": "{0} 杯", "contexts": ["Journal calendar, beside the month name: drinks logged that month. en: 3 drinks", "Home menu, under each collection cover's title: how many drinks it holds. en: 8 drinks", "Recipe page servings stepper, between − and +: how many drinks the amounts are for. en: 2 drinks", "Shared by all three: keep them plain drink counts, not journal-specific: en 1 drink / 2 drinks, not '2 logged'"]},
       {"source": "{1}，{0} 杯", "contexts": ["VoiceOver label of a collection cover on the home menu: {1} is the collection's title, {0} how many drinks it holds. en: Favorites, 4 drinks"]},

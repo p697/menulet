@@ -68,7 +68,7 @@ class MenuWallTest {
 
     @Test fun aMonthIsPaintedAnotherWayAndOpensItsDrinks() {
         var page by mutableStateOf(month(12, "negroni", "mojito", "gimlet")); var opened: String? = null
-        show { MonthScreen(page, rememberMonthSheet(page, catalog, bundle.programs), true, false, { page = page.copy(style = it) }, {}, { opened = it.id }, {}) }
+        show { MonthScreen(page, rememberMonthSheet(page, catalog, bundle.programs), true, false, true, { page = page.copy(style = it) }, {}, { opened = it.id }, {}) }
         compose.onNodeWithTag("month.share").assertIsEnabled()
         compose.onNodeWithTag("month.page").performScrollToNode(hasTestTag("menu.appearance"))
         compose.onNodeWithTag("menu.style.window").assertIsSelected()
@@ -83,7 +83,7 @@ class MenuWallTest {
     }
 
     @Test fun anEmptyMonthHasNothingToPaintOrShare() {
-        show { MonthScreen(MonthPage(2026, 10), null, false, false, {}, {}, {}, {}) }
+        show { MonthScreen(MonthPage(2026, 10), null, false, false, true, {}, {}, {}, {}) }
         compose.onNodeWithText("这个月没有倒过酒。").assertIsDisplayed()
         compose.onNodeWithTag("month.share").assertIsNotEnabled(); compose.onNodeWithTag("menu.appearance").assertDoesNotExist()
     }
@@ -95,6 +95,24 @@ class MenuWallTest {
         compose.onNodeWithTag("year.month.10").assertIsDisplayed().performClick()
         compose.onNodeWithTag("year.month.9").assertIsNotEnabled()
         assertEquals(listOf(10), opened)
+    }
+
+    /** The wall is left while it paints and comes back: what was laid while nobody looked must still reach it. */
+    @Test fun aWallLeftWhileItPaintsShowsEveryCoverOnItsReturn() {
+        val menus = PaintedStyles.deck.take(4).mapIndexed { i, style -> menu("画 $i ${System.nanoTime()}", "negroni", "mojito", listOf("gimlet", "daiquiri", "margarita", "bramble")[i]).withPosterStyle(style) }
+        val page = month(12, "bramble", "mai_tai"); var away by mutableStateOf(false)
+        compose.mainClock.autoAdvance = true
+        show { if (away) MonthScreen(page, rememberMonthSheet(page, catalog, bundle.programs), true, false, true, {}, {}, {}, {})
+            else Column { MenuWall(page, menus, catalog, bundle.programs, null, WallActions(month = { away = true })) } }
+        for (wait in listOf(0L, 300L, 1200L)) {
+            Thread.sleep(wait)
+            compose.onNodeWithTag("menus.month").performClick()
+            compose.runOnIdle { away = false }
+        }
+        for (menu in menus) {
+            compose.onNodeWithTag("menus.wall").performScrollToNode(hasTestTag("menus.cover.${menu.id}"))
+            compose.waitUntil(20_000) { compose.onAllNodes(hasTestTag("menus.artwork.dry") and hasAnyAncestor(hasTestTag("menus.cover.${menu.id}")), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        }
     }
 
     private fun Int.dpOf() = androidx.compose.ui.unit.Dp(toFloat())

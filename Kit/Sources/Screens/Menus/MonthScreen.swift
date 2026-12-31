@@ -44,7 +44,7 @@ public struct MonthScreen: View {
 
     private var words: String {
         if page.glasses.isEmpty { return isCurrent ? L10n.tr("这个月还是空的，倒第一杯就开始画。") : L10n.tr("这个月没有倒过酒。") }
-        return isCurrent ? L10n.tr("倒过的、喝过的，都画在这一张上。") : L10n.count("喝过 {0} 种", page.drunk)
+        return isCurrent ? L10n.tr("倒过的、喝过的，都画在这一张上。") : page.words
     }
 
     private func row(_ glass: DayMark) -> some View {
@@ -70,7 +70,18 @@ public struct MonthScreen: View {
     }
 }
 
-/// Twelve windows. The months ahead are sheets still to be painted.
+extension MonthPage {
+    /// Its picture on the wall and in the year, which the month grows out of and goes back into.
+    var cover: String { "month.\(id)" }
+
+    /// How many drinks there were, and what is known of them: friends had some of those that were made for an evening.
+    var words: String {
+        if drunk == 0 { return L10n.count("倒过 {0} 种", glasses.count) }
+        return hasServed ? L10n.count("调过 {0} 种", drunk) : L10n.count("喝过 {0} 种", drunk)
+    }
+}
+
+/// The year in the pictures it has so far. A month without one is only a name, and takes no more room than that.
 public struct YearScreen: View {
     let year: Int
     let years: [Int]
@@ -79,6 +90,7 @@ public struct YearScreen: View {
     let turn: (Int) -> Void
     let open: (MonthPage) -> Void
     @State private var size = CGSize.zero
+    @Environment(\.inkZoom) private var zoom
     @Environment(\.inkTheme) private var theme
     @Environment(\.isOpenSpread) private var isOpenSpread
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -91,14 +103,17 @@ public struct YearScreen: View {
     public var body: some View {
         // Open, half the year lies on each page and no window is folded.
         PaperSpread {
-            InkScroll {
-                VStack(alignment: .leading, spacing: 18) {
-                    heading
-                    windows(isOpenSpread ? 1...6 : 1...12)
+            ScrollViewReader { scroll in
+                InkScroll {
+                    VStack(alignment: .leading, spacing: 18) {
+                        heading
+                        windows(isOpenSpread ? 1...6 : 1...12)
+                    }
+                    // Beside the system's column of controls the far page is narrower; both halves are drawn to its measure.
+                    .frame(maxWidth: isOpenSpread ? 330 : 1080).frame(maxWidth: .infinity)
+                    .padding(.horizontal, 21).padding(.top, 8).padding(.bottom, 40)
                 }
-                // Beside the system's column of controls the far page is narrower; both halves are drawn to its measure.
-                .frame(maxWidth: isOpenSpread ? 330 : 1080).frame(maxWidth: .infinity)
-                .padding(.horizontal, 21).padding(.top, 8).padding(.bottom, 40)
+                .onChange(of: year, initial: true) { if let latest { scroll.scrollTo(latest, anchor: .bottom) } }
             }
         } facing: {
             InkScroll {
@@ -134,19 +149,24 @@ public struct YearScreen: View {
     }
 
     private func windows(_ months: ClosedRange<Int>) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: columns), spacing: 18) {
-            ForEach(months, id: \.self) { month in cell(month) }
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .bottom), count: columns), spacing: 18) {
+            ForEach(months, id: \.self) { month in cell(month).id(month) }
         }
     }
 
+    private var latest: Int? { pages.filter { !$0.value.glasses.isEmpty }.keys.max() }
+
     private func cell(_ month: Int) -> some View {
         let page = pages[month] ?? MonthPage(year: year, month: month)
-        return Button { open(page) } label: {
+        return Button { zoom.from(page.cover) { open(page) } } label: {
             VStack(spacing: 5) {
-                MonthPicture(page: page, catalog: catalog, small: true)
-                Text(verbatim: L10n.date(page.first.date, template: "LLL")).font(InkFont.body(14)).foregroundStyle(theme.inkSoft).lineLimit(1).minimumScaleFactor(0.6)
+                // The first sheet of all waits for its paint; no other empty one is laid out.
+                if !page.glasses.isEmpty || latest == nil && page.year == Day().year && month == Day().month {
+                    MonthPicture(page: page, catalog: catalog, small: true).inkZoomSource(page.cover)
+                }
+                Text(verbatim: L10n.date(page.first.date, template: "LLL")).font(InkFont.body(14)).foregroundStyle(theme.inkSoft.opacity(page.glasses.isEmpty ? 0.6 : 1)).lineLimit(1).minimumScaleFactor(0.6)
             }
-            .contentShape(.rect)
+            .frame(maxWidth: .infinity).contentShape(.rect)
         }
         .buttonStyle(.plain).disabled(page.glasses.isEmpty)
         .accessibilityLabel(L10n.date(page.first.date, template: "LLLL"))

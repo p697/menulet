@@ -41,12 +41,14 @@ struct MonthContainer: View {
 struct YearContainer: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
-    @State private var year = Day().year
+    @State private var turned: Int?
 
     var body: some View {
+        // In January the pictures are still last year's.
+        let year = turned ?? model.months.first?.year ?? Day().year
         YearScreen(year: year, years: Set(model.months.map(\.year) + [Day().year]).sorted(),
                    pages: Dictionary(model.months.filter { $0.year == year }.map { ($0.month, $0) }, uniquingKeysWith: { first, _ in first }),
-                   catalog: model.catalog, turn: { year = $0 }) { router.push(.month($0.year, $0.month), in: .drinkMenus) }
+                   catalog: model.catalog, turn: { turned = $0 }) { router.push(.month($0.year, $0.month), in: .drinkMenus) }
             .navigationBarTitleDisplayMode(.inline)
             .paperBack()
             .toolbarBackground(.hidden, for: .navigationBar)

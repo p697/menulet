@@ -13,11 +13,21 @@ class PlusAccessTest {
     }
 
     @Test fun onlyAPlusPaintingWaitsForThePurchaseBeforeItLeaves() {
+        val all = PlusAccess.sold(MenuPosterStyle.entries)
+        assertEquals("lily dots woodcut engraving crayon memphis impasto field tower mobile ledger night curtain", all.joinToString(" ") { it.name })
         for (style in MenuPosterStyle.entries) {
-            assertTrue(PlusAccess.canHandOut(menu.withPosterStyle(style), purchased = true))
-            assertEquals(style !in PlusAccess.paintings, PlusAccess.canHandOut(menu.withPosterStyle(style), purchased = false))
+            assertTrue(PlusAccess.canHandOut(menu.withPosterStyle(style), purchased = true, sold = all))
+            assertEquals(!PlusAccess.needsPlus(style), PlusAccess.canHandOut(menu.withPosterStyle(style), purchased = false, sold = all))
         }
-        assertEquals("lily dots woodcut engraving crayon memphis impasto field tower mobile ledger night curtain", PlusAccess.paintings.joinToString(" ") { it.name })
+    }
+
+    /** What is sold is always something this app can paint, and it follows the painters as they come. */
+    @Test fun nothingIsSoldBeforeItCanBePainted() {
+        assertEquals(MenuPosterStyle.paintings.filter { it in PaintedStyles && PlusAccess.needsPlus(it) }, PlusAccess.paintings)
+        assertEquals(emptyList(), PlusAccess.sold(listOf(MenuPosterStyle.dusk, MenuPosterStyle.window, MenuPosterStyle.shape, MenuPosterStyle.cut)))
+        assertEquals(listOf(MenuPosterStyle.lily, MenuPosterStyle.night), PlusAccess.sold(listOf(MenuPosterStyle.night, MenuPosterStyle.dusk, MenuPosterStyle.lily)))
+        // A menu brought over from iOS in a style without a painter is a plain list here, and leaves as one.
+        for (style in MenuPosterStyle.entries.filter { it !in PlusAccess.paintings }) assertTrue(PlusAccess.canHandOut(menu.withPosterStyle(style), purchased = false), style.name)
     }
 
     @Test fun theDeckIsTurnedAsOnIOS() {

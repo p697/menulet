@@ -128,7 +128,13 @@ Room 原子存储用户数据，ISO 8601 日期与 UUID 兼容 iOS schema 1。�
 
 ## Menulet Plus
 
-策略在 `core/PlusAccess.kt`，与 iOS `PlusAccess.swift` 一致：不在免费名单里的画法都算 Plus，都能随便试、随便存，只有存图、分享和让朋友点单时才问一次（`canHandOut`）。个人配方和无酒精专题不再有任何限制，存东西也从不去问 Google Play。付费页的文案还是旧的，换掉之前不能发版。
+策略在 `core/PlusAccess.kt`，与 iOS `PlusAccess.swift` 一致：不在免费名单里的画法都算 Plus，都能随便试、随便存，只有存图、分享和让朋友点单时才问一次（`canHandOut`）。个人配方、无酒精、酒架和请客没有任何限制，存东西也从不去问 Google Play。
+
+安卓只卖画得出的：在售的是 `PlusAccess.paintings`，即算 Plus 又登记在 `PaintedStyles` 里的画法，付费页、名字旁的小字「Plus」和拦截都读它，补一款就自动多一款。一款都没有时什么也不卖：设置里不出现「解锁 Menulet Plus」，没有任何地方会问，付费页没有价格和购买按钮，只留「恢复购买」；买过的人照样看到「已买断」。iOS 存来的、安卓还画不出的画法按列表显示，也按列表免费导出。付费页的文案说的是「几种」，头一次上架至少凑两款。
+
+- `ui/PlusGate.kt` 是唯一的拦截处（酒单页和编辑页的存图、分享，请客时让朋友点单）。想做的事随页面状态保存，Play 的页面把应用挤掉也不丢。买到后付费页自己收起，接着做刚才的事；取消购买留在原页；没买就关页，那件事作罢，以后到账也不会突然弹出分享。待付款时说明原因，页面还开着就等到账后继续。刚启动时先等 Google Play 答复，买过的人不会看到付费页。
+- `ui/PlusPaintings.kt` 把要卖的画法各画成一张小画，画的是眼前这张酒单，从中间往外挂。大字时改成写名字，手机横放时画在文字旁边。
+- `PlusGateTest`、`PlusPaywallTest` 用假的 Google Play 走一遍购买、取消、待付款和重建页面。后者用免费画法顶替在售画法，截图存在应用外部目录的 `plus-<宽>x<高>/`。
 
 权益只来自 Play Billing（`billing/`）：`PlusStore` 不自行持久化，启动与每次回到前台查询 `INAPP` 购买，只认 `PURCHASED`，`PENDING` 不解锁；未确认的购买会 acknowledge（否则 Play 三天后退款）。查询失败沿用上次结果，不因网络误解锁或误上锁；被更新答复抢先的旧查询只能证明已购买，不能撤销。待付款时不再重复拉起购买。Play 未回调时，回到前台 5 秒后结束“正在处理”。没有 Google Play 的设备显示“无法连接 Google Play”和重试，不会崩溃或解锁。恢复购买即点击后重新查询。`GooglePlayBilling` 是唯一接触 Billing Library 的类，其余逻辑由假实现单测覆盖。
 

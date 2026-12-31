@@ -60,8 +60,9 @@ import java.time.format.TextStyle
 /**
  * One month as a picture, the ways it can be painted, and the glasses it is painted from, the latest first (iOS
  * `MonthScreen`). `share` sends the picture on, or with `true` keeps it among the photos; `busy` while that is being done.
+ * Without Plus (`owned`) the paintings that are part of it are marked.
  */
-@Composable internal fun MonthScreen(page: MonthPage, sheet: PreparedMenuPage?, isCurrent: Boolean, busy: Boolean, repaint: (MenuPosterStyle) -> Unit, share: (Boolean) -> Unit, open: (Recipe) -> Unit, onBack: () -> Unit) {
+@Composable internal fun MonthScreen(page: MonthPage, sheet: PreparedMenuPage?, isCurrent: Boolean, busy: Boolean, owned: Boolean, repaint: (MenuPosterStyle) -> Unit, share: (Boolean) -> Unit, open: (Recipe) -> Unit, onBack: () -> Unit) {
     val words = LocalWords.current
     val ink = LocalInk.current
     val type = LocalInkType.current
@@ -72,7 +73,9 @@ import java.time.format.TextStyle
             LazyColumn(Modifier.fillMaxSize().testTag("month.page"), horizontalAlignment = Alignment.CenterHorizontally, contentPadding = PaddingValues(start = 21.dp, end = 21.dp, top = 8.dp, bottom = 40.dp)) {
                 val line = Modifier.widthIn(max = 640.dp).fillMaxWidth()
                 if (!beside) item("picture") { picture(Modifier.padding(bottom = 20.dp).widthIn(max = 460.dp).fillMaxWidth()) }
-                if (sheet != null) item("styles") { StyleTray(page.style, line.padding(bottom = 18.dp), choose = repaint) }
+                if (sheet != null) item("styles") { StyleTray(page.style, line.padding(bottom = 18.dp), name = { style, on ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) { StyleName(style, on); PlusMark(style, owned) }
+                }, choose = repaint) }
                 item("words") {
                     Text(when {
                         page.glasses.isEmpty() -> words.tr(if (isCurrent) "这个月还是空的，倒第一杯就开始画。" else "这个月没有倒过酒。")

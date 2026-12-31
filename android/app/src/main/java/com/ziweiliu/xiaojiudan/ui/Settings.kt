@@ -118,7 +118,8 @@ import kotlinx.coroutines.withContext
                         colors = SwitchDefaults.colors(checkedTrackColor = ink.accent, checkedThumbColor = ink.shine))
                 }
             }
-            Box(Modifier.padding(top = 26.dp)) {
+            // Nothing to sell, nothing to say about it; whoever has Plus still finds it here.
+            if (plus.hasPlus || com.ziweiliu.xiaojiudan.core.PlusAccess.paintings.isNotEmpty()) Box(Modifier.padding(top = 26.dp)) {
                 SettingsCard {
                     SettingsLink(if (plus.hasPlus) tr("Menulet Plus · 已买断") else tr("解锁 Menulet Plus"),
                         if (plus.hasPlus) Icons.Outlined.Verified else Icons.Outlined.AutoAwesome, Modifier.testTag("settings.plus")) { onInfo("plus") }

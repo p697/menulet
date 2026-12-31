@@ -63,7 +63,7 @@ enum WoodcutSheet: PictureSheet {
                 rooms = trio.map { $0.column == 1 ? $0.cell - 10 : 2 * min($0.x < 540 ? $0.x - 12 : 1068 - $0.x, abs(540 - $0.x) - 8) }
             }
         }
-        let easel = PigmentEasel(width: shape.width, tall: shape.height)
+        let easel = shape.easel
         if let easel {
             PigmentEasel.burst(block, on: easel.page, tall: easel.tall)
             for place in places {

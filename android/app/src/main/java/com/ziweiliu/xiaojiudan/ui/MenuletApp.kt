@@ -415,7 +415,7 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
                             "scan" -> ScanScreen(catalog, bundle.translations["zh-Hant"].orEmpty(), model, onBack = { route = "" })
                             "settings" -> SettingsScreen(state, model, catalog, onBack = { route = "" }, onInfo = { route = it })
                             "privacy", "licenses" -> SupportScreen(route, onBack = { route = "settings" })
-                            "plus" -> PlusScreen(model.plus, catalog, onBack = { route = "settings" })
+                            "plus" -> PlusScreen(model.plus, catalog, bundle.programs, onBack = { route = "settings" })
                             "nextBottle" -> NextBottleScreen(catalog, state, model, onBack = { route = "" }, onRecipe = ::openRecipe, onAdd = { route = "ingredients" })
                             "kitchen" -> KitchenScreen(catalog, state, model, onBack = { route = "" })
                             "batch" -> recipe?.let { workflowState.SaveableStateProvider("batch-$batchSession") { BatchScreen(it, readingCatalog, onBack = { route = "recipe" }, onFollow = ::prepareChosen, onParty = { seed, count -> workflowState.removeState("party-$partySession"); partySession = UUID.randomUUID().toString(); partyOrigin = "batch"; partySeedID = seed.id; partyServings = count; route = "party" }) } }

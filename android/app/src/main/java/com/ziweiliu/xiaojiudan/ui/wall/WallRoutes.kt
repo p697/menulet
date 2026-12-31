@@ -81,7 +81,7 @@ internal fun prints(menus: List<DrinkMenu>): List<DrinkMenu> = DrinkMenu.sorted(
         val bar = WindowInsets.statusBars.getTop(LocalDensity.current)
         val runsUp = menu.selectedPaper.colors.night == LocalInk.current.night && menu.selectedPosterStyle.let { it == MenuPosterStyle.dusk || it == MenuPosterStyle.swatch }
         Box(Modifier.align(Alignment.TopCenter).offset { IntOffset(0, if (runsUp) -bar else 0) }.aspectRatio(1f / COVER_TALL).pictureStands(menu.cover))
-        MenuGallery(prints, catalog, programs, selected, onSelect, ::back, { creating = true }, onEdit, onOrder, onDrink, onPaper) { id, style -> model.repaintMenu(id, style) }
+        MenuGallery(prints, catalog, programs, selected, onSelect, ::back, { creating = true }, onEdit, onOrder, onDrink, onPaper, model.plus) { id, style -> model.repaintMenu(id, style) }
     }
     if (creating) MenuCreation(catalog, state, onCabinet, create) { creating = false }
 }
@@ -114,7 +114,8 @@ private fun MenuletViewModel.repaintMenu(id: String, style: MenuPosterStyle) = c
     val today = rememberToday()
     val month = Math.floorMod(id - 1, 12) + 1
     val page = (rememberDayBook(state, catalog, model) ?: return).month((id - month) / 12, month)
-    val sheet = rememberMonthSheet(page, catalog, rememberPrograms(model))
+    val programs = rememberPrograms(model)
+    val sheet = rememberMonthSheet(page, catalog, programs)
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     fun share(gallery: Boolean) {
@@ -130,10 +131,12 @@ private fun MenuletViewModel.repaintMenu(id: String, style: MenuPosterStyle) = c
             finally { busy = false }
         }
     }
+    // Any style can be looked at and kept; Plus is asked for when the picture leaves.
+    val handOut = rememberPlusGate<Boolean>(model.plus, remember(page, catalog, words) { page.painting(catalog, words) }, catalog, programs) { share(it) }
     fun back() { PictureZoom.leave(page.cover); onBack() }
     BackHandler(onBack = ::back)
     PictureStage({ MonthPicture(page, sheet, small = true) }) {
-        MonthScreen(page, sheet, isCurrent = id == MonthPage.idOf(today.year, today.month), busy, repaint = { if (it != page.style) model.repaint(page, it) }, ::share, open = { onRecipe(it.id) }, onBack = ::back)
+        MonthScreen(page, sheet, isCurrent = id == MonthPage.idOf(today.year, today.month), busy, ownsPlus(model.plus), repaint = { if (it != page.style) model.repaint(page, it) }, handOut, open = { onRecipe(it.id) }, onBack = ::back)
     }
     message?.let { text -> AlertDialog({ message = null }, text = { Text(words.tr(text)) }, confirmButton = { TextButton({ message = null }) { Text(words.tr("好")) } }) }
 }

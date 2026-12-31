@@ -92,18 +92,22 @@ enum TowerSheet: PictureSheet {
         let glasses = cups.map { TowerGlass($0) }, bodies = drinks.map { MenuPigments.stature($0.glass) }, names = drinks.map { setting($0.name) }
         let alone = drinks.count == 1 ? monument(glasses[0], bodies[0], names[0], shape) : nil
         let (stage, stands, labels) = alone.map { ($0.stage, [$0.stand], [$0.label]) } ?? piled(glasses, bodies, names, shape)
-        easel.moon(stage.middle, radius: stage.radius, horizon: stage.horizon, sky: ground, pale: moon, dust: dust, mirrored: shape.mirrored)
         func across(_ x: Double) -> Double { shape.mirrored ? 1080 - x : x }
-        // From the ground up: a glass stands on the rim of the one below, never behind it.
-        for s in stands.reversed() {
-            easel.stand(cups[s.drink], axis: glasses[s.drink].axis, tall: s.tall, on: CGPoint(x: across(s.foot.x), y: s.foot.y),
-                        degrees: shape.mirrored ? -s.degrees : s.degrees, flipped: s.flipped != shape.mirrored)
+        if !shape.bare {
+            easel.moon(stage.middle, radius: stage.radius, horizon: stage.horizon, sky: ground, pale: moon, dust: dust, mirrored: shape.mirrored)
+            // From the ground up: a glass stands on the rim of the one below, never behind it.
+            for s in stands.reversed() {
+                easel.stand(cups[s.drink], axis: glasses[s.drink].axis, tall: s.tall, on: CGPoint(x: across(s.foot.x), y: s.foot.y),
+                            degrees: shape.mirrored ? -s.degrees : s.degrees, flipped: s.flipped != shape.mirrored)
+            }
         }
         let plates = stands.sorted { $0.drink < $1.drink }.map { s -> CGRect in
             let cup = cups[s.drink], w: Double = s.tall * cup.aspect / cup.bounds.width, h: Double = s.tall / cup.bounds.height
             let axis: Double = (cup.bounds.minX + glasses[s.drink].axis * cup.bounds.width) * w, start = s.flipped != shape.mirrored ? w - axis : axis
             return CGRect(x: across(s.foot.x) - start, y: s.foot.y - cup.bounds.maxY * h, width: w, height: h).applying(.init(scaleX: 1 / 1080, y: 1 / 1080))
         }
+        // The names are printed on the moon, and wait for it.
+        guard !shape.bare else { return MenuPrint(plates: plates) }
         return MenuPrint(sheet: easel.finish(), marks: labels.sorted { $0.drink < $1.drink }.map {
             MenuPigments.mark($0.drink, x: across($0.box.midX), y: $0.box.midY, width: $0.box.width, height: $0.box.height, type: $0.type, color: $0.color)
         }, plates: plates)

@@ -61,7 +61,7 @@ class PlusStore(private val billing: PlayBilling, private val scope: CoroutineSc
     }
 
     /**
-     * The repository's answer for a save past the free allowance. Right after launch Play may not have answered yet;
+     * The answer for a menu about to leave the app in a Plus style. Right after launch Play may not have answered yet;
      * wait for that first answer (bounded) so an owner is not shown the paywall by a race.
      */
     suspend fun entitlement(): Boolean {
