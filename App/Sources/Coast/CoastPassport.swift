@@ -24,6 +24,9 @@ import Observation
     private(set) var replies: [String: CoastCup] = [:]
     var nextLetter: CoastLetter? { CoastLetter.all.first { replies[$0.id] == nil } }
 
+    /// The maker's own glass and the way back through it, until the app is closed. Only the glass itself is written down.
+    @ObservationIgnored var freestyle: (draft: CoastSession.Draft, history: [CoastSession.Draft])?
+
     func readLetters(in catalog: Catalog) {
         replies = CoastSession.Journal.read(from: defaults).validReplies(in: catalog)
     }
@@ -47,6 +50,7 @@ import Observation
         marks = []
         seen = []
         replies = [:]
+        freestyle = nil
         defaults.removeObject(forKey: Self.key)
     }
 
