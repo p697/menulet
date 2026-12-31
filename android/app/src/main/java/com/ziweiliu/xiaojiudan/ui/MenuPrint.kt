@@ -84,8 +84,19 @@ private fun DrawScope.dim(painting: MenuPainting) = when (val job = MenuPigments
     is PrintJob.Mobile -> hangMobile(painting, job)
     is PrintJob.Impasto -> dimImpasto(painting, job)
     is PrintJob.Memphis -> flatMemphis(painting, job)
+    is PrintJob.Lily -> washed(painting, Brush.verticalGradient(0f to Color(0xFFC99ABF), .35f to Color(0xFF8F92C4), .72f to Color(0xFF7480B8), 1f to job.ground.color, startY = painting.top.toFloat(), endY = painting.bottom))
+    is PrintJob.Dots -> {
+        // The view from far off: sky, water, lawn and shade inside their frame.
+        washed(painting, Brush.verticalGradient(.18f to Color(0xFFDCDDF2), .21f to Color(0xFF7E9C93), .27f to Color(0xFFA9B2EA), .36f to Color(0xFFB3BBEA), .42f to Color(0xFFD2D545), .56f to Color(0xFFD9D53E), .68f to Color(0xFF7561AE), 1f to Color(0xFF6547A8), startY = painting.top.toFloat(), endY = painting.bottom))
+        drawRect(job.ground.color, Offset(6f, painting.top.toFloat() + 6), Size(MenuLayoutPlanner.width.toFloat() - 12, painting.height.toFloat() - 12), style = Stroke(12f))
+    }
+    is PrintJob.Engraving -> washed(painting, Brush.radialGradient(listOf(Color(0xFFF6E9CD), job.ground.color), Offset(MenuLayoutPlanner.width.toFloat() / 2, (painting.top + painting.height / 2).toFloat()), 280f))
     else -> Unit
 }
+
+private val MenuPainting.bottom get() = (top + height).toFloat()
+/** Evening water, or old paper. */
+private fun DrawScope.washed(painting: MenuPainting, wash: Brush) = drawRect(wash, Offset(0f, painting.top.toFloat()), Size(MenuLayoutPlanner.width.toFloat(), painting.height.toFloat()))
 
 /** 悬 is lines and flat shapes, so all of it hangs there at once. */
 private fun DrawScope.hangMobile(painting: MenuPainting, job: PrintJob.Mobile) {
@@ -224,15 +235,27 @@ private fun MenuPageLayout.credit(text: MenuTextLayout): Color? = if (text !in h
     MenuPosterStyle.shape -> Color(0xFF15161B)
     MenuPosterStyle.mobile -> Color(if (text.role == "subtitle") 0xFF17171A else 0xFFE0301E)
     MenuPosterStyle.impasto -> Color(0xFF141416)
+    MenuPosterStyle.engraving -> Color(0xFF2A1C12)
+    MenuPosterStyle.dots -> Color(0xFF2C1259)
     MenuPosterStyle.memphis -> Color(0xFF14121A)
     MenuPosterStyle.night -> Color(if (text.role == "subtitle") 0xFFDDBF85 else 0xFFF6EBD2)
+    MenuPosterStyle.lily -> Color(0xFFFFF6E6)
     MenuPosterStyle.field -> Color(0xFFFFF1DC).copy(alpha = if (text.role == "subtitle") .86f else 1f)
     else -> null
 }
 
+/** The night water that gathers behind what is written on 睡莲, close to the letters and further out. */
+private fun MenuPageLayout.dusk(text: MenuTextLayout): List<Shadow> {
+    if (template != MenuPosterStyle.lily || text in footer) return emptyList()
+    val water = artColor(palette.paper)
+    return if (text.role == "name") listOf(Shadow(water.copy(alpha = .6f), blurRadius = 7f), Shadow(water.copy(alpha = .85f), blurRadius = 2.4f)) else listOf(Shadow(water.copy(alpha = .8f), blurRadius = 10f), Shadow(water.copy(alpha = .9f), blurRadius = 3.4f))
+}
+
 /** One piece of type where it belongs, turned about its middle. */
-private fun DrawScope.lay(text: MenuTextLayout, measured: TextLayoutResult, color: Color) {
-    if (text.rotation == 0.0) return drawText(measured, color = color, topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
+private fun DrawScope.lay(text: MenuTextLayout, measured: TextLayoutResult, color: Color, shadows: List<Shadow> = emptyList()) {
+    val at = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat())
+    shadows.forEach { drawText(measured, color = color, topLeft = at, shadow = it) }
+    if (text.rotation == 0.0) return drawText(measured, color = color, topLeft = at)
     val center = Offset((text.bounds.x + text.bounds.width / 2).toFloat(), (text.bounds.y + text.bounds.height / 2).toFloat())
     rotate(text.rotation.toFloat(), center) { drawText(measured, color = color, topLeft = center - Offset(measured.size.width / 2f, measured.size.height / 2f)) }
 }
@@ -255,10 +278,9 @@ internal fun DrawScope.paintBlankPrint(page: PreparedMenuPage, onto: InkColors?)
     if (layout.template == MenuPosterStyle.night) captionRules(layout)
     if (layout.template == MenuPosterStyle.impasto) slips(layout)
     page.text.forEach { (text, measured) ->
-        if (text in early) lay(text, measured, early.getValue(text))
+        if (text in early) lay(text, measured, early.getValue(text), layout.dusk(text))
         else if (leaded && text in names) drawText(measured, color = leadType, topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
-        else if (text !in names && text.role != "rowName") drawText(measured, color = layout.credit(text) ?: layout.sheetInk.copy(alpha = if (text.role == "subtitle") .8f else 1f),
-            topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
+        else if (text !in names && text.role != "rowName") lay(text, measured, layout.credit(text) ?: layout.sheetInk.copy(alpha = if (text.role == "subtitle") .8f else 1f), layout.dusk(text))
     }
 }
 
@@ -327,7 +349,7 @@ internal fun DrawScope.paintPrint(page: PreparedMenuPage, plates: PagePlates, on
             alpha = if (dark) .15f else .11f, blendMode = if (dark) BlendMode.Screen else BlendMode.Multiply)
         page.text.forEach { (text, measured) ->
             val color = inks[text] ?: layout.credit(text) ?: if (text.role == "subtitle") ink.copy(alpha = .8f) else if (text.ink == MenuInk.soft) artColor(layout.palette.soft) else if (text.role == "echo") artColor(layout.palette.gold) else ink
-            lay(text, measured, color)
+            lay(text, measured, color, layout.dusk(text))
         }
         // The names of 长影 lie on the cloth, under the glasses that throw them.
         if (style == MenuPosterStyle.light) cells.forEach(::plate)

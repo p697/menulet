@@ -188,6 +188,17 @@ sealed interface PrintJob {
     }
     /** Shapes and squiggles from the back to the front; the glasses are set in front of all but the last two, which are the page's yellow head. */
     class Memphis internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val marks: List<MemphisMark>, override val height: Double) : Standing
+    /** A pond. From `foot` down the water belongs to the title; `names` are where it has to lie dark and calm. In 1/1080 of the page's width. */
+    class Lily internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val foot: Double, val names: List<MenuRect>,
+        val mirrored: Boolean, override val height: Double) : Standing
+    /** A plate of copper. `names` are kept clear of leaves, `foot` is how much of the border the frame hides at the bottom, `pitch` the distance between two lines. In 1/1080 of the page's width. */
+    class Engraving internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val names: List<MenuRect>, val foot: Double, val pitch: Double,
+        override val height: Double) : Standing {
+        override fun behind(i: Int) = ground
+    }
+    /** A lawn by the water. `hills`, `shore` and `dusk` are where they begin on this page, from the top; a `titled` page keeps its sky free. In 1/1080 of the page's width. */
+    class Dots internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val names: List<DotsPage.Name>,
+        val hills: Double, val shore: Double, val dusk: Double, val titled: Boolean, val mirrored: Boolean, override val height: Double) : Standing
     /** `size` is one highball, in 1/1080 of the page's width. */
     class Shapes internal constructor(val tiles: List<ShapePage.Tile>, val size: Double, val height: Double) : PrintJob
 }
@@ -277,6 +288,9 @@ object MenuPigments {
             MenuPosterStyle.mobile -> MobilePage.plan(order)
             MenuPosterStyle.memphis -> MemphisPage.plan(order)
             MenuPosterStyle.impasto -> ImpastoPage.plan(order)
+            MenuPosterStyle.lily -> LilyPage.plan(order)
+            MenuPosterStyle.dots -> DotsPage.plan(order)
+            MenuPosterStyle.engraving -> EngravingPage.plan(order)
             else -> dusk(order, edge)
         }
         synchronized(rack) { rack[key] = plan }

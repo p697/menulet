@@ -51,8 +51,27 @@ import kotlin.math.roundToInt
 
 internal data class PreparedMenuPage(val layout: MenuPageLayout, val text: List<Pair<MenuTextLayout, TextLayoutResult>>, val words: L10n)
 
-/** Layout at a constant design density; the exact shaped glyphs are reused for preview and export. */
-@Composable internal fun rememberMenuPages(menu: DrinkMenu, catalog: Catalog, programs: Map<String, PreparationProgram> = emptyMap()): List<PreparedMenuPage> {
+/** Measures and sets the type of a page. Paintings that carry their title take their height from it, so whoever orders one needs this too. */
+internal class MenuTypesetter(private val words: L10n, private val fonts: Map<MenuFont, FontFamily>, private val setter: () -> TextMeasurer) : MenuTextMeasure {
+    private val measurer = setter()
+    /** The same for another thread: a measurer keeps what it has set and is not to be shared. */
+    fun aside() = MenuTypesetter(words, fonts, setter)
+    fun measure(request: MenuTextRequest, constrained: Boolean = true): TextLayoutResult = measurer.measure(
+        text = AnnotatedString(request.text), style = TextStyle(fontFamily = fonts[request.font], fontWeight = when (request.font) { MenuFont.poster -> FontWeight.Black; MenuFont.broad -> FontWeight.Bold; MenuFont.posterLight -> FontWeight.Medium; MenuFont.marker -> if (words.language == "zh-Hans" || words.language in InkType.latinLanguages) null else FontWeight.Bold; else -> null }, fontSize = request.fontSize.sp,
+            lineHeight = (request.fontSize * 1.25 + request.lineSpacing).sp, letterSpacing = request.tracking.sp,
+            // Balance short centered notes, especially in the narrow column beside a glass.
+            lineBreak = if (request.fontSize >= 27 ||
+                (request.font == MenuFont.body && request.alignment == MenuAlignment.center && request.text.length <= 120)
+            ) LineBreak.Heading else LineBreak.Simple,
+            textDirection = if (words.isRTL) TextDirection.Rtl else TextDirection.Ltr,
+            textAlign = when (request.alignment) { MenuAlignment.leading -> TextAlign.Start; MenuAlignment.center -> TextAlign.Center; MenuAlignment.trailing -> TextAlign.End }),
+        constraints = if (constrained) floor(request.width).toInt().coerceAtLeast(1).let { Constraints(minWidth = it, maxWidth = it) } else Constraints(),
+        overflow = TextOverflow.Visible, softWrap = constrained)
+    override fun height(request: MenuTextRequest) = measure(request).size.height.toDouble()
+    override fun preferredWidth(request: MenuTextRequest) = measure(request, false).size.width.toDouble()
+}
+
+@Composable internal fun rememberTypesetter(): MenuTypesetter {
     val words = LocalWords.current
     val assets = LocalContext.current.assets
     val fonts = remember(assets, words.language) {
@@ -83,24 +102,14 @@ internal data class PreparedMenuPage(val layout: MenuPageLayout, val text: List<
     }
     val resolver = LocalFontFamilyResolver.current
     val direction = if (words.isRTL) LayoutDirection.Rtl else LayoutDirection.Ltr
-    val measurer = remember(resolver, direction) { TextMeasurer(resolver, Density(1f, 1f), direction, cacheSize = 512) }
-    return remember(menu, catalog, words, measurer, fonts, programs) {
-        fun measure(request: MenuTextRequest, constrained: Boolean = true): TextLayoutResult = measurer.measure(
-            text = AnnotatedString(request.text), style = TextStyle(fontFamily = fonts[request.font], fontWeight = when (request.font) { MenuFont.poster -> FontWeight.Black; MenuFont.broad -> FontWeight.Bold; MenuFont.posterLight -> FontWeight.Medium; MenuFont.marker -> if (words.language == "zh-Hans" || words.language in InkType.latinLanguages) null else FontWeight.Bold; else -> null }, fontSize = request.fontSize.sp,
-                lineHeight = (request.fontSize * 1.25 + request.lineSpacing).sp, letterSpacing = request.tracking.sp,
-                // Balance short centered notes, especially in the narrow column beside a glass.
-                lineBreak = if (request.fontSize >= 27 ||
-                    (request.font == MenuFont.body && request.alignment == MenuAlignment.center && request.text.length <= 120)
-                ) LineBreak.Heading else LineBreak.Simple,
-                textDirection = if (words.isRTL) TextDirection.Rtl else TextDirection.Ltr,
-                textAlign = when (request.alignment) { MenuAlignment.leading -> TextAlign.Start; MenuAlignment.center -> TextAlign.Center; MenuAlignment.trailing -> TextAlign.End }),
-            constraints = if (constrained) floor(request.width).toInt().coerceAtLeast(1).let { Constraints(minWidth = it, maxWidth = it) } else Constraints(),
-            overflow = TextOverflow.Visible, softWrap = constrained)
-        val native = object : MenuTextMeasure {
-            override fun height(request: MenuTextRequest) = measure(request).size.height.toDouble()
-            override fun preferredWidth(request: MenuTextRequest) = measure(request, false).size.width.toDouble()
-        }
-        MenuLayoutPlanner(native, cut = PigmentPlates::cut).plan(menu.layered(programs), catalog, words).map { page -> PreparedMenuPage(page, page.texts.map { it to measure(it.request) }, words) }
+    return remember(words, fonts, resolver, direction) { MenuTypesetter(words, fonts) { TextMeasurer(resolver, Density(1f, 1f), direction, cacheSize = 512) } }
+}
+
+/** Layout at a constant design density; the exact shaped glyphs are reused for preview and export. */
+@Composable internal fun rememberMenuPages(menu: DrinkMenu, catalog: Catalog, programs: Map<String, PreparationProgram> = emptyMap()): List<PreparedMenuPage> {
+    val words = LocalWords.current; val type = rememberTypesetter()
+    return remember(menu, catalog, words, type, programs) {
+        MenuLayoutPlanner(type, cut = PigmentPlates::cut).plan(menu.layered(programs), catalog, words).map { page -> PreparedMenuPage(page, page.texts.map { it to type.measure(it.request) }, words) }
     }
 }
 
@@ -191,15 +200,16 @@ private fun dryPlates(context: Context, page: PreparedMenuPage, edge: PrintEdge,
     return PagePlates(glasses, sheets)
 }
 
-/** Lay the neighbouring sheets out to dry. */
-internal suspend fun dryAhead(context: Context, menu: DrinkMenu, catalog: Catalog, words: L10n, programs: Map<String, PreparationProgram>, page: Int, styles: List<MenuPosterStyle>, edge: PrintEdge) {
+/** Lay the neighbouring sheets out to dry. `edge` is how each of them will meet the paper round it. */
+internal suspend fun dryAhead(context: Context, menu: DrinkMenu, catalog: Catalog, words: L10n, programs: Map<String, PreparationProgram>, page: Int, styles: List<MenuPosterStyle>, type: MenuTypesetter, edge: (MenuPageLayout) -> PrintEdge) {
+    val aside = type.aside()
     for (style in styles.filter { it in MenuPosterStyle.pigments || it.isPicture }) {
-        // The paint only follows the drinks and their order, never the type set over it.
-        val paintings = withContext(CoastArt.worker) {
-            MenuLayoutPlanner(cut = PigmentPlates::cut).plan(menu.withPosterStyle(style).layered(programs), catalog, words).getOrNull(page)?.paintings
-        }.orEmpty()
-        paintings.forEach { painting ->
-            PigmentPress.print(context, painting.order, PigmentPress.width(context, paintings.size), edge, PigmentPress.Turn.ahead)
+        // A picture with its title inside is as tall as that needs, so it has to be planned with the type it will be shown with.
+        val layout = withContext(CoastArt.worker) {
+            MenuLayoutPlanner(aside, cut = PigmentPlates::cut).plan(menu.withPosterStyle(style).layered(programs), catalog, words).getOrNull(page)
+        } ?: continue
+        layout.paintings.forEach { painting ->
+            PigmentPress.print(context, painting.order, PigmentPress.width(context, layout.paintings.size), edge(layout), PigmentPress.Turn.ahead)
             if (style == MenuPosterStyle.group || style == MenuPosterStyle.light) withContext(CoastArt.worker) {
                 painting.order.drinks.forEach { PigmentPlates.lifted(context, it) }
             }
