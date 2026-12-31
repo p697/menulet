@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.ziweiliu.xiaojiudan.billing.PlusStore
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.ui.art.mixing.rememberMotionAllowed
 import com.ziweiliu.xiaojiudan.ui.ink.*
@@ -42,7 +43,7 @@ import kotlin.math.*
 @Composable internal fun MenuGallery(
     menus: List<DrinkMenu>, catalog: Catalog, programs: Map<String, PreparationProgram>,
     selected: String?, onSelect: (String) -> Unit, onShelf: () -> Unit, onCreate: () -> Unit, onOpen: (String) -> Unit, onOrder: (String) -> Unit,
-    onDrink: (RecipeSnapshot) -> Unit, onPaper: (DrinkMenu.Paper?) -> Unit, onSave: (String, MenuPosterStyle) -> Unit,
+    onDrink: (RecipeSnapshot) -> Unit, onPaper: (DrinkMenu.Paper?) -> Unit, plus: PlusStore? = null, onSave: (String, MenuPosterStyle) -> Unit,
 ) {
     val words = LocalWords.current
     val type = LocalInkType.current
@@ -106,6 +107,9 @@ import kotlin.math.*
             finally { busy = false }
         }
     }
+    // Any style can be looked at and kept; Plus is asked for when the picture leaves.
+    val handOut = rememberPlusGate<Boolean>(plus, rendered, catalog, programs) { send(it) }
+    val owned = ownsPlus(plus)
     BackHandler(sending || changed) { if (!busy) { if (sending) sending = false else preview = null } }
     val scale by animateFloatAsState(if (sending) .81f else 1f, tween(if (motion) 430 else 0), label = "paper proof")
     CompositionLocalProvider(LocalInk provides ink) { Column(Modifier.fillMaxSize()) {
@@ -188,18 +192,20 @@ import kotlin.math.*
                 CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp, color = ink.ink)
             } else if (sending) {
                 IconButton({ sending = false }) { Icon(Icons.Outlined.Close, words.tr("取消"), tint = ink.ink) }
-                if (Build.VERSION.SDK_INT >= 29) TextButton({ send(true) }) { Text(words.tr("保存到相册"), style = type.item(16f).upTo(LARGEST_WORDS), color = ink.ink) }
-                TextButton({ send(false) }) { Text(words.tr("分享高清图片"), style = type.item(16f).upTo(LARGEST_WORDS), color = ink.ink) }
+                if (Build.VERSION.SDK_INT >= 29) TextButton({ handOut(true) }) { Text(words.tr("保存到相册"), style = type.item(16f).upTo(LARGEST_WORDS), color = ink.ink) }
+                TextButton({ handOut(false) }) { Text(words.tr("分享高清图片"), style = type.item(16f).upTo(LARGEST_WORDS), color = ink.ink) }
             } else {
                 Box(Modifier.weight(1f)) {
                     TextButton({ choosing = true }, Modifier.testTag("menus.prints")) {
                         Text(words.tr(style.sourceName), style = type.item(17f).upTo(LARGEST_WORDS), color = ink.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        PlusMark(style, owned, Modifier.padding(start = 5.dp))
                         Icon(Icons.Outlined.ExpandMore, words.tr("画法"), Modifier.size(17.dp), tint = ink.inkSoft)
                     }
                     DropdownMenu(choosing, { choosing = false }, containerColor = ink.paper) {
                         range.forEach { option ->
                             DropdownMenuItem({ Text(words.tr(option.sourceName), style = type.item(17f)) },
-                                { choosing = false; paint(option) }, modifier = Modifier.semantics { this.selected = option == style })
+                                { choosing = false; paint(option) }, modifier = Modifier.semantics { this.selected = option == style },
+                                trailingIcon = if (owned || option !in PlusAccess.paintings) null else { { PlusMark(option, owned) } })
                         }
                     }
                 }
