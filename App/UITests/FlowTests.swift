@@ -38,6 +38,10 @@ final class FlowTests: XCTestCase {
         app.buttons["shelf.part.wine"].tap()
         app.buttons["pan.sweet_vermouth"].tap()
         XCTAssertGreaterThan(count(in: app.staticTexts["shelf.count"]), 0, "Negroni should be makeable")
+        // What is in most kitchens comes before anything to buy.
+        XCTAssertTrue(app.buttons["shelf.everyday"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["pan.next"].exists)
+        app.buttons["shelf.everyday.skip"].tap()
         XCTAssertTrue(app.buttons["pan.next"].waitForExistence(timeout: 5), "The shelf points at the bottle that adds the most")
         app.buttons["pan.done"].tap()
         XCTAssertTrue(app.buttons["pan.done"].waitForNonExistence(timeout: 5))
