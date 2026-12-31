@@ -210,7 +210,10 @@ class DailyDrink(
     }
 }
 
-/** What one day left behind: the drink that was poured, or better, the one that was drunk. */
+/**
+ * What one day left behind: the drink that was drunk, else the one that was poured, and on a day left empty by both, one
+ * that was served to friends.
+ */
 data class DayMark(
     val day: Day,
     /** The drink's name when it was kept, for one that is no longer in the catalog. */
@@ -219,4 +222,16 @@ data class DayMark(
     /** The colours of what was in the glass, top first. */
     val colors: List<String>,
     val isDrunk: Boolean,
-)
+    /** Made for friends at an evening. Nobody said the reader drank it. */
+    val isServed: Boolean = false,
+) {
+    /** What the reader did themselves stands before what an evening served. */
+    internal val standing: Int get() = if (isDrunk) 2 else if (isServed) 0 else 1
+
+    companion object {
+        /** The one mark each day wears. `marks` come newest first: the last of equals is the one left standing. */
+        fun standing(marks: List<DayMark>): Map<Day, DayMark> = buildMap {
+            for (mark in marks) if (this[mark.day].let { it == null || mark.standing > it.standing }) put(mark.day, mark)
+        }
+    }
+}

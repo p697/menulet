@@ -100,7 +100,7 @@ fun DrinkMenu.drinkName(drink: DrinkMenu.Drink, words: L10n): String =
     designOptions.copyFor(drink.id)?.name?.takeIf(String::isNotBlank) ?: words.recipeName(drink.snapshot.recipe)
 
 /** Counted as a reader counts them, so an emoji is never cut in half. */
-internal fun String.firstCharacters(count: Int): String {
+fun String.firstCharacters(count: Int): String {
     val edges = BreakIterator.getCharacterInstance().also { it.setText(this) }
     val end = edges.next(count)
     return if (end == BreakIterator.DONE) this else substring(0, end)

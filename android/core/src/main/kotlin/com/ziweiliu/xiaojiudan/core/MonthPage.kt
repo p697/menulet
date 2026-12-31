@@ -21,11 +21,12 @@ data class MonthPage(
     val first: Day get() = Day(year, month, 1)
     val drunk: Int get() = glasses.count { it.isDrunk }
 
-    /** The glasses in the picture: those drunk before those only poured, the latest first when there are more than it holds. */
-    val painted: List<DayMark> get() {
-        val (drunk, poured) = glasses.filter { it.recipe != null }.partition { it.isDrunk }
-        return (drunk.reversed() + poured.reversed()).take(PANES).sortedWith(earliest)
-    }
+    /**
+     * The glasses in the picture: those drunk, then those poured, then those served to friends, the latest first when there
+     * are more than it holds.
+     */
+    val painted: List<DayMark> get() =
+        glasses.filter { it.recipe != null }.reversed().sortedByDescending { it.standing }.take(PANES).sortedWith(earliest)
 
     /**
      * The month as one picture, stained glass unless another was chosen. The same drinks always give the same document, so
@@ -47,13 +48,13 @@ data class MonthPage(
 
         fun idOf(year: Int, month: Int): Int = year * 12 + month
 
-        /** Every month with something in it, newest first. A drink had twice stands on the first day it was drunk. */
+        /** Every month with something in it, newest first. A drink had twice stands on the first day it was drunk, or else poured. */
         fun pages(marks: List<DayMark>): List<MonthPage> = marks.groupBy { it.day.year to it.day.month }.map { (date, marks) ->
             val kept = linkedMapOf<String, DayMark>()
             for (mark in marks) {
                 val key = mark.recipe?.cocktailID ?: ("“" + mark.title)
                 val before = kept[key]
-                if (before == null || (if (mark.isDrunk != before.isDrunk) mark.isDrunk else mark.day < before.day)) kept[key] = mark
+                if (before == null || (if (mark.standing != before.standing) mark.standing > before.standing else mark.day < before.day)) kept[key] = mark
             }
             MonthPage(date.first, date.second, kept.values.sortedWith(earliest))
         }.sortedByDescending { it.id }
