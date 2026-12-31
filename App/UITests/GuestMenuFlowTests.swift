@@ -40,7 +40,15 @@ final class GuestMenuFlowTests: XCTestCase {
         XCTAssertEqual(cups.count, before)
         XCTAssertFalse(app.buttons[first].exists)
         app.buttons["party.order"].tap()
-        order(app, 0, name: "Lin"); app.buttons["party.next"].tap()
+        XCTAssertTrue(app.textFields["party.name"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["party.edit"].exists, "A friend holds this page")
+        capture(app, "请客_点单")
+        // Lin takes one, thinks again and takes another.
+        order(app, 1, name: "Lin")
+        app.buttons["party.change"].tap()
+        assertValue(app.textFields["party.name"], "Lin")
+        XCTAssertTrue(app.buttons["party.confirm"].isEnabled, "The drink is still circled")
+        order(app, 0, name: nil); app.buttons["party.next"].tap()
         order(app, 0, name: "Mia"); app.buttons["party.next"].tap()
         order(app, 1, name: nil)
         capture(app, "请客_记下了")
@@ -91,6 +99,17 @@ final class GuestMenuFlowTests: XCTestCase {
         XCTAssertTrue(done.waitForExistence(timeout: 8))
         done.tap()
         XCTAssertEqual(app.staticTexts["party.count"].label, "1 杯")
+    }
+
+    /// Before anyone has ordered, going back is how the host changes the menu.
+    @MainActor func testTheHostGoesBackFromTheFirstOrderToTheMenu() {
+        let app = launch()
+        app.buttons["menus.party"].tap()
+        XCTAssertTrue(app.buttons["party.order"].waitForExistence(timeout: 10))
+        app.buttons["party.order"].tap()
+        XCTAssertTrue(app.textFields["party.name"].waitForExistence(timeout: 5))
+        app.buttons["page.back"].tap()
+        XCTAssertTrue(app.buttons["party.order"].waitForExistence(timeout: 5))
     }
 
     @MainActor private func order(_ app: XCUIApplication, _ index: Int, name: String?) {

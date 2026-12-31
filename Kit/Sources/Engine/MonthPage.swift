@@ -18,6 +18,8 @@ public struct MonthPage: Hashable, Sendable, Identifiable {
     public var id: Int { year * 12 + month }
     public var first: Day { Day(year: year, month: month, day: 1) }
     public var drunk: Int { glasses.count(where: \.isDrunk) }
+    /// Some of them went to friends.
+    public var hasServed: Bool { glasses.contains(where: \.isServed) }
 
     /// Every month with something in it, newest first. A drink had twice stands on the first day it was drunk.
     public static func pages(of marks: [DayMark]) -> [MonthPage] {
@@ -27,7 +29,10 @@ public struct MonthPage: Hashable, Sendable, Identifiable {
             for mark in marks {
                 let key = mark.recipe?.cocktailID ?? "“" + mark.title
                 guard let before = kept[key] else { kept[key] = mark; continue }
-                if mark.isDrunk != before.isDrunk ? mark.isDrunk : mark.day < before.day { kept[key] = mark }
+                let one = (mark.isDrunk != before.isDrunk ? mark.isDrunk : mark.day < before.day) ? mark : before
+                // Had once by the reader and poured once for a friend, it is one the reader has had.
+                let isServed = mark.isDrunk && before.isDrunk ? mark.isServed && before.isServed : one.isServed
+                kept[key] = DayMark(day: one.day, title: one.title, recipe: one.recipe, colors: one.colors, isDrunk: one.isDrunk, isServed: isServed)
             }
             return MonthPage(year: one.year, month: one.month, glasses: kept.values.sorted { ($0.day, $0.title) < ($1.day, $1.title) })
         }
@@ -67,5 +72,21 @@ public struct MonthPage: Hashable, Sendable, Identifiable {
         let halves = [hash(0xCBF2_9CE4_8422_2325), hash(0x9E37_79B9_7F4A_7C15)]
         let bytes = halves.flatMap { half in (0..<8).map { UInt8(truncatingIfNeeded: half >> (UInt64($0) * 8)) } }
         return bytes.withUnsafeBytes { UUID(uuid: $0.loadUnaligned(as: uuid_t.self)) }
+    }
+}
+
+extension DayMark {
+    /// What stands for each day: what the reader drank, the last of it; else what they poured; and only on a day with neither,
+    /// what friends were served. `logged` is newest first.
+    public static func days(poured: [DayMark], logged: [DayMark]) -> [Day: DayMark] {
+        var days = Dictionary(poured.map { ($0.day, $0) }, uniquingKeysWith: { _, last in last }), own = Set<Day>()
+        let glasses = days
+        for mark in logged {
+            if mark.isServed { if days[mark.day] != nil { continue } } else { guard own.insert(mark.day).inserted else { continue } }
+            // The reader's own words may name a drink nobody has a colour for; it borrows the day's pour, or a plain amber.
+            let colors = mark.colors.isEmpty ? glasses[mark.day]?.colors ?? ["#C98B45"] : mark.colors
+            days[mark.day] = DayMark(day: mark.day, title: mark.title, recipe: mark.recipe, colors: colors, isDrunk: mark.isDrunk, isServed: mark.isServed)
+        }
+        return days
     }
 }

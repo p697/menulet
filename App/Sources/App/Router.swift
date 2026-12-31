@@ -14,7 +14,7 @@ enum Route: Hashable {
     case drinkMenu(UUID, ingredients: Bool? = nil, source: String? = nil)
     /// The printed menus, open at one of them; without one, those that were put away.
     case prints(UUID?, source: String? = nil)
-    case month(Int, Int)
+    case month(Int, Int, source: String? = nil)
     case year
     case party
 }
@@ -149,6 +149,7 @@ final class Router {
         case .drinkMenu(let id, let ingredients, let source):
             destination = .drinkMenu(id, ingredients: ingredients, source: source ?? navigationSource)
         case .prints(let id, let source): destination = .prints(id, source: source ?? navigationSource)
+        case .month(let year, let month, let source): destination = .month(year, month, source: source ?? navigationSource)
         default: destination = route
         }
         paths[tab ?? self.tab, default: []].append(destination)

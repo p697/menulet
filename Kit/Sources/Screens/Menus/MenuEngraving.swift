@@ -105,7 +105,7 @@ enum EngravingSheet: PictureSheet {
                     min(room, parted ? Double(longest) * type : wraps ? even : name.ems * type))
         }
         let words = texts.map { mark, wide in CGRect(x: mark.center.x * 1080 - wide / 2, y: (mark.center.y - mark.size.height / 2) * 1080, width: wide, height: mark.size.height * 1080) }
-        let sheet = PigmentEngraving.plate(PigmentEasel.scene("engraving"), glasses, words: words, foot: foot, pitch: n < 3 ? 8.6 : n < 7 ? 7.2 : 6.4, width: shape.width, tall: shape.height)
+        let sheet = shape.bare ? nil : PigmentEngraving.plate(PigmentEasel.scene("engraving"), glasses, words: words, foot: foot, pitch: n < 3 ? 8.6 : n < 7 ? 7.2 : 6.4, width: shape.width, tall: shape.height)
         return MenuPrint(sheet: sheet, marks: texts.map(\.mark), plates: places.map { $0.plate(cups[$0.drink]) })
     }
 

@@ -5,9 +5,9 @@ import Testing
 
 struct MonthAndPartyTests {
     private let catalog = Catalog.shared
-    private func mark(_ day: Int, _ recipe: String, drunk: Bool = false, month: Int = 12) -> DayMark {
+    private func mark(_ day: Int, _ recipe: String, drunk: Bool = false, served: Bool = false, month: Int = 12) -> DayMark {
         let recipe = catalog.recipe(recipe)
-        return DayMark(day: Day(year: 2026, month: month, day: day), title: recipe?.name ?? "x", recipe: recipe, colors: recipe?.look.colors ?? [], isDrunk: drunk)
+        return DayMark(day: Day(year: 2026, month: month, day: day), title: recipe?.name ?? "x", recipe: recipe, colors: recipe?.look.colors ?? [], isDrunk: drunk || served, isServed: served)
     }
 
     @Test func aMonthHoldsEachDrinkOnce() throws {
@@ -29,6 +29,24 @@ struct MonthAndPartyTests {
         var repainted = page
         repainted.style = .lily
         #expect(repainted.painting(in: catalog).selectedPosterStyle == .lily && repainted.painting(in: catalog).drinks == painting.drinks)
+    }
+
+    @Test func whatFriendsWereServedNeverStandsForTheHostsDay() {
+        let evening = [mark(31, "virgin_mojito", served: true), mark(31, "negroni", served: true)]
+        func day(poured: [DayMark] = [], _ logged: [DayMark]) -> DayMark? { DayMark.days(poured: poured, logged: logged)[Day(year: 2026, month: 12, day: 31)] }
+        #expect(day(evening + [mark(31, "boulevardier", drunk: true)]) == mark(31, "boulevardier", drunk: true))
+        #expect(day([mark(31, "boulevardier", drunk: true)] + evening) == mark(31, "boulevardier", drunk: true), "Also when it was drunk after the friends had left")
+        #expect(day(poured: [mark(31, "boulevardier")], evening) == mark(31, "boulevardier"))
+        #expect(day(evening) == evening[0])
+        #expect(day(poured: [mark(31, "mojito")], evening + [mark(31, "negroni", drunk: true)]) == mark(31, "negroni", drunk: true), "The same drink, the host's own")
+        #expect(day([mark(31, "mojito", drunk: true), mark(31, "negroni", drunk: true)]) == mark(31, "mojito", drunk: true), "The last one of a day stands for it")
+    }
+
+    @Test func aMonthKnowsWhichDrinksWentToFriends() {
+        let page = MonthPage.pages(of: [mark(3, "mojito", served: true), mark(9, "mojito", drunk: true), mark(5, "negroni", served: true)])[0]
+        #expect(page.glasses.map(\.isServed) == [false, true] && page.drunk == 2 && page.hasServed)
+        #expect(page.glasses[0].day.day == 3, "The picture of a month that was already there stays as it is")
+        #expect(!MonthPage.pages(of: [mark(3, "mojito", served: true), mark(9, "mojito", drunk: true)])[0].hasServed)
     }
 
     private func ready(_ owned: Set<IngredientID>) -> [DrinkSummary] {

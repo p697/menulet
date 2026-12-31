@@ -151,6 +151,19 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
         XCTAssertTrue(app.frame.contains(element.frame) && element.frame.maxY <= app.buttons["menus.party"].frame.minY, file: file, line: line)
     }
 
+    /// A finger that has moved the print has not tapped it.
+    @MainActor func testASlowPullOnTheFirstPrintIsNoTap() {
+        let app = launch()
+        let print = app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"]
+        XCTAssertTrue(print.waitForExistence(timeout: 8))
+        let start = print.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 50)), withVelocity: 60, thenHoldForDuration: 0.2)
+        XCTAssertFalse(app.buttons["menu.export-actions"].waitForExistence(timeout: 1.5), "The editor stays closed")
+        XCTAssertTrue(print.exists, "Not far enough to go back")
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 160)), withVelocity: 120, thenHoldForDuration: 0.2)
+        XCTAssertTrue(app.buttons["menus.party"].waitForExistence(timeout: 5))
+    }
+
     @MainActor func testCurrentLayoutKeepsTheMenuAndItsPainting() {
         let app = launch()
         let style = app.buttons["menus.painting"]

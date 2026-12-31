@@ -124,7 +124,7 @@ private struct Lawn {
     private let hills: Double, shore: Double, dusk: Double, deep: Double
 
     init?(_ drinks: [PrintDrink], _ places: [MenuPigments.Place], _ cups: [CupCutout], _ marks: [MenuPrint.Mark], _ shape: MenuPigments.Shape) {
-        guard let easel = PigmentEasel(width: shape.width, tall: shape.height), let first = places.first, let last = places.last else { return nil }
+        guard let easel = shape.easel, let first = places.first, let last = places.last else { return nil }
         let stand = places.map { PigmentEasel.Cup(image: cups[$0.drink].image, picture: $0.picture(cups[$0.drink]), body: $0.body, color: DotsSheet.ground) }
         let front = places.filter { $0.row == first.row }, back = places.filter { $0.row == last.row }, high = front.map(\.height).max() ?? 0
         (self.easel, H, mirrored, titled) = (easel, easel.tall, shape.mirrored, shape.head * 1080 > 40)
