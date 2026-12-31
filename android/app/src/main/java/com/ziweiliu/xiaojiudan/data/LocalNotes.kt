@@ -43,6 +43,13 @@ class LocalNotes internal constructor(private val store: NoteStore) {
 
     fun setNight(value: PartyNight?) = set(_night, NIGHT, PartyNight.serializer(), value)
     fun setPick(value: DailyPick?) = set(_pick, PICK, DailyPick.serializer(), value)
+    /**
+     * Today's drink is about to be read by somebody, on the page, the widget or a notice, having been worked out with
+     * `kept` standing. Whoever says it first settles it for the others.
+     */
+    fun say(pick: DailyPick, kept: DailyPick?) {
+        if (_pick.value != pick && _pick.compareAndSet(kept, pick)) store.write(PICK, StorageJson.format.encodeToString(DailyPick.serializer(), pick))
+    }
     fun repaint(month: MonthPage, style: MenuPosterStyle) {
         val key = month.id.toString()
         val styles = _monthStyles.value

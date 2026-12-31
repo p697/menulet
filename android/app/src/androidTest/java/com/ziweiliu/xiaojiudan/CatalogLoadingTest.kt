@@ -18,7 +18,7 @@ class CatalogLoadingTest {
         val widget = async { WidgetRepository(app).load() }
         val bundle = app.catalog.await()
         assertSame(app.recipes.catalog, bundle.catalog)
-        val featured = requireNotNull(widget.await().featured)
+        val featured = requireNotNull(widget.await().glass.drink)
         if (!featured.isPersonal) assertSame(bundle.catalog.recipe(featured.id), featured)
 
         fun read(name: String) = app.assets.open(name).bufferedReader().use { it.readText() }

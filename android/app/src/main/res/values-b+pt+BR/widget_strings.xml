@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_recovery_open">Abrir Menulet</string>
     <string name="app_name">Menulet</string>
+    <string name="widget_name">A taça de hoje</string>
+    <string name="widget_description">Uma taça vazia por dia. Toque para encher.</string>
 </resources>
