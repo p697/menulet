@@ -9,8 +9,8 @@ import Testing
 struct MenuSlideTests {
     @Test func aPageTurnsWhenPulledFarEnoughOrThrown() {
         #expect(!PageThrow.turns(-100, speed: 0, over: 400) && PageThrow.turns(-120, speed: 0, over: 400) && PageThrow.turns(120, speed: 0, over: 400))
-        #expect(PageThrow.turns(-39, speed: -1_500, over: 400), "A short fast flick")
-        #expect(!PageThrow.turns(-39, speed: -900, over: 400))
+        #expect(PageThrow.turns(-29, speed: -650, over: 400) && PageThrow.turns(-90, speed: -800, over: 740), "A short fast flick")
+        #expect(!PageThrow.turns(-39, speed: -400, over: 400))
         #expect(!PageThrow.turns(-150, speed: 700, over: 400), "Thrown back, it stays")
         #expect(PageThrow.turns(-330, speed: 200, over: 400))
         #expect(!PageThrow.turns(0, speed: -3_000, over: 400) && !PageThrow.turns(-50, speed: -900, over: 0))

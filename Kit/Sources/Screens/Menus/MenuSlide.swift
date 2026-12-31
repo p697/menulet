@@ -12,6 +12,9 @@ enum PageThrow {
         return (pull < 0 ? -1 : 1) * distance * (1 - 1 / (abs(pull) * 0.55 / distance + 1)) * 0.5
     }
 
+    /// Faster than this, in points a second, a page is thrown and not laid down.
+    private static let thrown: CGFloat = 500
+
     /// Far enough that letting go turns it.
     static func passes(_ pull: CGFloat, over distance: CGFloat) -> Bool { distance > 0 && abs(pull) >= distance * 0.3 }
 
@@ -20,11 +23,12 @@ enum PageThrow {
         guard distance > 0, pull != 0 else { return false }
         let way: CGFloat = pull < 0 ? -1 : 1, landing = (pull + 0.12 * speed) * way
         if speed * way < -120 { return landing > distance * 0.5 }
-        return passes(pull, over: distance) || landing > distance * 0.5
+        // A short quick flick lands nowhere near half of a tall page, and is meant all the same.
+        return passes(pull, over: distance) || landing > distance * 0.5 || speed * way >= thrown
     }
 
     /// The first page pulled down, back to where it came from.
-    static func leaves(_ pull: CGFloat, speed: CGFloat) -> Bool { pull >= 90 && speed > -120 || pull > 0 && speed >= 500 }
+    static func leaves(_ pull: CGFloat, speed: CGFloat) -> Bool { pull >= 90 && speed > -120 || pull > 0 && speed >= thrown }
 
     /// Goes on at the speed the finger left it with. `left` is what remains, towards the place it settles in.
     static func settle(_ left: CGFloat, speed: CGFloat, reduced: Bool) -> Animation {

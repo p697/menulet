@@ -202,10 +202,7 @@ struct PartyContainer: View {
         actions.keep = { empty in
             guard let night = book.night else { return }
             do {
-                let t0 = CACurrentMediaTime()
                 try model.keep(night, empty: empty)
-                NSLog("DECKTIME keep %.3f", CACurrentMediaTime() - t0)
-                DispatchQueue.main.async { NSLog("DECKTIME next turn %.3f", CACurrentMediaTime() - t0) }
                 InkFeedback.saved()
                 let today = Day()
                 router.paths[.drinkMenus] = [.month(today.year, today.month)]

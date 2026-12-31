@@ -48,10 +48,10 @@ final class AppModel {
     }
     /// What was poured, a row to a day, newest first.
     private(set) var pours: [Pour] = [] { didSet { markDays() } }
+    /// Journal entries an evening with friends wrote. They are not what the reader drank.
+    private(set) var served: Set<UUID> = []
     /// Every day something was poured or drunk. What was drunk speaks for its day; what friends were served only for an empty one.
     private(set) var days: [Day: DayMark] = [:]
-    /// Journal entries an evening with friends wrote. They are not what the reader drank.
-    @ObservationIgnored private(set) var served: Set<UUID> = []
     /// What each month was painted from, newest first.
     private(set) var months: [MonthPage] = []
     /// Today's drink and the next few days', today first.
@@ -674,7 +674,7 @@ final class AppModel {
 
     private func markDays() {
         let poured = pours.map { DayMark(day: $0.day, title: $0.title, recipe: catalog.recipe($0.recipeID), colors: $0.colors, isDrunk: false) }
-        served = LogEntry.served(in: logs, menus: drinkMenus)
+        update(\.served, to: LogEntry.served(in: logs, menus: drinkMenus))
         let logged = logs.map { log in
             let recipe = log.recordedRecipe(in: catalog)
             return DayMark(day: Day(log.date), title: log.title, recipe: recipe, colors: recipe?.look.colors ?? [], isDrunk: true, isServed: served.contains(log.id))

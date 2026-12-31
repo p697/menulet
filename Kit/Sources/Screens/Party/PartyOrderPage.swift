@@ -317,7 +317,7 @@ private struct PartyGlasses: View {
     private func round(_ glass: CGRect, _ name: CGRect?) -> CGRect {
         var all = glass
         if let name, glass.minX...glass.maxX ~= name.midX, max(name.minY - glass.maxY, glass.minY - name.maxY) < glass.height * 0.16 { all = glass.union(name) }
-        return all.insetBy(dx: -all.width * 0.1 - 5, dy: -all.height * 0.06 - 4)
+        return all.insetBy(dx: -all.width * (all == glass ? 0.1 : 0.15) - 5, dy: -all.height * 0.06 - 4)
     }
 
     private func button(_ place: Place, _ area: CGRect) -> some View {
