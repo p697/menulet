@@ -15,11 +15,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -158,27 +153,6 @@ import kotlin.math.*
         }
     }
     return portrait
-}
-
-@Composable internal fun CupBookplate(cup: BarCup, catalog: Catalog, title: String, original: Recipe? = null) {
-    val ink = LocalInk.current
-    val type = LocalInkType.current
-    val portrait = rememberCup(cup, catalog, small = false, original)
-    val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() < 655.dp || fontScale > 1.25f }
-    val long = title.length > 27
-    val handwriting = if (title.any { it.isLetter() && it.code > 0x24f }) type.title(if (long) 19f else 24f)
-        else type.hand(if (long) 24f else 30f)
-    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(if (compact) 116.dp else if (long) 142.dp else 178.dp).drawBehind {
-            if (ink.night) drawCircle(Brush.radialGradient(
-                listOf(cream.copy(alpha = .8f), cream.copy(alpha = .38f), Color.Transparent)))
-        }) {
-            portrait?.let { Image(it, null, Modifier.fillMaxSize().scale(1.16f).testTag("plus.cup")) }
-        }
-        Text(title, Modifier.fillMaxWidth().testTag("plus.cup.title"),
-            style = handwriting, color = ink.accent, textAlign = TextAlign.Center)
-        HandRule(Modifier.padding(top = 6.dp).width(48.dp), color = ink.inkFaint, seed = 22)
-    }
 }
 
 @Composable internal fun CupPreview(cup: BarCup, catalog: Catalog, original: Recipe? = null) {
