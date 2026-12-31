@@ -13,9 +13,10 @@ public struct AtelierFilm: Sendable {
         case served(revealed: Bool)
     }
     public typealias Counter = @MainActor @Sendable (Glassware, Ice, DrinkSpec?, Picture) -> AnyView?
-    let frame: @MainActor @Sendable (Double) -> AnyView
+    /// The picture at a moment of the film, and where the excerpt it is played in ends.
+    let frame: @MainActor @Sendable (Double, Double) -> AnyView
 
-    public init(frame: @escaping @MainActor @Sendable (Double) -> AnyView) {
+    public init(frame: @escaping @MainActor @Sendable (Double, Double) -> AnyView) {
         self.frame = frame
     }
 }

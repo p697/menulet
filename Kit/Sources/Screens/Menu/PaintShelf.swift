@@ -49,6 +49,8 @@ public struct ShelfActions {
     public var toggle: (Ingredient) -> Void = { _ in }
     /// Everyday things that go in together.
     public var stock: ([IngredientID]) -> Void = { _ in }
+    /// Takes those off again, but none that has been given a bottle of its own since.
+    public var unstock: ([IngredientID]) -> Void = { _ in }
     /// Nil where there is no camera.
     public var takePhoto: (() -> Void)?
     public var choosePhoto: () -> Void = {}
@@ -63,6 +65,39 @@ public struct ShelfActions {
     /// Looks the unsettled bottle up by hand.
     public var identify: () -> Void = {}
     public init() {}
+}
+
+/// A finger on the edge of the shelf, in points down from where it took hold, measured on the screen: the shelf moves under it.
+enum ShelfSlide {
+    case moved(CGFloat)
+    case `let`(CGFloat, speed: CGFloat)
+}
+
+/// A drag can be taken away without ever ending. Whichever way the finger goes, the shelf hears that it was let go.
+private struct ShelfDrag: ViewModifier {
+    let slide: (ShelfSlide) -> Void
+    let mask: GestureMask
+    @GestureState private var held = false
+    @State private var last = (down: CGFloat.zero, speed: CGFloat.zero)
+
+    func body(content: Content) -> some View {
+        content.highPriorityGesture(
+            DragGesture(minimumDistance: 10, coordinateSpace: .global)
+                .updating($held) { _, held, _ in held = true }
+                .onChanged {
+                    last = ($0.translation.height, $0.velocity.height)
+                    slide(.moved(last.down))
+                }
+                .onEnded { slide(.let($0.translation.height, speed: $0.velocity.height)) },
+            including: mask)
+            .onChange(of: held) { _, held in if !held { slide(.let(last.down, speed: last.speed)) } }
+    }
+}
+
+private extension View {
+    func slidesShelf(_ slide: @escaping (ShelfSlide) -> Void, including mask: GestureMask = .all) -> some View {
+        modifier(ShelfDrag(slide: slide, mask: mask))
+    }
 }
 
 /// How the shelf is divided, by where each thing stands at home.
@@ -97,12 +132,19 @@ struct PaintShelf: View {
     let supply: ColourPantry
     let suggested: Ingredient?
     let photo: ShelfPhoto?
+    /// Looking one up; the page around makes room for that.
+    @Binding var searching: Bool
+    /// The shelf goes along with a finger on its head, and is told how it was let go.
+    let slide: (ShelfSlide) -> Void
     let actions: ShelfActions
     let close: () -> Void
 
     @State private var part = ShelfPart.spirit
-    @State private var searching = false
     @State private var query = ""
+    /// How much of the shelf the keyboard covers.
+    @State private var keyboard: CGFloat = 0
+    /// What one tap put here together, until the shelf is closed.
+    @State private var stocked: [IngredientID] = []
     @State private var pointed: IngredientID?
     @State private var choosingPhoto = false
     /// Pans of the photo that have had their turn to light up.
@@ -133,6 +175,8 @@ struct PaintShelf: View {
         .buttonStyle(.plain).foregroundStyle(theme.ink)
         .frame(maxWidth: 820).frame(maxWidth: .infinity)
         .background(PaperBackground())
+        .modifier(KeyboardRoom(covered: $keyboard))
+        .onChange(of: searching) { _, on in if !on { query = ""; writing = false } }
         .onChange(of: supply.ready.count) { before, now in gain(now - before) }
         .task(id: gained) {
             guard gained != 0 else { return }
@@ -140,7 +184,10 @@ struct PaintShelf: View {
             guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.3)) { gained = 0 }
         }
-        .task(id: photo?.id) { lit = [] }
+        .task(id: photo?.id) {
+            lit = []
+            if photo != nil { searching = false }
+        }
         .sensoryFeedback(.selection, trigger: lit.count) { before, now in now > before }
     }
 
@@ -189,6 +236,7 @@ struct PaintShelf: View {
         }
         .lineLimit(1).minimumScaleFactor(0.7)
         .padding(.horizontal, 19).frame(minHeight: 52)
+        .contentShape(.rect).slidesShelf(slide, including: photo == nil && !searching ? .all : .subviews)
     }
 
     private var parts: some View {
@@ -217,7 +265,6 @@ struct PaintShelf: View {
             }
             Button {
                 searching.toggle()
-                query = ""
                 writing = searching
             } label: {
                 Image(systemName: searching ? "xmark" : "magnifyingglass").font(.system(size: 17)).frame(width: 44, height: 44).contentShape(.rect)
@@ -229,9 +276,11 @@ struct PaintShelf: View {
 
     // MARK: Pans
 
+    private var sought: String { searching ? query.trimmingCharacters(in: .whitespaces) : "" }
+
     private var shown: [Ingredient] {
-        let key = L10n.searchKey(query)
-        guard searching, !key.isEmpty else { return ingredients.filter { ShelfPart.of($0.kind) == part } }
+        let key = L10n.searchKey(sought)
+        guard !key.isEmpty else { return ingredients.filter { ShelfPart.of($0.kind) == part } }
         return ingredients.filter { $0.searchNames.contains { L10n.searchKey($0).contains(key) } }
     }
 
@@ -239,20 +288,19 @@ struct PaintShelf: View {
         ScrollViewReader { paper in
             ScrollView {
                 let list = shown
-                let everyday = Kitchen.items().filter { !supply.owned.contains($0) }
-                if part == .kitchen, !searching, everyday.count > 3 {
-                    Button { actions.stock(everyday) } label: {
-                        Text(L10n.tr("柠檬、糖、鸡蛋这些常见的，家里都有")).font(InkFont.body(15)).foregroundStyle(theme.accent)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(.rect)
-                    }
-                    .padding(.horizontal, 19).accessibilityIdentifier("shelf.everyday")
+                if part == .kitchen, !searching { everyday }
+                if !sought.isEmpty, list.isEmpty {
+                    Text(L10n.tr("没找到“{0}”", sought)).font(InkFont.body(17)).foregroundStyle(theme.inkSoft)
+                        .lineLimit(2).multilineTextAlignment(.center)
+                        .padding(.horizontal, 19).padding(.top, 22).accessibilityIdentifier("shelf.nothing")
                 }
                 PanGrid(ingredients: list, pointed: pointed, isWet: { supply.owned.contains($0.id) }) { ingredient in
                     pointed = nil
+                    stocked.removeAll { $0 == ingredient.id }
                     actions.toggle(ingredient)
                 }
-                if searching, !query.trimmingCharacters(in: .whitespaces).isEmpty {
-                    Button { actions.custom(query.trimmingCharacters(in: .whitespaces)) } label: {
+                if !sought.isEmpty {
+                    Button { actions.custom(sought) } label: {
                         Text(L10n.tr("没有？自己加一样")).font(InkFont.body(16)).foregroundStyle(theme.accent)
                             .frame(minHeight: 48).contentShape(.rect)
                     }
@@ -260,12 +308,44 @@ struct PaintShelf: View {
                 }
             }
             .scrollIndicators(.hidden).scrollDismissesKeyboard(.immediately)
+            .contentMargins(.bottom, 18 + keyboard, for: .scrollContent)
+            .overlay(alignment: .bottom) { PaperFade(edge: .bottom).frame(height: 30) }
             .onChange(of: pointed) { _, id in
                 guard let id else { return }
                 // The part it stands in may only just have been laid out.
                 Task { withAnimation(reduced ? nil : .easeOut(duration: 0.3)) { paper.scrollTo(id, anchor: .center) } }
             }
         }
+    }
+
+    /// The things most kitchens have, in one tap: named as they are added, and taken back the same way.
+    @ViewBuilder private var everyday: some View {
+        let missing = Kitchen.items().filter { !supply.owned.contains($0) }, added = stocked.filter(supply.owned.contains)
+        if !added.isEmpty {
+            HStack(spacing: 14) {
+                Text(L10n.count("新添 {0} 样", added.count)).foregroundStyle(theme.inkSoft)
+                Button { actions.unstock(added); stocked = [] } label: {
+                    Text(L10n.tr("撤销")).foregroundStyle(theme.accent).frame(minHeight: 44).contentShape(.rect)
+                }
+                .accessibilityIdentifier("shelf.everyday.undo")
+                Spacer(minLength: 0)
+            }
+            .font(InkFont.body(16)).padding(.horizontal, 19)
+        } else if missing.count > 3 {
+            Button { stocked = missing; actions.stock(missing) } label: {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: "＋ " + L10n.tr("常见的都放上")).font(InkFont.body(16)).foregroundStyle(theme.accent)
+                    Text(verbatim: names(of: missing)).font(InkFont.body(13)).foregroundStyle(theme.inkSoft)
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(.rect)
+            }
+            .padding(.horizontal, 19).padding(.bottom, 6).accessibilityIdentifier("shelf.everyday")
+        }
+    }
+
+    private func names(of ids: [IngredientID]) -> String {
+        ids.compactMap { Catalog.shared[$0]?.panName }.joined(separator: L10n.listSeparator)
     }
 
     @ViewBuilder private var foot: some View {
@@ -315,7 +395,8 @@ struct PaintShelf: View {
                     supply.owned.contains(ingredient.id) && (lit.contains(ingredient.id) || !photo.fresh.contains { $0.id == ingredient.id })
                 }) { actions.toggle($0) }
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.hidden).contentMargins(.bottom, 18, for: .scrollContent)
+            .overlay(alignment: .bottom) { PaperFade(edge: .bottom).frame(height: 30) }
             if let question = photo.question {
                 ask(question)
             } else if !all.isEmpty {
@@ -355,41 +436,100 @@ struct PaintShelf: View {
     }
 }
 
-/// Pans in rows, as many to a row as fit. In the largest type each has a line to itself.
+/// How far the keyboard reaches up over a view that stays where it is.
+private struct KeyboardRoom: ViewModifier {
+    @Binding var covered: CGFloat
+    @State private var bottom: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom = $0 }
+            #if os(iOS)
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+                guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+                // Put away, it stands below the screen; floating on iPad, it leaves the shelf alone.
+                covered = frame.width > 0 && frame.minY > 0 ? max(0, bottom - frame.minY) : 0
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in covered = 0 }
+            #endif
+    }
+}
+
+/// One thing at home, or the place for it: a pan of paint when it is there, and when it is not only the ring it would stand in.
+private struct ShelfPan: View {
+    let ingredient: Ingredient
+    let wet: Bool
+
+    var body: some View {
+        PaintPan(ingredient, wet: true).opacity(wet ? 1 : 0)
+            .overlay { if !wet { EmptyPan(seed: ingredient.id.rawValue).padding(.horizontal, 5).padding(.vertical, 5) } }
+    }
+}
+
+private struct EmptyPan: View {
+    let seed: String
+    @Environment(\.inkTheme) private var theme
+
+    var body: some View {
+        InkLine(pen: Pen(width: 1.1, wobble: 0.5, wavelength: 34, taper: 6, overshoot: 1.5, pressure: 0.2), seed: InkRandom.hash(seed), color: theme.inkFaint) { rect in
+            Path(roundedRect: rect.insetBy(dx: 1, dy: 1), cornerRadius: rect.height * 0.2)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A pan comes up under the finger that touches it, and goes back down when it is let go.
+private struct PanPress: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    func makeBody(configuration: Configuration) -> some View {
+        let up = configuration.isPressed && !reduced
+        configuration.label
+            .scaleEffect(up ? 1.1 : 1, anchor: .bottom).offset(y: up ? -5 : 0)
+            .opacity(configuration.isPressed && reduced ? 0.6 : 1)
+            .animation(reduced ? nil : up ? .easeOut(duration: 0.1) : .spring(response: 0.3, dampingFraction: 0.55), value: up)
+            .sensoryFeedback(.impact(weight: .light, intensity: 0.5), trigger: configuration.isPressed) { _, down in down }
+    }
+}
+
+/// Pans four to a phone's row, more where there is more room. In the largest type each has a line to itself.
 struct PanGrid: View {
     let ingredients: [Ingredient]
     let pointed: IngredientID?
     let isWet: (Ingredient) -> Bool
     let tap: (Ingredient) -> Void
-    /// A page with room to spare gets bigger pans instead of empty paper.
-    @State private var roomy = false
+    @State private var width: CGFloat = 0
     @Environment(\.inkTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     var body: some View {
-        let large = typeSize.isAccessibilitySize
-        LazyVGrid(columns: large ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: roomy ? 92 : 62), spacing: 3)], spacing: large ? 2 : roomy ? 14 : 9) {
+        // A page with room to spare gets bigger pans instead of empty paper.
+        let large = typeSize.isAccessibilitySize, roomy = width > 700
+        let columns = large ? 1 : max(4, Int(width / (roomy ? 112 : 98)))
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: columns), spacing: large ? 2 : roomy ? 14 : 8) {
             ForEach(ingredients) { ingredient in
                 let wet = isWet(ingredient)
                 Button { tap(ingredient) } label: {
                     Group {
                         if large {
                             HStack(spacing: 14) {
-                                PaintPan(ingredient, wet: wet).frame(width: 52, height: 50).opacity(wet ? 1 : 0.36)
+                                ShelfPan(ingredient: ingredient, wet: wet).frame(width: 52, height: 50)
                                 Text(verbatim: ingredient.name).font(InkFont.body(17)).frame(maxWidth: .infinity, alignment: .leading)
                                 if wet { Image(systemName: "checkmark") }
                             }
                             .padding(.horizontal, 6)
                         } else {
                             VStack(spacing: 2) {
-                                PaintPan(ingredient, wet: wet).frame(width: roomy ? 76 : 52, height: roomy ? 72 : 49).opacity(wet ? 1 : 0.36)
-                                Text(verbatim: ingredient.panName).font(InkFont.body(roomy ? 15 : 12.5)).lineLimit(1).minimumScaleFactor(0.75)
+                                ShelfPan(ingredient: ingredient, wet: wet).frame(width: roomy ? 76 : 54, height: roomy ? 72 : 51)
+                                // Both lines are kept free, so the pans of a row stand level whatever they are called.
+                                Text(verbatim: ingredient.panName).font(InkFont.body(roomy ? 15 : 13)).multilineTextAlignment(.center)
+                                    .lineLimit(2, reservesSpace: true).minimumScaleFactor(0.8)
                                     .overlay(alignment: .bottom) {
                                         if pointed == ingredient.id { PaintStroke(RGB(hex: ingredient.color), seed: 35).frame(height: 4).offset(y: 4) }
                                     }
                             }
-                            .frame(maxWidth: .infinity, minHeight: 70)
+                            .frame(maxWidth: .infinity)
                             .scaleEffect(pointed == ingredient.id && !reduced ? 1.1 : 1)
                             .animation(reduced ? nil : .spring(response: 0.34, dampingFraction: 0.6), value: pointed)
                         }
@@ -402,8 +542,8 @@ struct PanGrid: View {
                 .accessibilityIdentifier("pan." + ingredient.id.rawValue)
             }
         }
-        .buttonStyle(.plain).padding(.horizontal, 14).padding(.vertical, 6)
-        .onGeometryChange(for: Bool.self) { $0.size.width > 700 } action: { roomy = $0 }
+        .buttonStyle(PanPress()).padding(.horizontal, 14).padding(.vertical, 6)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }
 
@@ -439,6 +579,7 @@ private struct PhotoReading: View {
 struct ShelfLedge: View {
     let ingredients: [Ingredient]
     let supply: ColourPantry
+    let slide: (ShelfSlide) -> Void
     let open: () -> Void
     @Environment(\.inkTheme) private var theme
 
@@ -457,7 +598,7 @@ struct ShelfLedge: View {
                 Color.clear.frame(height: 47).overlay(alignment: .leading) {
                     HStack(spacing: 5) {
                         ForEach(own.isEmpty ? Array(ingredients.prefix(24)) : Array(own.prefix(24))) { ingredient in
-                            PaintPan(ingredient, wet: !own.isEmpty).frame(width: 46, height: 43).opacity(own.isEmpty ? 0.36 : 1)
+                            ShelfPan(ingredient: ingredient, wet: !own.isEmpty).frame(width: 46, height: 43)
                         }
                     }
                     .fixedSize().padding(.leading, 14)
@@ -467,7 +608,7 @@ struct ShelfLedge: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain).foregroundStyle(theme.ink)
-        .gesture(DragGesture(minimumDistance: 14).onEnded { if $0.translation.height < -20 { open() } }, including: .gesture)
+        .slidesShelf(slide)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.tr("酒架") + L10n.listSeparator + L10n.count("{0} 样材料", own.count))
         .accessibilityHint(L10n.tr("打开")).accessibilityAddTraits(.isButton)

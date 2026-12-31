@@ -95,6 +95,9 @@ public struct RecipeDetailScreen: View {
     @State private var ownStage = PaintStage()
     @State private var arrived = false
     @State private var strokeRoom: CGFloat = 345
+    /// The page being pulled down from its top, to go back to where it came from.
+    @State private var pull = PagePull()
+    @Environment(\.foldBack) private var foldBack
 
     public init(model: Model, actions: Actions) {
         self.model = model
@@ -179,11 +182,18 @@ public struct RecipeDetailScreen: View {
                 .coordinateSpace(.named(Self.page))
                 // The glass is already in place when the page arrives; the words come in around it.
                 .opacity(isShown ? 1 : 0).offset(y: isShown || reduceMotion ? 0 : 8)
+                .modifier(PulledAway(pull: pull))
             }
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, value in
                 scroll.y = spread == nil ? value : 0
                 RecipeStand.isInSight = value < 60
+                if foldBack != nil { pull.moved(to: value) }
             }
+            .onScrollPhaseChange { before, now, context in
+                let top = context.geometry.contentOffset.y + context.geometry.contentInsets.top
+                if now == .interacting { pull.begin(at: top) } else if before == .interacting, pull.letGo() { foldBack?.action() }
+            }
+            .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: pull.isFar) { _, far in far }
             // The scroll view's own frame lies between the navigation bar and the buttons.
             .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height } action: { visibleHeight = $1 }
             // Laid out flat, the gallery has no scroll view to ask: the page's own frame, above the buttons, stands in.
@@ -211,7 +221,7 @@ public struct RecipeDetailScreen: View {
         }
         .overlay(alignment: .topTrailing) { favoriteHint }
         .safeAreaInset(edge: .bottom) {
-            if !typeSize.isAccessibilitySize { actionBar.padding(.leading, fold?.upperBound ?? 0).opacity(isShown ? 1 : 0) }
+            if !typeSize.isAccessibilitySize { actionBar.padding(.leading, fold?.upperBound ?? 0).opacity(isShown ? 1 : 0).modifier(PulledAway(pull: pull)) }
         }
         .readsFold($fold, leaving: 320)
         .sheet(isPresented: $showingDemonstration, onDismiss: {
@@ -607,6 +617,7 @@ public struct RecipeDetailScreen: View {
 
     private var actionBar: some View {
         actionButtons
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 19)
         .padding(.top, 10)
         .padding(.bottom, 8)
@@ -621,14 +632,20 @@ public struct RecipeDetailScreen: View {
             mixButton
         } else if openBar.isAvailable {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 18) { followButton.fixedSize(); Spacer(minLength: 0); varyButton.fixedSize() }
-                VStack(spacing: 0) { followButton; varyButton }
+                actionRow
+                // In long words and large type the pair stays on one line a while longer, a little smaller.
+                if !typeSize.isAccessibilitySize { actionRow.dynamicTypeSize(...DynamicTypeSize.xLarge) }
+                VStack(spacing: 0) { followButton; varyButton }.frame(maxWidth: .infinity)
             }
             .font(InkFont.item(19))
             .foregroundStyle(theme.ink)
         } else {
             followButton
         }
+    }
+
+    private var actionRow: some View {
+        HStack(spacing: 18) { followButton.fixedSize(); Spacer(minLength: 0); varyButton.fixedSize() }
     }
 
     private var varyButton: some View {
@@ -662,6 +679,55 @@ public struct RecipeDetailScreen: View {
         .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
         .frame(maxWidth: .infinity, minHeight: 23)
     }
+}
+
+/// How a recipe page opened over another goes back there when it is pulled down. Nil where something else sees to that.
+public struct FoldBack {
+    let action: () -> Void
+    public init(action: @escaping () -> Void) { self.action = action }
+}
+
+extension EnvironmentValues {
+    @Entry public var foldBack: FoldBack?
+}
+
+/// A finger pulling the page down from its top. The scroll view does the moving; this only watches how far it has come, and
+/// a scroll that began further down never counts.
+@MainActor @Observable final class PagePull {
+    /// 0–1: at 1 the words are gone, and letting go folds the page.
+    private(set) var amount = 0.0
+    private(set) var isFar = false
+    @ObservationIgnored private var fromTop = false
+    @ObservationIgnored private var held = false
+    @ObservationIgnored private var gone = false
+    /// The scroll view gives way by about half of what the finger does.
+    static let reach = 76.0
+
+    func begin(at top: CGFloat) {
+        held = true
+        gone = false
+        fromTop = top < 2
+    }
+
+    func moved(to top: CGFloat) {
+        guard !gone else { return }
+        let next = fromTop ? min(1, max(0, -top / Self.reach)) : 0
+        if next != amount { amount = next }
+        if isFar != (held && next >= 1) { isFar.toggle() }
+    }
+
+    /// Whether the page was let go far enough down. If it was, its words do not come back.
+    func letGo() -> Bool {
+        held = false
+        gone = isFar
+        return gone
+    }
+}
+
+/// The words leave with the finger; the glass stays, for the page underneath to take over.
+private struct PulledAway: ViewModifier {
+    let pull: PagePull
+    func body(content: Content) -> some View { content.opacity(1 - pull.amount) }
 }
 
 /// The page's status in words, as a link down to the line it is about.
@@ -874,7 +940,7 @@ struct IngredientLine: View {
                 AccessibilityNotification.Announcement(more > 0 ? L10n.count("多调 {0} 杯", more) : L10n.tr("放进酒架了")).post()
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { gained = more }
             } label: {
-                Text(ingredient.kind.isBottle ? L10n.tr("放进酒架") : L10n.tr("其实有")).font(InkFont.body(15)).foregroundStyle(theme.accent)
+                Text(ingredient.kind.isBottle ? L10n.tr("放进酒架") : L10n.tr("我有")).font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
                     .frame(minHeight: 44).contentShape(.rect)
             }
             .buttonStyle(.plain)

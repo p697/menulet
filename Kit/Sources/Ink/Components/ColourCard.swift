@@ -62,9 +62,28 @@ public struct ColourGrid: Equatable, Sendable {
         origin = CGPoint(x: area.midX - CGFloat(best.columns) * best.cell / 2, y: area.minY + max(0, area.height - CGFloat(rows) * best.cell) / 2)
     }
 
-    private init(_ other: ColourGrid, origin: CGPoint) {
-        (columns, rows, cell) = (other.columns, other.rows, other.cell)
+    /// The same arrangement in another area: every drop keeps its row and its column, and the sheet comes nearer or steps back
+    /// as one.
+    public init(count: Int, in area: CGRect, columns: Int) {
+        let columns = max(1, columns), rows = (count + columns - 1) / columns
+        let cell = min(area.width / CGFloat(columns), area.height / CGFloat(max(rows, 1)))
+        (self.columns, self.rows, self.cell) = (columns, rows, cell)
+        origin = CGPoint(x: area.midX - CGFloat(columns) * cell / 2, y: area.minY + max(0, area.height - CGFloat(rows) * cell) / 2)
+    }
+
+    private init(_ other: ColourGrid, cell: CGFloat? = nil, origin: CGPoint) {
+        (columns, rows, self.cell) = (other.columns, other.rows, cell ?? other.cell)
         self.origin = origin
+    }
+
+    /// Where the sheet lies, for moving it from one place to the next.
+    var place: AnimatablePair<CGFloat, CGPoint.AnimatableData> {
+        get { .init(cell, origin.animatableData) }
+        set {
+            var corner = origin
+            corner.animatableData = newValue.second
+            self = ColourGrid(self, cell: newValue.first, origin: corner)
+        }
     }
 
     /// The same card on a sheet that starts further up and left.
@@ -197,16 +216,21 @@ public struct ColourCard: View {
     private struct Film: View, Animatable {
         let picture: CGImage
         let count: Int
-        let grid: ColourGrid
+        var grid: ColourGrid
         let night: Bool
         let scale: CGFloat
         let chosen: Int?
         var gaze: CGPoint
         var lift, mine, bloom: Double
 
-        nonisolated var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, CGPoint.AnimatableData>> {
-            get { .init(.init(lift, mine), .init(bloom, gaze.animatableData)) }
-            set { lift = newValue.first.first; mine = newValue.first.second; bloom = newValue.second.first; gaze.animatableData = newValue.second.second }
+        nonisolated var animatableData: AnimatablePair<AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, CGPoint.AnimatableData>>,
+                                                       AnimatablePair<CGFloat, CGPoint.AnimatableData>> {
+            get { .init(.init(.init(lift, mine), .init(bloom, gaze.animatableData)), grid.place) }
+            set {
+                let paint = newValue.first
+                lift = paint.first.first; mine = paint.first.second; bloom = paint.second.first; gaze.animatableData = paint.second.second
+                grid.place = newValue.second
+            }
         }
 
         var body: some View {

@@ -11,6 +11,7 @@ struct DetailPresentation: View {
     @Environment(Router.self) private var router
     @Environment(\.dismiss) private var dismiss
     @Environment(\.inkTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var zoomNamespace
 
     private var zoom: InkZoom {
@@ -28,21 +29,30 @@ struct DetailPresentation: View {
         withTransaction(cut) { router.detailTarget = nil }
     }
 
+    private func goBack() {
+        if let close { close() } else if router.tookTheGlass, RecipeStand.isInSight { handBack() } else { dismiss() }
+    }
+
+    /// A page that grew out of a card is already pulled back into it by the system. Any other is pulled down by the page
+    /// itself; beside its browser it has nowhere to go.
+    private var foldBack: FoldBack? {
+        close == nil && !router.isPresentingChildFlow && (target.route.source == nil || reduceMotion) ? FoldBack(action: goBack) : nil
+    }
+
     var body: some View {
         @Bindable var router = router
         NavigationStack(path: $router.detailPath) {
             DetailDestination(route: target.route)
+                .environment(\.foldBack, foldBack)
                 .inkToolbar {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button {
-                            if let close { close() } else if router.tookTheGlass, RecipeStand.isInSight { handBack() } else { dismiss() }
-                        } label: {
-                            Image("StudioBack").renderingMode(.template).resizable().frame(width: 22, height: 22).foregroundStyle(theme.ink)
+                        Button(action: goBack) {
+                            Image("StudioBack").renderingMode(.template).resizable().flipsForRightToLeftLayoutDirection(true).frame(width: 22, height: 22).foregroundStyle(theme.ink)
                         }.accessibilityLabel(L10n.tr("返回")).accessibilityIdentifier("detail.close")
                     }
                 }
                 .navigationDestination(for: DetailRoute.self) { route in
-                    DetailDestination(route: route).paperBack().inkZoomDestination(route.source)
+                    DetailDestination(route: route).environment(\.foldBack, nil).paperBack().inkZoomDestination(route.source)
                 }
         }
         .environment(\.closeEmbeddedDetail, close)

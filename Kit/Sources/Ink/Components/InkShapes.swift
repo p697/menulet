@@ -97,6 +97,7 @@ public struct HandCheck: View {
         self.progress = progress
     }
 
+    // Not mirrored where the page is: a tick is written the same way in every script.
     public var body: some View {
         InkLine(pen: Pen(width: 1.9, wobble: 0.3, taper: 4, overshoot: 0.6, pressure: 0.2), seed: 11, color: color, progress: progress) { rect in
             var path = Path()
@@ -107,6 +108,7 @@ public struct HandCheck: View {
                               control: CGPoint(x: rect.minX + rect.width * 0.55, y: rect.minY + rect.height * 0.35))
             return path
         }
+        .environment(\.layoutDirection, .leftToRight)
     }
 }
 
