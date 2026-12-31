@@ -80,6 +80,106 @@ class PaintTest {
         assertFalse(stage.step(1 / 60.0))
     }
 
+    private class Counting : PaintSenses { var fills = 0; override fun filled() { fills++ } }
+
+    @Test fun aGlassFilledByHandIsCountedOnceWithItsLastDrop() {
+        val hand = Counting()
+        val stage = PaintMotion(hand, cells = 12) { true }
+        stage.show(drink("negroni"), PaintMotion.Entrance.Painted); stage.run(1.0)
+        assertEquals(0, hand.fills, "It came full")
+        stage.show(drink("mojito"), PaintMotion.Entrance.Waiting)
+        assertEquals(0.0, stage.poured)
+        stage.hold()
+        var steps = 0
+        while (hand.fills == 0 && steps++ < 1800) stage.step(1 / 60.0)
+        assertEquals(1.0, stage.poured)
+        assertTrue(stage.glass!!.gate < 1, "Nothing has to be watched to its end for the day to keep it")
+        stage.release(); stage.run(8.0)
+        assertEquals(1, hand.fills)
+        // Drunk up and poured again it is another one.
+        stage.hold(); stage.run(20.0); stage.release()
+        assertEquals(2, hand.fills)
+        stage.finish()
+        assertEquals(3, hand.fills, "Chosen without holding")
+    }
+
+    @Test fun aGlassThatWaitsComesBackEmptyAlsoWhereNothingMoves() {
+        for (still in listOf(false, true)) {
+            val hand = Counting()
+            val stage = PaintMotion(hand, cells = 12) { true }.also { it.still = still }
+            stage.show(drink("negroni"), PaintMotion.Entrance.Waiting)
+            assertEquals(0.0, stage.poured)
+            stage.turn(drink("bramble"), 1.0); stage.run(6.0)
+            assertEquals(1.0, stage.poured)
+            stage.turn(drink("negroni"), -1.0, entrance = PaintMotion.Entrance.Waiting); stage.run(6.0)
+            assertEquals("negroni", stage.drink?.id)
+            assertEquals(0.0, stage.poured)
+            assertEquals(0, hand.fills)
+            stage.hold(); stage.run(20.0); stage.release()
+            assertEquals(1, hand.fills)
+        }
+    }
+
+    @Test fun aGlassInFlightIsCaughtAndTurnedRound() {
+        fun leaving() = motion("negroni").also { it.turn(drink("bramble"), 1.0); while (it.pose.x > -.3) it.step(1 / 60.0) }
+        val back = leaving()
+        val x = back.pose.x
+        assertTrue(back.grab() && !back.isTurning)
+        back.run(.5)
+        assertEquals(x, back.pose.x, 1e-9, "It waits in the hand")
+        back.drag(.1)
+        assertEquals(x + .1, back.pose.x, 1e-9)
+        assertNull(back.endDrag(.1, 1.5))
+        back.run(4.0)
+        assertEquals("negroni", back.drink?.id); assertEquals(0.0, back.pose.x, .001); assertFalse(back.isTurning)
+
+        val on = leaving()
+        assertTrue(on.grab()); assertNull(on.endDrag())
+        on.run(6.0)
+        assertEquals("bramble", on.drink?.id, "Only touched, it goes on")
+
+        val further = leaving()
+        assertTrue(further.grab()); further.drag(-.3)
+        assertEquals(1.0, further.endDrag(-.3, -2.0))
+        further.turn(drink("mojito"), 1.0); further.run(6.0)
+        assertEquals("mojito", further.drink?.id, "Thrown on, the next one is another")
+    }
+
+    @Test fun anArrivingGlassSettlesWhereItIsDrawn() {
+        fun coming(at: Double) = motion("negroni").also { it.turn(drink("bramble"), 1.0); while (it.isTurning || it.pose.x > at) it.step(1 / 60.0) }
+        // However far the finger goes, and at whatever speed: it is where the glass is that counts.
+        for ((at, by, speed) in listOf(Triple(.8, -.75, 0.0), Triple(.6, -.6, -1.0), Triple(.6, -.3, 0.0), Triple(.5, -.6, 0.0), Triple(.5, 0.0, 0.0))) {
+            val stage = coming(at)
+            assertTrue(stage.grab()); stage.drag(by)
+            assertNull(stage.endDrag(by, speed), "$at $by")
+            stage.run(4.0)
+            assertEquals("bramble", stage.drink?.id); assertEquals(0.0, stage.pose.x, .001)
+            assertFalse(stage.grab(), "Nothing is in flight")
+        }
+        // Sent back out, it makes room for the one before; drawn right through, for the one after.
+        val out = coming(.5)
+        assertTrue(out.grab()); out.drag(.2)
+        assertEquals(-1.0, out.endDrag(.2, 2.0))
+        out.turn(drink("negroni"), -1.0); out.run(6.0)
+        assertEquals("negroni", out.drink?.id)
+        val through = coming(.3)
+        assertTrue(through.grab()); through.drag(-.7)
+        assertEquals(1.0, through.endDrag(-.7, -2.0))
+    }
+
+    @Test fun nothingIsSaidBetweenTheLastDropAndTheLastFruit() {
+        val stage = motion("mojito")
+        stage.hold(); var full = 0
+        while (stage.glass!!.gate <= 0) {
+            stage.step(1 / 60.0)
+            val glass = stage.glass!!
+            if (glass.poured >= 1) { full++; assertTrue(stage.isUnderWay || glass.isDressed) }
+            else if (glass.poured > 0) assertTrue(stage.isUnderWay)
+            assertTrue(full < 1000)
+        }
+        assertTrue(full > 1); assertFalse(stage.isUnderWay)
+    }
+
     @Test fun lateFramesNeverThrowTheGlassAway() {
         val stage = motion("negroni")
         stage.turn(drink("bramble"), 1.0)

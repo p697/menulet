@@ -1,6 +1,9 @@
 package com.ziweiliu.xiaojiudan.ui.paint
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -12,8 +15,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -24,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.ziweiliu.xiaojiudan.core.Amount
 import com.ziweiliu.xiaojiudan.core.AmountUnit
 import com.ziweiliu.xiaojiudan.core.Catalog
+import com.ziweiliu.xiaojiudan.core.Day
 import com.ziweiliu.xiaojiudan.core.Recipe
 import com.ziweiliu.xiaojiudan.core.Serving
 import com.ziweiliu.xiaojiudan.ui.LocalWords
@@ -36,7 +42,14 @@ import kotlin.math.roundToInt
 /** The drinks a swipe goes through on the first page: the day's own, or the colours either side of one picked on the card. */
 internal object DrinkDeck {
     /** Empty until a drink was picked on the card; then the card's own order. */
-    var picked by mutableStateOf<List<Recipe>>(emptyList())
+    var picked: List<Recipe>
+        get() = found
+        set(value) { found = value; viewing = null }
+    private var found by mutableStateOf<List<Recipe>>(emptyList())
+    /** A day looked back at from the month's row; its glass is not today's. */
+    var viewing by mutableStateOf<Day?>(null)
+    /** The day the first page was last set for. */
+    var opened: Day? = null
     /** A drop has just run over the page; the words come in once the first page is there. */
     var isArriving = false
 }
@@ -69,6 +82,8 @@ internal object RecipeStand {
     const val FADE = 96f
     /** The recipe the first page handed its glass to. */
     var handed: String? = null
+    /** Where that glass was when it was handed over, which is shortly before it lands. The recipe takes it the rest of the way. */
+    var from: PaintStand? = null
     /** The glass is in sight, so the page it came from can take it back. */
     var isInSight = true
 
@@ -120,4 +135,13 @@ internal object RecipeStand {
         sizes.firstOrNull { measurer.measure(text, style(it), softWrap = false, maxLines = 1, constraints = Constraints()).size.width <= width } ?: sizes.last()
     }
     Text(text, modifier, style = style(fitting), color = LocalInk.current.ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+}
+
+/** The drink's own words, which give way to what is going into the glass while it pours. */
+@Composable internal fun PouringWords(stage: PaintStage, catalog: Catalog, resting: @Composable (Modifier) -> Unit) {
+    val rest = animateFloatAsState(if (stage.isBusy) 0f else 1f, tween(200), label = "pouring")
+    Box(contentAlignment = Alignment.BottomStart) {
+        resting(Modifier.graphicsLayer { alpha = rest.value })
+        PourLabel(stage, catalog)
+    }
 }
