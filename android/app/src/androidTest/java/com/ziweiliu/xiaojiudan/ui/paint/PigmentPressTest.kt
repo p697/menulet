@@ -216,7 +216,8 @@ class PigmentPressTest {
                 MenuArtwork(rememberMenuPages(menu, bundle.catalog).single(), Modifier.size(200.dp, 340.dp), width = 480)
             }
         }
-        pass(4_000)
+        // Longer than the page goes on asking by itself.
+        pass(40_000)
         assertNull(ready())
         PigmentPress.broken = false
         pass(3_000)
