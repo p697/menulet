@@ -10,8 +10,11 @@ import com.ziweiliu.xiaojiudan.core.DrinkMenu.PosterStyle.*
  * style picker and the layout all follow this list.
  */
 object PaintedStyles {
-    /** In the order they are turned. 剪影 stays until 几何, which takes its place, can be painted. */
-    val ready: List<MenuPosterStyle> = listOf(dusk, group, swatch, poem, cut, light)
+    /** Everything there is a painter for. 剪影 is one of them for the menus that were saved in it. */
+    val ready: List<MenuPosterStyle> = listOf(dusk, group, swatch, light, window, poem, shape, cut)
+
+    /** What the gallery turns through, in the order of iOS. 几何 stands where 剪影 did. */
+    val deck: List<MenuPosterStyle> = MenuPosterStyle.paintings.filter { it in ready }
 
     operator fun contains(style: MenuPosterStyle): Boolean = style in ready
 
@@ -19,5 +22,5 @@ object PaintedStyles {
     fun shown(style: MenuPosterStyle): MenuPosterStyle = if (style.isPainting && style !in ready) list else style
 
     /** Every template that can be chosen, the older plain ones included. */
-    val choices: List<MenuPosterStyle> get() = MenuPosterStyle.entries.filter { shown(it) == it }
+    val choices: List<MenuPosterStyle> get() = MenuPosterStyle.entries.filter { shown(it) == it && it != cut }
 }

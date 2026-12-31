@@ -20,7 +20,7 @@ import kotlin.math.*
 internal class PagePlates(val pictures: Map<String, ImageBitmap> = emptyMap(), val sheets: List<PigmentPress.Sheet?> = emptyList()) {
     operator fun get(key: String) = pictures[key]
     /** False while the graphics device still owes this page a sheet. */
-    val finished get() = sheets.none { it == null }
+    val finished get() = sheets.none { it == null || it.plain }
 }
 
 /** The colours of everything on and beside a menu's own paper. */
@@ -50,20 +50,53 @@ private fun expandedInk(color: Color): Color {
     return Color(stain(color.red), stain(color.green), stain(color.blue))
 }
 
+// Plates of lead over stained glass, with pale lettering in them.
+private val lead = Color(0xFF17151B)
+private val leadEdge = Color(0xFF55505E)
+private val leadType = Color(0xFFFFE9B0)
+private fun DrawScope.leadPlate(box: MenuRect) {
+    val at = Offset(box.x.toFloat(), box.y.toFloat()); val size = Size(box.width.toFloat(), box.height.toFloat())
+    drawRoundRect(lead, at, size, CornerRadius(3f))
+    drawRoundRect(leadEdge, at + Offset(.6f, .6f), Size(size.width - 1.2f, size.height - 1.2f), CornerRadius(2.4f), Stroke(1.2f))
+}
+/** The frame of 彩窗, a hair over its lower edge so that nothing shines through there, and the plate its title stands on. They are there before the glass is. */
+private fun DrawScope.windowFrame(painting: MenuPainting) {
+    drawRect(lead, Offset(4.5f, painting.top.toFloat() + 4.5f), Size(MenuLayoutPlanner.width.toFloat() - 9, painting.height.toFloat() - 8.5f), style = Stroke(10f))
+    painting.sign?.let { leadPlate(it) }
+}
+/** The light behind the glass, in the colours of the drinks: all there is of a window until its first pieces are cut. */
+private fun DrawScope.dimWindow(painting: MenuPainting) {
+    val job = MenuPigments.plan(painting.order).job as? PrintJob.Window ?: return
+    val unit = MenuLayoutPlanner.width.toFloat(); val at = Offset(0f, painting.top.toFloat()); val size = Size(unit, painting.height.toFloat())
+    drawRect(job.ground.color, at, size)
+    job.lights { x, y, r, color ->
+        drawRect(Brush.radialGradient(listOf(color.color, color.color.copy(alpha = 0f)), Offset(x.toFloat() * unit, at.y + y.toFloat() * unit), r.toFloat() * unit), at, size)
+    }
+}
+
 private fun Color.lettering() = if (luminance() > .25f) Color(0xFF152E2A) else Color(0xFFFFFCF0)
 private val Pigment.color get() = Color(r.toFloat(), g.toFloat(), b.toFloat())
 
 /** A sheet of paint and the ink each name on it is set in. Without a graphics device the names still stand on their own colours. */
-private fun DrawScope.paintSheet(painting: MenuPainting, sheet: PigmentPress.Sheet?, cells: List<MenuEntryLayout>, dark: Boolean, inks: MutableMap<MenuTextLayout, Color>) {
+private fun DrawScope.paintSheet(painting: MenuPainting, sheet: PigmentPress.Sheet?, cells: List<MenuEntryLayout>, dark: Boolean, inks: MutableMap<MenuTextLayout, Color>, pictures: Map<String, ImageBitmap>) {
     val plan = MenuPigments.plan(painting.order); val width = MenuLayoutPlanner.width.toFloat(); val top = painting.top.toFloat()
     if (sheet != null) drawImage(sheet.image, srcOffset = IntOffset.Zero, srcSize = IntSize(sheet.image.width, sheet.image.height),
         dstOffset = IntOffset(-(width * sheet.spare).roundToInt(), painting.top.roundToInt()),
         dstSize = IntSize((width * (1 + 2 * sheet.spare)).roundToInt(), painting.height.roundToInt()), filterQuality = FilterQuality.High)
+    else if (painting.order.style == MenuPosterStyle.window) {
+        dimWindow(painting)
+        // The glasses stand in the light already while the panes round them are cut.
+        painting.order.drinks.forEachIndexed { i, drink ->
+            val at = if (drink.plate != null) plan.plates[i] else (plan.job as PrintJob.Window).cups[i]
+            pictures[cells[painting.first + i].entry.id]?.let { drawImage(it, dstOffset = IntOffset((at.x * width).roundToInt(), (top + at.y * width).roundToInt()),
+                dstSize = IntSize((at.width * width).roundToInt(), (at.height * width).roundToInt()), filterQuality = FilterQuality.Medium) }
+        }
+    }
     val evening = plan.job as? PrintJob.Dusk
     val read = evening?.let { sheet?.inks ?: it.settle<PrintProof> { null }.second }
     plan.marks.forEachIndexed { i, mark ->
         val cell = cells[painting.first + mark.drink]
-        if (sheet == null) {
+        if (sheet == null && !painting.order.style.isPicture) {
             val w = mark.width.toFloat() * width + 26; val h = mark.height.toFloat() * width
             val at = Offset(mark.x.toFloat() * width - w / 2, top + mark.y.toFloat() * width - h / 2)
             val colors = cell.entry.recipe.look.colors.asReversed().map { expandedInk(artColor(it)) }.ifEmpty { listOf(cell.paint()) }
@@ -72,13 +105,19 @@ private fun DrawScope.paintSheet(painting: MenuPainting, sheet: PigmentPress.She
                 drawRect(Brush.verticalGradient(colors + colors.last(), at.y, at.y + h), at, Size(w, h), alpha = .75f)
             }
         }
-        val ink = read?.get(i)?.color ?: if (dark) ivory else mark.color.color
+        val ink = read?.get(i)?.color ?: if (painting.order.style == MenuPosterStyle.window) leadType else if (dark) ivory else mark.color.color
         cell.texts.filter { it.role == "name" }.forEach { inks[it] = ink }
     }
 }
 
-private val MenuPageLayout.sheetColor get() = if (paper == MenuPaper.ivory) ivory else artColor(palette.paper)
-private val MenuPageLayout.sheetInk get() = if (palette.dark) ivory else if (paper == MenuPaper.ivory) forest else artColor(palette.ink)
+private val MenuPageLayout.sheetColor get() = if (template.isPicture) artColor(palette.paper) else if (paper == MenuPaper.ivory) ivory else artColor(palette.paper)
+private val MenuPageLayout.sheetInk get() = if (palette.dark) ivory else if (paper == MenuPaper.ivory || template.isPicture) forest else artColor(palette.ink)
+/** The title inside a painting is part of it, and takes its ink from there. */
+private fun MenuPageLayout.credit(text: MenuTextLayout): Color? = if (text !in header) null else when (template) {
+    MenuPosterStyle.window -> if (text.role == "subtitle") leadType.copy(alpha = .88f) else leadType
+    MenuPosterStyle.shape -> Color(0xFF15161B)
+    else -> null
+}
 
 /** A print before its paint: the paper, and what is written beside the drinks. */
 internal fun DrawScope.paintBlankPrint(page: PreparedMenuPage, onto: InkColors?) {
@@ -86,8 +125,12 @@ internal fun DrawScope.paintBlankPrint(page: PreparedMenuPage, onto: InkColors?)
     val names = layout.entries.flatMapTo(HashSet()) { it.texts }
     // On its own page the paper is already there.
     if (onto == null) drawRect(layout.sheetColor, size = Size(layout.width.toFloat(), layout.height.toFloat()))
+    // The names of a window stand on plates of their own, so they are there before the glass is.
+    val leaded = layout.template == MenuPosterStyle.window
+    if (leaded) { layout.paintings.forEach { dimWindow(it); windowFrame(it) }; layout.entries.forEach { leadPlate(it.bounds) } }
     page.text.forEach { (text, measured) ->
-        if (text !in names && text.role != "rowName") drawText(measured, color = layout.sheetInk.copy(alpha = if (text.role == "subtitle") .8f else 1f),
+        if (leaded && text in names) drawText(measured, color = leadType, topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
+        else if (text !in names && text.role != "rowName") drawText(measured, color = layout.credit(text) ?: layout.sheetInk.copy(alpha = if (text.role == "subtitle") .8f else 1f),
             topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
     }
 }
@@ -110,7 +153,7 @@ internal fun DrawScope.paintPrint(page: PreparedMenuPage, plates: PagePlates, on
     val beside = plates.sheets.maxOfOrNull { it?.spare ?: 0f }?.times(w) ?: 0f
     drawRect(pageColor, Offset(-beside, 0f), Size(w + beside * 2, h))
     clipRect(-beside, 0f, w + beside, h) {
-        layout.paintings.forEachIndexed { index, painting -> paintSheet(painting, plates.sheets.getOrNull(index), cells, dark, inks) }
+        layout.paintings.forEachIndexed { index, painting -> paintSheet(painting, plates.sheets.getOrNull(index), cells, dark, inks, plates.pictures) }
         when (style) {
             // Back row first, so nobody's glass is drawn over the one in front.
             MenuPosterStyle.group -> layout.paintings.forEach { painting ->
@@ -147,13 +190,14 @@ internal fun DrawScope.paintPrint(page: PreparedMenuPage, plates: PagePlates, on
                     translate(art.x.toFloat() + width / 2 - side * center, art.bottom.toFloat() - side * (cut.foot / 100).toFloat()) { fitPrint(plate, Size(side, side)) }
                 }
             }
+            MenuPosterStyle.window -> { layout.paintings.forEach { windowFrame(it) }; cells.forEach { leadPlate(it.bounds) } }
             else -> Unit
         }
         // On the page it lies on, the sheet carries that page's own grain, so no edge shows between them.
-        drawRect(PaperGrain.brush(dark, if (onto == null) 1f else grain), Offset(-beside, 0f), Size(w + beside * 2, h),
+        if (!style.isPicture) drawRect(PaperGrain.brush(dark, if (onto == null) 1f else grain), Offset(-beside, 0f), Size(w + beside * 2, h),
             alpha = if (dark) .15f else .11f, blendMode = if (dark) BlendMode.Screen else BlendMode.Multiply)
         page.text.forEach { (text, measured) ->
-            val color = inks[text] ?: if (text.role == "subtitle") ink.copy(alpha = .8f) else if (text.ink == MenuInk.soft) artColor(layout.palette.soft) else ink
+            val color = inks[text] ?: layout.credit(text) ?: if (text.role == "subtitle") ink.copy(alpha = .8f) else if (text.ink == MenuInk.soft) artColor(layout.palette.soft) else ink
             if (text.rotation == 0.0) {
                 drawText(measured, color = color, topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
             } else {
