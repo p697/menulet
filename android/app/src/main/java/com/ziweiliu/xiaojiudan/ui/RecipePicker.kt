@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.AppState
 
-@Composable internal fun RecipePickerSheet(catalog: Catalog, state: AppState, onDismiss: () -> Unit, onPick: (Recipe?) -> Unit) {
+@Composable internal fun RecipePickerSheet(catalog: Catalog, state: AppState, onDismiss: () -> Unit, allowsNone: Boolean = true, onPick: (Recipe?) -> Unit) {
     val words = LocalWords.current
     var query by rememberSaveable { mutableStateOf("") }
     var personal by rememberSaveable { mutableStateOf(false) }
@@ -31,7 +31,7 @@ import com.ziweiliu.xiaojiudan.data.AppState
                 FilterChip(!personal, { personal = false }, label = { Text(tr("全部")) })
                 FilterChip(personal, { personal = true }, label = { Text(tr("我的版本")) })
             }
-            TextButton(onClick = { onPick(null) }, modifier = Modifier.padding(horizontal = 24.dp)) { Text(tr("不选配方")) }
+            if (allowsNone) TextButton(onClick = { onPick(null) }, modifier = Modifier.padding(horizontal = 24.dp)) { Text(tr("不选配方")) }
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
                 if (found.isEmpty()) item { EmptyMessage(tr("没有找到"), tr("试试其他酒名或材料。")) }
                 items(found, key = { it.id }) { recipe -> RecipeRow(recipe) { onPick(recipe) } }
