@@ -54,7 +54,7 @@ object BackupValidation {
         date(archive.exportedAt)
         val state = archive.toState()
         ensureBackup(state.cabinet.size + state.customIngredients.size + state.shoppingList.size + state.favorites.size +
-            state.personalRecipes.size + state.preferredVersions.size + state.journal.size + state.drinkMenus.size <= 20_000, BackupFailure.TOO_LARGE)
+            state.personalRecipes.size + state.preferredVersions.size + state.journal.size + state.drinkMenus.size + state.pours.size <= 20_000, BackupFailure.TOO_LARGE)
         unique(state.customIngredients.map { it.id }); unique(state.shoppingList.map { it.ingredient }); unique(state.favorites.map { it.recipe })
         unique(state.personalRecipes.map { it.id }); unique(state.preferredVersions.map { it.cocktail }); unique(state.journal.map { it.id.uppercase() })
         state.cabinet.forEach { id(it.ingredient); text(it.brand, 1_000); date(it.addedAt) }
@@ -76,6 +76,11 @@ object BackupValidation {
             it.photo?.let { path -> ensureBackup(path == "photos/${it.id}.jpg") }
             it.photoRevision?.let { revision -> ensureBackup(it.photo != null && isUUID(revision)) }
             it.recipeSnapshot?.let { value -> snapshot(value, 200) }
+        }
+        // A day this version cannot read is left out when merging, as on iOS; it is no reason to refuse the rest.
+        state.pours.forEach {
+            text(it.day, 16); id(it.recipe); text(it.title, 2_000); date(it.pouredAt)
+            ensureBackup(it.colors.size <= 8); it.colors.forEach { color -> text(color, 16) }
         }
         unique(state.drinkMenus.map { it.string("id").uppercase() })
         state.drinkMenus.forEach(::menu)
@@ -126,6 +131,8 @@ object BackupValidation {
         ensureBackup(value.string("title").codePointCount(0, value.string("title").length) <= 120)
         ensureBackup((value.optionalString("subtitle") ?: "").length <= 1_000)
         date(value.string("createdAt")); date(value.string("modifiedAt")); value.optionalString("date")?.let(::date)
+        val guests = value.array("guests"); ensureBackup(guests.size <= 200)
+        guests.forEach { guest -> ensureBackup((guest as? JsonPrimitive)?.isString == true); text(guest.jsonPrimitive.content, 2_000) }
         val drinks = value.array("drinks"); ensureBackup(drinks.size <= 100)
         unique(drinks.map { it.jsonObject.string("id").uppercase() })
         val recipes = mutableListOf<String>()

@@ -36,8 +36,8 @@ import java.time.format.FormatStyle
     val design = menu.designOptions
     LazyColumn(Modifier.heightIn(max = 620.dp), contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text(tr("样式与纸张"), style = MaterialTheme.typography.headlineMedium) }
-        item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { MenuPosterStyle.entries.forEach { template ->
-            StudioChoice(words.tr(template.sourceName), menu.selectedPosterStyle == template) { change { it.withPosterStyle(template) } }
+        item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { PaintedStyles.choices.forEach { template ->
+            StudioChoice(words.tr(template.sourceName), menu.shownPosterStyle == template) { change { it.withPosterStyle(template) } }
         } } }
         item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { MenuPaper.entries.forEach { paper ->
             StudioChoice(words.tr(paper.sourceName), menu.selectedPaper == paper) { change { it.withPaper(paper) } }
@@ -48,7 +48,7 @@ import java.time.format.FormatStyle
         item { MenuSwitch("显示酒精度", design.showsStrength) { checked -> change { it.copy(design = it.designOptions.copy(showsStrength = checked)) } } }
         item { MenuValueSlider("字号", design.textScale, .9f..1.2f) { value -> change { it.copy(design = it.designOptions.copy(textScale = value)) } } }
         item { MenuValueSlider("间距", design.spacing, .8f..1.3f) { value -> change { it.copy(design = it.designOptions.copy(spacing = value)) } } }
-        if (menu.selectedPosterStyle == MenuPosterStyle.signatureList) item {
+        if (menu.shownPosterStyle == MenuPosterStyle.signatureList) item {
             Text(tr("插画位置"), style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("alternating" to "交错", "left" to "左侧", "right" to "右侧").forEach { (value, source) ->
                 StudioChoice(words.tr(source), design.layout == value) { change { it.copy(design = it.designOptions.copy(layout = value)) } }

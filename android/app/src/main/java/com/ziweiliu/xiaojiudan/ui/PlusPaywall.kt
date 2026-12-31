@@ -5,7 +5,6 @@ import com.ziweiliu.xiaojiudan.ProductAnalytics
 import com.ziweiliu.xiaojiudan.ProductEvent
 
 import android.content.Intent
-import androidx.activity.compose.LocalActivity
 import androidx.core.net.toUri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,8 +34,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ziweiliu.xiaojiudan.MenuletViewModel
-import com.ziweiliu.xiaojiudan.SaveStatus
 import com.ziweiliu.xiaojiudan.billing.PlusStore
 import com.ziweiliu.xiaojiudan.core.Catalog
 import com.ziweiliu.xiaojiudan.ui.coast.CoastImage
@@ -144,26 +141,6 @@ enum class PlusReason { General, AlcoholFree, Recipes }
     Column(Modifier.fillMaxSize()) {
         IconButton(onClick = onBack, Modifier.padding(start = 4.dp, top = 4.dp)) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, tr("返回"), tint = LocalInk.current.ink) }
         PlusPaywall(PlusReason.General, plus, catalog, Modifier.weight(1f), onDone = onBack)
-    }
-}
-
-/**
- * A personal recipe save the free tier refused: the screen keeps its draft, this offers Menulet Plus, and a purchase
- * made from it saves the same draft again. Leaving the screen any other way (back, a deep link) drops the request, so
- * reopening the editor does not greet the reader with the paywall; a rotation keeps it.
- */
-@Composable fun PlusSaveGate(model: MenuletViewModel, saveKey: String, catalog: Catalog, retry: () -> Unit) {
-    PlusSaveGate(model, saveKey, catalog, creation = null, retry = retry)
-}
-
-@Composable internal fun PlusSaveGate(model: MenuletViewModel, saveKey: String, catalog: Catalog,
-    creation: (@Composable () -> Unit)?, retry: () -> Unit) {
-    val saves by model.saves.collectAsStateWithLifecycle()
-    val activity = LocalActivity.current
-    DisposableEffect(saveKey) { onDispose { if (activity?.isChangingConfigurations != true) model.consumePlusRequest(saveKey) } }
-    if (saves[saveKey] == SaveStatus.NEEDS_PLUS) PlusPaywallSheet(PlusReason.Recipes, model.plus, catalog, creation = creation) {
-        model.consumePlusRequest(saveKey)
-        if (model.plus.hasPlus) retry()
     }
 }
 

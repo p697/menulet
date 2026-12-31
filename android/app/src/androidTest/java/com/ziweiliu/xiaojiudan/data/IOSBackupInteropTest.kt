@@ -32,7 +32,7 @@ class IOSBackupInteropTest {
             override fun getCacheDir() = File(directory, "cache").apply { mkdirs() }
         }
         database = MenuletDatabase.create(context, "interop.db")
-        repository = LocalRepository(context, database) { false }
+        repository = LocalRepository(context, database)
     }
 
     @After fun tearDown() { database.close(); directory.deleteRecursively() }

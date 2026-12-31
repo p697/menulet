@@ -11,7 +11,7 @@ internal object StateRecoveryPolicy {
         if (!subset(old.cabinet, next.cabinet) || !subset(old.customIngredients, next.customIngredients) ||
             !subset(old.shoppingList, next.shoppingList) || !subset(old.favorites, next.favorites) ||
             !subset(old.personalRecipes, next.personalRecipes) || !subset(old.preferredVersions, next.preferredVersions) ||
-            !subset(old.drinkMenus, next.drinkMenus)) return false
+            !subset(old.drinkMenus, next.drinkMenus) || !subset(old.pours, next.pours)) return false
         val logs = old.journal.associateBy { it.id.uppercase() }
         if (!next.journal.all { entry ->
             val original = logs[entry.id.uppercase()] ?: return@all false

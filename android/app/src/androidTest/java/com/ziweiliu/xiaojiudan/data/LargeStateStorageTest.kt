@@ -45,7 +45,7 @@ class LargeStateStorageTest {
     private fun open(name: String = "test.db"): LocalRepository {
         val db = MenuletDatabase.create(context, name)
         database = db
-        return LocalRepository(context, db) { false }
+        return LocalRepository(context, db)
     }
 
     private fun largeState() = AppState(journal = List(48) { index ->
