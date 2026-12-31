@@ -18,54 +18,15 @@ extension EnvironmentValues {
     @Entry public var practicedCocktails: Set<String> = []
 }
 
-/// Only the app owns the live bar. Ask it for one still when a personal recipe
-/// is opened. Gallery, list rows and the widget never spin up a Metal renderer.
-typealias FolioImageRenderer = @MainActor @Sendable (Recipe) async -> Image?
-
-extension EnvironmentValues {
-    @Entry var folioImageRenderer: FolioImageRenderer? = nil
-}
-
-#if os(iOS)
-public extension View {
-    func folioRecipeImage(_ render: @escaping @MainActor @Sendable (Recipe) async -> UIImage?) -> some View {
-        environment(\.folioImageRenderer) { recipe in
-            guard let image = await render(recipe) else { return nil }
-            return Image(uiImage: image)
-        }
-    }
-}
-#endif
-
-/// An edition of hand-finished portraits. Personal recipes keep their own glass, garnish and
-/// liquid.
+/// The painting of a drink: the catalog's own, or one put together by the same hand for a recipe of somebody's own.
 struct FolioDrink: View {
     let recipe: Recipe
-    var wash = true
-    @Environment(\.inkTheme) private var theme
-
-    static func hasPlate(for recipe: Recipe, theme: InkTheme) -> Bool {
-        isInEdition(recipe)
-    }
 
     nonisolated static func isInEdition(_ recipe: Recipe) -> Bool {
         FolioPlate.original(for: recipe) != nil
     }
 
-    var body: some View {
-        if Self.hasPlate(for: recipe, theme: theme) {
-            FolioPlate(recipe.id)
-        } else {
-            ZStack {
-                if wash {
-                    PortraitLight(hex: PortraitLight.signature(of: recipe.look.colors))
-                        .aspectRatio(1, contentMode: .fit)
-                }
-                DrinkIllustration(recipe)
-            }
-            .accessibilityHidden(true)
-        }
-    }
+    var body: some View { FolioPlate(recipe) }
 }
 
 /// Two fine rules common to the masthead, the order slip and the tasting note.
@@ -161,7 +122,7 @@ struct DrinkPortraits: View {
                     ForEach(recipes.indices, id: \.self) { index in
                         let scale: CGFloat = index == 0 ? 1 : 0.82
                         let shift: CGFloat = pair ? (index == 0 ? -0.29 : 0.38) : [0, -0.62, 0.62][index]
-                        FolioDrink(recipe: recipes[index], wash: false)
+                        FolioDrink(recipe: recipes[index])
                             .frame(width: width * scale, height: width * scale)
                             .position(x: box.size.width / 2 + shift * width, y: box.size.height / 2 - (1 - scale) * width * 0.35)
                             .zIndex(index == 0 ? 1 : 0)

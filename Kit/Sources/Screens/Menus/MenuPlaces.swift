@@ -49,7 +49,7 @@ extension MenuCompositionScene {
             // These two hang and lay their glasses in an order of their own, names and pictures alike.
             let order = style == .mobile || style == .shape ? print.marks.map(\.drink) : Array(print.plates.indices)
             return zip(order, print.plates).filter { entries.indices.contains($0.0) }.map { drink, plate in
-                let box = PlateBox.of(FolioPlate.original(for: entries[drink].recipe))
+                let box = PlateBox.of(FolioPlate.picture(entries[drink].recipe))
                 return (drink, CGRect(x: plate.minX + box.left * plate.width, y: plate.minY + box.top * plate.height,
                                       width: (box.right - box.left) * plate.width, height: (box.foot - box.top) * plate.height).intersection(page), true)
             }

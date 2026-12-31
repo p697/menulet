@@ -76,38 +76,6 @@ extension DrinkSpec {
     /// A drink outside the catalog. Always the same amber old fashioned, so the drawing never guesses what was in the glass.
     static let ownDrink = DrinkSpec(glass: .rocks, look: DrinkLook(colors: ["#E3B866"], opacity: 0.7, fill: 0.66),
                                     ice: .cubes, garnish: [], seed: 7)
-
-    /// The sticker's colour: the drink's own hue, lifted to a clear pastel so pale or very dark liquids
-    /// do not print as grey.
-    var washHex: String {
-        let rgb = RGB(hex: look.colors.last ?? "#E8D5A8")
-        let high = max(rgb.r, rgb.g, rgb.b), low = min(rgb.r, rgb.g, rgb.b), chroma = high - low
-        var hue = 0.0
-        if chroma > 0.0001 {
-            hue = switch high {
-            case rgb.r: (rgb.g - rgb.b) / chroma
-            case rgb.g: (rgb.b - rgb.r) / chroma + 2
-            default: (rgb.r - rgb.g) / chroma + 4
-            }
-            hue = (hue / 6).truncatingRemainder(dividingBy: 1)
-            if hue < 0 { hue += 1 }
-        } else {
-            hue = 0.1
-        }
-        let saturation = min(max(high > 0 ? chroma / high : 0, 0.55), 0.8)
-        let value = 0.9
-        let sector = hue * 6, f = sector - floor(sector)
-        let p = value * (1 - saturation), q = value * (1 - saturation * f), t = value * (1 - saturation * (1 - f))
-        let (r, g, b) = switch Int(sector) % 6 {
-        case 0: (value, t, p)
-        case 1: (q, value, p)
-        case 2: (p, value, t)
-        case 3: (p, q, value)
-        case 4: (t, p, value)
-        default: (value, p, q)
-        }
-        return String(format: "#%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
-    }
 }
 
 /// A miniature from the album, or a custom glass over its own colour.
@@ -133,14 +101,11 @@ struct DrinkSticker: View {
                 }
                 if let portrait {
                     FolioPlate(portrait).frame(width: side * 1.08, height: side * 1.08)
+                } else if let spec {
+                    DrinkIllustration(spec).frame(width: side * 1.08, height: side * 1.08)
                 } else {
-                    PortraitLight(hex: spec?.washHex ?? "#CFC6B8")
-                        .frame(width: side, height: side)
-                    Group {
-                        if let spec { DrinkIllustration(spec) } else { JournalEmptyGlass() }
-                    }
-                    .frame(height: side * 0.94)
-                    .offset(y: -side * 0.02)
+                    PortraitLight(hex: "#CFC6B8").frame(width: side, height: side)
+                    JournalEmptyGlass().frame(height: side * 0.94).offset(y: -side * 0.02)
                 }
             }
             .rotationEffect(.degrees(tilt))

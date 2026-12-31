@@ -86,10 +86,44 @@ public struct CoastArt: View {
     /// Decodes a print away from the page, so showing it costs a moving finger nothing.
     public static func warm(_ name: String) async {
         guard cache.object(forKey: name as NSString) == nil else { return }
+        if name.hasPrefix("own-") { _ = await developOwn(name, small: false); return }
         let image = await Task.detached(priority: .userInitiated) {
             file(name).flatMap { CGImageSourceCreateImageAtIndex($0, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) }
         }.value
         if let image { keep(image, as: name) }
+    }
+
+    /// What a drink is lifted off its paper with, from `scripts/animation/pour-masks/cut.py`.
+    nonisolated static func matte(_ name: String) -> CGImage? {
+        if name.hasPrefix("own-") { return OwnPlate.of(name)?.matte }
+        return Bundle.drinkArt.url(forResource: name, withExtension: "webp", subdirectory: "Coast/pour")
+            .flatMap { CGImageSourceCreateWithURL($0 as CFURL, nil) }.flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+    }
+
+    /// The picture put together for a drink of somebody's own, if it is at hand; `now` makes it at once. A full one also
+    /// serves where a small one would do.
+    static func own(_ name: String, small: Bool = false, now: Bool = false) -> CGImage? {
+        if let image = cache.object(forKey: name as NSString) { return image }
+        if small, let image = cache.object(forKey: ("small/" + name) as NSString) { return image }
+        guard now, let image = small ? OwnPlate.small(name) : master(name) else { return nil }
+        keep(image, as: (small ? "small/" : "") + name)
+        return image
+    }
+
+    /// Painted away from the page.
+    static func developOwn(_ name: String, small: Bool) async -> CGImage? {
+        if let image = own(name, small: small) { return image }
+        guard let image = await OwnPress.shared.print(name, small: small) else { return nil }
+        keep(image, as: (small ? "small/" : "") + name)
+        return image
+    }
+
+    /// One at a time: each uses every core there is, and a page of them asks for all at once.
+    private actor OwnPress {
+        static let shared = OwnPress()
+        func print(_ name: String, small: Bool) -> CGImage? {
+            Task.isCancelled ? nil : small ? OwnPlate.small(name) : master(name)
+        }
     }
 
     private static func keep(_ image: CGImage, as entry: String) {
@@ -117,6 +151,7 @@ public struct CoastArt: View {
     /// Width over height, read from the file without decoding its picture.
     static func proportion(_ name: String) -> CGFloat {
         if let known = proportions[name] { return known }
+        if name.hasPrefix("own-") { return 1 }
         guard let source = file(name), let facts = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let width = facts[kCGImagePropertyPixelWidth] as? CGFloat, let height = facts[kCGImagePropertyPixelHeight] as? CGFloat,
               width > 0, height > 0 else { return 1 }
@@ -124,9 +159,10 @@ public struct CoastArt: View {
         return width / height
     }
 
-    /// The bundled original, decoded afresh.
+    /// The bundled original, decoded afresh, or the picture of a drink that has none.
     nonisolated static func master(_ name: String) -> CGImage? {
-        file(name).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+        if name.hasPrefix("own-") { return OwnPlate.of(name)?.image }
+        return file(name).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
     }
 
     private nonisolated static func file(_ name: String) -> CGImageSource? {

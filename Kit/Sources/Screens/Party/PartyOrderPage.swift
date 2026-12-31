@@ -98,7 +98,7 @@ struct PartyOrderPage: View {
     private var line: some View {
         HStack(spacing: 12) {
             if let chosen {
-                FolioDrink(recipe: chosen.snapshot.recipe, wash: false).frame(width: 38, height: 48)
+                FolioDrink(recipe: chosen.snapshot.recipe).frame(width: 38, height: 48)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: night.menu.drinkName(chosen)).font(InkFont.item(18)).lineLimit(1)
                     Text(verbatim: chosen.snapshot.recipe.tagline).font(InkFont.body(14)).foregroundStyle(theme.inkSoft).lineLimit(1)

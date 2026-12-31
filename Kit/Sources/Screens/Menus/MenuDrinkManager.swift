@@ -92,7 +92,7 @@ public struct MenuDrinkLine: View {
     public var body: some View {
         HStack(spacing: 15) {
             let strength = drink.strength(in: catalog)
-            FolioDrink(recipe: drink.snapshot.recipe, wash: false).frame(width: 46, height: 70).accessibilityHidden(true)
+            FolioDrink(recipe: drink.snapshot.recipe).frame(width: 46, height: 70).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
                 Text(drink.snapshot.recipe.name).font(InkFont.item(19)).foregroundStyle(theme.ink)
                 Text(drink.composition(in: catalog)).font(InkFont.caption(13)).foregroundStyle(theme.inkSoft).lineLimit(2)

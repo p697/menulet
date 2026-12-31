@@ -488,7 +488,7 @@ private struct PrepPage: View {
                     .accessibilityAddTraits(.isHeader)
             }
             Spacer(minLength: 0)
-            FolioDrink(recipe: recipe, wash: false).frame(width: 58, height: 80)
+            FolioDrink(recipe: recipe).frame(width: 58, height: 80)
         }
     }
 

@@ -71,11 +71,11 @@ struct CoastPostcard: View {
         .task(id: letter.id) {
             guard face == nil else { return }
             let title = letter.needs.map(\.name).joined(separator: " · ")
-            let snapshot = await AtelierGlass.snapshot(CoastMotion.still(cup, catalog: catalog, bloom: 2.65))
+            if let recipe = cup.recipe(id: "personal_card", name: "Menulet", catalog: catalog) { await FolioPlate.prepare([recipe]) }
             guard !Task.isCancelled else { return }
-            face = CoastGreeting(letter: letter, cup: cup, catalog: catalog, print: snapshot).postcardImage()
+            face = CoastGreeting(letter: letter, cup: cup, catalog: catalog).postcardImage()
             back = CoastCard(cup: cup, catalog: catalog, title: title,
-                             guest: letter.guest, print: snapshot).postcardImage()
+                             guest: letter.guest).postcardImage()
             failed = face == nil || back == nil
         }
     }
@@ -107,7 +107,6 @@ private struct CoastGreeting: View {
     let letter: CoastLetter
     let cup: CoastCup
     let catalog: Catalog
-    let print: UIImage?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -122,18 +121,7 @@ private struct CoastGreeting: View {
                 .frame(width: 330, height: 220).clipped()
                 .overlay(Rectangle().strokeBorder(BarInk.brass.opacity(0.43), lineWidth: 0.7))
             HStack(spacing: 8) {
-                if let print {
-                    Image(uiImage: print).resizable().scaledToFit()
-                        .scaleEffect(cup.crown == nil ? 1.42 : 1.14)
-                        .offset(y: cup.crown == nil ? -18 : -6)
-                        .frame(width: 112, height: 165)
-                        .mask {
-                            LinearGradient(stops: [
-                                .init(color: .clear, location: 0), .init(color: .white, location: 0.14),
-                                .init(color: .white, location: 0.86), .init(color: .clear, location: 1)
-                            ], startPoint: .leading, endPoint: .trailing)
-                        }
-                } else if let recipe = cup.recipe(id: "personal_card", name: "Menulet", catalog: catalog) {
+                if let recipe = cup.recipe(id: "personal_card", name: "Menulet", catalog: catalog) {
                     DrinkIllustration(recipe).frame(width: 112, height: 165)
                 }
                 VStack(alignment: .leading, spacing: 10) {

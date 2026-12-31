@@ -491,12 +491,11 @@ private struct HouseIllustration: View {
     let catalog: Catalog
     let height: CGFloat
     @Environment(\.inkTheme) private var theme
-    @Environment(\.folioImageRenderer) private var render
 
     @ViewBuilder var body: some View {
         switch page {
         case .creation(let recipe):
-            painting(recipe)
+            FolioDrink(recipe: recipe)
         case .practice(let recipe):
             FolioDrink(recipe: recipe)
                 .overlay(alignment: .topTrailing) {
@@ -514,7 +513,7 @@ private struct HouseIllustration: View {
                     .rotationEffect(.degrees(-2))
                     .padding(10)
             } else if let snapshot = entry.snapshot {
-                painting(snapshot.recipe)
+                FolioDrink(recipe: snapshot.recipe)
             } else if let id = entry.recipeID, let recipe = catalog.recipe(id), FolioDrink.isInEdition(recipe) {
                 // A familiar illustration can identify a drink. Never borrow a
                 // present-day version, quantities or tasting note for an old log.
@@ -526,15 +525,6 @@ private struct HouseIllustration: View {
             Envelope(guest: letter.guest, height: height)
         case .letter(let letter, true):
             postcard(letter)
-        }
-    }
-
-    @ViewBuilder private func painting(_ recipe: Recipe) -> some View {
-        if recipe.isPersonal, let render {
-            PersonalPlate(recipe: recipe, height: height, render: render)
-                .frame(height: height)
-        } else {
-            FolioDrink(recipe: recipe)
         }
     }
 

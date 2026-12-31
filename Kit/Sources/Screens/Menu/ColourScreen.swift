@@ -542,7 +542,7 @@ private struct ColourGlimpse: View {
                 // A finger sweeping past asks for no print.
                 try? await Task.sleep(for: .milliseconds(50))
                 guard !Task.isCancelled else { return }
-                if let plate = FolioPlate.original(for: recipe) { await CoastArt.warm(plate) }
+                if let plate = FolioPlate.picture(recipe) { await CoastArt.warm(plate) }
                 guard !Task.isCancelled else { return }
                 shown = recipe
             }

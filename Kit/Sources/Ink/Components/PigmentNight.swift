@@ -164,8 +164,7 @@ public struct NightRoom {
     }()
 
     private static func develop(_ key: String, crushed: Bool, solid: Bool, light: Double) -> CGImage? {
-        guard let cut = PaintCut.all[key], let source = CoastArt.master(key), let url = Bundle.drinkArt.url(forResource: key, withExtension: "webp", subdirectory: "Coast/pour"),
-              let file = CGImageSourceCreateWithURL(url as CFURL, nil), let matte = CGImageSourceCreateImageAtIndex(file, 0, nil),
+        guard let cut = PaintCut.of(key), let source = CoastArt.master(key), let matte = CoastArt.matte(key),
               let surface = cut.profile.first, let floor = cut.profile.last, surface.count > 3 else { return nil }
         let n = min(source.width, 632), side = Double(n) / 100
         let left = max(0, Int((cut.left - 2) * side)), top = max(0, Int((cut.top - 2) * side))

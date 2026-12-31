@@ -15,7 +15,7 @@ public struct PlateBox: Sendable {
         (cx, top, foot, left, right) = (cut.cx / 100, cut.top / 100, cut.foot / 100, cut.left / 100, cut.right / 100)
         if let first = cut.profile.first?.first, let last = cut.profile.last?.first, last > first { (surface, floor) = (first / 100, last / 100) }
     }
-    public static func of(_ key: String?) -> PlateBox { key.flatMap { PaintCut.all[$0] }.map(PlateBox.init) ?? PlateBox() }
+    public static func of(_ key: String?) -> PlateBox { key.flatMap(PaintCut.of).map(PlateBox.init) ?? PlateBox() }
 }
 
 /// Lays, runs and dries the paint of a printed menu (`Pigment.metal`) and hands it back as ink on clear film. Preview and
@@ -285,12 +285,10 @@ public final class PigmentPress: @unchecked Sendable {
 
     /// Object, drink and garnish as three masks; and the half width of the drink row by row, with the rim beside it. A glass nobody painted gets a plain tumbler's.
     private static func cutout(_ key: String?) -> (mask: [UInt8], lens: [UInt8])? {
-        let n = side, box = PlateBox.of(key), cut = key.flatMap { PaintCut.all[$0] }
+        let n = side, box = PlateBox.of(key), cut = key.flatMap(PaintCut.of)
         var mask = [UInt8](repeating: 0, count: n * n * 4)
         if let key, cut != nil {
-            guard let url = Bundle.drinkArt.url(forResource: key, withExtension: "webp", subdirectory: "Coast/pour"),
-                  let source = CGImageSourceCreateWithURL(url as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
-                  let bytes = pixels(image, n) else { return nil }
+            guard let image = CoastArt.matte(key), let bytes = pixels(image, n) else { return nil }
             mask = bytes
         }
         var liquid = [Double](repeating: 0, count: n), object = liquid

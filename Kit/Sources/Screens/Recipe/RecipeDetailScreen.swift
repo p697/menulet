@@ -87,7 +87,6 @@ public struct RecipeDetailScreen: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.openHomeBar) private var openBar
     @Environment(\.practicedCocktails) private var practiced
-    @Environment(\.folioImageRenderer) private var renderImage
     @Environment(\.inkZoom) private var zoom
     @State private var followSource = "follow-button-" + UUID().uuidString
     @State private var scroll = PaintScroll()
@@ -261,10 +260,6 @@ public struct RecipeDetailScreen: View {
         return min(270, max(190, visible - below - 4 - 12))
     }
 
-    private var shouldPrintPersonal: Bool {
-        recipe.isPersonal && !isStatic && renderImage != nil
-    }
-
     /// Where the glass stands above its name. Read across an open iPhone Duo, it has the left page to itself.
     private func glassArea(on page: PaintFrame) -> CGRect {
         guard let fold, spread != nil else { return RecipeStand.area(width: page.size.width, page: page.size.height) }
@@ -309,30 +304,12 @@ public struct RecipeDetailScreen: View {
 
     private var hero: some View {
         let height = spread != nil ? min(340, max(190, visibleHeight * 0.52)) : recipe.isPersonal ? min(250, max(190, visibleHeight * 0.37)) : min(198, Self.heroHeight(visible: visibleHeight, below: firstLinesBottom - heroBottom))
-        return ZStack {
-            if FolioDrink.hasPlate(for: recipe, theme: theme) || shouldPrintPersonal {
-                Group {
-                    if shouldPrintPersonal, let renderImage {
-                        PersonalPlate(recipe: recipe, height: height, render: renderImage)
-                            .frame(width: height, height: height)
-                            .id(recipe)
-                    } else {
-                        FolioPlate(recipe.id)
-                    }
-                }
-                    .frame(height: height)
-                    .modifier(PrintReveal(visible: isStatic || reduceMotion || poured))
-                    .task(id: recipe.id) {
-                        guard !poured else { return }
-                        withAnimation(isStatic || reduceMotion ? nil : .easeOut(duration: 0.82)) { poured = true }
-                    }
-            } else {
-                                PortraitLight(hex: PortraitLight.signature(of: recipe.look.colors))
-                    .frame(width: 230 * height / 270, height: 230 * height / 270)
-                    .offset(x: 18 * height / 270, y: 6 * height / 270)
-                DrinkIllustration(recipe).onAppear { poured = true }
-                    .frame(height: height)
-            }
+        return FolioDrink(recipe: recipe)
+        .frame(height: height)
+        .modifier(PrintReveal(visible: isStatic || reduceMotion || poured))
+        .task(id: recipe.id) {
+            guard !poured else { return }
+            withAnimation(isStatic || reduceMotion ? nil : .easeOut(duration: 0.82)) { poured = true }
         }
         .frame(maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.page)).maxY } action: { heroBottom = $0 }
@@ -1038,43 +1015,6 @@ struct StoryNote: View {
                 .foregroundStyle(theme.inkSoft)
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
-
-/// Keep the plate while resizing, scaling the recipe, or returning from a sheet.
-/// A switched recipe creates a new view and cancels the old image request.
-struct PersonalPlate: View {
-    let recipe: Recipe
-    let height: CGFloat
-    let render: FolioImageRenderer
-    @State private var image: Image?
-    @State private var finished = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        ZStack {
-            if let image {
-                // The bar's full-height frame includes space for a bottle over the glass.
-                image.resizable().scaledToFit()
-                    .scaleEffect(recipe.look.foamRise > 0 ? 1.06 : 1.3)
-                    .offset(y: -height * (recipe.look.foamRise > 0 ? 0.035 : 0.135))
-            } else if finished {
-                FolioDrink(recipe: recipe)
-            } else {
-                PortraitLight(hex: PortraitLight.signature(of: recipe.look.colors))
-                    .aspectRatio(1, contentMode: .fit)
-            }
-        }
-        .accessibilityHidden(true)
-        .task {
-            guard !finished else { return }
-            let picture = await render(recipe)
-            guard !Task.isCancelled else { return }
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.28)) {
-                image = picture
-                finished = true
-            }
         }
     }
 }

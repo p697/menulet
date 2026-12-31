@@ -107,7 +107,7 @@ struct MenuLine: View {
         HStack(alignment: .ground, spacing: 12) {
             // Decoration: at accessibility text sizes the name needs the room, so the drawing steps out.
             if !typeSize.isAccessibilitySize {
-                FolioDrink(recipe: drink.recipe, wash: false)
+                FolioDrink(recipe: drink.recipe)
                     .frame(width: glass, height: glass / DrinkIllustration.aspect)
                     .alignmentGuide(.ground) { d in d.height * DrinkIllustration.ground }
                     // The empty paper around the glass doesn't count: the widest glass meets the page margin, and a tall

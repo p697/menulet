@@ -8,13 +8,13 @@ import Synchronization
 /// What the printing needs to know about one drink.
 struct PrintDrink: Sendable, Hashable {
     let id: String, plate: String?, colors: [RGB], name: String, upright: Bool, glass: Glassware, ice: Ice, seed: Int
-    /// For a drink without a print: what the counter needs to make its still.
+    /// For a drink nobody painted: what its picture is put together from.
     let spec: DrinkSpec?
 
     init(_ entry: MenuEntry) {
         id = entry.recipe.id
-        plate = FolioPlate.original(for: entry.recipe)
-        spec = plate == nil ? DrinkSpec(entry.recipe) : nil
+        plate = FolioPlate.picture(entry.recipe)
+        spec = FolioPlate.original(for: entry.recipe) == nil ? DrinkSpec(entry.recipe) : nil
         let looks = entry.recipe.look.colors.map { RGB(hex: $0) }
         colors = looks.isEmpty ? [RGB(hex: entry.wash)] : looks
         name = entry.name

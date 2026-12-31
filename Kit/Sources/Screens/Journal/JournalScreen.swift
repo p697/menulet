@@ -411,7 +411,7 @@ private struct DayCell: View {
                 }
             if let featured {
                 let recipe = page.journal.recipe(for: featured)
-                DrinkSticker(spec: .journal(recipe), portrait: recipe.flatMap(FolioPlate.original),
+                DrinkSticker(spec: .journal(recipe), portrait: recipe.flatMap(FolioPlate.picture),
                              tilt: Double(InkRandom.hash(featured.id.uuidString) % 13) - 6)
                     .frame(width: 46, height: 46)
                     .overlay(alignment: .bottomTrailing) {
@@ -597,7 +597,7 @@ struct EntryThumbnail: View {
                 .overlay { Rectangle().strokeBorder(theme.inkFaint.opacity(0.6), lineWidth: 0.5) }
                 .rotationEffect(.degrees(-3))
         } else if let recipe {
-            FolioDrink(recipe: recipe, wash: false)
+            FolioDrink(recipe: recipe)
         } else {
             DrinkIllustration(.journal(nil))
         }

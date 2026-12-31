@@ -16,7 +16,7 @@ public struct MenuRow: View {
 
     public var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            FolioDrink(recipe: drink.recipe, wash: false)
+            FolioDrink(recipe: drink.recipe)
                 .frame(width: 48, height: 66)
                 .padding(.top, -4)
             VStack(alignment: .leading, spacing: 5) {

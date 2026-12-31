@@ -302,11 +302,10 @@ struct CoastShare: View {
         .task {
             guard card == nil else { return }
             let plate = game.finishedPlate
-            let frame = CoastMotion.still(game.cup, catalog: game.catalog, bloom: 2.65)
-            let print = plate == nil ? await AtelierGlass.snapshot(frame) : nil
+            if plate == nil, let recipe = game.cup.recipe(id: "personal_preview", name: game.title, catalog: game.catalog) { await FolioPlate.prepare([recipe]) }
             guard !Task.isCancelled else { return }
             card = CoastCard(cup: game.cup, catalog: game.catalog, title: game.title,
-                             guest: game.ready ? game.guestIndex : nil, plate: plate, print: print).postcardImage()
+                             guest: game.ready ? game.guestIndex : nil, plate: plate).postcardImage()
             failed = card == nil
         }
     }
@@ -334,7 +333,6 @@ struct CoastCard: View {
     let guest: Int?
     /// The original painting, when the glass is exactly the recipe it was painted from.
     var plate: String? = nil
-    let print: UIImage?
 
     var body: some View {
         let rows = cup.measures
@@ -356,12 +354,8 @@ struct CoastCard: View {
                 Group {
                     if let plate {
                         FolioPlate(plate).padding(.vertical, 4)
-                    } else if let print {
-                        Image(uiImage: print).resizable().scaledToFit()
-                            .scaleEffect(cup.crown == nil ? 1.30 : 1.06)
-                            .offset(y: cup.crown == nil ? -35 : -8)
                     } else if let recipe = cup.recipe(id: "personal_preview", name: title, catalog: catalog) {
-                        DrinkIllustration(recipe)
+                        DrinkIllustration(recipe).padding(.vertical, 4)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

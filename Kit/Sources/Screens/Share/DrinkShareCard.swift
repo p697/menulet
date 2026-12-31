@@ -21,7 +21,6 @@ public struct DrinkShareCard: View {
     private let lines: [ShareIngredient]
     private let drawing: DrinkSpec
     private let portrait: String?
-    private let wash: String
     private let rating: Int
     private let note: String?
     private let date: Date
@@ -54,7 +53,7 @@ public struct DrinkShareCard: View {
     }
 
     private init(recipe: Recipe?, title: String, catalog: Catalog, date: Date, rating: Int, note: String, photo: CGImage?) {
-        portrait = recipe.flatMap(FolioPlate.original)
+        portrait = recipe.flatMap(FolioPlate.picture)
         if let recipe {
             let strength = StrengthEstimator(catalog: catalog).estimate(recipe)
             name = recipe.name
@@ -64,7 +63,6 @@ public struct DrinkShareCard: View {
             self.strength = strength
             lines = recipe.items.map { ShareIngredient($0, catalog: catalog) }
             drawing = DrinkSpec(recipe)
-            wash = recipe.look.colors.last ?? Self.house.wash
         } else {
             name = title
             english = nil
@@ -73,7 +71,6 @@ public struct DrinkShareCard: View {
             strength = nil
             lines = []
             drawing = DrinkSpec(glass: Self.house.glass, look: Self.house.look, ice: .bigCube, garnish: [], seed: InkRandom.hash(title))
-            wash = Self.house.wash
         }
         self.date = date
         self.rating = rating
@@ -83,7 +80,7 @@ public struct DrinkShareCard: View {
     }
 
     /// Stands in for a drink the catalog cannot draw: something amber over a big cube.
-    private static let house = (glass: Glassware.rocks, look: DrinkLook(colors: ["#D9A35B"], opacity: 0.8, fill: 0.6), wash: "#E8D5A8")
+    private static let house = (glass: Glassware.rocks, look: DrinkLook(colors: ["#D9A35B"], opacity: 0.8, fill: 0.6))
 
     private var isFreeForm: Bool { lines.isEmpty }
     private var hasPersonal: Bool { rating > 0 || note != nil }
@@ -232,19 +229,13 @@ public struct DrinkShareCard: View {
         }
     }
 
-    /// The drink in ink over its own colour, in the illustration's 5:7 frame.
+    /// The drink on its own paper, in the illustration's 5:7 frame.
     private func drawn(width: CGFloat) -> some View {
-        ZStack {
-            if let portrait {
-                FolioPlate(portrait).frame(width: width * 1.12, height: width * 1.4)
-            } else {
-                PortraitLight(hex: wash)
-                    .frame(width: width * 0.96, height: width * 0.96)
-                    .offset(x: width * 0.03, y: width * 0.15)
-                DrinkIllustration(drawing)
-            }
+        Group {
+            if let portrait { FolioPlate(portrait) } else { DrinkIllustration(drawing) }
         }
-        .frame(width: width, height: width * 1.4)
+        .frame(width: width * 1.12, height: width * 1.4)
+        .frame(width: width)
     }
 
     /// The user's stars and note. An excerpted note is laid out first, so it takes every line the page can spare.

@@ -328,7 +328,7 @@ struct MenuGlass: View {
     @Environment(\.menuTypography) private var typography
 
     var body: some View {
-        FolioDrink(recipe: entry.recipe, wash: wash)
+        FolioDrink(recipe: entry.recipe)
             .frame(width: width, height: width)
             .contentShape(.rect)
             .onTapGesture { typography.select?(entry.id) }

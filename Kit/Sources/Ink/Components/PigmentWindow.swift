@@ -38,7 +38,7 @@ public struct CupCutout: @unchecked Sendable {
         case .julep: (1.45, 1.9)
         case .tiki: (1.45, 2.7)
         }
-        let byDepth = (box.foot - box.surface) * filled, widest = PaintCut.all[key]?.profile.compactMap { $0.count > 1 ? $0[1] / 50 : nil }.max()
+        let byDepth = (box.foot - box.surface) * filled, widest = PaintCut.of(key)?.profile.compactMap { $0.count > 1 ? $0[1] / 50 : nil }.max()
         let body = widest.map { (byDepth * $0 * slender).squareRoot() } ?? byDepth
         return .init(image: image, bounds: CGRect(x: box.left, y: box.top, width: box.right - box.left, height: tall), body: min(1, max(0.4, body / max(0.01, tall))))
     }

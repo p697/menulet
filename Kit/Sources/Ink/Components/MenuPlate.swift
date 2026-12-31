@@ -3,7 +3,7 @@ import ImageIO
 import SwiftUI
 
 /// Stand a picture on its measured foot and centre its *painted* bounds in a print cell.
-/// Snapshots without a matching original always retain the common personal still.
+/// Snapshots without a matching original get a picture put together for them.
 public struct MenuPlate: View {
     private let recipe: Recipe
     private let cutPaper: Bool
@@ -20,7 +20,7 @@ public struct MenuPlate: View {
 
     public var body: some View {
         GeometryReader { box in
-            if let key = FolioPlate.original(for: recipe), let cut = PaintCut.all[key] {
+            if let key = FolioPlate.picture(recipe), let cut = PaintCut.of(key) {
                 if cutPaper, let image = Self.print(key, clipped: false) {
                     // Print to the width of the coloured cell. A tall glass can run
                     // off its lower edge, but its garnish and rim always stay in view.
@@ -67,21 +67,24 @@ public struct MenuPlate: View {
         let folder = clipped ? "pour" : "cuts"
         let cacheKey = (folder + "/" + key) as NSString
         if let cached = plates.object(forKey: cacheKey) { return cached }
-        guard let url = Bundle.drinkArt.url(forResource: key, withExtension: "webp", subdirectory: "Coast/" + folder),
-              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
-              let result = clipped ? lift(key, image) : image else { return nil }
+        func cut() -> CGImage? {
+            Bundle.drinkArt.url(forResource: key, withExtension: "webp", subdirectory: "Coast/cuts")
+                .flatMap { CGImageSourceCreateWithURL($0 as CFURL, nil) }.flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+        }
+        guard let result = clipped ? CoastArt.matte(key).flatMap({ lift(key, $0) }) : cut() else { return nil }
         plates.setObject(result, forKey: cacheKey, cost: result.bytesPerRow * result.height)
         return result
     }
 
     /// Porcelain, metal and carved wood: nothing shows through them.
     nonisolated private static let solid: Set<String> = Set(Catalog.shared.recipes.compactMap { recipe in
-        [.teacup, .julep, .copperMug, .tiki].contains(recipe.glass) ? FolioPlate.original(for: recipe) : nil
+        isSolid(recipe.glass) ? FolioPlate.original(for: recipe) : nil
     })
 
+    nonisolated private static func isSolid(_ glass: Glassware) -> Bool { [.teacup, .julep, .copperMug, .tiki].contains(glass) }
+
     nonisolated private static func lift(_ key: String, _ matte: CGImage) -> CGImage? {
-        guard let source = CoastArt.master(key), let cut = PaintCut.all[key] else { return nil }
+        guard let source = CoastArt.master(key), let cut = PaintCut.of(key) else { return nil }
         let n = min(source.width, 840), side = Double(n) / 100
         let left = max(0, Int((cut.left - 3) * side)), top = max(0, Int((cut.top - 3) * side))
         let w = min(n, Int((cut.right + 3) * side)) - left, h = min(n, Int((cut.foot + 3) * side)) - top
@@ -99,7 +102,7 @@ public struct MenuPlate: View {
         withExtendedLifetime(mask) {
             let film = PlateFilm(ink: ink, outline: outline, w: w, h: h, left: left, top: top, side: Double(n))
             film.trim()
-            if !solid.contains(key) { film.clear(cut) }
+            if !solid.contains(key), OwnPlate.spec(key).map({ !isSolid($0.glass) }) ?? true { film.clear(cut) }
         }
         return picture.makeImage().flatMap { page($0, n, n, CGRect(x: left, y: n - top - h, width: w, height: h)) }?.makeImage()
     }

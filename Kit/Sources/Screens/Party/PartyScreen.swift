@@ -70,7 +70,7 @@ struct PartyRow<Mark: View>: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            FolioDrink(recipe: recipe, wash: false).frame(width: 60, height: 78).accessibilityHidden(true)
+            FolioDrink(recipe: recipe).frame(width: 60, height: 78).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: name).font(InkFont.item(20))
                 Text(verbatim: line).font(InkFont.body(14.5)).foregroundStyle(theme.inkSoft)
@@ -252,7 +252,7 @@ private struct PartyMenuPage: View {
     private func cup(_ recipe: Recipe, name: String, id: String, far: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                FolioDrink(recipe: recipe, wash: false).frame(width: 58, height: 68).opacity(far ? 0.4 : 1)
+                FolioDrink(recipe: recipe).frame(width: 58, height: 68).opacity(far ? 0.4 : 1)
                 Text(verbatim: name).font(InkFont.body(13)).foregroundStyle(far ? theme.inkSoft : theme.ink).lineLimit(1).minimumScaleFactor(0.75)
             }
             .frame(width: 76).frame(minHeight: 96, alignment: .bottom).contentShape(.rect)

@@ -131,9 +131,8 @@ struct MenuPrintExport: ViewModifier {
         return items
     }
 
-    private func renderPage(_ page: Int, menu: DrinkMenu, proofs: [DrinkSpec: Image], scale: CGFloat) -> CGImage? {
-        renderShareImage(DrinkMenuArtPage(menu: menu, catalog: model.catalog, page: page)
-            .environment(\.preparedDrinks, proofs), theme: menu.selectedPaper.theme,
+    private func renderPage(_ page: Int, menu: DrinkMenu, scale: CGFloat) -> CGImage? {
+        renderShareImage(DrinkMenuArtPage(menu: menu, catalog: model.catalog, page: page), theme: menu.selectedPaper.theme,
                          scale: scale, maximumPixels: 32_000_000, minimumScale: 2)
     }
 
@@ -161,11 +160,11 @@ struct MenuPrintExport: ViewModifier {
                     for index in 0..<pageCount {
                         try Task.checkCancellation()
                         let url = directory.appendingPathComponent(String(format: "Menulet-%03d.png", index + 1))
-                        let proofs = await AtelierGlass.proofs(for: pages[index].map { $0.snapshot.recipe })
+                        await FolioPlate.prepare(pages[index].map { $0.snapshot.recipe })
                         await DrinkMenuArtPage.prepare(document, catalog: model.catalog, page: index)
                         try Task.checkCancellation()
                         try autoreleasepool {
-                            guard let image = renderPage(index, menu: document, proofs: proofs, scale: 3) else { throw MenuExportError.tooLong }
+                            guard let image = renderPage(index, menu: document, scale: 3) else { throw MenuExportError.tooLong }
                             guard let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil) else {
                                 throw CocoaError(.fileWriteUnknown)
                             }

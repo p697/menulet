@@ -128,7 +128,7 @@ public struct LogEntryScreen: View {
                     .rotationEffect(.degrees(-1.5))
                     .overlay(alignment: .bottomTrailing) {
                         if model.recipe != nil {
-                            DrinkSticker(spec: spec, portrait: model.recipe.flatMap(FolioPlate.original), tilt: 8, backed: true)
+                            DrinkSticker(spec: spec, portrait: model.recipe.flatMap(FolioPlate.picture), tilt: 8, backed: true)
                                 .frame(width: 92, height: 92)
                                 .offset(x: landscape ? 4 : 38, y: 30)
                         }
@@ -145,14 +145,9 @@ public struct LogEntryScreen: View {
                 .frame(height: 230)
                 .frame(maxWidth: .infinity)
         } else {
-            ZStack {
-                                PortraitLight(hex: spec.washHex)
-                    .frame(width: 200, height: 200)
-                    .offset(x: 16, y: 6)
-                DrinkIllustration(spec)
-                    .frame(height: 230)
-            }
-            .frame(maxWidth: .infinity)
+            DrinkIllustration(spec)
+                .frame(height: 230)
+                .frame(maxWidth: .infinity)
         }
     }
 

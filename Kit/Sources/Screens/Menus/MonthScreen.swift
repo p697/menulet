@@ -51,7 +51,7 @@ public struct MonthScreen: View {
         Button { if let recipe = glass.recipe { open(recipe) } } label: {
             HStack(spacing: 16) {
                 Group {
-                    if let recipe = glass.recipe { FolioDrink(recipe: recipe, wash: false) } else { Color.clear }
+                    if let recipe = glass.recipe { FolioDrink(recipe: recipe) } else { Color.clear }
                 }
                 .frame(width: 58, height: 74)
                 VStack(alignment: .leading, spacing: 3) {

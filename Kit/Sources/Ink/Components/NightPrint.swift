@@ -13,12 +13,10 @@ enum NightPrint {
         guard let art = CoastArt.master(key) else { return nil }
         return Sheet(art).flatMap { sheet in
             var sheet = sheet
-            func mask(_ folder: String) -> CGImage? {
-                let url = Bundle.drinkArt.url(forResource: key, withExtension: "webp", subdirectory: "Coast/" + folder)
-                return url.flatMap { CGImageSourceCreateWithURL($0 as CFURL, nil) }.flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
-            }
+            let outline = Bundle.drinkArt.url(forResource: key, withExtension: "webp", subdirectory: "Coast/outline")
+                .flatMap { CGImageSourceCreateWithURL($0 as CFURL, nil) }.flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
             // A white crown on white paper has nothing to be told apart by.
-            return sheet.lit(cut: mask("pour"), outline: mask("outline"), solidGlass: key == "ramos_gin_fizz", brimming: brimming.contains(key), holes: holes[key] ?? [], fill: PaintCut.all[key]?.profile.first)
+            return sheet.lit(cut: CoastArt.matte(key), outline: outline, solidGlass: key == "ramos_gin_fizz", brimming: brimming.contains(key) || OwnPlate.isBrimming(key), holes: holes[key] ?? [], fill: PaintCut.of(key)?.profile.first)
         }
     }
 

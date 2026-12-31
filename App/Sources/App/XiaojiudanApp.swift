@@ -24,7 +24,6 @@ struct XiaojiudanApp: App {
 
     init() {
         InkFonts.register()
-        CupStills.serve { await AtelierGlass.still($0, width: $1) }
         // An export the system cut short (the app quit mid-way) leaves its folder; nothing is exporting yet.
         #if DEBUG
         let isSchemaBootstrap = CloudKitSchemaBootstrap.requestedMode(arguments: ProcessInfo.processInfo.arguments) != nil

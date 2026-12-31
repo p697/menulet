@@ -59,11 +59,6 @@ struct RootView: View {
         }
         .environment(\.practicedCocktails, model.practiceBook.seen)
         .atelierFilms()
-        .folioRecipeImage { recipe in
-            let preview = CoastCup.remix(recipe, in: model.catalog)
-            guard !preview.simplified, preview.cup.volume > 0 else { return nil }
-            return await AtelierGlass.snapshot(CoastMotion.still(preview.cup, catalog: model.catalog))
-        }
         .onOpenURL(perform: handle)
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
             if let url = activity.webpageURL { handle(url) }

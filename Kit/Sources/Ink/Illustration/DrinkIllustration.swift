@@ -21,51 +21,25 @@ public struct DrinkSpec: Sendable, Hashable {
     }
 }
 
-public struct DrinkProof: Sendable {
-    private let render: @MainActor @Sendable (DrinkSpec) async -> Image?
-    public init(_ render: @escaping @MainActor @Sendable (DrinkSpec) async -> Image?) { self.render = render }
-    @MainActor func callAsFunction(_ spec: DrinkSpec) async -> Image? { await render(spec) }
-}
-
 extension EnvironmentValues {
     @Entry public var inkIllustrationOutline = false
-    @Entry public var preparedDrinks: [DrinkSpec: Image] = [:]
-    @Entry public var drinkProof: DrinkProof? = nil
 }
 
-/// A catalog print, or a still from the counter. While a still is pending
-/// show the actual vessel. An edited snapshot must never borrow a catalog ID.
+/// A drink by its picture: the catalog print, or one put together for it. An edited snapshot must never borrow a catalog ID.
 public struct DrinkIllustration: View {
-    let spec: DrinkSpec
     let plate: String?
-    @Environment(\.preparedDrinks) private var prepared
-    @Environment(\.drinkProof) private var render
     @Environment(\.inkIllustrationOutline) private var outline
-    @State private var proof: (DrinkSpec, Image)?
 
-    public init(_ spec: DrinkSpec) { self.spec = spec; plate = nil }
-    public init(_ recipe: Recipe) {
-        spec = DrinkSpec(recipe)
-        plate = FolioPlate.original(for: recipe)
-    }
+    public init(_ spec: DrinkSpec) { plate = CoastArt.available ? OwnPlate.key(spec) : nil }
+    public init(_ recipe: Recipe) { plate = FolioPlate.picture(recipe) }
 
     public var body: some View {
         Group {
-            if let plate {
+            if let plate, !outline {
                 FolioPlate(plate)
-            } else if !CoastArt.available || outline {
-                Image(systemName: "wineglass").resizable().scaledToFit().padding(8)
-            } else if let image = prepared[spec] {
-                image.resizable().scaledToFit()
-            } else if let proof, proof.0 == spec {
-                proof.1.resizable().scaledToFit()
             } else {
-                BarToolIllustration(.glass(spec.glass))
+                Image(systemName: "wineglass").resizable().scaledToFit().padding(8)
             }
-        }
-        .task(id: spec) {
-            guard plate == nil, prepared[spec] == nil, let render, !outline, let image = await render(spec), !Task.isCancelled else { return }
-            proof = (spec, image)
         }
         .accessibilityHidden(true)
     }

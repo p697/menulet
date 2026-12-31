@@ -27,8 +27,6 @@ public struct RecipeBoard: View {
 
     let drink: DrinkSpec
     private let portrait: String?
-    /// `#RRGGBB`, the drink's signature colour.
-    let wash: String
     let left: [Item]
     let right: [Item]
     @Environment(\.inkTheme) private var theme
@@ -48,18 +46,13 @@ public struct RecipeBoard: View {
             let plate = portrait
             let backing = plate != nil && theme.isNight ? theme.paper : Color.clear
             ZStack(alignment: .topLeading) {
-                if let plate {
-                    FolioPlate(plate).placed(in: plan.plate)
-                } else {
-                    PortraitLight(hex: wash).placed(in: plan.wash)
-                }
+                if let plate { FolioPlate(plate).placed(in: plan.plate) }
                 Canvas { context, _ in
                     for (index, placed) in plan.placed.enumerated() {
                         Self.draw(placed.arrow, color: theme.inkSoft.opacity(0.9), seed: UInt64(index), in: &context)
                     }
                 }
                 .shadow(color: backing, radius: 1)
-                if plate == nil { DrinkIllustration(drink).placed(in: plan.glass) }
                 ForEach(plan.placed) { placed in
                     Self.art(placed.item.art).placed(in: placed.frame)
                     label(placed).placed(in: placed.label)
@@ -169,8 +162,7 @@ extension RecipeBoard {
             crossed += 1
         }
         drink = DrinkSpec(recipe)
-        portrait = FolioPlate.original(for: recipe)
-        wash = PortraitLight.signature(of: recipe.look.colors)
+        portrait = FolioPlate.picture(recipe)
         self.left = left
         self.right = right
     }
@@ -238,7 +230,6 @@ extension RecipeBoard {
 
         let glass: CGRect
         let plate: CGRect
-        let wash: CGRect
         let placed: [Placed]
 
         init(size: CGSize, drink: DrinkSpec, left: [Item], right: [Item]) {
@@ -248,10 +239,6 @@ extension RecipeBoard {
             // edges may reach under the arrows, which are drawn on the next layer.
             let tall = stage.frame.height > stage.frame.width * 1.65
             plate = stage.room.insetBy(dx: -stage.room.width * (tall ? 0.34 : 0.13), dy: 0)
-            // Behind the drink itself, a little low and to the left, as large as the glass is wide or a tall one is high.
-            let side = min(max(stage.frame.width * 0.95, stage.frame.height * 0.62), stage.room.width + 20)
-            let middle = (stage.drink.lowerBound + stage.drink.upperBound) / 2
-            wash = CGRect(x: stage.frame.midX - side * 0.58, y: middle - side * 0.38, width: side, height: side)
 
             // An amount with no clear place by its arrow is written under its own label, and the sides make room for it.
             let obstacles = [stage.frame]
