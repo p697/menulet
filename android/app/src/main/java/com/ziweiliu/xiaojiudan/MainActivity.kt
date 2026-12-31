@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.lifecycle.lifecycleScope
 import com.ziweiliu.xiaojiudan.platform.LanguageController
+import com.ziweiliu.xiaojiudan.reminder.DailyReminders
 import com.ziweiliu.xiaojiudan.ui.MenuletApp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -49,7 +50,11 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         lifecycleScope.launch { synchronizeLanguage() }
         model.plus.onForeground()
+        DailyReminders.opened(this)
     }
+
+    override fun onStart() { super.onStart(); DailyReminders.isInFront = true }
+    override fun onStop() { DailyReminders.isInFront = false; super.onStop() }
 
     private suspend fun synchronizeLanguage() {
         try { LanguageController.initialize(this, model.repository) }

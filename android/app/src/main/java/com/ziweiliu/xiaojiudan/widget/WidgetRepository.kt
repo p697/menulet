@@ -1,12 +1,10 @@
 package com.ziweiliu.xiaojiudan.widget
 
 import android.content.Context
+import com.ziweiliu.xiaojiudan.MenuletApplication
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.AppState
-import com.ziweiliu.xiaojiudan.MenuletApplication
-import com.ziweiliu.xiaojiudan.data.LocalRepository
-import com.ziweiliu.xiaojiudan.data.StorageJson
-import com.ziweiliu.xiaojiudan.data.projectCustomIngredients
+import com.ziweiliu.xiaojiudan.platform.LanguageController
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -14,39 +12,27 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** One local snapshot feeds the widget and shortcuts; no activity, account or network is involved. */
-data class WidgetSnapshot(
-    val recommendations: List<Recipe>,
-    val readyCount: Int,
-    val almostCount: Int,
-    val hasCabinet: Boolean,
-    val featuredIsReady: Boolean,
-    val featuredIsAlmost: Boolean,
-    val words: L10n,
-    val theme: String,
-) {
-    val featured: Recipe? get() = recommendations.firstOrNull()
-    val heading: String get() = words.tr(when {
-        featuredIsReady -> "今晚这一杯"
-        featuredIsAlmost -> "只差一样"
-        else -> "今天推荐"
-    })
-}
+internal class WidgetSnapshot(val glass: DayGlass, val recommendations: List<Recipe>, val words: L10n, val theme: String)
 
-class WidgetRepository(context: Context, private val repository: LocalRepository = (context.applicationContext as MenuletApplication).repository) {
-    private val context = context.applicationContext
+internal class WidgetRepository(context: Context) {
+    private val app = context.applicationContext as MenuletApplication
 
-    suspend fun load(date: LocalDate = LocalDate.now()): WidgetSnapshot = withContext(Dispatchers.IO) {
-        val state = repository.load()
-        val assets = (context as MenuletApplication).recipes
-        val languageChoice = com.ziweiliu.xiaojiudan.platform.LanguageController.current(context)
-        val preferred = if (languageChoice == "system") com.ziweiliu.xiaojiudan.platform.LanguageController.systemLanguageTags(context) else listOf(languageChoice)
-        val language = L10n.resolve(preferred)
-        buildSnapshot(state, assets.catalog, L10n(language, translationTables(context, assets.names, language)), date)
+    /** `placed` when there is a widget to show the day's drink on. */
+    suspend fun load(placed: Boolean = true, date: LocalDate = LocalDate.now()): WidgetSnapshot = withContext(Dispatchers.IO) {
+        val glass = DayGlass.load(app, saying = placed)
+        WidgetSnapshot(glass, recommendations(glass.state, glass.catalog, date), words(app), glass.state.settings.theme)
     }
 
     companion object {
         private val loadMutex = Mutex()
         private val translations = mutableMapOf<String, Map<String, String>>()
+
+        /** The language the app is read in, without waking the app for it. */
+        suspend fun words(context: Context): L10n = withContext(Dispatchers.IO) {
+            val choice = LanguageController.current(context)
+            val language = L10n.resolve(if (choice == "system") LanguageController.systemLanguageTags(context) else listOf(choice))
+            L10n(language, translationTables(context, (context.applicationContext as MenuletApplication).recipes.names, language))
+        }
 
         private suspend fun translationTables(context: Context, names: List<String>, language: String): Map<String, Map<String, String>> = loadMutex.withLock {
             // A cold widget only needs its selected language and English fallback, not all 19 tables.
@@ -59,24 +45,16 @@ class WidgetRepository(context: Context, private val repository: LocalRepository
             }
         }
 
-        internal fun buildSnapshot(state: AppState, bundled: Catalog, words: L10n, date: LocalDate): WidgetSnapshot {
-            val personal = state.personalRecipes.map { StorageJson.format.decodeFromJsonElement(Recipe.serializer(), it.recipe) }
-            val custom = projectCustomIngredients(state.customIngredients, bundled)
-            val catalog = bundled.withUserContent(custom, personal)
+        /** What the launcher's shortcuts lead to: what can be made tonight, else what is one bottle away, else the drinks everybody knows. */
+        internal fun recommendations(state: AppState, catalog: Catalog, date: LocalDate): List<Recipe> {
             val menu = MenuBuilder(catalog).menu(Pantry(state.cabinetIngredientIDs), date,
                 preferred = state.preferredVersions.associate { it.cocktail to it.recipe }, includesNonAlcoholic = state.settings.showNonAlcoholic)
-            val hasCabinet = state.cabinet.isNotEmpty()
-            val daily = MenuBuilder.featuring(catalog.famous.mapNotNull(catalog::recipe)
-                .filter { state.settings.showNonAlcoholic || !it.isNonAlcoholic }.ifEmpty { catalog.drinks }, date)
-            val ready = hasCabinet && menu.ready.isNotEmpty()
-            val almost = hasCabinet && !ready && menu.almost.isNotEmpty()
-            val recommendations = when {
-                ready -> menu.ready.map { it.recipe }
-                almost -> MenuBuilder.featuring(menu.almost, date).map { it.recipe }
-                else -> daily
+            return when {
+                state.cabinet.isNotEmpty() && menu.ready.isNotEmpty() -> menu.ready.map { it.recipe }
+                state.cabinet.isNotEmpty() && menu.almost.isNotEmpty() -> MenuBuilder.featuring(menu.almost, date).map { it.recipe }
+                else -> MenuBuilder.featuring(catalog.famous.mapNotNull(catalog::recipe)
+                    .filter { state.settings.showNonAlcoholic || !it.isNonAlcoholic }.ifEmpty { catalog.drinks }, date)
             }.distinctBy { it.cocktailID }.take(3)
-            return WidgetSnapshot(recommendations, menu.ready.size, menu.almost.size, hasCabinet, ready, almost,
-                words, state.settings.theme)
         }
     }
 }

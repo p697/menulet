@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_recovery_open">Mở Menulet</string>
     <string name="app_name">Menulet</string>
+    <string name="widget_name">Ly hôm nay</string>
+    <string name="widget_description">Mỗi ngày một ly trống. Chạm để rót đầy.</string>
 </resources>

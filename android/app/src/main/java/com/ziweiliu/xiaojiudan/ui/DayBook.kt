@@ -1,5 +1,6 @@
 package com.ziweiliu.xiaojiudan.ui
 
+import android.content.Context
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -120,6 +121,10 @@ internal fun dailyPicks(state: AppState, catalog: Catalog, book: DayBook, today:
         .plan(today, 7, kept)
 }
 
+/** Where the phone is from decides the season, not the language the app is read in. */
+internal fun dailyClimate(context: Context): DailyDrink.Climate =
+    DailyDrink.climate(Locale.forLanguageTag(LanguageController.systemLanguageTags(context).firstOrNull().orEmpty()).country)
+
 /** The reader's own day. It turns when the app comes back to the front, never under their hand. */
 @Composable internal fun rememberToday(): Day {
     var today by remember { mutableStateOf(Day.today()) }
@@ -152,15 +157,12 @@ private val keptPicks = Kept<List<DailyPick>>()
 @Composable internal fun rememberDailyPicks(state: AppState, catalog: Catalog, book: DayBook?, today: Day, model: MenuletViewModel): List<DailyPick>? {
     val context = LocalContext.current
     val kept by model.notes.pick.collectAsStateWithLifecycle()
-    // Where the phone is from decides the season, not the language the app is read in.
-    val climate = remember(LocalConfiguration.current) {
-        DailyDrink.climate(Locale.forLanguageTag(LanguageController.systemLanguageTags(context).firstOrNull().orEmpty()).country)
-    }
+    val climate = remember(LocalConfiguration.current) { dailyClimate(context) }
     val from = listOf(state, catalog, book, today, kept, climate)
     return produceState(remember { keptPicks.value?.takeIf { it.firstOrNull()?.day == today } }, from) {
         if (book != null) value = keptPicks.get(from) ?: withContext(Dispatchers.Default) { dailyPicks(state, catalog, book, today, kept, climate) }.also { picks ->
             keptPicks.set(from, picks)
-            picks.firstOrNull()?.takeIf { it != kept }?.let(model::keepPick)
+            picks.firstOrNull()?.takeIf { it != kept }?.let { model.keepPick(it, kept) }
         }
     }.value
 }
