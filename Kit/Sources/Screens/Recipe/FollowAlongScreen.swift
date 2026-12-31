@@ -391,28 +391,31 @@ private struct PrepPage: View {
     @Environment(\.facingBar) private var bar
     /// How wide the list is. Strokes compare across rows, so they share one length whatever else a row holds.
     @State private var strokeRoom: CGFloat = 345
+    private static let foot = "follow.foot"
 
     private var recipe: Recipe { plan.servedRecipe }
 
     var body: some View {
-        InkScroll {
-            PaperColumns(enabled: fold.span != nil, breakpoint: 0, spacing: 48, fold: fold.inset(by: 24).map {
-                ($0.lowerBound - 24)...($0.upperBound + 24)
-            }) {
-                gathering
-                VStack(alignment: .leading, spacing: 0) {
-                    if !recipe.garnish.isEmpty {
-                        section(L10n.tr("装饰"), english: "Garnish", seed: 73)
-                        ForEach(recipe.garnish, id: \.self) { GarnishRow(garnish: $0) }
+        ScrollViewReader { page in
+            InkScroll {
+                PaperColumns(enabled: fold.span != nil, breakpoint: 0, spacing: 48, fold: fold.inset(by: 24).map {
+                    ($0.lowerBound - 24)...($0.upperBound + 24)
+                }) {
+                    gathering
+                    VStack(alignment: .leading, spacing: 0) {
+                        if !recipe.garnish.isEmpty {
+                            section(L10n.tr("装饰"), english: "Garnish", seed: 73)
+                            ForEach(recipe.garnish, id: \.self) { GarnishRow(garnish: $0) }
+                        }
+                        section(L10n.tr("工具"), english: "Tools", seed: 72, below: 16)
+                        ToolShelf(tools: plan.tools, glasses: model.servings) { page.scrollTo(Self.foot) }
+                        Color.clear.frame(height: PaperFade.height + 8 + bar).id(Self.foot)
                     }
-                    section(L10n.tr("工具"), english: "Tools", seed: 72, below: 16)
-                    ToolShelf(tools: plan.tools, glasses: model.servings)
-                    Color.clear.frame(height: PaperFade.height + 8 + bar)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 24)
+                .padding(.top, 12)
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 12)
         }
     }
 
@@ -1379,6 +1382,8 @@ private struct ToolShelf: View {
     let tools: [BarTool]
     /// Drinks being made: a serving glass each.
     let glasses: Int
+    /// The line about a tool stands at the end of the page, under the buttons at its foot until the page makes room.
+    let answered: () -> Void
     /// The one that was asked about.
     @State private var asked: BarTool?
     @Environment(\.inkTheme) private var theme
@@ -1407,6 +1412,11 @@ private struct ToolShelf: View {
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: asked)
+        .onChange(of: asked) { _, asked in
+            guard asked != nil else { return }
+            // Once the line has its place.
+            Task { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25), answered) }
+        }
     }
 
     private func label(_ tool: BarTool, spoken: Bool = false) -> String {
