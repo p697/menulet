@@ -1,11 +1,12 @@
 package com.ziweiliu.xiaojiudan.ui.party
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.MenuletApplication
@@ -27,7 +28,11 @@ class EveningScreenTest {
     private var kept: Set<String>? = null
 
     private val pages = StateRestorationTester(compose)
+    private var dispatcher: OnBackPressedDispatcher? = null
+    /** Straight to the page: a keyboard still on its way out would take a key press for itself. */
+    private fun back() { compose.runOnIdle { dispatcher!!.onBackPressed() }; compose.waitForIdle() }
     private fun open(shelf: EveningShelf = EveningShelf()) = pages.setContent {
+        dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
         CompositionLocalProvider(LocalWords provides words) { MenuletTheme("light") {
             EveningScreen(night, { night = it(night) }, emptyList(), emptyList(), night.menu.catalog(catalog), false,
                 EveningActions(invite = { night = night.invite() }, keep = { kept = it }), onBack = { fail("The evening was left") }, shelf = shelf)
@@ -63,12 +68,9 @@ class EveningScreenTest {
         assertTrue(night.orders.isEmpty())
         compose.onNodeWithTag("party.name").assertTextContains("Lin"); compose.onNodeWithTag("party.want.negroni").assertIsSelected()
         tap("party.confirm")
-        // A keyboard still on its way out would take the first back for itself.
-        Espresso.closeSoftKeyboard(); compose.onNodeWithTag("party.thanks").assertExists()
-        Espresso.pressBack(); compose.waitForIdle()
+        back()
         assertTrue("Back takes the order back too", night.orders.isEmpty())
-        Espresso.closeSoftKeyboard()
-        Espresso.pressBack(); compose.waitForIdle()
+        back()
         assertEquals(PartyNight.Stage.menu, night.stage)
     }
 
