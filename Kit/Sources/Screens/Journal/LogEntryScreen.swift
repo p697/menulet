@@ -30,12 +30,16 @@ public struct LogEntryScreen: View {
         /// Called after the user confirms.
         public var delete: () -> Void
         public var openRecipe: () -> Void
+        /// The drink's own page, when `openRecipe` goes by the measures that were kept.
+        public var openPage: (() -> Void)?
 
-        public init(share: @escaping () -> Void, edit: @escaping () -> Void, delete: @escaping () -> Void, openRecipe: @escaping () -> Void) {
+        public init(share: @escaping () -> Void, edit: @escaping () -> Void, delete: @escaping () -> Void, openRecipe: @escaping () -> Void,
+                    openPage: (() -> Void)? = nil) {
             self.share = share
             self.edit = edit
             self.delete = delete
             self.openRecipe = openRecipe
+            self.openPage = openPage
         }
     }
 
@@ -90,6 +94,10 @@ public struct LogEntryScreen: View {
                     Text(verbatim: L10n.tr("这条旧记录没有保存当时用量，下面打开的是当前配方。")).font(InkFont.caption(14)).foregroundStyle(theme.inkSoft).padding(.top, 24)
                 }
                 if model.recipe != nil { again.padding(.top, 34) }
+                if let open = actions.openPage {
+                    Button(L10n.tr("看配方"), action: open).buttonStyle(.inkQuiet).frame(maxWidth: .infinity).padding(.top, 8)
+                        .accessibilityIdentifier("entry.recipe")
+                }
                 deleteButton.padding(.top, model.recipe == nil ? 34 : 18)
                 Color.clear.frame(height: 40)
             }

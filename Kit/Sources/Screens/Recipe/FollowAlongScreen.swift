@@ -497,7 +497,7 @@ private struct PrepPage: View {
     @ViewBuilder private func cart(for measure: Measure) -> some View {
         if measure.status == .missing, let add, let ingredient = model.catalog[measure.ingredient] {
             Button { add(ingredient) } label: {
-                Text(ingredient.kind.isBottle ? L10n.tr("放进酒架") : L10n.tr("我有")).font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
+                Text(L10n.tr("放进酒架")).font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
                     .frame(minHeight: 44).contentShape(.rect)
             }
             .buttonStyle(.plain)

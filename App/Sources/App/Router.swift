@@ -170,6 +170,11 @@ final class Router {
         }
     }
 
+    /// From a list: beside it the next one takes the place of the last, over it it is opened.
+    func browseDetail(_ route: DetailRoute) {
+        if detailsInline { selectDetail(route) } else { openDetail(route) }
+    }
+
     /// Browsing a different drink in a wide workspace replaces the inspector, not its history.
     func selectDetail(_ route: DetailRoute) {
         guard !isPresentingChildFlow else { return }
@@ -197,12 +202,6 @@ final class Router {
             self.backToColours()
             self.isShelfOpen = true
         }
-    }
-
-    /// The card itself, in a light just chosen for it. An open shelf would turn it back to what is at home.
-    func showCard() {
-        isShelfOpen = false
-        backToColours()
     }
 
     /// The card, to pick the drinks of a new menu from.

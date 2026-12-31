@@ -6,27 +6,15 @@ import Screens
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// 酒记. What the reader likes and what they made are lights on the colour card (`ColourLight`).
 struct JournalContainer: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
-    @Environment(\.inkTheme) private var theme
-    @Environment(\.openRecipe) private var openRecipe
-    @State private var writing = false
-    @State private var createdID: String?
 
     var body: some View {
-        PersonalFolio(catalog: model.catalog, favorites: model.favoriteRecipes, creations: model.creations,
-                      revisions: model.recipeRevisions, entries: model.logs, open: { openRecipe($0.id) },
-                      browse: { router.selectTab(.menu) }, write: { writing = true },
-                      log: { router.log(recipeID: nil) }, read: { router.openDetail(.logEntry($0)) },
-                      settings: router.showSettings)
+        NotesScreen(catalog: model.catalog, entries: model.logs, log: { router.log(recipeID: nil) },
+                    read: { router.browseDetail(.logEntry($0)) })
             .toolbarVisibility(.hidden, for: .navigationBar)
-            .fullScreenCover(isPresented: $writing, onDismiss: {
-                if let createdID { openRecipe(createdID) }
-                createdID = nil
-            }) {
-                RecipeEditorContainer(original: nil, saved: { createdID = $0.id })
-            }
     }
 }
 
@@ -55,7 +43,9 @@ struct LogEntryContainer: View {
                     openRecipe: {
                         if let snapshot = entry.snapshot { router.follow(recipeID: snapshot.recipe.id, servings: snapshot.servings, snapshot: snapshot) }
                         else if let recipe { openRecipe(recipe.id) }
-                    }
+                    },
+                    // Made again it goes by the kept measures; the drink's own page is beside that, for as long as there is one.
+                    openPage: entry.snapshot.flatMap { model.catalog.recipe($0.recipe.id) }.map { recipe in { openRecipe(recipe.id) } }
                 )
             )
             .toolbarBackground(.hidden, for: .navigationBar)
@@ -115,7 +105,7 @@ struct SettingsContainer: View {
     var body: some View {
         SettingsScreen(
             model: .init(sync: sync, version: AppInfo.version, recipeCount: model.catalog.drinks.count, volume: volume,
-                         includesNonAlcoholic: model.includesNonAlcoholic, exportProgress: exportProgress, importing: importing != nil, hasPlus: plus.hasPlus,
+                         dailyIsAlcoholFree: model.dailyIsAlcoholFree, exportProgress: exportProgress, importing: importing != nil, hasPlus: plus.hasPlus,
                          reminder: reminder),
             actions: .init(
                 openPrivacy: { showingPrivacy = true },
@@ -123,7 +113,7 @@ struct SettingsContainer: View {
                 contact: { letter = Feedback.general() },
                 openLanguage: { showingLanguage = true },
                 setVolume: { volume = $0 },
-                setIncludesNonAlcoholic: { model.includesNonAlcoholic = $0 },
+                setDailyIsAlcoholFree: { model.dailyIsAlcoholFree = $0 },
                 exportData: export,
                 rate: AppInfo.reviewURL.map { url in { openURL(url) } },
                 importData: { choosingBackup = true },

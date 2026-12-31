@@ -13,7 +13,7 @@ public struct RecipeDetailScreen: View {
         public var catalog: Catalog
         public var versions: [Recipe]
         public var isFavorite: Bool
-        /// "我的收藏" under the heart, the first time a drink is kept.
+        /// "喜欢" under the heart, the first time a drink is kept: the name it has on the colour card.
         public var showsFavoriteHint: Bool
         public var tweaks: [RecipeTweak]
 
@@ -604,7 +604,7 @@ public struct RecipeDetailScreen: View {
 
     @ViewBuilder private var favoriteHint: some View {
         if model.showsFavoriteHint {
-            Label(L10n.tr("我的收藏"), systemImage: "heart.fill").labelStyle(InkLabelStyle())
+            Label(L10n.tr("喜欢"), systemImage: "heart.fill").labelStyle(InkLabelStyle())
                 .font(InkFont.caption(14))
                 .foregroundStyle(theme.inkSoft)
                 .padding(.horizontal, 10)
@@ -941,7 +941,7 @@ struct IngredientLine: View {
                 AccessibilityNotification.Announcement(more > 0 ? L10n.count("多调 {0} 杯", more) : L10n.tr("放进酒架了")).post()
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { gained = more }
             } label: {
-                Text(ingredient.kind.isBottle ? L10n.tr("放进酒架") : L10n.tr("我有")).font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
+                Text(L10n.tr("放进酒架")).font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
                     .frame(minHeight: 44).contentShape(.rect)
             }
             .buttonStyle(.plain)

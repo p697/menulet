@@ -9,12 +9,13 @@ public struct MonthScreen: View {
     let catalog: Catalog
     let isCurrent: Bool
     let repaint: (DrinkMenu.PosterStyle) -> Void
-    let open: (Recipe) -> Void
+    let open: (DayMark) -> Void
     @Environment(\.inkTheme) private var theme
     @Environment(\.isOpenSpread) private var isOpenSpread
 
+    /// `open` is asked for a glass with a note or a recipe.
     public init(page: MonthPage, catalog: Catalog, isCurrent: Bool, repaint: @escaping (DrinkMenu.PosterStyle) -> Void,
-                open: @escaping (Recipe) -> Void) {
+                open: @escaping (DayMark) -> Void) {
         (self.page, self.catalog, self.isCurrent, self.repaint, self.open) = (page, catalog, isCurrent, repaint, open)
     }
 
@@ -48,7 +49,7 @@ public struct MonthScreen: View {
     }
 
     private func row(_ glass: DayMark) -> some View {
-        Button { if let recipe = glass.recipe { open(recipe) } } label: {
+        Button { open(glass) } label: {
             HStack(spacing: 16) {
                 Group {
                     if let recipe = glass.recipe { FolioDrink(recipe: recipe, wash: false) } else { Color.clear }
@@ -64,7 +65,7 @@ public struct MonthScreen: View {
             .padding(.vertical, 7).contentShape(.rect)
             .overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.1)).frame(height: 0.5) }
         }
-        .buttonStyle(.plain).disabled(glass.recipe == nil)
+        .buttonStyle(.plain).disabled(glass.recipe == nil && glass.note == nil)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("month.\(glass.recipe?.id ?? "other")")
     }
