@@ -45,6 +45,15 @@ struct RecipePasteTests {
         #expect(draft.items[1].item?.amount == Amount(15, .ml))
     }
 
+    /// Where amounts read in ounces, a part is asked for in ounces too.
+    @Test func aPartIsTypedInTheUnitThePageReadsIn() {
+        #expect(RecipeDraft.partSize(15, ounces: false) == 15)
+        var draft = RecipeDraft(pasting: RecipeText.parse("My drink\n2 parts gin\n1 part lemon juice", catalog: catalog), ounces: true)
+        draft.resolveParts(millilitres: RecipeDraft.partSize(0.75, ounces: true), ounces: true)
+        #expect(draft.items.map(\.amount) == ["1.5", "0.75"])
+        #expect(draft.items.compactMap(\.item).map { Serving.text(for: $0.amount, ounces: true) } == ["1½ oz", "¾ oz"])
+    }
+
     @Test func resolvingAMiddleLineKeepsPouringOrder() {
         var draft = RecipeDraft(pasting: RecipeText.parse("Layered\n20 ml gin\n15 ml Mystery Bottle\n10 ml vodka", catalog: catalog), ounces: false)
         draft.resolvePastedLine(draft.pastedLines[0].id, ingredient: "lemon_juice", ounces: false)

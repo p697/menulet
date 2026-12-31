@@ -203,7 +203,8 @@ final class HomeBarFlowTests: XCTestCase {
         app.buttons["记一杯"].tap()
         let keep = app.switches["log-keep-tweaks"]
         XCTAssertTrue(keep.waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts["糖浆 15 ml → 20 ml"].exists)
+        // On the page a number and its unit are held together by a space that does not break.
+        XCTAssertTrue(app.staticTexts["糖浆 15\u{A0}ml → 20\u{A0}ml"].exists)
         keep.tap()
         assertValue(keep, "1")
         let log = XCTAttachment(screenshot: app.screenshot()); log.name = "尝一口_记下这个比例"; log.lifetime = .keepAlways; add(log)
@@ -345,8 +346,14 @@ final class OunceFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-volume-unit", "oz", "-route", "xiaojiudan://recipe/negroni"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["1 oz"].firstMatch.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["30 ml"].exists)
+        for ingredient in ["gin", "campari", "sweet_vermouth"] {
+            let row = app.buttons["recipe.ingredient." + ingredient]
+            XCTAssertTrue(row.waitForExistence(timeout: 10))
+            XCTAssertTrue(row.label.hasSuffix("1液盎司"), row.label)
+        }
+        // Nothing on the page, printed or spoken, still gives an amount in millilitres.
+        let metric = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "(?s).*\\d[ \u{A0}]?(ml|毫升).*")).firstMatch
+        XCTAssertFalse(metric.exists, metric.exists ? metric.label : "")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "盎司配方"; shot.lifetime = .keepAlways; add(shot)
     }
 
@@ -366,8 +373,10 @@ final class OunceFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["settings.close"].waitForNonExistence(timeout: 5))
         app.backToGlass()
         app.buttons["home.recipe"].tap()
-        let ounces = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' oz'")).firstMatch
+        let ounces = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'recipe.ingredient.' AND label CONTAINS '液盎司'")).firstMatch
         XCTAssertTrue(ounces.waitForExistence(timeout: 5))
+        // Any drink may stand there today, and where a recipe comes from may quote millilitres: only what goes into the glass counts.
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'recipe.ingredient.' AND label CONTAINS '毫升'")).firstMatch.exists)
     }
 }
 
