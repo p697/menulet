@@ -98,6 +98,21 @@ internal object MenuPictures {
         }
     }
 
+    /**
+     * Three stand as a group, the second between the others and higher up, where each can be larger than in two rows. The outer two stand
+     * no lower than `bottom`; of any height to spare, `lift` stays under them.
+     */
+    fun trio(drinks: List<PrintDrink>, top: Double, bottom: Double, width: Double, air: Double, lift: Double, mirrored: Boolean): List<Place> {
+        val cups = drinks.map(::cup); val tall = DoubleArray(3) { MenuPigments.stature(drinks[it].glass) / cups[it].body }; val wide = DoubleArray(3) { tall[it] * cups[it].aspect }
+        val room = bottom - top; val middle = tall[1]; val outer = max(tall[0], tall[2]); val scale = min((width - air * 2) / wide.sum(), room / max(outer, middle * 1.3))
+        val drop = min(room - middle * scale, middle * scale * .75); val high = max(outer * scale, middle * scale + drop); val foot = top + high + (room - high) * (1 - lift)
+        var x = (1080 - wide.sum() * scale - air * 2) / 2
+        return drinks.indices.map { i ->
+            val own = wide[i] * scale; val along = x + own / 2; x += own + air
+            Place(i, 0, i, 3, if (mirrored) 1080 - along else along, foot - if (i == 1) drop else 0.0, own, tall[i] * scale, own + air * 2)
+        }
+    }
+
     /** A name's mark in 1/1080 of the page's width. */
     fun mark(drink: Int, x: Double, y: Double, width: Double, height: Double, type: Double, angle: Double = 0.0, color: Pigment = MenuPigments.ink) =
         PrintMark(drink, x / 1080, y / 1080, width / 1080, height / 1080, type / 1080, angle, color)

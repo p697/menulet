@@ -3,7 +3,7 @@ package com.ziweiliu.xiaojiudan.core
 import kotlin.math.*
 import kotlin.test.*
 
-/** 悬, 一笔 and 孟菲斯. */
+/** 悬, 一笔, 孟菲斯, and the pages printed from a scene: 睡莲, 点彩 and 铜版. */
 class LoudPagesTest {
     private val catalog get() = Fixture.catalog
     private val planner = MenuLayoutPlanner(cut = { Fixture.cuts[it.id] })
@@ -20,7 +20,7 @@ class LoudPagesTest {
 
     /** No name lies on a glass or on another name, and no glass on another, however many there are and whichever way the page is read. */
     @Test fun namesAndGlassesKeepClearOfEachOther() {
-        for (style in listOf(MenuPosterStyle.mobile, MenuPosterStyle.impasto, MenuPosterStyle.memphis)) for (words in listOf(null, english, arabic)) for (ids in menus) {
+        for (style in listOf(MenuPosterStyle.mobile, MenuPosterStyle.impasto, MenuPosterStyle.memphis, MenuPosterStyle.lily, MenuPosterStyle.dots, MenuPosterStyle.engraving)) for (words in listOf(null, english, arabic)) for (ids in menus) {
             val order = page(style, ids, words).paintings.single().order; val plan = MenuPigments.plan(order); val job = plan.job as PrintJob.Standing; val at = "$style ${words?.language} ${ids.size}"
             val cups = job.cups.map(::large); val outlines = order.drinks.map(CupOutline::of); val names = plan.marks.map { it.drink to large(MenuRect(it.x - it.width / 2, it.y - it.height / 2, it.width, it.height)) }
             assertEquals(ids.indices.toList(), names.map { it.first }.sorted(), at)
@@ -36,9 +36,9 @@ class LoudPagesTest {
     /** Very long names still get a page with every drink on it. */
     @Test fun veryLongNamesStillStand() {
         val recipes = menus[5].map { requireNotNull(catalog.recipe(it)) }; val long = "把所有还没来得及说的话都留给今天晚上最后一杯酒"; val words = "The Last Remarkably Long Goodbye of the Whole Summer"
-        for (style in listOf(MenuPosterStyle.mobile, MenuPosterStyle.impasto, MenuPosterStyle.memphis)) for (name in listOf(long, words)) for (count in 1..6) for (mirrored in listOf(false, true)) {
+        for (style in listOf(MenuPosterStyle.mobile, MenuPosterStyle.impasto, MenuPosterStyle.memphis, MenuPosterStyle.lily, MenuPosterStyle.dots, MenuPosterStyle.engraving)) for (name in listOf(long, words)) for (count in 1..6) for (mirrored in listOf(false, true)) {
             val drinks = recipes.take(count).map { PrintDrink.of(MenuEntry(it.id, it, name, null, null, "", "", false, null), Fixture.cuts[it.id]) }
-            val foot = style == MenuPosterStyle.mobile; val plan = MenuPigments.plan(PrintOrder(style, drinks, 587 / 440.0, mirrored = mirrored, head = (if (foot) 9 else 114) / 440.0, tail = (if (foot) 62 else 0) / 440.0))
+            val foot = style in setOf(MenuPosterStyle.mobile, MenuPosterStyle.lily); val plan = MenuPigments.plan(PrintOrder(style, drinks, 587 / 440.0, mirrored = mirrored, head = (if (foot) 9 else 114) / 440.0, tail = (if (!foot) 0 else if (style == MenuPosterStyle.lily) 112 else 62) / 440.0))
             assertEquals(count, plan.marks.size, "$style $count"); assertEquals(count, (plan.job as PrintJob.Standing).cups.size)
             for (cup in plan.job.cups) assertTrue(cup.x > -.02 && cup.right < 1.02 && cup.height > .08, "$style $count $cup")
         }
