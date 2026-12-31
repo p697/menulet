@@ -105,6 +105,19 @@ enum DrinkMenuSheets {
         + GallerySheet.bilingual("menus-month") {
             Phone(height: 1500) { MonthScreen(page: month, catalog: Sample.catalog, isCurrent: true, repaint: { _ in }) { _ in } }
         }
+        + GallerySheet.bilingual("menus-year") {
+            Phone(height: 852) {
+                YearScreen(year: 2026, years: [2026], pages: [9: MonthPage(year: 2026, month: 9, glasses: Array(month.glasses.prefix(2))), 12: month],
+                           catalog: Sample.catalog, turn: { _ in }) { _ in }
+            }
+        }
+        + GallerySheet.bilingual("party-ordering-first") {
+            var menu = sample
+            menu.selectedPosterStyle = .window
+            var night = PartyNight(menu: menu)
+            night.stage = .ordering
+            return Phone(height: 852) { PartyScreen(night: .constant(night), candidates: [], lacking: [], catalog: Sample.catalog, actions: .init()) }
+        }
         + PartyNight.Stage.allCases.flatMap { stage in
             GallerySheet.bilingual("party-\(stage.rawValue)") { Phone(height: 852) { party(stage) } }
         }

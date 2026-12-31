@@ -26,6 +26,7 @@ import com.ziweiliu.xiaojiudan.ui.art.artColor
 import com.ziweiliu.xiaojiudan.ui.art.mixing.rememberMotionAllowed
 import com.ziweiliu.xiaojiudan.ui.ink.LocalInk
 import com.ziweiliu.xiaojiudan.ui.ink.LocalInkType
+import com.ziweiliu.xiaojiudan.ui.wall.coverMenu
 import kotlinx.coroutines.delay
 import kotlin.math.hypot
 

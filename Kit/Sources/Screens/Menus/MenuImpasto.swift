@@ -82,7 +82,7 @@ enum ImpastoSheet: PictureSheet {
         let n = drinks.count, top = shape.head * 1080 + 8, bottom = (shape.height - shape.tail) * 1080 - 26
         let outlines = cups.map(CupOutline.init), group = Group(drinks, cups, outlines, top: top, bottom: bottom)
         let glasses = shape.mirrored ? group.glasses.map(\.turned) : group.glasses, slips = shape.mirrored ? group.slips.map(\.turned) : group.slips
-        let easel = PigmentEasel(width: shape.width, tall: shape.height)
+        let easel = shape.easel
         if let easel {
             let paint = ThickPaint(on: easel), colors = drinks.map(colors)
             // In two full rows the strokes meet, so the middle ones go down last and are not lost under both neighbours.
