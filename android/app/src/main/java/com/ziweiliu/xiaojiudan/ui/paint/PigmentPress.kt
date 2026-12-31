@@ -154,6 +154,9 @@ internal object PigmentPress {
             is PrintJob.Night -> sheet(NightEasel.paint(work, 360, hurry = true, keep) { PigmentPlates.lit(context, order, plan, it, hurry = true) })
             is PrintJob.Curtain -> sheet(CurtainEasel.paint(work, 360, hurry = true, keep, cup))
             is PrintJob.Field -> FieldEasel.paint(work, 360, hurry = true, keep, cup).let { (page, inks) -> sheet(page, inks) }
+            is PrintJob.Lily -> sheet(SceneEasel.paint(context, work, 360, hurry = true, keep, cup))
+            is PrintJob.Dots -> sheet(SceneEasel.paint(context, work, 360, hurry = true, keep, cup))
+            is PrintJob.Engraving -> sheet(SceneEasel.paint(context, work, 540, hurry = true, keep, cup))
             is PrintJob.Mobile -> null
         }
     }
@@ -228,6 +231,9 @@ internal object PigmentPress {
             is PrintJob.Mobile -> Sheet(MobileEasel.paint(work, width, keep) { PigmentPlates.standing(job.context, order, plan, it) }.asImageBitmap())
             is PrintJob.Curtain -> Sheet(CurtainEasel.paint(work, width, keep = keep) { PigmentPlates.standing(job.context, order, plan, it) }.asImageBitmap())
             is PrintJob.Field -> FieldEasel.paint(work, width, keep = keep) { PigmentPlates.standing(job.context, order, plan, it) }.let { (page, inks) -> Sheet(page.asImageBitmap(), inks) }
+            is PrintJob.Lily -> Sheet(SceneEasel.paint(job.context, work, width, keep = keep) { PigmentPlates.standing(job.context, order, plan, it) }.asImageBitmap())
+            is PrintJob.Dots -> Sheet(SceneEasel.paint(job.context, work, width, keep = keep) { PigmentPlates.standing(job.context, order, plan, it) }.asImageBitmap())
+            is PrintJob.Engraving -> Sheet(SceneEasel.paint(job.context, work, width, keep = keep) { PigmentPlates.standing(job.context, order, plan, it) }.asImageBitmap())
             // The system may have taken a used bench's context away while the app was out of sight. A new one gets another try.
             else -> { val used = bench != null; lay(job.context, order, width, edge, keep) ?: (if (used) lay(job.context, order, width, edge, keep) else null) ?: PlainPaint.paint(order, plan, min(width, 720)) }
         }
