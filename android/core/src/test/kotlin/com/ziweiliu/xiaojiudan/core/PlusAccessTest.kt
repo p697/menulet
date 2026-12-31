@@ -21,6 +21,17 @@ class PlusAccessTest {
         }
     }
 
+    /** These are for sale on Android today: any menu in one of them stays here until it is bought. */
+    @Test fun thePaintingsForSaleAskBeforeTheyLeave() {
+        assertEquals(listOf(MenuPosterStyle.field, MenuPosterStyle.night, MenuPosterStyle.curtain), PlusAccess.paintings)
+        for (style in PlusAccess.paintings) {
+            assertFalse(PlusAccess.canHandOut(menu.withPosterStyle(style), purchased = false), style.name)
+            assertTrue(PlusAccess.canHandOut(menu.withPosterStyle(style), purchased = true), style.name)
+            // It can be chosen, looked at and kept without Plus.
+            assertTrue(style in PaintedStyles.deck && style in PaintedStyles.choices)
+        }
+    }
+
     /** What is sold is always something this app can paint, and it follows the painters as they come. */
     @Test fun nothingIsSoldBeforeItCanBePainted() {
         assertEquals(MenuPosterStyle.paintings.filter { it in PaintedStyles && PlusAccess.needsPlus(it) }, PlusAccess.paintings)
