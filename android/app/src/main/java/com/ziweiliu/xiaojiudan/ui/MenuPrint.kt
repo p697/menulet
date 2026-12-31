@@ -64,19 +64,34 @@ private fun DrawScope.windowFrame(painting: MenuPainting) {
     drawRect(lead, Offset(4.5f, painting.top.toFloat() + 4.5f), Size(MenuLayoutPlanner.width.toFloat() - 9, painting.height.toFloat() - 8.5f), style = Stroke(10f))
     painting.sign?.let { leadPlate(it) }
 }
-private fun DrawScope.dimWindow(painting: MenuPainting) = drawRect(Brush.verticalGradient(listOf(Color(0xFF22338F), Color(0xFF3B2A8C)), painting.top.toFloat(), (painting.top + painting.height).toFloat()),
-    Offset(0f, painting.top.toFloat()), Size(MenuLayoutPlanner.width.toFloat(), painting.height.toFloat()))
+/** The light behind the glass, in the colours of the drinks: all there is of a window until its first pieces are cut. */
+private fun DrawScope.dimWindow(painting: MenuPainting) {
+    val job = MenuPigments.plan(painting.order).job as? PrintJob.Window ?: return
+    val unit = MenuLayoutPlanner.width.toFloat(); val at = Offset(0f, painting.top.toFloat()); val size = Size(unit, painting.height.toFloat())
+    drawRect(job.ground.color, at, size)
+    job.lights { x, y, r, color ->
+        drawRect(Brush.radialGradient(listOf(color.color, color.color.copy(alpha = 0f)), Offset(x.toFloat() * unit, at.y + y.toFloat() * unit), r.toFloat() * unit), at, size)
+    }
+}
 
 private fun Color.lettering() = if (luminance() > .25f) Color(0xFF152E2A) else Color(0xFFFFFCF0)
 private val Pigment.color get() = Color(r.toFloat(), g.toFloat(), b.toFloat())
 
 /** A sheet of paint and the ink each name on it is set in. Without a graphics device the names still stand on their own colours. */
-private fun DrawScope.paintSheet(painting: MenuPainting, sheet: PigmentPress.Sheet?, cells: List<MenuEntryLayout>, dark: Boolean, inks: MutableMap<MenuTextLayout, Color>) {
+private fun DrawScope.paintSheet(painting: MenuPainting, sheet: PigmentPress.Sheet?, cells: List<MenuEntryLayout>, dark: Boolean, inks: MutableMap<MenuTextLayout, Color>, pictures: Map<String, ImageBitmap>) {
     val plan = MenuPigments.plan(painting.order); val width = MenuLayoutPlanner.width.toFloat(); val top = painting.top.toFloat()
     if (sheet != null) drawImage(sheet.image, srcOffset = IntOffset.Zero, srcSize = IntSize(sheet.image.width, sheet.image.height),
         dstOffset = IntOffset(-(width * sheet.spare).roundToInt(), painting.top.roundToInt()),
         dstSize = IntSize((width * (1 + 2 * sheet.spare)).roundToInt(), painting.height.roundToInt()), filterQuality = FilterQuality.High)
-    else if (painting.order.style == MenuPosterStyle.window) dimWindow(painting)
+    else if (painting.order.style == MenuPosterStyle.window) {
+        dimWindow(painting)
+        // The glasses stand in the light already while the panes round them are cut.
+        painting.order.drinks.forEachIndexed { i, drink ->
+            val at = if (drink.plate != null) plan.plates[i] else (plan.job as PrintJob.Window).cups[i]
+            pictures[cells[painting.first + i].entry.id]?.let { drawImage(it, dstOffset = IntOffset((at.x * width).roundToInt(), (top + at.y * width).roundToInt()),
+                dstSize = IntSize((at.width * width).roundToInt(), (at.height * width).roundToInt()), filterQuality = FilterQuality.Medium) }
+        }
+    }
     val evening = plan.job as? PrintJob.Dusk
     val read = evening?.let { sheet?.inks ?: it.settle<PrintProof> { null }.second }
     plan.marks.forEachIndexed { i, mark ->
@@ -138,7 +153,7 @@ internal fun DrawScope.paintPrint(page: PreparedMenuPage, plates: PagePlates, on
     val beside = plates.sheets.maxOfOrNull { it?.spare ?: 0f }?.times(w) ?: 0f
     drawRect(pageColor, Offset(-beside, 0f), Size(w + beside * 2, h))
     clipRect(-beside, 0f, w + beside, h) {
-        layout.paintings.forEachIndexed { index, painting -> paintSheet(painting, plates.sheets.getOrNull(index), cells, dark, inks) }
+        layout.paintings.forEachIndexed { index, painting -> paintSheet(painting, plates.sheets.getOrNull(index), cells, dark, inks, plates.pictures) }
         when (style) {
             // Back row first, so nobody's glass is drawn over the one in front.
             MenuPosterStyle.group -> layout.paintings.forEach { painting ->

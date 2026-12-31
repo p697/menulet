@@ -14,6 +14,7 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ziweiliu.xiaojiudan.CatalogBundle
@@ -24,8 +25,10 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import org.junit.After
 import org.junit.Assert.*
@@ -171,6 +174,33 @@ class PigmentPressTest {
         PigmentPress.print(context, order(menus.getValue("one"), MenuPosterStyle.dusk), 480, PrintEdge.page)
         assertNotNull(PigmentPress.ready(first, 480, PrintEdge.page))
         assertNull(PigmentPress.ready(second, 480, PrintEdge.page))
+    }
+
+    /** A finished painting serves every smaller place at once: from memory without the press, and from the disk without painting. */
+    @Test fun aFinishedPaintingIsUsedInEverySize() = runBlocking {
+        val menu = menu(menus.getValue("one")).withPosterStyle(MenuPosterStyle.window); val order = order(menus.getValue("one"), MenuPosterStyle.window)
+        PigmentPress.clear(context); assertNotNull(PigmentPress.print(context, order, MenuPigments.WIDTH, PrintEdge.page))
+        PigmentPress.held = true
+        try {
+            compose.setContent {
+                CompositionLocalProvider(LocalWords provides L10n("zh-Hans", bundle.translations)) { MenuArtwork(rememberMenuPages(menu, bundle.catalog).single(), Modifier.size(200.dp, 340.dp), width = PigmentPress.COVER) }
+            }
+            compose.waitUntil(20_000) { compose.onAllNodesWithTag("menus.artwork.dry", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
+            PigmentPress.forget()
+            assertNotNull("off the disk", withTimeoutOrNull(20_000) { PigmentPress.print(context, order, PigmentPress.COVER, PrintEdge.page) })
+        } finally { PigmentPress.held = false }
+    }
+
+    /** Readers come and go in any order; whoever stays gets a sheet. */
+    @Test fun nobodyInLineIsForgotten() = runBlocking {
+        PigmentPress.clear(context); val dice = java.util.Random(7)
+        val order = order(menus.getValue("one"), MenuPosterStyle.shape)
+        val left = List(60) { i ->
+            launch(Dispatchers.Default) { PigmentPress.print(context, order, 200 + i % 20 * 8, PrintEdge.page, PigmentPress.Turn.entries[i % 3]) }.also { delay(dice.nextInt(12).toLong()); if (i % 3 != 0) it.cancel() }
+        }
+        assertNotNull("everybody was served", withTimeoutOrNull(90_000) { left.joinAll(); true })
+        assertNotNull("and the line still moves", withTimeoutOrNull(30_000) { PigmentPress.print(context, order, 640, PrintEdge.page, PigmentPress.Turn.ahead) })
+        Unit
     }
 
     /** The graphics can be taken away while the app is out of sight. The page is painted when its reader is back. */

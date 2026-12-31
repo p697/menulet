@@ -42,6 +42,7 @@ import com.ziweiliu.xiaojiudan.ui.ink.InkType
 import com.ziweiliu.xiaojiudan.ui.ink.PaperGrain
 import com.ziweiliu.xiaojiudan.ui.paint.PigmentPlates
 import com.ziweiliu.xiaojiudan.ui.paint.PigmentPress
+import com.ziweiliu.xiaojiudan.ui.paint.ShapeEasel
 import java.util.UUID
 import kotlin.math.floor
 import kotlin.math.min
@@ -153,11 +154,18 @@ private suspend fun draftPlates(context: Context, page: PreparedMenuPage, edge: 
     return PagePlates(glasses, sheets)
 }
 
-/** What is already dry, so leafing back to a page never waits. */
-private fun dryPlates(context: Context, page: PreparedMenuPage, edge: PrintEdge, width: Int): PagePlates? {
+/** A window before its glass: the drinks alone, to stand in their own light. */
+private suspend fun standingPlates(context: Context, page: PreparedMenuPage): PagePlates = withContext(CoastArt.worker) {
+    PagePlates(page.layout.paintings.flatMap { painting -> painting.order.drinks.mapIndexedNotNull { i, drink ->
+        (if (drink.plate == null) ShapeEasel.cup(drink, 256).asImageBitmap() else PigmentPlates.sketch(context, drink))?.let { page.layout.entries[painting.first + i].entry.id to it }
+    } }.toMap())
+}
+
+/** What is already dry, so leafing back to a page never waits. Without a `width` any size will do, until the right one is there. */
+private fun dryPlates(context: Context, page: PreparedMenuPage, edge: PrintEdge, width: Int?): PagePlates? {
     val layout = page.layout
     if (layout.paintings.isEmpty() || layout.allDecorations.isNotEmpty()) return null
-    val sheets = layout.paintings.map { PigmentPress.ready(it.order, min(width, PigmentPress.width(context, layout.paintings.size)), edge) ?: return null }
+    val sheets = layout.paintings.map { (if (width == null) PigmentPress.near(it.order, edge) else PigmentPress.ready(it.order, min(width, PigmentPress.width(context, layout.paintings.size)), edge)) ?: return null }
     if (layout.template.isPicture) return PagePlates(sheets = sheets)
     val glasses = layout.entries.filter { it.illustration.width > 0 }.associate { cell ->
         cell.entry.id to (cell.entry.recipe.takeIf { PigmentPlates.cut(it) != null }?.let { PigmentPlates.kept(it.id) } ?: return null)
@@ -224,36 +232,46 @@ internal fun DrawScope.paintMenuPage(
     var prepared by remember { mutableStateOf(dryPlates(context, sheet, edge, width)?.let { sheet to it }) }
     var laid by remember { mutableStateOf(prepared?.let { Triple(sheet, edge, width) }) }
     val drying = remember { Animatable(if (prepared == null) 0f else 1f) }
-    var draft by remember { mutableStateOf<Pair<PreparedMenuPage, PagePlates>?>(null) }
-    val coming = remember { Animatable(0f) }
+    var draft by remember { mutableStateOf(if (prepared == null) dryPlates(context, sheet, edge, null)?.let { sheet to it } else null) }
+    val coming = remember { Animatable(if (draft == null) 0f else 1f) }
+    var under by remember { mutableStateOf<Pair<PreparedMenuPage, PagePlates>?>(null) }
     var absences by remember { mutableIntStateOf(0) }
     LifecycleStartEffect(Unit) { onStopOrDispose { absences++ } }
     LaunchedEffect(sheet, edge) {
-        if (prepared != null || !sheet.layout.template.isPrint) return@LaunchedEffect
+        if (prepared != null || draft?.first === sheet || !sheet.layout.template.isPrint) return@LaunchedEffect
+        if (sheet.layout.template == MenuPosterStyle.window) {
+            val standing = standingPlates(context, sheet)
+            if (prepared == null) { draft = sheet to standing; coming.snapTo(1f) }
+        }
         // Wet paint is mostly dry before anybody misses it; a window is not, and an empty one looks broken.
         if (!sheet.layout.template.isPicture) delay(500)
         val quick = if (prepared == null) draftPlates(context, sheet, edge) else null
         if (quick == null || prepared != null) return@LaunchedEffect
+        under = draft
+        coming.snapTo(0f)
         draft = sheet to quick
         if (motion) coming.animateTo(1f, tween(220)) else coming.snapTo(1f)
     }
     LaunchedEffect(sheet, edge, width, absences) {
         val wanted = Triple(sheet, edge, width)
-        // The system may refuse to paint while the app is leaving the screen. Ask once more, and again on its return.
-        for (wait in listOf(0L, 1_500L)) {
+        // The system may refuse to paint while the app is leaving the screen. Ask again, and once more on its return.
+        val waits = listOf(0L, 1_500L, 6_000L)
+        for (wait in waits) {
             if (laid != wanted) {
                 delay(wait)
                 val plates = pagePlates(context, sheet, edge = edge, width = width, turn = if (width < MenuPigments.WIDTH) PigmentPress.Turn.cover else PigmentPress.Turn.page)
-                prepared = sheet to plates
+                // A sheet that could not be made never takes the place of one that can be looked at.
+                if (plates.sheets.none { it == null } || wait == waits.last() && draft == null) prepared = sheet to plates
                 if (plates.finished) laid = wanted
             }
+            if (prepared == null) continue
             if (motion) drying.animateTo(1f, tween(350)) else drying.snapTo(1f)
-            draft = null
+            draft = null; under = null
             if (laid == wanted) break
         }
     }
     val dried by remember { derivedStateOf { drying.value == 1f } }
-    val state = if (dried && laid == Triple(sheet, edge, width)) "dry" else if (draft != null) "draft" else "wet"
+    val state = if (dried && laid == Triple(sheet, edge, width)) "dry" else draft?.let { if (it.second.sheets.isEmpty()) "standing" else "draft" } ?: "wet"
     Canvas(modifier.testTag("menus.artwork.$state")) {
         // The paint dries onto a sheet that already carries its title, so a slow first print is never an empty screen.
         val dry = drying.value
@@ -269,6 +287,7 @@ internal fun DrawScope.paintMenuPage(
                 canvas.restore()
             }
         }
+        if (dry < 1f) under?.let { (ready, plates) -> lay(ready, plates, 1f) }
         if (dry < 1f) draft?.let { (ready, plates) -> lay(ready, plates, coming.value) }
         prepared?.let { (ready, plates) -> lay(ready, plates, dry) }
     }

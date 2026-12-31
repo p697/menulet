@@ -23,9 +23,9 @@ internal object PigmentWindow {
         val cos = FloatArray(across * down); val sin = FloatArray(across * down); val own = FloatArray(across * down)
     }
 
-    /** `cups` are the drinks' pictures, each with where the whole of it lies in page widths. */
-    fun paint(job: PrintJob.Window, cups: List<Pair<Bitmap, RectF>>, width: Int, keep: () -> Unit): Bitmap {
-        val w = DRAFT; val h = (w * job.height).roundToInt()
+    /** `cups` are the drinks' pictures, each with where the whole of it lies in page widths. In a `hurry` it is cut from half the detail, and stays out of the press's way. */
+    fun paint(job: PrintJob.Window, cups: List<Pair<Bitmap, RectF>>, width: Int, hurry: Boolean = false, keep: () -> Unit): Bitmap {
+        val w = if (hurry) DRAFT / 2 else DRAFT; val h = (w * job.height).roundToInt()
         val scene = createBitmap(w, h); val glass = createBitmap(w, h)
         Canvas(scene).run {
             drawColor(job.ground.argb())
@@ -44,7 +44,7 @@ internal object PigmentWindow {
         keep()
         val dice = PigmentDice(job.seed)
         val big = pieces(job.coarse, job.height, seen, shore, w, h, false, dice); val small = pieces(job.fine, job.height, seen, shore, w, h, true, dice)
-        return lead(job, big, small, shore, w, h, width, keep)
+        return lead(job, big, small, shore, w, h, width, hurry, keep)
     }
 
     /** The glass, over a pale shape of itself so that the drink in it is lit from behind. */
@@ -124,9 +124,9 @@ internal object PigmentWindow {
     }
     private fun step(a: Float, b: Float, v: Float): Float { val t = ((v - a) / (b - a)).coerceIn(0f, 1f); return t * t * (3 - 2 * t) }
 
-    private fun lead(job: PrintJob.Window, big: Pieces, small: Pieces, shore: FloatArray, w: Int, h: Int, width: Int, keep: () -> Unit): Bitmap {
+    private fun lead(job: PrintJob.Window, big: Pieces, small: Pieces, shore: FloatArray, w: Int, h: Int, width: Int, hurry: Boolean, keep: () -> Unit): Bitmap {
         val height = (width * job.height).roundToInt(); val image = createBitmap(width, height); val tall = 48; val bands = (height + tall - 1) / tall; val lock = Any()
-        IntStream.range(0, bands).parallel().forEach { band ->
+        IntStream.range(0, bands).let { if (hurry) it else it.parallel() }.forEach { band ->
             keep()
             val from = band * tall; val count = min(tall, height - from); val out = IntArray(width * count)
             for (row in 0 until count) glaze(out, row * width, row + from, width, big, small, shore, w, h)

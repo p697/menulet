@@ -71,7 +71,9 @@ class MenuGalleryTest {
     }
 
     private val evidence by lazy { File(requireNotNull(ApplicationProvider.getApplicationContext<MenuletApplication>().getExternalFilesDir(null)), "press").apply { mkdirs() } }
-    private fun keep(name: String) = compose.onRoot().captureToImage().asAndroidBitmap().also { shot -> File(evidence, "$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+    /** A busy machine sometimes hands over no picture in time. That says nothing about the page. */
+    private fun shot(tries: Int = 4): Bitmap = try { compose.onRoot().captureToImage().asAndroidBitmap() } catch (late: AssertionError) { if (tries > 1) shot(tries - 1) else throw late }
+    private fun keep(name: String) = shot().also { shot -> File(evidence, "$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } }
 
     /** Until a painting is dry its reader sees the same picture made in a hurry, never an empty ground. */
     @Test fun aPaintingThatTakesLongIsNeverAnEmptyPage() {
@@ -87,6 +89,10 @@ class MenuGalleryTest {
             }
             for (next in listOf(MenuPosterStyle.window, MenuPosterStyle.dusk, MenuPosterStyle.light, MenuPosterStyle.group, MenuPosterStyle.swatch)) {
                 compose.runOnIdle { style = next }
+                if (next == MenuPosterStyle.window) {
+                    compose.waitUntil(30_000) { listOf("standing", "draft").any { compose.onAllNodesWithTag("menus.artwork.$it", useUnmergedTree = true).fetchSemanticsNodes().size == 1 } }
+                    keep("waiting-window-first")
+                }
                 compose.waitUntil(60_000) { compose.onAllNodesWithTag("menus.artwork.draft", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
                 compose.mainClock.advanceTimeBy(600); compose.waitForIdle()
                 val shot = keep("waiting-${next.name}")

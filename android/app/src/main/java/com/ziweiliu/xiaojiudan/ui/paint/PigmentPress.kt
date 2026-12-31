@@ -55,6 +55,8 @@ internal object PigmentPress {
 
     private data class Key(val order: PrintOrder, val width: Int, val edge: PrintEdge)
     private const val MB = 1024 * 1024
+    /** How wide a cover is painted. */
+    const val COVER = 480
     private val rack = object : LruCache<Key, Sheet>(48 * MB) {
         override fun sizeOf(key: Key, value: Sheet) = value.image.width * value.image.height * 4
     }
@@ -109,21 +111,28 @@ internal object PigmentPress {
     fun width(context: Context, paintings: Int): Int { measure(context); return min(widest, (widest * sqrt(3.0 / max(1, paintings))).toInt()) }
 
     fun ready(order: PrintOrder, width: Int, edge: PrintEdge): Sheet? = rack.get(Key(order, width, edge.of(order.style)))
+    /** The same painting at whatever size it was last finished in, the largest first. */
+    fun near(order: PrintOrder, edge: PrintEdge): Sheet? { val own = edge.of(order.style); return rack.snapshot().entries.filter { it.key.order == order && it.key.edge == own }.maxByOrNull { it.key.width }?.value }
+    /** Off the shelf, in the largest size it was ever finished in. */
+    private fun shelved(context: Context, order: PrintOrder, edge: PrintEdge, above: Int = 0): Sheet? = if (coarse || broken) null else
+        listOf(MenuPigments.WIDTH, 720, COVER).filter { it > above }.firstNotNullOfOrNull { width -> PigmentShelf.find(context, order, width, edge)?.also { rack.put(Key(order, width, edge), it) } }
+    /** For tests: only what is on disk is left. */
+    internal fun forget() { shelving.submit { }.get(); rack.evictAll() }
     /** For tests: nothing is dry any more, in memory or on disk. */
     internal fun clear(context: Context) { rack.evictAll(); shelving.submit { PigmentShelf.clear(context) }.get() }
 
     /**
      * The same picture in a hurry, for the moment until the real one is dry: a window at a third of its size, a flat painting of the
-     * others. It does not wait in line, and it is never kept.
+     * others. It does not wait in line, and it is never kept. One that was finished before, in any size, is better than either.
      */
     suspend fun draft(context: Context, order: PrintOrder, edge: PrintEdge): Sheet? = withContext(sketching) {
-        val plan = MenuPigments.plan(order, edge.of(order.style)); val going = coroutineContext
+        val plan = MenuPigments.plan(order, edge.of(order.style)); val going = coroutineContext; val began = System.nanoTime()
         try {
-            when (val work = plan.job) {
-                is PrintJob.Window -> Sheet(PigmentWindow.paint(work, PigmentPlates.stand(context, order, plan, hurry = true), 420) { going.ensureActive() }.asImageBitmap(), plain = true)
+            near(order, edge) ?: shelved(context, order, edge.of(order.style)) ?: when (val work = plan.job) {
+                is PrintJob.Window -> Sheet(PigmentWindow.paint(work, PigmentPlates.stand(context, order, plan, hurry = true), 360, hurry = true) { going.ensureActive() }.asImageBitmap(), plain = true)
                 is PrintJob.Shapes -> Sheet(ShapeEasel.paint(work, 540).asImageBitmap(), plain = true)
                 else -> PlainPaint.paint(order, plan, 540)
-            }
+            }.also { Log.d("PigmentPress", "draft ${order.style.name} ${order.drinks.size} ${(System.nanoTime() - began) / 1_000_000} ms") }
         } catch (left: CancellationException) { throw left } catch (failure: Throwable) {
             going.ensureActive()
             Log.w("PigmentPress", "no draft", failure); null
@@ -166,13 +175,14 @@ internal object PigmentPress {
     }
 
     private fun find(job: Job): Sheet? {
-        // A cover is the same sheet, only smaller.
-        rack.snapshot().entries.firstOrNull { (key, sheet) -> key.order == job.key.order && key.edge == job.key.edge && key.width > job.key.width && sheet.spare == 0f }?.let { (_, sheet) ->
+        fun smaller(sheet: Sheet): Sheet {
             val from = sheet.image.asAndroidBitmap()
-            val half = Bitmap.createScaledBitmap(from, job.key.width, (from.height.toLong() * job.key.width / from.width).toInt(), true)
-            return Sheet(half.asImageBitmap(), sheet.inks)
+            return Sheet(Bitmap.createScaledBitmap(from, job.key.width, (from.height.toLong() * job.key.width / from.width).toInt(), true).asImageBitmap(), sheet.inks)
         }
-        return if (coarse || broken) null else PigmentShelf.find(job.context, job.key.order, job.key.width, job.key.edge)
+        // A cover is the same sheet, only smaller.
+        rack.snapshot().entries.firstOrNull { (key, sheet) -> key.order == job.key.order && key.edge == job.key.edge && key.width > job.key.width && sheet.spare == 0f }?.let { (_, sheet) -> return smaller(sheet) }
+        if (coarse || broken) return null
+        return PigmentShelf.find(job.context, job.key.order, job.key.width, job.key.edge) ?: shelved(job.context, job.key.order, job.key.edge, job.key.width)?.takeIf { it.spare == 0f }?.let(::smaller)
     }
 
     private fun paint(job: Job, keep: () -> Unit): Sheet {
@@ -180,7 +190,7 @@ internal object PigmentPress {
         while (held) { keep(); Thread.sleep(20) }
         val plan = MenuPigments.plan(order, edge)
         fun drawn(width: Int) = when (val work = plan.job) {
-            is PrintJob.Window -> Sheet(PigmentWindow.paint(work, PigmentPlates.stand(job.context, order, plan), width, keep).asImageBitmap())
+            is PrintJob.Window -> Sheet(PigmentWindow.paint(work, PigmentPlates.stand(job.context, order, plan), width, keep = keep).asImageBitmap())
             is PrintJob.Shapes -> Sheet(ShapeEasel.paint(work, width).asImageBitmap())
             // The system may have taken a used bench's context away while the app was out of sight. A new one gets another try.
             else -> { val used = bench != null; lay(job.context, order, width, edge, keep) ?: (if (used) lay(job.context, order, width, edge, keep) else null) ?: PlainPaint.paint(order, plan, min(width, 720)) }
@@ -615,7 +625,8 @@ internal object PigmentPlates {
     fun kept(id: String): ImageBitmap? = lifted.get(id)
     fun lifted(context: Context, id: String, glass: Glassware): ImageBitmap? = lifted.get(id) ?: lift(context, id, glass !in solid, if (PigmentPress.small(context)) 632 else 840)?.also { lifted.put(id, it) }
     fun lifted(context: Context, drink: PrintDrink): ImageBitmap? = drink.plate?.let { lifted(context, it, drink.glass) }
-    fun trim() = lifted.evictAll()
+    fun trim() { lifted.evictAll(); sketched.evictAll() }
+    private val sketched = LruCache<String, ImageBitmap>(12)
     fun fewer() = lifted.resize(12 * 1024 * 1024)
     /** Nothing shows through metal, clay or china. */
     private val solid = setOf(Glassware.copperMug, Glassware.julep, Glassware.tiki, Glassware.teacup)
@@ -623,13 +634,13 @@ internal object PigmentPlates {
     /** A print cut out by its matte alone, small and at once. */
     fun sketch(context: Context, drink: PrintDrink): ImageBitmap? {
         val id = drink.plate ?: return null; val n = 256
-        lifted.get(id)?.let { return it }
+        (lifted.get(id) ?: sketched.get(id))?.let { return it }
         val picture = CoastArt.path(id)?.let { decode(context, it, n) } ?: return null; val matte = decode(context, "Coast/pour/$id.webp", n) ?: return null
         val ink = IntArray(n * n); val outline = IntArray(n * n)
         picture.getPixels(ink, 0, n, 0, 0, n, n); matte.getPixels(outline, 0, n, 0, 0, n, n); matte.recycle()
         for (at in ink.indices) ink[at] = (max(outline[at] shr 16 and 255, outline[at] and 255) shl 24) or (ink[at] and 0xFFFFFF)
         picture.setHasAlpha(true); picture.setPixels(ink, 0, n, 0, 0, n, n)
-        return picture.asImageBitmap()
+        return picture.asImageBitmap().also { sketched.put(id, it) }
     }
 
     /** Every drink of a page with where the whole of its picture lies, in page widths. One nobody painted is built from circles and straight lines. */
