@@ -61,6 +61,50 @@ class MenuGalleryTest {
         compose.runOnIdle { assertEquals(listOf(PaintedStyles.deck[1]), saved) }
     }
 
+    /** The samples open under the page, which stays in sight above them. Touching one is the choice; going back closes them. */
+    @Test fun aSampleUnderThePageIsTheChoice() {
+        open(MenuPosterStyle.dusk)
+        fun page() = compose.onNodeWithTag("menus.print").fetchSemanticsNode().boundsInRoot
+        val before = page()
+        compose.onNodeWithTag("menu.appearance").assertDoesNotExist()
+        compose.onNodeWithTag("menus.prints").performClick()
+        compose.onNodeWithTag("menu.appearance").assertIsDisplayed()
+        assertTrue("the page gives way", page().height < before.height && !page().overlaps(compose.onNodeWithTag("menu.appearance").fetchSemanticsNode().boundsInRoot))
+        compose.onNodeWithTag("menu.style.dusk").assertIsSelected()
+        compose.onNodeWithTag("menu.appearance").performScrollToNode(hasTestTag("menu.style.memphis"))
+        compose.onNodeWithTag("menu.style.memphis").performClick()
+        compose.waitUntil(8_000) { saved == listOf(MenuPosterStyle.memphis) }
+        compose.onNodeWithTag("menu.style.memphis").assertIsSelected()
+        compose.onNodeWithTag("menu.styles.plain").performClick()
+        compose.onNodeWithTag("menu.appearance").performScrollToNode(hasTestTag("menu.style.shape"))
+        compose.onNodeWithTag("menu.style.shape").performClick()
+        compose.waitUntil(8_000) { saved.last() == MenuPosterStyle.shape }
+        androidx.test.espresso.Espresso.pressBack()
+        compose.onNodeWithTag("menu.appearance").assertDoesNotExist()
+        assertEquals(before, page())
+    }
+
+    /** By day, at night, in large type and from right to left, with the names nobody owns yet marked. */
+    @Test fun theSamplesFitUnderEveryPage() {
+        val drinks = listOf("negroni", "espresso_martini", "pina_colada", "gin_tonic").mapNotNull(bundle.catalog::recipe)
+        val menu = drinks.fold(DrinkMenu.create("晚餐之后")) { all, next -> all.adding(next, bundle.catalog) }
+        var look by mutableStateOf(Triple(MenuPosterStyle.dusk, "light", "zh-Hans"))
+        compose.setContent {
+            val (style, theme, language) = look; val density = LocalDensity.current
+            CompositionLocalProvider(LocalWords provides L10n(language, bundle.translations), LocalDensity provides Density(density.density, if (language == "zh-Hans") 1f else 1.9f),
+                LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                key(look) { MenuletTheme(theme) { MenuGallery(listOf(menu.withPosterStyle(style)), bundle.catalog, emptyMap(), menu.id, {}, {}, {}, {}, {}, {}, {}) { _, _ -> } } }
+            }
+        }
+        for (next in listOf(Triple(MenuPosterStyle.dusk, "light", "zh-Hans"), Triple(MenuPosterStyle.swatch, "light", "zh-Hans"), Triple(MenuPosterStyle.engraving, "dark", "zh-Hans"), Triple(MenuPosterStyle.shape, "light", "ar"), Triple(MenuPosterStyle.memphis, "light", "de"))) {
+            compose.runOnIdle { look = next }
+            compose.onNodeWithTag("menus.prints").performClick()
+            compose.waitUntil(120_000) { compose.onAllNodesWithTag("menus.artwork.dry", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
+            keep("tray-${next.first.name}-${next.second}-${next.third}")
+            compose.onNodeWithTag("menu.style.${next.first.name}").assertIsDisplayed()
+        }
+    }
+
     @Test fun anOlderStyleIsOnlyAProofUntilItIsSaved() {
         open(MenuPosterStyle.handwritten)
         compose.onNodeWithTag("menus.print").performTouchInput { swipeLeft() }

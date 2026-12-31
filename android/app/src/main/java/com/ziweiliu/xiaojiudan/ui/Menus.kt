@@ -132,6 +132,8 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
     var exporting by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
+    /** The style this menu came in, for as long as it is being edited. */
+    val arrived = rememberSaveable(saved.id) { saved.shownPosterStyle.name }
     val currentPage = page.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
     fun change(transform: (DrinkMenu) -> DrinkMenu) {
         model.change { update { old -> old.copy(drinkMenus = old.drinkMenus.map { raw ->
@@ -226,7 +228,7 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
     }
     if (panel.isNotEmpty()) ModalBottomSheet(onDismissRequest = { panel = "" }, containerColor = ink.paper) {
         when (panel) {
-            "design" -> MenuDesignPanel(saved, ownsPlus(model.plus), ::change)
+            "design" -> MenuDesignPanel(saved, MenuPosterStyle.valueOf(arrived), ownsPlus(model.plus), ::change)
             "title" -> MenuTitlePanel(rendering, words) { title, subtitle, date, caption ->
                 model.change { update { old -> old.copy(drinkMenus = old.drinkMenus.map { raw -> if (menuId(raw) != saved.id) raw else {
                     val current = MenuDocument.decode(raw)

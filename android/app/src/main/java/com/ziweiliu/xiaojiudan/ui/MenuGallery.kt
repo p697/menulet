@@ -3,11 +3,13 @@ package com.ziweiliu.xiaojiudan.ui
 import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.*
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -21,9 +23,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -35,6 +39,7 @@ import com.ziweiliu.xiaojiudan.billing.PlusStore
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.ui.art.mixing.rememberMotionAllowed
 import com.ziweiliu.xiaojiudan.ui.ink.*
+import com.ziweiliu.xiaojiudan.ui.wall.StyleTray
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -75,7 +80,7 @@ import kotlin.math.*
     var portion by key(menu.id, style, page) { rememberSaveable { mutableIntStateOf(0) } }
     var overflow by remember { mutableIntStateOf(0) }
     val current = pages.getOrNull(page) ?: pages.firstOrNull() ?: return
-    var choosing by remember { mutableStateOf(false) }
+    var choosing by key(menu.id) { rememberSaveable { mutableStateOf(false) } }
     var showing by remember { mutableStateOf(false) }
     var sending by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -114,12 +119,19 @@ import kotlin.math.*
     // Any style can be looked at and kept; Plus is asked for when the picture leaves.
     val handOut = rememberPlusGate<Boolean>(plus, rendered, catalog, programs) { send(it) }
     val owned = ownsPlus(plus)
-    BackHandler(sending || changed) { if (!busy) { if (sending) sending = false else preview = null } }
+    BackHandler(sending || changed || choosing) { if (!busy) { if (sending) sending = false else if (choosing) choosing = false else preview = null } }
     val scale by animateFloatAsState(if (sending) .81f else 1f, tween(if (motion) 430 else 0), label = "paper proof")
-    CompositionLocalProvider(LocalInk provides ink) { Column(Modifier.fillMaxSize()) {
+    // Touching a sample is the choice, like a swipe across the page; the page stays in sight above, or beside in a low window.
+    val low = LocalConfiguration.current.screenHeightDp < 480
+    val tray = @Composable { place: Modifier ->
+        AnimatedVisibility(choosing && !sending, place, enter = if (motion) fadeIn(tween(280)) else EnterTransition.None, exit = ExitTransition.None) {
+            StyleTray(style, Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp), owned, paper = menu::paperFor, choose = ::paint)
+        }
+    }
+    CompositionLocalProvider(LocalInk provides ink) { Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         val bar = WindowInsets.statusBars.getTop(LocalDensity.current)
         // The sheet reaches the top of the screen, behind the status bar.
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().layout { measurable, given ->
+        Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().layout { measurable, given ->
             val sheet = measurable.measure(given.copy(minHeight = given.minHeight + bar, maxHeight = given.maxHeight + bar))
             layout(sheet.width, sheet.height - bar) { sheet.place(0, -bar) }
         }.testTag("menus.print")) {
@@ -186,8 +198,11 @@ import kotlin.math.*
             }) {
                 Crossfade(current, Modifier.fillMaxSize(), animationSpec = tween(if (motion) 320 else 0), label = "wet paper") { proof ->
                     val points = fit(proof.layout)
-                    Box(Modifier.fillMaxSize().padding(top = top(proof.layout).dp).clipToBounds(), contentAlignment = Alignment.TopCenter) {
+                    // It gives way to the samples and comes back; its paint is laid for where it is going, not on the way.
+                    val seen by animateFloatAsState(points, tween(if (motion) 280 else 0), label = "making room"); val head by animateFloatAsState(top(proof.layout), tween(if (motion) 280 else 0), label = "clear of the clock")
+                    Box(Modifier.fillMaxSize().padding(top = head.dp).clipToBounds(), contentAlignment = Alignment.TopCenter) {
                         MenuArtwork(proof, Modifier.wrapContentHeight(Alignment.Top, unbounded = true)
+                            .graphicsLayer { transformOrigin = TransformOrigin(.5f, 0f); scaleX = seen / points; scaleY = seen / points }
                             .requiredSize((proof.layout.width * wide(proof.layout)).dp, (proof.layout.height * points).dp)
                             .graphicsLayer { translationY = drop * density; scaleX = scale; scaleY = scale; rotationZ = (scale - 1f) * 8 },
                             onto = ink.takeIf { own && !sending }, edge = edge)
@@ -202,6 +217,8 @@ import kotlin.math.*
                 }
             }
         }
+        if (low) tray(Modifier.widthIn(max = 420.dp).fillMaxWidth(.5f)) }
+        if (!low) tray(Modifier.widthIn(max = 600.dp))
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             if (busy) {
@@ -213,17 +230,13 @@ import kotlin.math.*
                 TextButton({ handOut(false) }) { Text(words.tr("分享高清图片"), style = type.item(16f).upTo(LARGEST_WORDS), color = ink.ink) }
             } else {
                 Box(Modifier.weight(1f)) {
-                    TextButton({ choosing = true }, Modifier.testTag("menus.prints")) {
+                    TextButton({ choosing = !choosing }, Modifier.testTag("menus.prints").semantics {
+                        if (choosing) collapse { choosing = false; true } else expand { choosing = true; true }
+                    }) {
                         Text(words.tr(style.sourceName), style = type.item(17f).upTo(LARGEST_WORDS), color = ink.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         PlusMark(style, owned, Modifier.padding(start = 5.dp))
-                        Icon(Icons.Outlined.ExpandMore, words.tr("画法"), Modifier.size(17.dp), tint = ink.inkSoft)
-                    }
-                    DropdownMenu(choosing, { choosing = false }, containerColor = ink.paper) {
-                        range.forEach { option ->
-                            DropdownMenuItem({ Text(words.tr(option.sourceName), style = type.item(17f)) },
-                                { choosing = false; paint(option) }, modifier = Modifier.semantics { this.selected = option == style },
-                                trailingIcon = if (owned || option !in PlusAccess.paintings) null else { { PlusMark(option, owned) } })
-                        }
+                        val turned by animateFloatAsState(if (choosing) 180f else 0f, tween(if (motion) 280 else 0), label = "tray")
+                        Icon(Icons.Outlined.ExpandLess, words.tr("款式"), Modifier.size(17.dp).graphicsLayer { rotationZ = turned }, tint = ink.inkSoft)
                     }
                 }
                 if (changed) {
@@ -232,7 +245,7 @@ import kotlin.math.*
                 } else if (pages.size > 1) TextButton({ turn(false, 1) }) {
                     Text("${current.layout.index + 1} / ${pages.size}", style = type.hand().upTo(LARGEST_WORDS), color = ink.inkSoft)
                 }
-                IconButton({ sending = true }, Modifier.testTag("menus.share")) { Icon(Icons.Outlined.IosShare, words.tr("分享酒单"), tint = ink.ink) }
+                IconButton({ choosing = false; sending = true }, Modifier.testTag("menus.share")) { Icon(Icons.Outlined.IosShare, words.tr("分享酒单"), tint = ink.ink) }
                 Box {
                     IconButton({ showing = true }, Modifier.testTag("menus.more")) { Icon(Icons.Outlined.MoreHoriz, words.tr("更多"), tint = ink.ink) }
                     DropdownMenu(showing, { showing = false }, containerColor = ink.paper) {

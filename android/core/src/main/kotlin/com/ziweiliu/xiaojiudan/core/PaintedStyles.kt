@@ -21,6 +21,9 @@ object PaintedStyles {
     /** What a style looks like on this device. */
     fun shown(style: MenuPosterStyle): MenuPosterStyle = if (style.isPainting && style !in ready) list else style
 
-    /** Every template that can be chosen, the older plain ones included. */
+    /** Every template there is something to print with, the older plain ones included. */
     val choices: List<MenuPosterStyle> get() = MenuPosterStyle.entries.filter { shown(it) == it && it != cut }
+
+    /** The plain list, and the older template a menu came in: what it can go back to while it is being edited. */
+    fun older(arrived: MenuPosterStyle): List<MenuPosterStyle> = listOf(list, arrived).distinct().filter { it !in deck }
 }

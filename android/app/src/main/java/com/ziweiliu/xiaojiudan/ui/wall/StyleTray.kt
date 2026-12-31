@@ -26,11 +26,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.ui.LocalWords
 import com.ziweiliu.xiaojiudan.ui.art.artColor
+import com.ziweiliu.xiaojiudan.ui.colors
 import com.ziweiliu.xiaojiudan.ui.art.mixing.rememberMotionAllowed
 import com.ziweiliu.xiaojiudan.ui.ink.*
 import com.ziweiliu.xiaojiudan.ui.paint.PaintStroke
@@ -38,14 +42,16 @@ import com.ziweiliu.xiaojiudan.ui.upTo
 
 /**
  * The ways a picture can be painted, as small samples in two trays: the paintings, and the plain ones (iOS
- * `DrinkMenuStylePicker`, compact). The samples are drawn, not painted, so opening the tray costs nothing.
+ * `DrinkMenuStylePicker`, compact). The samples are drawn, not painted, so opening the tray costs nothing. Without Plus
+ * (`owned`) the ways that are part of it say so. `older` are the templates a menu may still be printed in, after the plain ones.
  */
-@Composable internal fun StyleTray(chosen: MenuPosterStyle, modifier: Modifier = Modifier, name: @Composable (MenuPosterStyle, Boolean) -> Unit = { style, on -> StyleName(style, on) }, choose: (MenuPosterStyle) -> Unit) {
+@Composable internal fun StyleTray(chosen: MenuPosterStyle, modifier: Modifier = Modifier, owned: Boolean = true, older: List<MenuPosterStyle> = emptyList(),
+    paper: (MenuPosterStyle) -> MenuPaper = { MenuPaper.ivory }, choose: (MenuPosterStyle) -> Unit) {
     val words = LocalWords.current
     val ink = LocalInk.current
     val motion = rememberMotionAllowed()
-    var plain by remember(chosen) { mutableStateOf(chosen in MenuPosterStyle.plain) }
-    val styles = remember(plain) { PaintedStyles.deck.filter { it in if (plain) MenuPosterStyle.plain else MenuPosterStyle.scenes } }
+    var plain by remember(chosen) { mutableStateOf(chosen !in MenuPosterStyle.scenes) }
+    val styles = remember(plain, older) { PaintedStyles.deck.filter { it in if (plain) MenuPosterStyle.plain else MenuPosterStyle.scenes } + if (plain) older else emptyList() }
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 9.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
             for ((title, side) in listOf("画" to false, "简约" to true)) {
@@ -76,8 +82,8 @@ import com.ziweiliu.xiaojiudan.ui.upTo
                     val said = words.tr(style.sourceName)
                     Column(Modifier.width(wide).testTag("menu.style.${style.name}").selectable(on, remember { MutableInteractionSource() }, null, role = Role.RadioButton) { choose(style) }
                         .semantics { contentDescription = said }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Box(Modifier.size(69.dp, 86.dp).handFrame(191, if (on) ink.accent else ink.inkFaint.copy(alpha = .5f)), contentAlignment = Alignment.Center) { StyleSample(style, Modifier.size(61.dp, 78.dp)) }
-                        Box(Modifier.clearAndSetSemantics { }) { name(style, on) }
+                        Box(Modifier.size(69.dp, 86.dp).handFrame(191, if (on) ink.accent else ink.inkFaint.copy(alpha = .5f)), contentAlignment = Alignment.Center) { StyleSample(style, paper(style), Modifier.size(61.dp, 78.dp)) }
+                        Box(Modifier.clearAndSetSemantics { }) { StyleName(style, on, owned) }
                     }
                 }
             }
@@ -85,12 +91,19 @@ import com.ziweiliu.xiaojiudan.ui.upTo
     }
 }
 
-@Composable internal fun StyleName(style: MenuPosterStyle, on: Boolean) = Text(LocalWords.current.tr(style.sourceName), style = LocalInkType.current.caption(13f).upTo(1.6f),
-    color = LocalInk.current.let { if (on) it.accent else it.inkSoft }, textAlign = TextAlign.Center)
+/** The name of a style, and after it, small, that it is part of Plus (iOS `PlusName`). */
+@Composable private fun StyleName(style: MenuPosterStyle, on: Boolean, owned: Boolean) {
+    val ink = LocalInk.current; val name = LocalWords.current.tr(style.sourceName)
+    val text = buildAnnotatedString {
+        append(name)
+        if (!owned && style in PlusAccess.paintings) { append(' '); withStyle(SpanStyle(ink.accent, LocalInkType.current.caption(10f).upTo(1.6f).fontSize)) { append("Plus") } }
+    }
+    Text(text, style = LocalInkType.current.caption(13f).upTo(1.6f), color = if (on) ink.ink else ink.inkSoft, textAlign = TextAlign.Center)
+}
 
 /** A small drawing of what a style looks like, 78 by 100, on the paper it would be printed on (iOS `MenuStyleSample`). */
-@Composable private fun StyleSample(style: MenuPosterStyle, modifier: Modifier) {
-    val paper = InkColors.day
+@Composable private fun StyleSample(style: MenuPosterStyle, sheet: MenuPaper, modifier: Modifier) {
+    val paper = sheet.colors
     Canvas(modifier.background(paper.paper)) {
         withTransform({ clipRect(); scale(size.width / 78f, size.height / 100f, Offset.Zero) }) { sample(style, paper) }
     }
@@ -163,9 +176,40 @@ internal fun DrawScope.sample(style: MenuPosterStyle, paper: InkColors) {
             drawPath(Path().apply { arcTo(Rect(52f, 87f, 78f, 113f), 180f, 180f, true); close() }, hex("#B7DAE1"))
         }
         MenuPosterStyle.field, MenuPosterStyle.night, MenuPosterStyle.curtain, MenuPosterStyle.mobile, MenuPosterStyle.impasto, MenuPosterStyle.memphis, MenuPosterStyle.lily, MenuPosterStyle.dots, MenuPosterStyle.engraving -> SampleSheet(this).draw(style)
+        MenuPosterStyle.signature -> {
+            wash(39f, 8f, 26f, "#E8A27A"); centred(39f, 29f, 36f, ink, 1.6f)
+            for ((x, y, color) in listOf(Triple(20f, 34f, "#E8A27A"), Triple(58f, 34f, "#E4D693"), Triple(39f, 54f, "#C9A17C"), Triple(20f, 70f, "#D99AAA"), Triple(58f, 70f, "#9CC59A"))) {
+                wash(x - 2, y + 6, 7f, color); glass(x, y, .8f); centred(x, y + 16, 18f, ink, 1.3f); centred(x, y + 20, 22f, soft, .7f)
+            }
+        }
+        MenuPosterStyle.signatureList -> {
+            centred(39f, 9f, 40f, ink, 2.2f)
+            listOf("#E8A27A", "#9CC59A", "#C9A3D6").forEachIndexed { i, color ->
+                val y = 18f + i * 28; val x = if (i == 1) 21f else 55f; val copy = if (i == 1) 35f else 6f
+                wash(x - 2, y + 8, 8f, color); glass(x, y); line(copy, y + 3, 24f, ink, 1.8f); line(copy, y + 8, 30f, accent, .7f); line(copy, y + 12, 27f, soft, .7f)
+            }
+        }
+        MenuPosterStyle.handwritten -> {
+            line(20f, 9f, 38f, ink, 1.6f)
+            for (row in 0 until 3) for (column in 0 until 2) {
+                val x = 10f + column * 34; val y = 20f + row * 26
+                glass(x + 3, y, .62f); line(x + 11, y + 2, 18f, ink, 1.4f); line(x + 11, y + 6, 20f, ink, .4f); line(x + 11, y + 10, 16f, soft, .6f); line(x + 11, y + 13, 19f, soft, .6f)
+            }
+        }
+        MenuPosterStyle.gilded -> {
+            val gold = hex(if (ink.luminance() > .5f) "#D6BA7E" else "#B08A45")
+            drawRect(gold, Offset(4f, 4f), Size(70f, 92f), style = Stroke(.8f)); drawRect(gold.copy(alpha = .7f), Offset(6.5f, 6.5f), Size(65f, 87f), style = Stroke(.4f))
+            centred(39f, 14f, 30f, ink, 1.6f); centred(39f, 18f, 16f, gold, .6f)
+            for (row in 0 until 3) for (column in 0 until 3) { val x = 19f + column * 20; val y = 25f + row * 23; glass(x, y, .62f); centred(x, y + 14, 12f, ink, .9f) }
+        }
+        MenuPosterStyle.cellar -> {
+            centred(39f, 10f, 30f, ink, 1.4f)
+            for ((x, y, k) in listOf(Triple(18f, 22f, 1.1f), Triple(43f, 30f, .9f), Triple(63f, 20f, 1f), Triple(24f, 58f, .95f), Triple(52f, 62f, 1.15f))) { glass(x, y, k); centred(x, y + 19 * k, 12f, soft, .8f) }
+            for ((x, y) in listOf(68f to 46f, 8f to 44f, 36f to 88f)) { drawOval(hex("#E7A1B0"), Offset(x, y), Size(3f, 3f)); drawOval(hex("#7C9F5B"), Offset(x + 3, y + 2), Size(2.5f, 2.5f)) }
+        }
         // A painter that has just arrived shows a plain sheet until its own sample is drawn here.
         else -> {
-            line(20f, 16f, 38f, ink, 3f); line(10f, 25f, 58f, soft)
+            drawRect(soft, Offset(4f, 4f), Size(70f, 92f), style = Stroke(.5f)); line(20f, 16f, 38f, ink, 3f); line(10f, 25f, 58f, soft)
             for (y in listOf(34f, 55f, 76f)) { glass(18f, y, 1f, accent); line(33f, y + 2, 31f, ink, 2f); line(33f, y + 8, 27f, soft); line(33f, y + 13, 30f, soft) }
         }
     }

@@ -447,7 +447,7 @@ private class PigmentBench(val coarse: Boolean) {
     private var keep: () -> Unit = {}
 
     fun lay(context: Context, order: PrintOrder, width: Int, edge: PrintEdge, keep: () -> Unit): PigmentPress.Sheet {
-        this.keep = keep
+        this.keep = keep; since = System.nanoTime(); Log.d("PigmentLap", "on ${glGetString(GL_RENDERER)} coarse $coarse ${order.style} ${order.drinks.size} $width") // LAP
         check(EGL14.eglMakeCurrent(display, surface, surface, glass)) { "context lost: ${EGL14.eglGetError()}" }
         val job = MenuPigments.plan(order, edge).job; val ground = order.ground
         return when (job) {
@@ -469,7 +469,7 @@ private class PigmentBench(val coarse: Boolean) {
                        lay: (Tex) -> Unit, dry: (Tex, Tex, Tex) -> Unit): Proof = sheet {
         val base = min(720, (width * .62).toInt()); val w = (base * wide).toInt(); val h = (base * page[0]).toInt()
         var now = texture(w, h); var next = texture(w, h); val spare = texture(w, h)
-        lay(now)
+        lay(now); lap("lay $w $h")
         repeat(runs) {
             draw(next, "run", PigmentShaders.RUN) {
                 tex("N", noise); tex("S", now); set("page", page[0], page[1], page[2], page[3]); set("px", 1f / w, 1f / h); floats("flow", flow, 3); set("wide", wide)
@@ -478,10 +478,10 @@ private class PigmentBench(val coarse: Boolean) {
             // Give a slow device's screen its turn.
             if (it % 6 == 5) { glFlush(); keep() }
         }
-        blur(now, spare, next, 2.65f, spread)
+        lap("runs $runs"); blur(now, spare, next, 2.65f, spread); lap("blur")
         val target = texture((width * wide).toInt(), (width * page[5]).toInt(), paint = false)
-        dry(target, now, next)
-        read(target)
+        dry(target, now, next); lap("dry")
+        read(target).also { lap("read") }
     }
 
     private fun Pass.page(a: FloatArray) { set("page", a[0], a[1], a[2], a[3]); set("trim", a[4], a[5], a[6], a[7]) }
@@ -525,7 +525,7 @@ private class PigmentBench(val coarse: Boolean) {
 
     private fun shadows(context: Context, job: PrintJob.Light, width: Int): Proof = sheet {
         val height = (width * job.height).toInt(); val light = texture(width, height)
-        val films = job.drinks.map { keep(); film(context, it) }
+        val films = job.drinks.map { keep(); film(context, it).also { lap("film") } }
         onto(light, white = true)
         multiplied {
             job.shades.zip(films).forEach { (a, film) ->
@@ -533,18 +533,23 @@ private class PigmentBench(val coarse: Boolean) {
                     tex("S", film.dye); tex("B", film.reach); tex("N", film.lens)
                     set("a", a[4], a[5], a[6], a[7]); set("b", a[8], a[9], a[10], a[11]); set("c", a[12], a[13], a[14], a[15]); set("d", a[16], a[17], a[18]); set("cup", a[20], a[21], film.rim, film.mouth)
                 }
-                glFlush(); keep()
+                glFlush(); keep(); lap("shade")
             }
         }
         val target = texture(width, height, paint = false)
         draw(target, "cloth", PigmentShaders.CLOTH) { tex("S", light); set("tall", job.height.toFloat()) }
-        read(target)
+        lap("cloth")
+        read(target).also { lap("read") }
     }
+
+    private var since = 0L // LAP
+    private fun lap(name: String) { glFinish(); val now = System.nanoTime(); Log.d("PigmentLap", "$name ${(now - since) / 100_000 / 10.0}"); since = System.nanoTime() } // LAP
 
     /** What one glass does to the light: its colour, how far its edge reaches, and how wide the drink is at every height. */
     private fun film(context: Context, drink: PrintDrink): Film {
         val n = PigmentPlates.SIDE
         val plate = upload(PigmentPlates.picture(context, drink)); val cut = PigmentPlates.cutout(context, drink)
+        lap("cut")
         val mask = upload(cut.matte); val lens = upload(cut.lens)
         val pages = List(8) { texture(n, n) }; val dye = texture(n, n); val reach = texture(n, n); val base = drink.colors.first()
         draw(pages[0], "dye", PigmentShaders.DYE) { tex("S", plate); tex("B", mask) }

@@ -25,21 +25,22 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import com.ziweiliu.xiaojiudan.ui.ink.*
+import com.ziweiliu.xiaojiudan.ui.wall.StyleTray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.*
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-@Composable internal fun MenuDesignPanel(menu: DrinkMenu, ownsPlus: Boolean, change: ((DrinkMenu) -> DrinkMenu) -> Unit) {
+@Composable internal fun MenuDesignPanel(menu: DrinkMenu, arrived: MenuPosterStyle, ownsPlus: Boolean, change: ((DrinkMenu) -> DrinkMenu) -> Unit) {
     val words = LocalWords.current
     val design = menu.designOptions
     LazyColumn(Modifier.heightIn(max = 620.dp), contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text(tr("样式与纸张"), style = MaterialTheme.typography.headlineMedium) }
-        item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { PaintedStyles.choices.forEach { template ->
-            StudioChoice(words.tr(template.sourceName), menu.shownPosterStyle == template, { PlusMark(template, ownsPlus, Modifier.padding(start = 5.dp)) }) { change { it.withPosterStyle(template) } }
-        } } }
-        item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { MenuPaper.entries.forEach { paper ->
+        // The older templates are no longer offered. A menu that came in one can go back to it for as long as it is being edited.
+        item { StyleTray(menu.shownPosterStyle, owned = ownsPlus, older = PaintedStyles.older(arrived), paper = menu::paperFor) { style -> change { it.withPosterStyle(style) } } }
+        // A painting on its own sheet has no paper to choose.
+        if (!menu.shownPosterStyle.isPicture) item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { MenuPaper.entries.forEach { paper ->
             StudioChoice(words.tr(paper.sourceName), menu.selectedPaper == paper) { change { it.withPaper(paper) } }
         } } }
         item { MenuSwitch("显示标题", design.showsTitle) { checked -> change { it.copy(design = it.designOptions.copy(showsTitle = checked)) } } }
@@ -257,17 +258,14 @@ internal fun readyMenu(
 }
 
 /** Quiet paper choices shared by the studio's panels (iOS `StudioChoice`): vermilion edged when chosen. */
-@Composable internal fun StudioChoice(title: String, selected: Boolean, mark: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
+@Composable internal fun StudioChoice(title: String, selected: Boolean, onClick: () -> Unit) {
     val ink = LocalInk.current
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(5.dp)
     Box(Modifier.heightIn(min = 42.dp).background(if (selected) ink.accent.copy(alpha = .065f) else ink.paper.copy(alpha = .4f), shape)
         .border(.7.dp, if (selected) ink.accent.copy(alpha = .65f) else ink.inkFaint.copy(alpha = .35f), shape)
         .clickable(role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick)
         .semantics { this.selected = selected }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = LocalInkType.current.caption(14f), color = if (selected) ink.accent else ink.inkSoft)
-            mark?.invoke()
-        }
+        Text(title, style = LocalInkType.current.caption(14f), color = if (selected) ink.accent else ink.inkSoft)
     }
 }
 
