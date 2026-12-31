@@ -66,6 +66,7 @@ struct XiaojiudanApp: App {
         #if DEBUG
         if isUITesting { UITestSeed.apply(to: model, arguments: ProcessInfo.processInfo.arguments) }
         #endif
+        if let first = model.picks.first?.recipe { PaintStage.shared.expect(first) }
         _model = State(initialValue: model)
     }
 
