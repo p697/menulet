@@ -184,7 +184,8 @@ struct PaintShelf: View {
                 Group {
                     parts
                     if isLaid { pans } else { Spacer(minLength: 0) }
-                    foot
+                    // Lying down, the shelf keeps no buttons that VoiceOver could still come across.
+                    if rise > 0 { foot }
                 }
                 .opacity(min(max(rise * 1.7 - 0.25, 0), 1)).allowsHitTesting(isUp).accessibilityHidden(!isUp)
             }
@@ -283,7 +284,7 @@ struct PaintShelf: View {
             }
             Spacer(minLength: 0)
             ZStack(alignment: .trailingFirstTextBaseline) {
-                HStack(alignment: .firstTextBaseline, spacing: 9) { tools }.opacity(turned)
+                if rise > 0 { HStack(alignment: .firstTextBaseline, spacing: 9) { tools }.opacity(turned) }
                 if before > 0 { Text(L10n.tr("打开")).font(InkFont.body(15)).foregroundStyle(theme.accent).opacity(before).accessibilityHidden(true) }
             }
         }

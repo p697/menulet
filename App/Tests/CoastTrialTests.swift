@@ -226,8 +226,9 @@ import Testing
     /// The counter pours a hurricane into a wine glass. That is its own affair: the recipe keeps its glass, and so does
     /// a version of it saved here, until somebody takes another.
     @Test func theGlassOfARecipeSurvivesTheCounter() throws {
-        try withStorage { defaults in
-            for (glass, ice) in [(Glassware.hurricane, Ice.crushed), (.snifter, .none), (.teacup, .hot), (.copperMug, .cubes), (.coupe, .none)] {
+        for (glass, ice) in [(Glassware.hurricane, Ice.crushed), (.snifter, .none), (.teacup, .hot), (.copperMug, .cubes), (.coupe, .none)] {
+            // The shelf holds only so many trials; each glass begins with an empty one.
+            try withStorage { defaults in
                 var source = try #require(base.recipe("negroni"))
                 source.id = "personal_\(glass.rawValue)"
                 source.glass = glass
