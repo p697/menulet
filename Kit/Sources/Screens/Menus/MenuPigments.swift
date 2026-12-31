@@ -107,15 +107,24 @@ enum MenuPigments {
         return (sky.sorted { key($0) < key($1) } + sea.sorted { $0.middle.x > $1.middle.x }, sea.count)
     }
 
+    /// As many bands as the shader has room for (`Dusk`).
+    private static let bands = 36
+
     private static func dusk(_ drinks: [PrintDrink], _ shape: Shape) -> MenuPrint {
-        let full = shape.height, edge = full * 0.945, high = edge + 0.02, n = min(16, drinks.count)
+        let full = shape.height, edge = full * 0.945, high = edge + 0.02, n = min(shape.crowd ? Self.bands : 16, drinks.count)
         let (bands, sea) = arrange(Array(drinks.prefix(n)))
         var dice = PigmentDice(shape.seed % 9999)
+        /// In a month every band has its lot from its own drink, so another one slips in between and leaves the rest as they were.
+        func lot(_ band: Int, _ which: Int) -> Double {
+            guard shape.crowd else { return dice.next() }
+            var own = PigmentDice(drinks[bands[band].drink].seed + which * 7919)
+            return own.next()
+        }
         let seed = Double(shape.seed % 997) / 97, top = 0.135, sky = n - sea
         let press = n > 10 ? 0.42 : n > 6 ? 0.7 : 1
         let weights = bands.indices.map { i -> Double in
             let t = i < sky ? (sky > 1 ? Double(i) / Double(sky - 1) : 0) : (sea > 1 ? Double(i - sky) / Double(sea - 1) : 0.5)
-            return pow((i < sky ? 1.42 - 0.72 * t : 0.8 + 0.5 * t) * (0.84 + dice.next() * 0.34), press)
+            return pow((i < sky ? 1.42 - 0.72 * t : 0.8 + 0.5 * t) * (0.84 + lot(i, 0) * 0.34), press)
         }
         let total = weights.reduce(0, +)
         var b = [top]
@@ -136,15 +145,17 @@ enum MenuPigments {
                                center: CGPoint(x: shape.mirrored ? 1 - left - width / 2 : left + width / 2, y: n == 1 ? top + height * 0.13 : b[i] + height * (two ? 0.63 : 0.53)),
                                size: CGSize(width: width, height: height * 0.72), type: size))
         }
+        if shape.nameless { marks = [] }
         // Two colours that would turn to mud keep a line of dry paper between them.
-        var overlap = [Double](repeating: 0, count: 17), tilt = overlap
+        var overlap = [Double](repeating: 0, count: Self.bands + 1), tilt = overlap
         for i in 1..<max(2, n) where i < n {
             let p = bands[i - 1].middle, q = bands[i].middle, sum = hypot(p.y, p.z) + hypot(q.y, q.z), both = hypot(p.y + q.y, p.z + q.z) / 2
             overlap[i] = 0.14 - 0.15 * min(1, (sum > 0 ? 1 - both / (sum / 2) : 0) * 1.6)
         }
         let sun = [0.6 + dice.next() * 0.2, horizon - 0.05]
         for i in 1..<max(2, n) where i < n && abs(b[i] - horizon) > 1e-4 {
-            tilt[i] = (i % 2 == 1 ? 1 : -1) * (n < 4 ? 0.35 : 0.62 + dice.next() * 0.5) * min(b[i] - b[i - 1], b[i + 1] - b[i], 0.16) * (i % 5 == 4 ? -0.6 : 1)
+            let up = shape.crowd ? lot(i, 1) < 0.5 : i % 2 == 1
+            tilt[i] = (up ? 1 : -1) * (n < 4 ? 0.35 : 0.62 + lot(i, 2) * 0.5) * min(b[i] - b[i - 1], b[i + 1] - b[i], 0.16) * (!shape.crowd && i % 5 == 4 ? -0.6 : 1)
         }
         var bloom: [Double] = []
         for i in 0..<2 {
@@ -152,7 +163,7 @@ enum MenuPigments {
             bloom += [x, y, 0.1 + dice.next() * 0.12, dice.next() * 9]
         }
 
-        var gain = [Double](repeating: 1, count: 16), tone = [Double](repeating: 0, count: 16)
+        var gain = [Double](repeating: 1, count: Self.bands), tone = [Double](repeating: 0, count: 16)
         let calm: [Double] = marks.flatMap { mark -> [Double] in [Double(mark.center.x), Double(mark.center.y), Double(mark.size.width) / 2, mark.type * 0.36] }
         let flow = 0.0011 * min(1, 0.22 + 0.78 * (edge / Double(n)) / 0.17)
         func paint(_ width: Int) -> PigmentPress.Sheet? {
@@ -160,9 +171,9 @@ enum MenuPigments {
             page += padded(calm, 64) + tone
             let two = twoTone.map { $0 ? 1.0 : 0 }, single = n == 1 ? 1.0 : 0
             let highs: [Double] = bands.flatMap { [$0.high.r, $0.high.g, $0.high.b] }, lows: [Double] = bands.flatMap { [$0.low.r, $0.low.g, $0.low.b] }
-            var rest: [Double] = padded(b, 17) + overlap + tilt
-            rest += padded(two, 16) + gain
-            rest += padded(highs, 48) + padded(lows, 48)
+            var rest: [Double] = padded(b, Self.bands + 1) + overlap + tilt
+            rest += padded(two, Self.bands) + gain
+            rest += padded(highs, Self.bands * 3) + padded(lows, Self.bands * 3)
             rest += padded(bloom, 24) + sun + [single]
             return PigmentPress.shared?.wash(.dusk(flow: Float(flow)), (page + rest).map(Float.init), ground: shape.ground, width: width)
         }
@@ -195,8 +206,9 @@ enum MenuPigments {
     private struct Drop { var x: Double, y: Double, r: Double, drink: Int, crowd = 0.0 }
     private struct Label { var box: CGRect, drink: Int, own: Double }
     /// One large drop, a few middling ones, and the rest off the tip of the brush. The second row says how many others each may touch.
-    private static let radii = [1, 0.56, 0.38, 0.47, 0.27, 0.36, 0.2, 0.31, 0.17, 0.27, 0.15, 0.23, 0.135, 0.2, 0.125, 0.17]
-    private static let touching = [0, 1, 2, 0, 1, 0, 1, 0, 1, 1, 0, 2, 0, 1, 0, 1]
+    private static let radii = [1, 0.56, 0.38, 0.47, 0.27, 0.36, 0.2, 0.31, 0.17, 0.27, 0.15, 0.23, 0.135, 0.2, 0.125, 0.17,
+                                0.26, 0.12, 0.3, 0.15, 0.21, 0.11, 0.25, 0.17, 0.13, 0.28, 0.115, 0.19, 0.14, 0.23, 0.12, 0.27, 0.16, 0.11, 0.2]
+    private static let touching = [0, 1, 2, 0, 1, 0, 1, 0, 1, 1, 0, 2, 0, 1, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 0, 1, 2, 1, 0, 1, 1, 0, 2, 1, 1]
 
     /// Distance from a drop's middle to a name.
     private static func reach(_ box: CGRect, _ x: Double, _ y: Double) -> Double {
@@ -204,7 +216,7 @@ enum MenuPigments {
     }
 
     /// Large drops fall first and small ones look for room; names are only written on clean paper, beside their own drop.
-    private static func place(_ sizes: [(r: Double, w: Double, h: Double)], height H: Double, safe: Double, seed: Int) -> ([Drop], [Label])? {
+    private static func place(_ sizes: [(r: Double, w: Double, h: Double)], height H: Double, safe: Double, seed: Int, named: Int = .max) -> ([Drop], [Label])? {
         var k = 1.0
         while k > 0.5 {
             for turn in 0..<4 {
@@ -234,7 +246,7 @@ enum MenuPigments {
                                 if i > 1 { score -= (1 - min(1, abs(q.x - x) / (q.r + R) / 0.62)) * 0.9 + q.crowd * 0.45 }
                             } else if d < 1.3 { score -= 0.45 }
                         }
-                        if bad || labels.contains(where: { reach($0.box, x, y) < R * 1.24 + 0.006 }) { continue }
+                        if bad || i < named && labels.contains(where: { reach($0.box, x, y) < R * 1.24 + 0.006 }) { continue }
                         let wanted = touching[i]
                         score += wanted > 0 ? (touch == wanted ? 1.2 : touch == 1 ? 0.8 : -0.5) : touch > 0 ? -1 : 0.6
                         let gap = R * 0.22 + 0.018
@@ -249,8 +261,8 @@ enum MenuPigments {
                             let value = [0.3, 0.12, 0.2, 0.05][m] + dice.next() * 0.25
                             if value > liked { (liked, label) = (value, box) }
                         }
-                        guard let label else { continue }
-                        score += liked
+                        guard let label = i < named ? label : .null else { continue }
+                        if i < named { score += liked }
                         let room = drops.map { hypot($0.x - x, $0.y - y) - $0.r - R }.min() ?? 9
                         if wanted == 0 { score += min(room, 0.25) * 3 }
                         if i > 0 {
@@ -263,7 +275,7 @@ enum MenuPigments {
                     guard let best else { break }
                     for q in drops.indices where hypot(drops[q].x - best.0.x, drops[q].y - best.0.y) < (drops[q].r + R) * 1.05 { drops[q].crowd += 1 }
                     drops.append(best.0)
-                    labels.append(Label(box: best.1, drink: i, own: reach(best.1, best.0.x, best.0.y) - R))
+                    if i < named { labels.append(Label(box: best.1, drink: i, own: reach(best.1, best.0.x, best.0.y) - R)) }
                 }
                 if drops.count == sizes.count { return (drops, labels) }
             }
@@ -273,18 +285,19 @@ enum MenuPigments {
     }
 
     private static func swatch(_ drinks: [PrintDrink], _ shape: Shape) -> MenuPrint {
-        let H = shape.height, n = min(16, drinks.count), safe = 0.15
-        let first = n == 1 ? 0.6 : n <= 3 ? 0.47 : n <= 5 ? 0.42 : n <= 9 ? 0.35 : 0.29
+        let H = shape.height, n = min(shape.crowd ? radii.count : 16, drinks.count), safe = 0.15
+        // A month keeps the size of its drops all through, so each new one falls on the paper the others left.
+        let first = shape.crowd ? 0.3 : n == 1 ? 0.6 : n <= 3 ? 0.47 : n <= 5 ? 0.42 : n <= 9 ? 0.35 : 0.29
         var sizes = drinks.prefix(n).enumerated().map { i, drink -> (r: Double, w: Double, h: Double) in
-            var size = i > 0 ? (n <= 5 ? 0.062 : n <= 9 ? 0.052 : 0.044) : n == 1 ? 0.115 : n <= 5 ? 0.088 : 0.066
+            var size = i > 0 ? (n <= 5 ? 0.062 : n <= 9 && !shape.crowd ? 0.052 : 0.044) : n == 1 ? 0.115 : n <= 5 ? 0.088 : 0.066
             if drink.latin { size *= 1.1 }
             size = max(0.038, min(size, 0.62 / max(1, drink.ems)))
             return (first * radii[i], min(0.62, drink.ems * size), size * (drink.ems * size > 0.62 ? 2.1 : 1.12))
         }
-        var found = place(sizes, height: H, safe: safe, seed: shape.seed % 9973)
+        var found = place(sizes, height: H, safe: safe, seed: shape.seed % 9973, named: shape.crowd ? Crowd.named : .max)
         for _ in 0..<2 where found == nil {
             sizes = sizes.map { ($0.r * 0.74, $0.w * 0.84, $0.h * 0.84) }
-            found = place(sizes, height: H, safe: safe, seed: shape.seed % 9973)
+            found = place(sizes, height: H, safe: safe, seed: shape.seed % 9973, named: shape.crowd ? Crowd.named : .max)
         }
         // Nothing fits a page of very long names: one column of drops, each with its name beside it.
         let (drops, labels) = found ?? {
@@ -298,13 +311,15 @@ enum MenuPigments {
         let colors = drinks.prefix(n).map { drink in
             (high: warm(pigment(drink.colors[drink.colors.count - 1]), light: true), low: warm(pigment(drink.colors[0]), light: false))
         }
-        let marks = labels.map { label -> MenuPrint.Mark in
+        func lot(_ drop: Int) -> PigmentDice { PigmentDice(shape.seed % 7919 + drop * 101) }
+        let marks = shape.nameless ? [] : labels.map { label -> MenuPrint.Mark in
+            if shape.crowd { dice = lot(label.drink) }
             let size = sizes[label.drink].h / (drinks[label.drink].ems * sizes[label.drink].h > 1.2 ? 2.1 : 1.12)
             return .init(drink: label.drink, center: CGPoint(x: label.box.midX, y: label.box.midY), size: label.box.size,
                          type: found == nil ? min(0.06, label.box.height * 0.6) : min(size, label.box.height / 1.05), angle: dice.next() * 4.4 - 2.9, color: RGB(hex: "#24332E"))
         }
         func clear(_ x: Double, _ y: Double, _ margin: Double) -> Bool {
-            labels.allSatisfy { !$0.box.insetBy(dx: -margin, dy: -margin).contains(CGPoint(x: x, y: y)) }
+            shape.nameless || labels.allSatisfy { !$0.box.insetBy(dx: -margin, dy: -margin).contains(CGPoint(x: x, y: y)) }
         }
         var blob: [Double] = [], form: [Double] = [], high: [Double] = [], low: [Double] = [], count = 0
         func add(_ x: Double, _ y: Double, _ r: Double, _ drink: Int, seed: Double, turn: Double, squash: Double) {
@@ -313,7 +328,11 @@ enum MenuPigments {
             high += [c.high.r, c.high.g, c.high.b]; low += [c.low.r, c.low.g, c.low.b]
             count += 1
         }
-        for drop in drops { add(drop.x, drop.y, drop.r, drop.drink, seed: dice.next() * 9, turn: (dice.next() - 0.5) * 1.1, squash: 0.9 + dice.next() * 0.24) }
+        for drop in drops {
+            if shape.crowd { dice = lot(drop.drink + 50) }
+            add(drop.x, drop.y, drop.r, drop.drink, seed: dice.next() * 9, turn: (dice.next() - 0.5) * 1.1, squash: 0.9 + dice.next() * 0.24)
+        }
+        if shape.crowd { dice = lot(99) }
         // One ring of water that dried on its own.
         var stain: [Double] = [], tint: [Double] = []
         for _ in 0..<300 where stain.isEmpty {
@@ -345,6 +364,7 @@ enum MenuPigments {
     // MARK: 长影
 
     private static func light(_ drinks: [PrintDrink], _ shape: Shape) -> MenuPrint {
+        if shape.crowd { return lanes(drinks, shape) }
         let H = shape.height, n = drinks.count, boxes = drinks.map { PlateBox.of($0.plate) }
         var lean = tan(Double(n <= 2 ? 19 : n == 3 ? 13 : 10) * .pi / 180)
         let bottom = 0.95 * H, top = 0.03, tall = H * (n == 1 ? 0.345 : n <= 3 ? 0.27 : 0.23)
@@ -360,7 +380,7 @@ enum MenuPigments {
         // A bowl opens towards its rim, which lies furthest out and stays on the page whole.
         let stems = drinks.map { [.coupe, .margarita, .martini, .nickAndNora, .flute, .wine].contains($0.glass) }
         if stems[n - 1] { lean = min(lean, max(0.05, (0.985 - end - (last.right - last.cx) * s * 1.4) / (bottom - ground))) }
-        let angle = atan(lean)
+        let angle = atan(lean) as Double
         var marks: [MenuPrint.Mark] = [], plates: [CGRect] = [], shadows: [PigmentPress.Shadow] = []
         for (i, drink) in drinks.enumerated() {
             let box = boxes[i], cx = x + (box.cx - box.left) * s, foot = ground + (n > 1 ? Double(drink.seed % 5 - 2) / 2 * 0.013 : 0)
@@ -382,6 +402,44 @@ enum MenuPigments {
                                    start / (K * s), (start + down) / (K * s), type * 0.62 / s, 0.62, s, K, lean, box.cx, box.foot - 0.02,
                                    Double(drink.seed % 97), rough, 0.35 / (Double(shape.width) * s), glass, H, stems[i] ? glass * 0.15 : 0, from * 0.9]
             shadows.append(.init(key: drink.plate, colors: drink.colors, shade: shade.map(Float.init)))
+        }
+        return MenuPrint(sheet: PigmentPress.shared?.shadows(shadows, width: shape.width, height: H), marks: marks, plates: plates)
+    }
+
+    /// The same light over a whole month: every row throws its colours as far as the feet of the next one.
+    private static func lanes(_ drinks: [PrintDrink], _ shape: Shape) -> MenuPrint {
+        let H = shape.height, rows = Crowd.shape(drinks.count), boxes = drinks.map { PlateBox.of($0.plate) }, angle = 11 * Double.pi / 180, lean = tan(angle) as Double
+        let sizes = zip(drinks, boxes).map { drink, box in stature(drink.glass) / (box.foot - box.top) }
+        let top = 0.035, bottom = 0.965 * H, step = (bottom - top) / (Double(rows.count) + 0.12), left = 0.04, span = 0.95 - lean * step - left
+        var start = 0
+        let sets = rows.map { count -> Range<Int> in defer { start += count }; return start..<(start + count) }
+        var tall = step * 0.62
+        for row in sets { tall = min(tall, span * 0.94 / row.reduce(0) { $0 + sizes[$1] * (boxes[$1].right - boxes[$1].left) }) }
+        var marks: [MenuPrint.Mark] = [], plates: [CGRect] = [], shadows: [PigmentPress.Shadow] = []
+        for (r, row) in sets.enumerated() {
+            let even = (r > 0 && rows[r - 1] == rows[r]) || (r + 1 < rows.count && rows[r + 1] == rows[r]), wide = span * (even ? Double(row.count) / (Double(row.count) + 0.4) : 1)
+            let taken = row.reduce(0) { $0 + sizes[$1] * tall * (boxes[$1].right - boxes[$1].left) }, air = (wide - taken) / Double(row.count)
+            var x = left + (even && r % 2 == 1 ? span - wide : 0) + air / 2
+            for i in row {
+                let drink = drinks[i], box = boxes[i], s = sizes[i] * tall, cx = x + (box.cx - box.left) * s
+                let foot = top + step * Double(r) + tall * 1.08 + Double(drink.seed % 5 - 2) * step * 0.012
+                x += (box.right - box.left) * s + air
+                let glass = box.foot - box.top, run = step * (r == rows.count - 1 ? 0.52 : 0.6), K = run / (glass * s)
+                let ems = drink.upright ? Double(drink.name.count) * 1.12 : drink.ems, length = run * 0.86, type = max(0.026, min(0.036, length / max(1, ems)))
+                let reach = min(length, ems * type), down = reach * cos(angle), from = run * 0.10
+                if !shape.nameless {
+                    marks.append(.init(drink: i, center: CGPoint(x: cx + lean * from + sin(angle) * reach / 2, y: foot + from + down / 2),
+                                       size: CGSize(width: reach + 0.012, height: max(type * 1.5, s * 0.3)), type: type, angle: -angle * 180 / .pi, color: script(drink.colors[0])))
+                }
+                plates.append(CGRect(x: cx - box.cx * s, y: foot - box.foot * s, width: s, height: s))
+                let rough = switch drink.ice { case .cubes: 1.5; case .crushed: 1.9; case .bigCube: 1.2; case .sphere: 1.1; default: 0.6 }
+                let up = foot - s * 0.035, far = (glass + 0.10) * K * s, half = s * 0.62, tip = cx + lean * far
+                let stem = [Glassware.coupe, .margarita, .martini, .nickAndNora, .flute, .wine].contains(drink.glass)
+                let shade: [Double] = [min(cx, tip) - half, up - s * 0.06 * K, max(cx, tip) + half, up + far, cx, up,
+                                       from / (K * s), (from + (shape.nameless ? 0 : down)) / (K * s), type * 0.62 / s, 0.62, s, K, lean, box.cx, box.foot - 0.02,
+                                       Double(drink.seed % 97), rough, 0.35 / (Double(shape.width) * s), glass, H, stem ? glass * 0.15 : 0, (box.foot - box.floor) * 0.9]
+                shadows.append(.init(key: drink.plate, colors: drink.colors, shade: shade.map(Float.init)))
+            }
         }
         return MenuPrint(sheet: PigmentPress.shared?.shadows(shadows, width: shape.width, height: H), marks: marks, plates: plates)
     }
@@ -503,6 +561,8 @@ enum MenuPigments {
         var head = 0.0
         /// The same from the foot of the page, for a title that lies there.
         var tail = 0.0
+        /// A month with more drinks than a menu page holds, and whether they are too many for their names.
+        var crowd = false, nameless = false
         /// Only where everything goes: the page is laid out as ever, and no paint is made.
         var bare = false
         var width: Int { press.width }
@@ -523,14 +583,17 @@ enum MenuPigments {
         var key: String { "\(page)@\(shape.width)" }
 
         @MainActor init(_ style: DrinkMenu.PosterStyle, _ entries: [MenuEntry], height: Double, chairs: [CGRect] = [], mirrored: Bool, press: MenuPress,
-                        paper: DrinkMenu.Paper, head: Double = 0, tail: Double = 0) {
+                        paper: DrinkMenu.Paper, head: Double = 0, tail: Double = 0, month: Int? = nil) {
             let drinks = entries.map(PrintDrink.init), seats = MenuPigments.seats(drinks, chairs)
             self.style = style
             self.drinks = drinks
             self.seats = seats
-            shape = Shape(height: height, seed: Int(InkRandom.hash(drinks.map(\.id).joined(separator: ",")) % 1_000_003), mirrored: mirrored, press: press, paper: paper, head: head, tail: tail)
+            // The picture of a month is thrown by the month: the next glass finds everything where it was.
+            let lot = month.map { "month-\($0)" } ?? drinks.map(\.id).joined(separator: ",")
+            shape = Shape(height: height, seed: Int(InkRandom.hash(lot) % 1_000_003), mirrored: mirrored, press: press, paper: paper, head: head, tail: tail,
+                          crowd: month != nil, nameless: month != nil && !style.names(drinks.count))
             let sheet = style == .dusk || style == .swatch ? paper.rawValue : style.isPicture ? "\(Int(head * 1000))/\(Int(tail * 1000))/\(Int(height * 1000))/\(drinks.map(\.spec).hashValue)" : ""
-            page = style.rawValue + (mirrored ? "r" : "l") + sheet + press.key(for: style)
+            page = style.rawValue + (month == nil ? "" : "m\(shape.seed)") + (mirrored ? "r" : "l") + sheet + press.key(for: style)
                 + drinks.map { "\($0.id)/\($0.name)/\($0.colors.hashValue)/\($0.plate ?? "-")/\($0.glass.rawValue)/\($0.ice.rawValue)" }.joined(separator: "|")
         }
 
@@ -560,11 +623,17 @@ enum MenuPigments {
 
         fileprivate func make(_ stills: [Int: CupCutout]) -> MenuPrint {
             // Cutting a glass out of its picture is most of the wait for the first of them, and each can be cut beside the others.
-            if style.isPicture {
-                DispatchQueue.concurrentPerform(iterations: drinks.count) { i in _ = drinks[i].plate.flatMap { CupCutout.print($0, glass: drinks[i].glass) } }
+            if style.isPicture || shape.crowd {
+                DispatchQueue.concurrentPerform(iterations: drinks.count) { i in _ = drinks[i].plate.flatMap { CupCutout.print($0, glass: drinks[i].glass, small: shape.crowd) } }
             }
+            guard shape.crowd, style.standsInRows else { return paint(drinks, stills) }
+            let seats = Crowd.seats(drinks.count, tall: style == .tower)
+            return paint(seats.map { drinks[$0] }, Dictionary(uniqueKeysWithValues: seats.enumerated().compactMap { place, drink in stills[drink].map { (place, $0) } })).numbered(seats)
+        }
+
+        private func paint(_ drinks: [PrintDrink], _ stills: [Int: CupCutout]) -> MenuPrint {
             if let painter = style.painter {
-                let found = cups(drinks, stills: stills)
+                let found = cups(drinks, stills: stills, small: shape.crowd)
                 var print = painter.paint(drinks, found.cups, shape)
                 print.whole = found.whole
                 return print
@@ -573,7 +642,7 @@ enum MenuPigments {
             case .window: window(drinks, shape, stills: stills)
             case .swatch: swatch(drinks, shape)
             case .light: light(drinks, shape)
-            case .group: room(drinks, shape, seats, PigmentPress.pictures(seats))
+            case .group: room(drinks, shape, seats, PigmentPress.pictures(seats, small: shape.crowd))
             default: dusk(drinks, shape)
             }
         }
@@ -645,7 +714,7 @@ enum MenuPigments {
         guard !Task.isCancelled else { return nil }
         return await Task.detached(priority: .userInitiated) {
             var print = order.at(MenuPress.cover.width).bare.make(stills)
-            let all = cups(order.drinks, stills: stills).cups, cups = print.chosen.map { $0.map { all[$0] } } ?? all
+            let all = cups(order.drinks, stills: stills, small: order.shape.crowd).cups, cups = print.chosen.map { $0.map { all[$0] } } ?? all
             (print.sheet, print.bare) = (nil, true)
             return print.plates.count == cups.count ? Sketch(print: print, cups: cups) : nil
         }.value
@@ -763,7 +832,7 @@ extension MenuPigments.Order {
     /// every launch.
     var file: String {
         let parts = [style.rawValue, "\(shape.width)", shape.press.key(for: style), L10n.language, shape.paper.rawValue, "\(shape.mirrored) \(shape.seed)",
-                     "\(shape.height) \(shape.head) \(shape.tail)", seats.map { "\($0.x) \($0.foot) \($0.side)" }.joined(separator: ",")]
+                     "\(shape.height) \(shape.head) \(shape.tail)\(shape.crowd ? " crowd" : "")", seats.map { "\($0.x) \($0.foot) \($0.side)" }.joined(separator: ",")]
             + drinks.map { String(describing: $0) }
         return SHA256.hash(data: Data(parts.joined(separator: "\n").utf8)).map { String(format: "%02x", $0) }.joined()
     }
@@ -818,6 +887,8 @@ extension EnvironmentValues {
     @Entry var paintsPlace = 0
     /// The page before still covers this one, so its paint need not fade in as well.
     @Entry var paintsUnseen = false
+    /// How many glasses the month had when its page was last looked at, if they have been arranged anew since.
+    @Entry var monthBefore: Int?
 }
 
 /// How many sheets of a page are still wet.
@@ -835,6 +906,8 @@ struct MenuBare: PreferenceKey {
 /// Paint first, then whatever is printed over it.
 struct PigmentPage<Over: View>: View {
     let order: MenuPigments.Order
+    /// The same month as it was last seen, in another arrangement. It is seen once more, and its glasses go to their new places.
+    var before: MenuPigments.Order?
     @ViewBuilder let over: (MenuPrint) -> Over
     @Environment(\.menuPress) private var press
     @Environment(\.scenePhase) private var phase
@@ -847,11 +920,16 @@ struct PigmentPage<Over: View>: View {
     /// Bare ground in between would look like a page gone dark.
     @State private var under: MenuPrint?
     @State private var sketch: (page: String, drawn: MenuPigments.Sketch)?
+    /// The glasses are where they belong now.
+    @State private var hasMoved = false
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    private var isMoving: Bool { before != nil && press.later && !still && !hasMoved }
 
     var body: some View {
         let done = MenuPigments.ready(order) ?? (arrived?.key == order.key ? arrived?.print : nil) ?? (press.later ? nil : MenuPigments.print(order))
-        let alike = done == nil ? MenuPigments.alike(order) : nil, print = done ?? alike?.print
-        let drawn = under == nil && sketch?.page == order.page ? sketch?.drawn : nil
+        let alike = done == nil ? MenuPigments.alike(order) : nil, print = isMoving ? nil : done ?? alike?.print
+        let drawn = (under == nil || isMoving) && sketch?.page == order.page ? sketch?.drawn : nil
         ZStack(alignment: .topLeading) {
             Color.clear
             if let sheet = under?.sheet {
@@ -884,7 +962,7 @@ struct PigmentPage<Over: View>: View {
             if let done, press.later, arrived?.key != order.key { arrived = (order.key, done) }
         }
         .task(id: Turn(key: order.key, phase: phase, ahead: ahead)) {
-            async let standing: Void = stand()
+            async let standing: Void = isMoving ? move() : stand()
             await paint()
             await standing
             guard !Task.isCancelled, arrived?.key == order.key, under != nil || sketch != nil,
@@ -911,6 +989,19 @@ struct PigmentPage<Over: View>: View {
         guard press.later, under == nil, sketch?.page != order.page, MenuPigments.ready(order) == nil, MenuPigments.alike(order) == nil,
               arrived?.key != order.key, let drawn = await MenuPigments.sketch(order), !Task.isCancelled, arrived?.key != order.key else { return }
         withAnimation(unseen ? nil : .easeOut(duration: 0.2)) { sketch = (order.page, drawn) }
+    }
+
+    /// The page as it was, its glasses without the paint, and the same glasses where the new page has them.
+    private func move() async {
+        defer { withAnimation(.easeOut(duration: 0.5)) { hasMoved = true } }
+        guard let before, let old = await MenuPigments.sketch(before), let new = await MenuPigments.sketch(order),
+              let was = await MenuPigments.printed(before.at(MenuPress.cover.width), for: .page), !Task.isCancelled else { return }
+        under = was
+        guard (try? await Task.sleep(for: .seconds(0.9))) != nil else { return }
+        withAnimation(.easeInOut(duration: 0.5)) { (sketch, under) = ((order.page, old), nil) }
+        guard (try? await Task.sleep(for: .seconds(0.45))) != nil else { return }
+        withAnimation(.spring(duration: 1.1, bounce: 0.08)) { sketch = (order.page, new) }
+        try? await Task.sleep(for: .seconds(1.0))
     }
 
     private func paint() async {

@@ -19,13 +19,14 @@ struct MonthAndPartyTests {
     }
 
     @Test func thePictureKeepsWhatWasDrunk() {
-        let poured = ["mojito", "negroni", "gimlet", "daiquiri", "margarita", "manhattan", "paloma"].enumerated().map { mark($0.offset + 10, $0.element) }
-        let page = MonthPage.pages(of: poured + [mark(1, "old_fashioned", drunk: true)])[0]
-        #expect(page.painted.count == MonthPage.panes)
+        let poured = (0..<MonthPage.most).map { mark($0 % 28 + 2, catalog.recipes[$0].id) }.filter { $0.recipe?.cocktailID != catalog.recipe("old_fashioned")?.cocktailID }
+        let page = MonthPage.pages(of: poured + (0..<8).map { mark(30, catalog.recipes[100 + $0].id) } + [mark(1, "old_fashioned", drunk: true)])[0]
+        #expect(page.painted.count == MonthPage.most)
         #expect(page.painted.first?.recipe?.id == "old_fashioned", "A drink that was had is never crowded out by pours")
         let painting = page.painting(in: catalog)
         #expect(painting == page.painting(in: catalog) && painting.isValid)
-        #expect(painting.drinks.count == 6 && painting.selectedPosterStyle == .window)
+        #expect(painting.drinks.count == MonthPage.most && painting.selectedPosterStyle == .window)
+        #expect(painting.designOptions.month == page.id)
         var repainted = page
         repainted.style = .lily
         #expect(repainted.painting(in: catalog).selectedPosterStyle == .lily && repainted.painting(in: catalog).drinks == painting.drinks)

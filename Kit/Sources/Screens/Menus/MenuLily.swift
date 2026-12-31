@@ -46,7 +46,7 @@ enum LilySheet: PictureSheet {
     // MARK: Paint
 
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
-        let n = drinks.count, tall = shape.height * 1080, foot = tall - shape.tail * 1080, type = n < 3 ? 56.0 : 47
+        let n = drinks.count, tall = shape.height * 1080, foot = tall - shape.tail * 1080, type = n < 3 ? 56.0 : shape.crowd ? 42 : 47
         var rows = MenuPigments.Rows(top: shape.head * 1080 + 26, bottom: foot - 16, caption: 0)
         rows.sides = n == 5 ? [(100, 980), (16, 1064)] : n == 3 ? [(16, 1064)] : [(24, 1056)]
         rows.fill = n < 3 ? 0.8 : 0.92
@@ -56,19 +56,24 @@ enum LilySheet: PictureSheet {
         // One or two glasses have room to show the whole of their reflection.
         rows.caption = name + 22 + (n < 3 ? 90 : 0)
         rows.step = { _, column, count in count == 3 ? [-6, 6, -6][column] : count == 2 ? [-6, 6][column] : 0 }
-        let places = rows.stand(drinks, cups, mirrored: shape.mirrored)
-        let marks = places.map {
+        if shape.crowd { (rows.crowd, rows.loose, rows.step) = (true, true, { _, _, _ in 0 }) }
+        if shape.nameless { rows.caption = 16 }
+        // The nearer ones stand before the others.
+        let places = rows.stand(drinks, cups, mirrored: shape.mirrored).sorted { shape.nameless ? $0.foot < $1.foot : $0.drink < $1.drink }
+        let marks = shape.nameless ? [] : places.map {
             MenuPigments.mark($0.drink, x: $0.x, y: $0.foot + 12 + name / 2, width: $0.cell - 20, height: name, type: type, color: pale)
         }
-        let words = zip(places, drinks).map { place, drink in
-            let run = drink.ems * type * 1.06, wide = min(run, place.cell - 30)
+        let words = places.map { place in
+            // Without a name there is still a little deep water under the foot.
+            if shape.nameless { return CGRect(x: place.x - place.width * 0.3, y: place.foot + 4, width: place.width * 0.6, height: 22) }
+            let run = drinks[place.drink].ems * type * 1.06, wide = min(run, place.cell - 30)
             return CGRect(x: place.x - wide / 2, y: place.foot + 12, width: wide, height: name)
         }
         let glasses = places.map { place in
             PigmentEasel.Cup(image: cups[place.drink].image, picture: place.picture(cups[place.drink]), body: place.body, color: MenuPigments.voice(drinks[place.drink]))
         }
         let sheet = shape.easel.flatMap { Pond(easel: $0, foot: foot, glasses: glasses, names: words, mirrored: shape.mirrored).paint() }
-        return MenuPrint(sheet: sheet, marks: marks, plates: places.map { $0.plate(cups[$0.drink]) })
+        return MenuPrint(sheet: sheet, marks: marks, plates: places.sorted { $0.drink < $1.drink }.map { $0.plate(cups[$0.drink]) })
     }
 
     // MARK: Before the paint
@@ -187,7 +192,7 @@ private struct Pond {
 
     /// The glass upside down, a little shorter, fading as it goes.
     private func reflect(_ glass: PigmentEasel.Cup, on page: CGContext) {
-        let foot = glass.body.maxY, squash = glasses.count < 3 ? 0.72 : 0.6, long = glass.body.height * squash
+        let foot = glass.body.maxY, squash = glasses.count < 3 ? 0.72 : glasses.count > 9 ? 0.34 : 0.6, long = glass.body.height * squash
         let all = CGRect(x: glass.picture.minX, y: foot + (foot - glass.picture.maxY) * squash, width: glass.picture.width, height: glass.picture.height * squash)
         page.saveGState()
         page.beginTransparencyLayer(in: all, auxiliaryInfo: nil)
@@ -352,7 +357,7 @@ private struct Pond {
     private func glass(_ oil: OilPaint, _ whole: PigmentEasel.Draft, _ dice: inout PigmentDice) {
         let flow = PigmentEasel.flow(whole, soft: 2)
         for glass in glasses {
-            let size = min(1.5, max(0.8, glass.body.height / 420))
+            let size = min(1.5, max(glasses.count > 9 ? 0.5 : 0.8, glass.body.height / 420))
             for (gap, reach, breadth, clear, body) in [(7.0, 12.0, 3.6, 0.0, 0.85), (4.2, 7, 1.7, 0.035, 0.9)] {
                 for (x, y) in spots(glass.body, gap * size, gap * size, &dice) where whole.cup(x, y) > 0.35 {
                     let way = flow.at(x, y)

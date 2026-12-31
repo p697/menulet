@@ -1,6 +1,7 @@
 import Catalog
 import CoreGraphics
 import Ink
+import simd
 import SwiftUI
 
 // The pages that are made from the pictures of the drinks: 彩窗 and all that follow it. Each is its own sheet, whatever paper
@@ -124,17 +125,17 @@ extension MenuCompositionScene {
 
 extension MenuPigments {
     /// The drinks' own pictures; a stand-in where one is missing, and whether none was.
-    static func cups(_ drinks: [PrintDrink], stills: [Int: CupCutout]) -> (cups: [CupCutout], whole: Bool) {
+    static func cups(_ drinks: [PrintDrink], stills: [Int: CupCutout], small: Bool = false) -> (cups: [CupCutout], whole: Bool) {
         var whole = true
         let cups = drinks.enumerated().map { i, drink -> CupCutout in
-            if let cup = drink.plate.flatMap({ CupCutout.print($0, glass: drink.glass) }) ?? stills[i] { return cup }
+            if let cup = drink.plate.flatMap({ CupCutout.print($0, glass: drink.glass, small: small) }) ?? stills[i] { return cup }
             whole = false
             return tumbler(drink) ?? CupCutout(image: blank, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), body: 1)
         }
         return (cups, whole)
     }
 
-    private static let blank: CGImage = {
+    static let blank: CGImage = {
         let page = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
         return page!.makeImage()!
@@ -171,22 +172,30 @@ extension MenuPigments {
         var fill = 0.84, tallest = 700.0
         /// How far a glass stands below its row, by row, place and how many stand there. Keep it within the caption.
         var step: (Int, Int, Int) -> Double = { _, _, _ in 0 }
+        /// A month's many glasses, close together, those of one row in the gaps of the next.
+        var crowd = false
+        /// How much of a crowd's row, of its height, may stand behind the one in front of it.
+        var lap = 0.0
+        /// A crowd without names need not keep to its rows: a few glasses are much larger than the others and lean into the
+        /// rows beside their own.
+        var loose = false
 
         private static let shapes = [1: [1], 2: [2], 3: [1, 2], 4: [2, 2], 5: [2, 3], 6: [3, 3], 7: [2, 3, 2], 8: [3, 2, 3], 9: [3, 3, 3]]
-        static func shape(_ n: Int) -> [Int] { shapes[n] ?? stride(from: 0, to: n, by: 3).map { min(3, n - $0) } }
+        static func shape(_ n: Int, crowd: Bool = false) -> [Int] { crowd ? Crowd.shape(n) : shapes[n] ?? stride(from: 0, to: n, by: 3).map { min(3, n - $0) } }
 
         func cell(_ row: Int, of count: Int) -> Double { let side = sides[min(row, sides.count - 1)]; return (side.1 - side.0) / Double(count) }
 
         /// Whether any name needs a second line at `type`, with `margin` kept free of its share of the row.
         func wraps(_ drinks: [PrintDrink], type: Double, margin: Double = 24) -> Bool {
             var start = 0
-            return Self.shape(drinks.count).enumerated().contains { row, count in
+            return Self.shape(drinks.count, crowd: crowd).enumerated().contains { row, count in
                 defer { start += count }
                 return drinks[start..<(start + count)].contains { $0.ems * type * 1.04 > cell(row, of: count) - margin }
             }
         }
 
         func stand(_ drinks: [PrintDrink], _ cups: [CupCutout], mirrored: Bool) -> [Place] {
+            if crowd { return loose && drinks.count > Crowd.named ? pack(drinks, cups, mirrored: mirrored) : gather(drinks, cups, mirrored: mirrored) }
             let shape = Self.shape(drinks.count)
             let sizes = zip(drinks, cups).map { drink, cup -> CGSize in
                 let tall = stature(drink.glass) / cup.body
@@ -210,6 +219,94 @@ extension MenuPigments {
                 y = foot + caption + air * (several ? 0.5 : 0.3)
             }
             return places
+        }
+
+        /// Every glass takes as much of its row as it is wide, so all of them can be as large as the fullest row allows.
+        private func gather(_ drinks: [PrintDrink], _ cups: [CupCutout], mirrored: Bool) -> [Place] {
+            let sizes = zip(drinks, cups).map { drink, cup -> CGSize in
+                let tall = stature(drink.glass) / cup.body
+                return CGSize(width: tall * cup.aspect, height: tall)
+            }
+            let shape = Crowd.shape(drinks.count), side = sides[sides.count - 1]
+            var start = 0
+            let rows = shape.map { count -> Range<Int> in defer { start += count }; return start..<(start + count) }
+            // Rows of the same length would stand in columns; each gives up a little of its length to stand aside.
+            let aside = shape.indices.map { r in (r > 0 && shape[r - 1] == shape[r]) || (r + 1 < shape.count && shape[r + 1] == shape[r]) }
+            let spans = shape.indices.map { r in (side.1 - side.0) * (aside[r] ? Double(shape[r]) / (Double(shape[r]) + 0.42) : 1) }
+            let highest = rows.map { row in row.map { sizes[$0].height }.max() ?? 1 }
+            // The back row is seen whole; of every other, what stands over the shoulders of the row behind it costs no height.
+            let needed = highest[0] + highest.dropFirst().reduce(0) { $0 + $1 * (1 - lap) }
+            var scale = min(tallest, (bottom - top - caption * Double(rows.count)) / needed)
+            for (r, row) in rows.enumerated() { scale = min(scale, spans[r] * fill / row.reduce(0) { $0 + sizes[$1].width }) }
+            let air = max(0, bottom - top - caption * Double(rows.count) - needed * scale) / (Double(rows.count) + 0.2)
+            var y = top + air * 0.6, places: [Place] = []
+            for (r, row) in rows.enumerated() {
+                let foot = y + highest[r] * scale * (r == 0 ? 1 : 1 - lap), spare = (spans[r] - row.reduce(0) { $0 + sizes[$1].width } * scale) / Double(row.count)
+                var x = r % 2 == 0 ? side.0 : side.1 - spans[r]
+                for (c, i) in row.enumerated() {
+                    let width = sizes[i].width * scale, cell = width + spare, along = x + cell / 2
+                    places.append(.init(drink: i, row: r, column: c, count: row.count, x: mirrored ? 1080 - along : along, foot: foot + step(r, c, row.count),
+                                        width: width, height: sizes[i].height * scale, cell: cell))
+                    x += cell
+                }
+                y = foot + caption + air
+            }
+            return places
+        }
+
+        /// The rows are only where the glasses start from. Each is drawn back there while any two that touch push each other
+        /// away, and all of them are as large as that leaves them room. Who is large goes by the place alone.
+        private func pack(_ drinks: [PrintDrink], _ cups: [CupCutout], mirrored: Bool) -> [Place] {
+            let shape = Crowd.shape(drinks.count), side = sides[sides.count - 1], high = (bottom - top) / Double(shape.count), across = side.1 - side.0
+            var seats: [(row: Int, column: Int)] = [], sizes: [CGSize] = []
+            for (r, count) in shape.enumerated() {
+                for c in 0..<count {
+                    let i = seats.count, tall = stature(drinks[i].glass) / cups[i].body
+                    // As a knight goes over a chessboard, so that no two large ones are neighbours.
+                    let grow = (2 * c + r) % 5 == 1 ? (tall < 0.95 ? 1.62 : 1.42) : [0.9, 1.0, 0.84][(c + 2 * r) % 3]
+                    seats.append((r, c))
+                    sizes.append(CGSize(width: tall * cups[i].aspect * grow, height: tall * grow))
+                }
+            }
+            var scale = (0.95 * across * (bottom - top) / sizes.reduce(0) { $0 + $1.width * $1.height }).squareRoot(), at: [SIMD2<Double>] = []
+            for _ in 0..<60 {
+                var home: [SIMD2<Double>] = []
+                for (r, count) in shape.enumerated() {
+                    let row = sizes[home.count..<(home.count + count)], span = across * Double(count) / (Double(count) + 0.42), all = row.reduce(0) { $0 + $1.width }
+                    var x = r % 2 == 0 ? side.0 : side.1 - span
+                    for size in row {
+                        let wide = span * size.width / all
+                        home.append([x + wide / 2, top + (Double(r) + 0.5) * high])
+                        x += wide
+                    }
+                }
+                at = home
+                let halves = sizes.map { SIMD2($0.width * scale / 2, ($0.height * scale + caption) / 2) }
+                var worst = 0.0
+                for turn in 0...240 {
+                    let last = turn == 240, pull = last ? 0 : 0.05 * (1 - Double(turn) / 240)
+                    for i in at.indices { at[i] += (home[i] - at[i]) * pull }
+                    for a in at.indices {
+                        for b in at.indices where b > a {
+                            // The corners of a glass are empty, so a little of them may cross.
+                            let away = at[b] - at[a], room = (halves[a] + halves[b]) * SIMD2(0.96, 0.93) + 2, over = room - SIMD2(abs(away.x), abs(away.y))
+                            guard over.x > 0, over.y > 0 else { continue }
+                            if last { worst = max(worst, min(over.x, over.y) / scale); continue }
+                            let push = over.x < over.y ? SIMD2(over.x * (away.x < 0 ? -0.25 : 0.25), 0) : SIMD2(0, over.y * (away.y < 0 ? -0.25 : 0.25))
+                            at[a] -= push
+                            at[b] += push
+                        }
+                    }
+                    for i in at.indices { at[i] = simd_clamp(at[i], [side.0 + halves[i].x, top + halves[i].y], [side.1 - halves[i].x, bottom - halves[i].y]) }
+                }
+                if worst < 0.05 { break }
+                scale *= 0.98
+            }
+            return at.indices.map { i in
+                let size = sizes[i], tall = size.height * scale, x = mirrored ? 1080 - at[i].x : at[i].x
+                return .init(drink: i, row: seats[i].row, column: seats[i].column, count: shape[seats[i].row], x: x, foot: at[i].y + (tall - caption) / 2,
+                             width: size.width * scale, height: tall, cell: size.width * scale)
+            }
         }
     }
 

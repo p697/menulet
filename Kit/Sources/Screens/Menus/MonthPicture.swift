@@ -110,6 +110,8 @@ struct MonthPicture: View {
     let page: MonthPage
     let catalog: Catalog
     var small = false
+    /// How many glasses it had when it was last seen in another arrangement.
+    var before: Int?
     @Environment(\.inkTheme) private var theme
 
     var body: some View {
@@ -119,7 +121,7 @@ struct MonthPicture: View {
                 .aspectRatio(440.0 / 634, contentMode: .fit)
                 .accessibilityHidden(true)
         } else {
-            MenuPicture(menu: page.painting(in: catalog), catalog: catalog, small: small)
+            MenuPicture(menu: page.painting(in: catalog), catalog: catalog, small: small).environment(\.monthBefore, before)
         }
     }
 }

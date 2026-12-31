@@ -131,6 +131,7 @@ enum CurtainSheet: PictureSheet {
 
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
         guard !drinks.isEmpty, let easel = PigmentEasel(width: shape.width, tall: shape.height) else { return MenuPrint(sheet: nil) }
+        if shape.crowd { return quilt(drinks, cups, shape, easel) }
         // From the left; on a mirrored page the first drink hangs on the right.
         let order = shape.mirrored ? Array(drinks.indices.reversed()) : Array(drinks.indices)
         let glasses = order.map { Glass(drinks[$0], cups[$0]) }, floor = (shape.height - shape.tail) * 1080
@@ -158,6 +159,43 @@ enum CurtainSheet: PictureSheet {
             return MenuPigments.mark(i, x: name.box.midX, y: name.box.midY, width: name.box.width, height: name.box.height, type: name.type,
                                      color: RGB(r: deep.r * 0.225 + 0.022, g: deep.g * 0.225 + 0.025, b: deep.b * 0.225 + 0.03))
         }, plates: plates)
+    }
+
+    /// A month hangs in rows, like dyed cloths over one another on their lines, each with its glass.
+    nonisolated private static func quilt(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape, _ easel: PigmentEasel) -> MenuPrint {
+        let rows = MenuPigments.Crowd.shape(drinks.count), seats = MenuPigments.Crowd.seats(drinks.count), floor = (shape.height - shape.tail) * 1080, high = floor / Double(rows.count)
+        let glasses = zip(drinks, cups).map(Glass.init), dyes = Dye.choose(month: zip(drinks, glasses).map { drink, glass in
+            drink.colors[0].mix(drink.colors[drink.colors.count - 1], 0.4).lab * 0.4 + glass.cup.color.lab * 0.6
+        }, seats: seats, lines: rows.count)
+        var start = 0
+        let sets = rows.map { count -> [Int] in defer { start += count }; let row = Array(start..<(start + count)); return shape.mirrored ? row.reversed() : row }
+        var scale = high * 0.86 / (glasses.map(\.height).max() ?? 1)
+        for row in sets { scale = min(scale, 1080 * 0.9 / row.reduce(0) { $0 + glasses[$1].width }) }
+        easel.page.ink(ground)
+        easel.page.fill(CGRect(x: 0, y: 0, width: 1080, height: easel.tall))
+        var plates = [CGRect](repeating: .zero, count: drinks.count)
+        for (r, row) in sets.enumerated() {
+            let top = high * Double(r), wide = row.reduce(0) { $0 + glasses[$1].width }, mean = wide / Double(row.count)
+            // A broad glass gets a broader cloth, but not in full.
+            let shares = row.map { (glasses[$0].width + mean * 0.55) / (wide * 1.55) * 1080 }
+            var x = 0.0, hangings: [CurtainHanging] = [], places: [MenuPigments.Place] = []
+            for (i, share) in zip(row, shares) {
+                let glass = glasses[i], width = glass.width * scale, height = glass.height * scale, foot = high - 30 - Double(drinks[i].seed % 4) * 9 * min(1, (high * 0.9 - height) / 60)
+                let left = x + share / 2 - width / 2
+                hangings.append(CurtainHanging(left: x, right: x + share, up: dyes[i].up, deep: dyes[i].deep, cup: glass.cup, axis: left + glass.cup.axis * width, foot: foot, width: width, height: height))
+                places.append(.init(drink: i, row: r, column: 0, count: row.count, x: left + width / 2, foot: top + foot, width: width, height: height, cell: share))
+                x += share
+            }
+            if !shape.bare, let cloth = PigmentEasel(width: shape.width, tall: (high + 2) / 1080) {
+                cloth.hang(hangings, paper: ground, floor: high - 3)
+                if let image = cloth.page.makeImage() { PigmentEasel.put(image, in: CGRect(x: 0, y: top, width: 1080, height: cloth.tall), on: easel.page) }
+            }
+            for place in places {
+                if !shape.bare { PigmentEasel.put(cups[place.drink].image, in: place.picture(cups[place.drink]), on: easel.page) }
+                plates[place.drink] = place.plate(cups[place.drink])
+            }
+        }
+        return MenuPrint(sheet: easel.finish(), plates: plates)
     }
 
     static func thumbnail(_ pen: PictureThumbnail) {
@@ -343,6 +381,27 @@ private struct Dye {
         Dye("#9BD0B8", "#4B997F", clear: 0.14), Dye("#82C8D0", "#2B8A9B"), Dye("#A2C7E6", "#4A80BD", clear: 0.07), Dye("#C4AFDF", "#7F62AC", clear: 0.12),
         Dye("#D793B4", "#9A4675"), Dye("#E0B48A", "#AB6F41"), Dye("#D3A686", "#8A523B"), Dye("#EDDDBE", "#D2B27E", clear: 0.06), Dye("#C5D6DB", "#84A3AE", clear: 0)
     ]
+
+    /// The same for a month, evening by evening: there are more drinks than cards, so a card may come back, but not beside or under itself.
+    static func choose(month drinks: [SIMD3<Double>], seats: [Int], lines: Int) -> [Dye] {
+        let means = cards.map { ($0.up.lab + $0.deep.lab) / 2 }
+        var taken: [Int: Int] = [:], chosen = [Int](repeating: 0, count: drinks.count)
+        for i in seats.indices.sorted(by: { seats[$0] < seats[$1] }) {
+            let c = drinks[i], loud = hypot(c.y, c.z), pale = c.x > 0.8 ? PigmentEasel.smooth(-0.06, -0.035, -loud) : 0, evening = seats[i]
+            func cost(_ k: Int) -> Double {
+                let m = means[k], own = hypot(m.y, m.z), hue = loud > 1e-6 ? hypot(c.y / loud - m.y / own, c.z / loud - m.z / own) * min(1, loud / 0.05) : 0
+                let wish = pale * cards[k].clear + (1 - pale) * (hue * 0.5 + abs(loud - own) * 1.1 + abs(c.x - m.x - 0.03) * 0.75)
+                return (1...(lines * 2)).reduce(wish) { all, back in
+                    guard let other = taken[evening - back] else { return all }
+                    let d = means[other] - m
+                    return all + max(0, 0.09 - (d * d).sum().squareRoot()) * (back <= lines + 1 ? 5 : 1.5)
+                }
+            }
+            chosen[i] = cards.indices.min { cost($0) < cost($1) } ?? 0
+            taken[evening] = chosen[i]
+        }
+        return chosen.map { cards[$0] }
+    }
 
     /// One card for every drink, from the left: near its own colour, never the same twice, and clearly another than the one beside it.
     static func choose(_ drinks: [SIMD3<Double>]) -> [Dye] {

@@ -15,7 +15,9 @@ public final class ColourField {
         public var glazes: [Glazes]
         /// Where it shines from within, around each glass.
         public var lamps: [CGRect]
-        public init(area: CGRect, glazes: [Glazes], lamps: [CGRect]) { (self.area, self.glazes, self.lamps) = (area, glazes, lamps) }
+        /// The colours run from side to side; otherwise each keeps its end, and they meet in the middle.
+        public var even: Bool
+        public init(area: CGRect, glazes: [Glazes], lamps: [CGRect], even: Bool = false) { (self.area, self.glazes, self.lamps, self.even) = (area, glazes, lamps, even) }
     }
 
     private let width: Int, height: Int, scale: Float
@@ -63,7 +65,8 @@ public final class ColourField {
                         let cloud = (grain(X / 230 + own, Y / 130 + own) - 0.5) * 1.2 + (grain(X / 90 + own, Y / 46) - 0.5) * 0.7
                         let brush = (grain(X / 420 + own, Y / 11) - 0.5) + (grain(X / 260, Y / 4.2 + own) - 0.5) * 0.7
                         // One colour goes over into the next slowly, and not along a straight line.
-                        let along = last == 0 ? 0 : smooth(0.24, 0.76, (X - minX) / (maxX - minX) + (grain(X / 210 + own, Y / 120) - 0.5) * 0.26) * Float(last)
+                        let far = (X - minX) / (maxX - minX) + (grain(X / 210 + own, Y / 120) - 0.5) * (field.even ? 0.12 : 0.26)
+                        let along = last == 0 ? 0 : (field.even ? min(1, max(0, far)) : smooth(0.24, 0.76, far)) * Float(last)
                         let k = min(max(0, last - 1), Int(along)), next = min(last, k + 1), part = along - Float(k), from = colors[k], to = colors[next]
                         var c = paint[y * w + x]
                         for (i, glaze) in glazes.enumerated() {

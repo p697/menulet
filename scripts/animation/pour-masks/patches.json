@@ -1,0 +1,41 @@
+{
+  "open": {
+    "angelo_azzurro": [[196, 55]],
+    "bloody_caesar": [[133, 53], [122, 31], [73, 24]],
+    "bloody_mary": [[117, 33], [95, 85], [94, 38], [78, 65], [94, 21], [135, 49], [69, 41]],
+    "blue_hawaii": [[140, 23], [172, 40]],
+    "caffe_corretto_sambuca": [[49, 116]],
+    "coffee_julep": [[61, 47], [106, 26]],
+    "contessa": [[200, 51], [182, 45]],
+    "cosmopolitan": [[197, 49]],
+    "espresso_tonic": [[189, 42]],
+    "honey_whiskey_lemonade": [[101, 20], [121, 18]],
+    "lava_flow_royal_hawaiian": [[135, 32], [178, 51], [130, 43]],
+    "lemon_mint": [[95, 33], [167, 33]],
+    "mai_tai": [[138, 57], [96, 49]],
+    "mai_tai_iba": [[189, 41], [200, 60]],
+    "old_cuban": [[166, 29], [137, 27], [199, 35]],
+    "painkiller": [[177, 7]],
+    "pina_colada": [[150, 22], [146, 35]],
+    "planters_punch": [[211, 73]],
+    "russian_spring_punch": [[146, 29]],
+    "singapore_sling": [[150, 21], [148, 26]],
+    "three_dots_and_a_dash": [[183, 26], [175, 34]],
+    "tia_mia": [[196, 59], [163, 37], [131, 38]],
+    "virgin_mary": [[168, 28], [206, 44], [190, 28]],
+    "virgin_mojito_ginger": [[102, 35], [117, 19]],
+    "virgin_pina_colada": [[130, 27]],
+    "zombie_fruit": [[87, 64], [106, 36], [174, 34]]
+  },
+  "fill": {
+    "apple_whisky_cranberry": [[199, 54, "garnish"]],
+    "bourbon_lift": [[122, 59, "garnish"], [108, 44, "garnish"], [121, 34, "garnish"]],
+    "brainstorm": [[57, 45, "glass"], [115, 45, "glass"]],
+    "caffe_corretto": [[159, 70, "glass"]],
+    "keoke_coffee": [[122, 62, "garnish"], [152, 66, "garnish"]],
+    "negroni_sbagliato": [[116, 56, "glass"]],
+    "pimms_cup_new_orleans": [[177, 32, "garnish"]],
+    "quentao": [[107, 80, "glass"], [168, 83, "garnish"]],
+    "washington_apple": [[112, 73, "glass"]]
+  }
+}

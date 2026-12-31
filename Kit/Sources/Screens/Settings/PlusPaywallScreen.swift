@@ -39,6 +39,8 @@ public struct PlusPaywallScreen: View {
     /// The page above the checkout, and the words on it: the pictures take what is left.
     @State private var page: CGFloat = 0
     @State private var words: CGFloat = 0
+    /// The painting taken off the wall to be looked at.
+    @State private var held: DrinkMenu.PosterStyle?
 
     public init(model: Model, actions: Actions, menu: DrinkMenu? = nil, catalog: Catalog = .shared) {
         self.model = model
@@ -87,6 +89,12 @@ public struct PlusPaywallScreen: View {
             .frame(maxWidth: .infinity)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { page = $0 }
+        .accessibilityHidden(held != nil)
+        .overlayPreferenceValue(PlusPlaces.self) { places in
+            if held != nil { PlusLeaves(menu: shown, catalog: catalog, styles: PlusPaintings.styles(shown), places: places, shown: $held) }
+        }
+        // Pulled down, the painting goes back, not the page.
+        .interactiveDismissDisabled(held != nil)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !isStatic { checkout.padding(.horizontal, 24).background(PaperBackground()) }
         }
@@ -97,7 +105,7 @@ public struct PlusPaywallScreen: View {
     private var pictures: some View {
         // A low sheet, as on iPad, still shows every word under them.
         let room = page > 0 && words > 0 ? page - words - 54 : 270
-        return PlusPaintings(menu: shown, catalog: catalog, room: max(190, room))
+        return PlusPaintings(menu: shown, catalog: catalog, room: max(190, room), held: $held)
     }
 
     private var names: String { PlusAccess.paintings.map(\.name).joined(separator: L10n.listSeparator) }
@@ -179,6 +187,7 @@ struct PlusPaintings: View {
     let menu: DrinkMenu
     let catalog: Catalog
     let room: CGFloat
+    @Binding var held: DrinkMenu.PosterStyle?
     @State private var width: CGFloat = 0
     @Environment(\.inkTheme) private var theme
     @Environment(\.layoutDirection) private var direction
@@ -187,13 +196,13 @@ struct PlusPaintings: View {
     private static let gap: CGFloat = 9
 
     /// The one it was asked for first.
-    private var styles: [DrinkMenu.PosterStyle] {
+    static func styles(_ menu: DrinkMenu) -> [DrinkMenu.PosterStyle] {
         let asked = menu.selectedPosterStyle
         return PlusAccess.paintings.filter { $0 == asked } + PlusAccess.paintings.filter { $0 != asked }
     }
 
     var body: some View {
-        let rows = Self.rows(of: PlusAccess.paintings.count), styles = isStatic ? printed : styles
+        let rows = Self.rows(of: PlusAccess.paintings.count), styles = isStatic ? printed : Self.styles(menu)
         // Pages are about three quarters as wide as they are high.
         let widest = CGFloat(rows.map(\.count).max() ?? 1), across = max(width, 280)
         let height = min((room - Self.gap * CGFloat(rows.count - 1)) / CGFloat(rows.count), (across - Self.gap * (widest - 1)) / widest / 0.75, 132)
@@ -202,8 +211,16 @@ struct PlusPaintings: View {
                 HStack(spacing: Self.gap) {
                     ForEach(rows[row], id: \.self) { place in
                         if place < styles.count {
-                            MenuPicture(menu: painted(styles[place]), catalog: catalog, small: true).frame(height: height)
-                                .environment(\.paintsPlace, place)
+                            let style = styles[place]
+                            Button { if held == nil { held = style } } label: {
+                                MenuPicture(menu: painted(style), catalog: catalog, small: true).frame(height: height)
+                                    .environment(\.paintsPlace, place)
+                            }
+                            .buttonStyle(.plain)
+                            .anchorPreference(key: PlusPlaces.self, value: .bounds) { [style: $0] }
+                            .opacity(held == style ? 0 : 1)
+                            .accessibilityLabel(style.name)
+                            .accessibilityIdentifier("plus.painting.\(style.rawValue)")
                         }
                     }
                 }
@@ -214,8 +231,7 @@ struct PlusPaintings: View {
             if isStatic, styles.isEmpty { Text(verbatim: names).font(InkFont.body(17)).foregroundStyle(theme.inkSoft).multilineTextAlignment(.center) }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(names)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("plus.paintings")
     }
 
@@ -236,7 +252,7 @@ struct PlusPaintings: View {
 
     /// A proof has no time to wait in: what does not come out whole at once is left out of it.
     private var printed: [DrinkMenu.PosterStyle] {
-        styles.filter { style in
+        Self.styles(menu).filter { style in
             guard let order = order(of: painted(style)) else { return false }
             return MenuPigments.print(order).whole && MenuPigments.ready(order) != nil
         }

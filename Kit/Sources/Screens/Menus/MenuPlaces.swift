@@ -46,8 +46,8 @@ extension MenuCompositionScene {
         case .dusk: return print.marks.map { ($0.drink, own($0, width: 2, height: $0.size.height / 0.72), false) }
         case .ledger: return print.marks.map { ($0.drink, own($0, width: $0.size.width, height: $0.size.height), false) }
         default:
-            // These two hang and lay their glasses in an order of their own, names and pictures alike.
-            let order = style == .mobile || style == .shape ? print.marks.map(\.drink) : Array(print.plates.indices)
+            // These two hang and lay their glasses in an order of their own, names and pictures alike. A month's are always in its own.
+            let order = month == nil && (style == .mobile || style == .shape) ? print.marks.map(\.drink) : Array(print.plates.indices)
             return zip(order, print.plates).filter { entries.indices.contains($0.0) }.map { drink, plate in
                 let box = PlateBox.of(FolioPlate.original(for: entries[drink].recipe))
                 return (drink, CGRect(x: plate.minX + box.left * plate.width, y: plate.minY + box.top * plate.height,

@@ -4,8 +4,10 @@ import Foundation
 /// The drinks of one month, each once: what was poured by hand and, better, what was drunk. It is what the month's picture
 /// is painted from, and nothing in it is a count to keep up.
 public struct MonthPage: Hashable, Sendable, Identifiable {
-    /// As many glasses as fit in one window.
-    public static let panes = 6
+    /// As many glasses as one picture holds: every day of a month, and a few.
+    public static let most = 35
+    /// Up to here it is laid out like any menu, with room for every name.
+    public static let few = 6
 
     public let year: Int, month: Int
     /// Earliest first.
@@ -43,16 +45,16 @@ public struct MonthPage: Hashable, Sendable, Identifiable {
     public var painted: [DayMark] {
         let drawable = glasses.filter { $0.recipe != nil }
         let order = drawable.filter(\.isDrunk).reversed() + drawable.filter { !$0.isDrunk }.reversed()
-        return order.prefix(panes).sorted { ($0.day, $0.title) < ($1.day, $1.title) }
+        return order.prefix(Self.most).sorted { ($0.day, $0.title) < ($1.day, $1.title) }
     }
-
-    private var panes: Int { Self.panes }
 
     /// The month as one picture, stained glass unless another was chosen. The same drinks always give the same document, so its paint is made once.
     public func painting(in catalog: Catalog) -> DrinkMenu {
         var menu = DrinkMenu(id: Self.name("month-\(id)"), title: L10n.date(first.date, template: "LLLL"), now: first.date)
         if L10n.isChinese || ["ja", "ko"].contains(L10n.language) { menu.subtitle = Self.english.monthSymbols[month - 1] }
         menu.selectedPosterStyle = style
+        let painted = painted
+        if painted.count > Self.few { menu.designOptions.month = id }
         for glass in painted {
             guard let recipe = glass.recipe, menu.add(recipe, catalog: catalog) else { continue }
             menu.drinks[menu.drinks.count - 1].id = Self.name("glass-" + recipe.id)

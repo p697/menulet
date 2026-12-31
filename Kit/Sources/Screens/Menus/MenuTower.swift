@@ -89,6 +89,7 @@ enum TowerSheet: PictureSheet {
 
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
         guard !drinks.isEmpty, let easel = PigmentEasel(width: shape.width, tall: shape.height) else { return MenuPrint(sheet: nil) }
+        if shape.crowd { return tiers(drinks, cups, shape, easel) }
         let glasses = cups.map { TowerGlass($0) }, bodies = drinks.map { MenuPigments.stature($0.glass) }, names = drinks.map { setting($0.name) }
         let alone = drinks.count == 1 ? monument(glasses[0], bodies[0], names[0], shape) : nil
         let (stage, stands, labels) = alone.map { ($0.stage, [$0.stand], [$0.label]) } ?? piled(glasses, bodies, names, shape)
@@ -111,6 +112,59 @@ enum TowerSheet: PictureSheet {
         return MenuPrint(sheet: easel.finish(), marks: labels.sorted { $0.drink < $1.drink }.map {
             MenuPigments.mark($0.drink, x: across($0.box.midX), y: $0.box.midY, width: $0.box.width, height: $0.box.height, type: $0.type, color: $0.color)
         }, plates: plates)
+    }
+
+    /// More of them than could stand on each other's rims: trays, carried on the heads of the tallest, and the whole of it a
+    /// little out of true. The higher a tray, the shorter.
+    nonisolated private static func tiers(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape, _ easel: PigmentEasel) -> MenuPrint {
+        let stage = Stage(shape), rows = MenuPigments.Crowd.shape(drinks.count, tall: true), glasses = cups.map { TowerGlass($0) }, last = rows.count - 1
+        func across(_ x: Double) -> Double { shape.mirrored ? 1080 - x : x }
+        var start = 0
+        let sets = rows.map { count -> Range<Int> in defer { start += count }; return start..<(start + count) }
+        let sizes = zip(drinks, cups).map { drink, cup -> CGSize in
+            let tall = MenuPigments.stature(drink.glass) / cup.body
+            return CGSize(width: tall * cup.aspect, height: tall)
+        }
+        let bodies = drinks.map { MenuPigments.stature($0.glass) }, tray = 13.0, wide = stage.right - stage.left - 24, middle = (stage.left + stage.right) / 2
+        let spans = sets.indices.map { wide * (0.66 + 0.34 * Double($0) / Double(max(1, last))) }
+        // What hangs on a rim may stand up past the tray over it; a tray lies on the glass itself.
+        let highs = sets.map { row in row.map { bodies[$0] }.max() ?? 1 }, crown = sets[0].map { sizes[$0].height }.max() ?? 1
+        var scale = (stage.horizon - stage.top - 34 - tray * Double(last)) / (highs.dropFirst().reduce(0, +) + crown)
+        for (r, row) in sets.enumerated() { scale = min(scale, spans[r] * 0.97 / row.reduce(0) { $0 + sizes[$1].width }) }
+        // Where the glasses are low the trays stand further apart than their glasses are high: none of them, then, but the ground comes up.
+        var foot = stage.horizon + 13, stands: [(drink: Int, foot: CGPoint, degrees: Double, tall: Double)] = [], trays: [(left: CGPoint, right: CGPoint)] = []
+        for r in sets.indices.reversed() {
+            let row = sets[r], sway = r == last ? 0 : (r % 2 == 0 ? -1.0 : 1) * (10 + 5 * Double(last - r)), tilt = r == last ? 0 : (r % 2 == 0 ? 1.0 : -1) * 0.011
+            let left = middle + sway - spans[r] / 2, air = (spans[r] - row.reduce(0) { $0 + sizes[$1].width } * scale) / Double(row.count)
+            func floor(_ x: Double) -> Double { foot + (x - middle) * tilt }
+            if r != last { trays.append((CGPoint(x: left - 6, y: floor(left - 6)), CGPoint(x: left + spans[r] + 6, y: floor(left + spans[r] + 6)))) }
+            var x = left + air / 2
+            for i in row {
+                let size = CGSize(width: sizes[i].width * scale, height: sizes[i].height * scale), lean = Double(drinks[i].seed % 5 - 2) * 0.7
+                stands.append((i, CGPoint(x: x + glasses[i].axis * size.width, y: floor(x + size.width / 2) + 2), lean + tilt * 57.3, size.height))
+                x += size.width + air
+            }
+            foot -= highs[r] * scale + tray
+        }
+        let plates = stands.sorted { $0.drink < $1.drink }.map { s -> CGRect in
+            let cup = cups[s.drink], w: Double = s.tall * cup.aspect / cup.bounds.width, h: Double = s.tall / cup.bounds.height
+            let axis: Double = (cup.bounds.minX + glasses[s.drink].axis * cup.bounds.width) * w
+            return CGRect(x: across(s.foot.x) - (shape.mirrored ? w - axis : axis), y: s.foot.y - cup.bounds.maxY * h, width: w, height: h).applying(.init(scaleX: 1 / 1080, y: 1 / 1080))
+        }
+        guard !shape.bare else { return MenuPrint(plates: plates) }
+        easel.moon(stage.middle, radius: stage.radius, horizon: stage.horizon, sky: ground, pale: moon, dust: dust, mirrored: shape.mirrored)
+        for tray in trays {
+            let page = easel.page
+            page.setLineCap(.round)
+            for (width, color, down) in [(13.0, ink, 0.0), (5.0, RGB(hex: "#E24A2B"), -1.5)] {
+                page.setLineWidth(width)
+                page.setStrokeColor(red: color.r, green: color.g, blue: color.b, alpha: 1)
+                page.addLines(between: [CGPoint(x: across(tray.left.x), y: tray.left.y + 7 + down), CGPoint(x: across(tray.right.x), y: tray.right.y + 7 + down)])
+                page.strokePath()
+            }
+        }
+        for s in stands { easel.stand(cups[s.drink], axis: glasses[s.drink].axis, tall: s.tall, on: CGPoint(x: across(s.foot.x), y: s.foot.y), degrees: shape.mirrored ? -s.degrees : s.degrees, flipped: shape.mirrored) }
+        return MenuPrint(sheet: easel.finish(), plates: plates)
     }
 
     /// One glass alone gets a monument: the ground rises under it, with its name written there as large as it goes.

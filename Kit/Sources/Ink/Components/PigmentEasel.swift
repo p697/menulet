@@ -14,8 +14,10 @@ public final class PigmentEasel {
         public let color: RGB
         /// Leaning around the middle of its foot.
         public var degrees: Double
-        public init(image: CGImage, picture: CGRect, body: CGRect, color: RGB, degrees: Double = 0) {
-            (self.image, self.picture, self.body, self.color, self.degrees) = (image, picture, body, color, degrees)
+        /// The name of the print, where it is one.
+        public var plate: String?
+        public init(image: CGImage, picture: CGRect, body: CGRect, color: RGB, degrees: Double = 0, plate: String? = nil) {
+            (self.image, self.picture, self.body, self.color, self.degrees, self.plate) = (image, picture, body, color, degrees, plate)
         }
     }
 

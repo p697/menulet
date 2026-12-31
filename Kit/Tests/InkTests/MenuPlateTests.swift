@@ -36,6 +36,12 @@ struct MenuPlateTests {
         return (alpha, light, n)
     }
 
+    /// Bare paper between a leaf, an umbrella or a handle and the glass is not part of the drink.
+    @Test(arguments: [("blue_hawaii", 52.0, 10.0), ("lemon_mint", 35, 13), ("caffe_corretto_sambuca", 19, 44), ("mai_tai", 51, 22)]) func noPaperIsShutIn(_ key: String, _ x: Double, _ y: Double) throws {
+        let film = try film(key), unit = Double(film.side) / 100
+        #expect(film.alpha[Int(y * unit) * film.side + Int(x * unit)] < 20)
+    }
+
     /// The wall shows through a foot and a stem as it does through an empty rim, and never through the drink or through porcelain.
     @Test(arguments: ["espresso_martini", "daiquiri", "dry_martini", "margarita"]) func aStemIsGlass(_ key: String) throws {
         let film = try film(key), cut = try #require(PaintCut.all[key]), n = film.side, floor = try #require(cut.profile.last?.first), surface = try #require(cut.profile.first?.first)

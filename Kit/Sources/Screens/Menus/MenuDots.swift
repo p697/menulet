@@ -35,16 +35,22 @@ enum DotsSheet: PictureSheet {
     }
 
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
-        let line = drinks.count == 1 ? 62.0 : drinks.count == 2 ? 54 : 46
+        let line = drinks.count == 1 ? 62.0 : drinks.count == 2 ? 54 : shape.crowd ? 40 : 46
         func stand(_ lines: Double) -> [MenuPigments.Place] {
-            self.stand(drinks, cups, top: shape.head * 1080 + 22, bottom: shape.height * 1080 - frame - 18, caption: lines * line + 32, mirrored: shape.mirrored)
+            if shape.crowd {
+                var rows = MenuPigments.Rows(top: shape.head * 1080 + 26, bottom: shape.height * 1080 - frame - (shape.nameless ? 22 : 10), sides: [(44, 1036)],
+                                             caption: shape.nameless ? 14 : lines * line + 18, fill: 0.92, crowd: true)
+                rows.loose = true
+                return rows.stand(drinks, cups, mirrored: shape.mirrored)
+            }
+            return self.stand(drinks, cups, top: shape.head * 1080 + 22, bottom: shape.height * 1080 - frame - 18, caption: lines * line + 32, mirrored: shape.mirrored)
         }
         // Names a little too long for one line are all set a little smaller; much longer ones get a second line.
         var lines = 1.45, places = stand(lines), type = line * (places.map { ($0.cell - 14) / (drinks[$0.drink].ems * line * (drinks[$0.drink].latin ? 1.13 : 1.04)) }.min() ?? 1)
         if type < line * 0.8 { (lines, type) = (2.5, line); places = stand(lines) }
         type = min(type, line)
         let last = places.last?.row ?? 0
-        let marks = places.map {
+        let marks = shape.nameless ? [] : places.map {
             MenuPigments.mark($0.drink, x: $0.x, y: $0.foot + 6 + lines * line / 2, width: $0.cell - 14, height: lines * line, type: type, color: $0.row == last ? cream : ink)
         }
         return MenuPrint(sheet: Lawn(drinks, places, cups, marks, shape)?.paint(), marks: marks, plates: places.map { $0.plate(cups[$0.drink]) })
@@ -120,6 +126,8 @@ private struct Lawn {
     private let scene: PigmentEasel.Draft, glass: PigmentEasel.Draft, haze: PigmentEasel.Draft, shade: PigmentEasel.Draft
     private let outline: PigmentSilhouette
     private let names: [(box: CGRect, long: Double, pale: Bool)]
+    /// How large the dots of a glass are: the smaller the glasses, the smaller.
+    private let fine: Double
     /// Where the hills, the bank, the edge of the shade and the deep of it lie on this page.
     private let hills: Double, shore: Double, dusk: Double, deep: Double
 
@@ -128,6 +136,7 @@ private struct Lawn {
         let stand = places.map { PigmentEasel.Cup(image: cups[$0.drink].image, picture: $0.picture(cups[$0.drink]), body: $0.body, color: DotsSheet.ground) }
         let front = places.filter { $0.row == first.row }, back = places.filter { $0.row == last.row }, high = front.map(\.height).max() ?? 0
         (self.easel, H, mirrored, titled) = (easel, easel.tall, shape.mirrored, shape.head * 1080 > 40)
+        fine = places.count < 3 ? 1.28 : !shape.crowd ? 1 : places.count <= 12 ? 0.86 : places.count <= 20 ? 0.74 : 0.62
         // The first glasses rise over the water, the last ones into the shade; a single row does both.
         hills = max(110, shape.head * 1080 - 4)
         shore = max(hills + 190, (front.map(\.foot).min() ?? 0) - high * 0.40)
@@ -260,7 +269,7 @@ private struct Lawn {
 
     /// The glasses in the finest dots of the page (larger where they stand larger), and a string of beads round each: dark in the sun, pale in the shade.
     private func drinks(_ brush: inout PigmentDots) {
-        let all = CGRect(x: 0, y: 0, width: 1080, height: H), size = names.count < 3 ? 1.28 : 1
+        let all = CGRect(x: 0, y: 0, width: 1080, height: H), size = fine
         for (gap, r, play) in [(6.6 * size, 4.9 * size, 0.3), (5.2 * size, 2.6 * size, 0.5)] {
             brush.scatter(all, gap: gap) { brush, x, y in
                 guard outline.holds(x, y) else { return }

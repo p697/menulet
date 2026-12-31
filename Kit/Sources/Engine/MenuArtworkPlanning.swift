@@ -23,7 +23,7 @@ public extension DrinkMenu {
     /// Pages balance estimated visual weight, not just count. No recipe can be lost, copied or reordered.
     func artworkPages(in catalog: Catalog) -> [[Drink]] {
         guard !drinks.isEmpty else { return [] }
-        if designOptions.longImage { return [drinks] }
+        if designOptions.longImage || designOptions.month != nil { return [drinks] }
         let count = min(drinks.count, max(1, designOptions.pageCount ?? recommendedPageCount))
         guard count > 1 else { return [drinks] }
         let weights = drinks.map { artworkWeight($0, in: catalog) }
@@ -32,7 +32,7 @@ public extension DrinkMenu {
     }
 
     var recommendedPageCount: Int {
-        max(1, (drinks.count + selectedPosterStyle.capacity - 1) / selectedPosterStyle.capacity)
+        designOptions.month != nil ? 1 : max(1, (drinks.count + selectedPosterStyle.capacity - 1) / selectedPosterStyle.capacity)
     }
 
     private func artworkWeight(_ drink: Drink, in catalog: Catalog) -> Double {

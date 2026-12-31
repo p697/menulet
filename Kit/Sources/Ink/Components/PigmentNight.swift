@@ -3,7 +3,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
-/// A dark room with one warm lamp behind the drinks, and the polished counter they stand on. Measured like `PigmentEasel`.
+/// A dark green room with one lamp behind the drinks, and the polished counter they stand on. Measured like `PigmentEasel`.
 public struct NightRoom {
     public struct Glass {
         /// The drink as it looks in the dark, and the same picture with everything inside its outline covered.
@@ -45,12 +45,15 @@ public struct NightRoom {
 
     // MARK: The room
 
+    /// How far each wash around the lamp reaches, in radii of the arc, and how much light it lays on.
+    private static let washes: [(Double, Double)] = [(0.42, 0.085), (0.66, 0.075), (0.88, 0.06), (1.12, 0.035)]
+
     /// Wall, lamp light, arc and counter, pixel by pixel: so much dark needs a grain, or it falls into bands.
     private func room(_ easel: PigmentEasel) -> CGImage? {
         let w = easel.width, h = easel.height, unit = 1 / easel.scale, tall = easel.tall
         typealias Light = SIMD3<Double>
         let wall = Light(10, 41, 33) / 255, wood = Light(7, 25, 21) / 255, end = Light(ground.r, ground.g, ground.b)
-        let glow = Light(1, 0.58, 0.24), gold = Light(0.95, 0.75, 0.42), middle = crown + radius
+        let glow = Light(0.42, 0.78, 0.58), gold = Light(0.95, 0.75, 0.42), middle = crown + radius
         func bell(_ v: Double) -> Double { exp(-v * v) }
         var bytes = [UInt8](repeating: 255, count: w * h * 4), dice = PigmentDice(9)
         bytes.withUnsafeMutableBufferPointer { out in
@@ -65,13 +68,22 @@ public struct NightRoom {
                     if under < 1 {
                         let coarse: Double = PigmentEasel.grain(x / 210, y / 150) * 0.6, medium: Double = PigmentEasel.grain(x / 64 + 40, y / 47) * 0.27
                         let plaster: Double = coarse + medium + PigmentEasel.grain(x / 21, y / 17 + 90) * 0.13 - 0.5
-                        let far: Double = (across * across + down * down) / (radius * radius)
-                        let light: Double = exp(-far * 2.1) * 0.43 + exp(-far * 0.55) * 0.045
+                        // The lamp is laid on in washes, each drying to an edge of its own.
+                        let bendX: Double = (PigmentEasel.grain(x / 130 + 7, y / 130) - 0.5) * 64, bendY: Double = (PigmentEasel.grain(x / 130, y / 130 + 31) - 0.5) * 64
+                        let fringe: Double = (PigmentEasel.grain(x / 19 + 3, y / 19) - 0.5) * 16
+                        let reach: Double = ((across + bendX) * (across + bendX) + (down + bendY) * (down + bendY)).squareRoot() + fringe
+                        var light = 0.035
+                        for (size, strength) in Self.washes {
+                            let off: Double = reach / radius - size
+                            light += strength * (1 - PigmentEasel.smooth(-0.022, 0.014, off)) * (0.86 + 0.5 * bell((off + 0.03) / 0.035))
+                        }
                         let away: Double = (across * across / 672_400 + down * down / 1_102_500).squareRoot()
-                        // Where the lamp is, its gold takes the place of the green instead of turning it to olive.
-                        let shade: Double = (1.28 - 0.86 * PigmentEasel.smooth(0, 1.15, away)) * (1 + plaster * 0.5) * (1 - light * 1.5)
-                        let ring: Double = (across * across + turn * turn).squareRoot() - radius
-                        let arc: Double = (bell(ring / 1.22) * 0.74 + bell(ring / 11.4) * 0.085) * high
+                        let brush: Double = PigmentEasel.grain(x / 330 + PigmentEasel.grain(y / 70, 5) * 3, y / 8.5) * 0.62 + PigmentEasel.grain(x / 140, y / 27 + 60) * 0.38 - 0.5
+                        let shade: Double = (1.28 - 0.86 * PigmentEasel.smooth(0, 1.15, away)) * (1 + plaster * 0.55 + brush * 0.62)
+                        // One stroke of a fine brush around it, thick and thin, and dry in places.
+                        let ring: Double = (across * across + turn * turn).squareRoot() - radius + (PigmentEasel.grain(x / 85, y / 85 + 12) - 0.5) * 9
+                        let laden: Double = PigmentEasel.grain(x / 52 + 80, y / 52), dry: Double = PigmentEasel.smooth(0.22, 0.5, laden * 0.7 + PigmentEasel.grain(x / 3.1, y / 3.1) * 0.3)
+                        let arc: Double = (bell(ring / (0.8 + 1.7 * laden)) * 0.74 * dry + bell(ring / 11.4) * 0.06) * high
                         let warm: Double = light * (1 + plaster * 0.32) + (ring < 1 ? 0.022 : 0)
                         c = wall * shade
                         c += glow * warm
@@ -206,7 +218,7 @@ public struct NightRoom {
         var held: Float = 0, all: Float = 0
         for i in 0..<count { let v = inside.v[i] * cover.v[i]; held += chroma.v[i] * v; all += v }
         // How nearly the drink is water. Water holds light, not milk.
-        let clear = 1 - step(0.125, 0.15, held / max(1, all))
+        let clear = PaintRest.all[key]?.isOpaque == true || PlateGuide.crowns.contains(key) ? 0 : 1 - step(0.125, 0.17, held / max(1, all))
 
         // White paper that runs on from the outside between a garnish and the rim is the room as well; cream and ice are less white.
         let rim = min(h, max(0, Int(level * Float(side)) - top))
@@ -277,7 +289,7 @@ public struct NightRoom {
         let fine = bright.soft(1), hue = (0..<3).map { k in film { Float(paint[$0 * 4 + k]) / 255 }.soft(7) }
 
         typealias Light = SIMD3<Float>
-        let ivory = Light(1, 0.955, 0.86), pale = Light(0.98, 0.87, 0.57), honey = Light(0.28, 0.20, 0.08), lamp = Light(1.03, 0.985, 0.925)
+        let ivory = Light(1, 0.955, 0.86), frost = Light(0.90, 0.955, 0.94), lamp = Light(1.03, 0.985, 0.925)
         var out = [UInt8](repeating: 0, count: count * 4)
         for i in 0..<count where cover.v[i] > 0 {
             let c = Light(Float(paint[i * 4]), Float(paint[i * 4 + 1]), Float(paint[i * 4 + 2])) / 255
@@ -291,13 +303,12 @@ public struct NightRoom {
             var glass: Light = ivory * (shine * (1 - breath)) + own, veil: Float = 0.045 + 0.955 * line
             let water: Float = inside.v[i] * clear
             if water > 0 {
-                // Its shadows are the room and its lights the lamp: the painting as it is, with far more between dark and pale,
-                // on the way from amber over pale gold to white.
-                let depth: Float = pow(bright.v[i], 2.9), soft = Light(hue[0].v[i], hue[1].v[i], hue[2].v[i]), grey: Float = soft.sum() / 3
-                let low: Light = honey + (pale - honey) * min(1, depth / 0.62), high: Light = (ivory - pale) * max(0, (depth - 0.62) / 0.38)
-                let tint: Light = (low + high + (soft - grey) * 0.8).clamped(lowerBound: .zero, upperBound: .one)
-                glass = glass * (1 - water) + tint * water
-                veil = veil * (1 - water) + (0.55 + 0.4 * depth) * water
+                // On white paper water was drawn with its shadows. In the dark those are its lights: the edges of the ice, the
+                // bubbles, the line of the surface. Between them is the room, with a breath of cold light in it and no colour.
+                let far: Float = (hue[0].v[i] + hue[1].v[i] + hue[2].v[i]) / 3, relief: Float = min(1, max(0, bright.v[i] - far - 0.01) * 5)
+                let drawn: Float = pow(step(0.04, 0.42, 1 - fine.v[i]), 0.8)
+                glass = glass * (1 - water) + (frost * (0.80 + 0.2 * relief)) * water
+                veil = veil * (1 - water) + min(0.92, 0.085 + 0.62 * drawn + 0.34 * relief) * water
             }
             let grey: Float = c.sum() / 3, warm: Light = ((c - grey) * 1.2 + grey) * lamp
             let through: Float = (1 - body) * (1 - paper.v[i]) * veil, alpha: Float = body + through

@@ -3,7 +3,7 @@
     python scripts/animation/pour-masks/cut.py <proof dir> [--write] [id ...]
 
 Needs numpy, scipy and pillow. Proof sheets go to <proof dir>; --write also replaces the masks in the app
-(Coast/pour/<id>.webp: R object, G how far inside the wall, B garnish) and Coast/pour.json.
+(Coast/pour/<id>.webp: R object, G how far inside the wall, B garnish) and Coast/pour.json. Run patch.py afterwards.
 
 A glass is the same left and right while a handle, a straw or a slice of lemon is not. So the axis is where the picture
 mirrors best, and the outline is the line drawn on both sides of it. The wall is as thick as the paper left between that
