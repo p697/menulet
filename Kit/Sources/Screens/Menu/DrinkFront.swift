@@ -28,7 +28,7 @@ struct DrinkFront: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// The colour on its way from the glass to its day.
+    /// The colour on its way from the glass to the month.
     @State private var bead: Bead?
     @State private var landed = false
     /// Said once, under the first drink that gave a day its colour.
@@ -40,7 +40,7 @@ struct DrinkFront: View {
     static func area(on page: PaintFrame, type: DynamicTypeSize, today: TodayPage?, recipe: Recipe?) -> CGRect {
         let large = type.isAccessibilitySize, grown = max(1, scale(type))
         let head = (large ? 156 : 98 * (1 + (grown - 1) * 0.5)) + (today == nil ? 0 : dayLine * grown)
-        let foot = (large ? 146 : 79) + (today.map { tale(type, says(recipe, $0), width: page.size.width - 2 * margin) + MonthStrip.height } ?? 0)
+        let foot = (large ? 146 : 79) + (today.map { tale(type, says(recipe, $0), width: page.size.width - 2 * margin) + MonthKeepsake.height } ?? 0)
         let floor = page.bend.map { $0.lowerBound - 14 } ?? (page.size.height - foot - 6)
         return CGRect(x: 0, y: head, width: page.size.width, height: max(120, floor - head))
     }
@@ -134,7 +134,7 @@ struct DrinkFront: View {
                 actions(recipe).opacity(leaving ? 0 : clear)
             }
             if let today {
-                MonthStrip(page: today, viewing: viewing, awaits: bead != nil, landed: landed, choose: look, back: { goBack(today) }).opacity(leaving ? 0 : clear)
+                MonthKeepsake(page: today, catalog: catalog, awaits: bead != nil).opacity(leaving ? 0 : clear)
             }
         }
         .padding(.top, facing ? 18 : 6).padding(.bottom, 7)
@@ -176,7 +176,6 @@ struct DrinkFront: View {
 
     private func step(by count: Int) {
         guard deck.count > 1 else { return }
-        DrinkDeck.shared.viewing = nil
         let from = stage.heading.flatMap { drink in deck.firstIndex { $0.id == drink.id } } ?? (count > 0 ? -1 : 0), next = (from + count + deck.count) % deck.count
         guard let drink = PaintDrink.of(deck[next], catalog: catalog) else { return }
         // Swiped away and back, today's glass is as it was left: nobody has poured it yet.
@@ -201,17 +200,12 @@ struct DrinkFront: View {
 
     // MARK: The day
 
-    private var viewing: Day? { DrinkDeck.shared.viewing }
-
-    /// Which day this glass belongs to, and the way back to today's. That it is today's the tab below already says.
+    /// The day, or the way back to its own glass. That it is today's the tab below already says.
     private func dayLine(_ today: TodayPage, _ recipe: Recipe) -> some View {
         WordFlow(spacing: 12) {
-            if let viewing, let mark = today.marks[viewing] {
-                Text(verbatim: today.date(viewing) + L10n.clauseSeparator + (mark.isDrunk && !mark.isServed ? L10n.tr("喝过") : L10n.tr("倒过")))
-            } else if recipe.id == today.pick?.id {
+            if recipe.id == today.pick?.id {
                 Text(verbatim: today.date(today.day))
-            }
-            if viewing != nil || recipe.id != today.pick?.id {
+            } else {
                 Button { goBack(today) } label: {
                     Text(L10n.tr("回到今天")).foregroundStyle(theme.accent).contentShape(.rect.inset(by: -12))
                 }
@@ -226,7 +220,7 @@ struct DrinkFront: View {
     /// long for its lines is told in fewer sentences.
     @ViewBuilder private func tale(_ today: TodayPage, _ recipe: Recipe) -> some View {
         let full = stage.poured >= 0.999, empty = stage.poured <= 0.001
-        let story = TodayPage.tellings(recipe), why = recipe.id == today.pick?.id && viewing == nil ? today.reason ?? recipe.tagline : recipe.tagline
+        let story = TodayPage.tellings(recipe), why = recipe.id == today.pick?.id ? today.reason ?? recipe.tagline : recipe.tagline
         // Settled while the last garnish still falls and the line is hidden, so it never comes up through another.
         let tells = isTelling || full && stage.isBusy && today.isOpen && !hasColoured
         let texts = tells ? [L10n.tr("今天的颜色，留在{0}里了", L10n.date(today.day.date, template: "LLLL"))] : full ? story : [why]
@@ -258,19 +252,7 @@ struct DrinkFront: View {
         .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
     }
 
-    private func look(_ mark: DayMark) {
-        guard let recipe = mark.recipe, let drink = PaintDrink.of(recipe, catalog: catalog) else {
-            // A drink of the reader's own has no print to stand here; its page has it.
-            if let recipe = mark.recipe { open(recipe) }
-            return
-        }
-        isTelling = false
-        DrinkDeck.shared.viewing = mark.day
-        stage.show(drink, entrance: .painted)
-    }
-
     private func goBack(_ today: TodayPage) {
-        DrinkDeck.shared.viewing = nil
         guard let drink = today.pick.flatMap({ PaintDrink.of($0, catalog: catalog) }) else { return }
         DrinkDeck.shared.follow([])
         stage.show(drink, entrance: today.isOpen ? .waiting : .painted)
@@ -280,8 +262,7 @@ struct DrinkFront: View {
     private func filled(_ recipe: Recipe) {
         guard let today, let drink = stage.drink, drink.id == recipe.id else { return }
         let isFirst = today.isOpen
-        DrinkDeck.shared.viewing = nil
-        // The day is written down now, whatever becomes of the drop; only the row waits for it to land.
+        // The day is written down now, whatever becomes of the drop; only the picture waits for it to land.
         if isFirst, !reduceMotion, let color = recipe.look.colors.first, let surface = stage.surface { bead = Bead(color: color, from: surface) }
         today.actions.pour(recipe)
         guard isFirst else { return }
@@ -292,7 +273,7 @@ struct DrinkFront: View {
         }
     }
 
-    /// The drop, out of the glass and into its place in the row.
+    /// The drop, out of the glass and into the month.
     @ViewBuilder private func flight(to place: Anchor<CGPoint>?) -> some View {
         if let bead, let place {
             GeometryReader { page in
@@ -323,7 +304,7 @@ struct DrinkFront: View {
     /// word lies on the glass.
     @ViewBuilder private func middle(_ recipe: Recipe) -> some View {
         let mark = today.flatMap { $0.marks[$0.day] }
-        if let today, stage.poured >= 0.999, !stage.isBusy, viewing == nil, mark?.recipe?.id == recipe.id || today.drunk.contains(recipe.id) {
+        if let today, stage.poured >= 0.999, !stage.isBusy, mark?.recipe?.id == recipe.id || today.drunk.contains(recipe.id) {
             let had = today.drunk.contains(recipe.id)
             HStack(spacing: 0) {
                 Button { if had { today.actions.open(recipe) } else { today.actions.drink(recipe) } } label: {
@@ -408,7 +389,7 @@ private struct Fade: ViewModifier {
     }
 }
 
-/// The colour a day takes, thrown up out of the glass and falling into the row.
+/// The colour a day takes, thrown up out of the glass and falling into the month's picture.
 private struct Bead: Equatable {
     let color: String
     /// On the screen.

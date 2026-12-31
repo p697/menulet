@@ -40,6 +40,19 @@ import Testing
         #expect(!deck.awaits(tonic, today: today("shirley_temple"), on: stage))
     }
 
+    /// The foot of the page has this month's picture, and before its first glass the last one there was. It never looks ahead.
+    @Test func theLastMonthPaintedStandsUntilTheNextBegins() throws {
+        let negroni = try #require(Catalog.shared.recipe("negroni"))
+        func mark(_ month: Int, _ recipe: Recipe? = negroni) -> DayMark { DayMark(day: Day(year: 2026, month: month, day: 4), title: "", recipe: recipe, colors: [], isDrunk: false) }
+        let day = Day(year: 2026, month: 12, day: 1)
+        func shown(_ marks: DayMark...) -> MonthPage { TodayPage(day: day, pick: nil, reason: nil, marks: [:], months: MonthPage.pages(of: marks)).month }
+        #expect(shown(mark(11), mark(12)).month == 12)
+        #expect(shown(mark(9), mark(11)).month == 11)
+        #expect(shown(mark(11), mark(12, nil)).month == 11, "A drink without a glass to draw is not a picture yet")
+        #expect(shown().month == 12 && shown().painted.isEmpty)
+        #expect(TodayPage(day: Day(year: 2026, month: 10, day: 9), pick: nil, reason: nil, marks: [:], months: MonthPage.pages(of: [mark(11), mark(9)])).month.month == 9)
+    }
+
     @Test(arguments: L10n.languages.map(\.id)) func theWordsUnderAGlassHaveRoom(_ language: String) {
         L10n.$override.withValue(language) {
             let catalog = Catalog.shared, page = PaintFrame(size: CGSize(width: 375, height: 640))

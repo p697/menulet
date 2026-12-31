@@ -29,9 +29,9 @@ struct FollowAlongContainer: View {
                                  catalog: catalog, openedRecipe: opened.recipe),
                     actions: .init(
                         close: { dismiss() },
-                        finish: { tasted in
+                        finish: { tasted, verdict in
                             router.finishFollowing(recipeID: snapshot.recipe.id, snapshot: snapshot.tasted(tasted, catalog: catalog),
-                                                   beforeTasting: tasted.isEmpty ? nil : snapshot)
+                                                   beforeTasting: tasted.isEmpty ? nil : snapshot, verdict: verdict)
                         },
                         shelve: { model.shelve($0) },
                         adjust: { adjusting = true }

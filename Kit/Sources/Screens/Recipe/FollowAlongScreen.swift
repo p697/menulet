@@ -36,15 +36,15 @@ public struct FollowAlongScreen: View {
     public struct Actions {
         public var close: () -> Void
         /// The drinks are made: go on to log them, all `Model.servings` of them, with what 尝一口 added (each remedy
-        /// poured in, in order).
-        public var finish: ([TasteFix.Remedy]) -> Void
+        /// poured in, in order) and the answer that still stood at the end.
+        public var finish: ([TasteFix.Remedy], TasteFix.Verdict?) -> Void
         /// Puts a missing ingredient on the shopping list. Without it the prep list has no cart buttons.
         /// Puts a missing ingredient on the shelf.
         public var shelve: ((Ingredient) -> Void)?
         /// "这次换一下": opens `MeasureSheet` for this drink. Without it the prep list offers no change.
         public var adjust: (() -> Void)?
 
-        public init(close: @escaping () -> Void, finish: @escaping ([TasteFix.Remedy]) -> Void, shelve: ((Ingredient) -> Void)? = nil,
+        public init(close: @escaping () -> Void, finish: @escaping ([TasteFix.Remedy], TasteFix.Verdict?) -> Void, shelve: ((Ingredient) -> Void)? = nil,
                     adjust: (() -> Void)? = nil) {
             self.close = close
             self.finish = finish
@@ -212,7 +212,7 @@ public struct FollowAlongScreen: View {
 
     /// What the filled button at the bottom does, also bound to Return and Space.
     private func primaryAction() {
-        if plan.steps.isEmpty { actions.close() } else if index == doneIndex { actions.finish(tasted) } else { go(index + 1) }
+        if plan.steps.isEmpty { actions.close() } else if index == doneIndex { actions.finish(tasted, verdict) } else { go(index + 1) }
     }
 
     private func announce(_ index: Int) {
@@ -848,6 +848,16 @@ extension TasteFix.Verdict {
         case .justRight: L10n.tr("刚好")
         }
     }
+
+    /// The same answer as the journal words it, for next time.
+    public var tag: JournalTag {
+        switch self {
+        case .tooSour: .preset(.sweeter)
+        case .tooSweet: .preset(.moreSour)
+        case .tooStrong: .preset(.tooStrong)
+        case .justRight: .preset(.justRight)
+        }
+    }
 }
 
 private struct DonePage: View {
@@ -1369,24 +1379,70 @@ private struct ToolShelf: View {
     let tools: [BarTool]
     /// Drinks being made: a serving glass each.
     let glasses: Int
+    /// The one that was asked about.
+    @State private var asked: BarTool?
     @Environment(\.inkTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        WrappingRow(spacing: 12, rowSpacing: 18) {
-            ForEach(tools, id: \.self) { tool in
-                VStack(spacing: 8) {
-                    BarToolIllustration(tool, seed: InkRandom.hash(tool.name)).frame(width: 60, height: 84)
-                    Text(label(tool)).font(InkFont.caption(14)).foregroundStyle(theme.ink).fixedSize()
+        VStack(alignment: .leading, spacing: 14) {
+            WrappingRow(spacing: 12, rowSpacing: 18) {
+                ForEach(tools, id: \.self) { tool in
+                    Button { asked = asked == tool ? nil : tool } label: {
+                        VStack(spacing: 8) {
+                            BarToolIllustration(tool, seed: InkRandom.hash(tool.name)).frame(width: 60, height: 84)
+                            Text(label(tool)).font(InkFont.caption(14)).foregroundStyle(asked == tool ? theme.accent : theme.ink).fixedSize()
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton)
+                    .accessibilityLabel(label(tool, spoken: true)).accessibilityValue(tool.atHome ?? "")
+                    .accessibilityIdentifier("follow.tool")
                 }
             }
+            if let asked, let home = asked.atHome {
+                Text(home).font(InkFont.body(16)).foregroundStyle(theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    .id(asked).transition(.opacity).accessibilityHidden(true)
+            }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.tr("要用到：") + tools.map { label($0, spoken: true) }.joined(separator: L10n.listSeparator))
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: asked)
     }
 
     private func label(_ tool: BarTool, spoken: Bool = false) -> String {
         guard case .glass = tool, glasses > 1 else { return tool.name }
         return spoken ? L10n.tr("{0} 个{1}", glasses, tool.name) : "\(tool.name) × \(glasses)"
+    }
+}
+
+extension BarTool {
+    /// What does its work in a kitchen without one.
+    var atHome: String? {
+        switch self {
+        case .jigger: L10n.tr("没有也行，一平汤匙约 {0}。", Serving.text(for: Amount(15, .ml)))
+        case .barSpoon: L10n.tr("长柄的勺子都行。")
+        case .shaker: L10n.tr("能拧紧的大口玻璃罐也行。")
+        case .strainer: L10n.tr("细网筛也行。")
+        case .mixingGlass: L10n.tr("结实的大杯子都行。")
+        case .muddler: L10n.tr("擀面杖的一头也行。")
+        case .blender: L10n.tr("这杯要打成冰沙，得靠它。")
+        case .glass(let kind):
+            switch kind {
+            case .highball, .collins, .hurricane: L10n.tr("高一点的杯子都行。")
+            case .rocks: L10n.tr("矮一点的杯子都行。")
+            case .wine, .copperMug, .tiki, .julep: L10n.tr("大一点的杯子都行。")
+            case .coupe, .martini, .nickAndNora, .flute, .margarita, .snifter: L10n.tr("葡萄酒杯也行。")
+            case .irishCoffee, .teacup: L10n.tr("耐热的杯子都行。")
+            case .shot: L10n.tr("小杯子都行。")
+            }
+        case .ice(let kind):
+            switch kind {
+            case .cubes: L10n.tr("冰箱里冻的就行。")
+            case .bigCube, .sphere: L10n.tr("几块普通的冰也行。")
+            case .crushed: L10n.tr("把冰包在布里敲碎就行。")
+            case .none, .hot: nil
+            }
+        }
     }
 }
 

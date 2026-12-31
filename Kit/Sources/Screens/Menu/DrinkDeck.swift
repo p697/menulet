@@ -8,8 +8,6 @@ import SwiftUI
     public static let shared = DrinkDeck()
 
     private var picked: [Recipe] = []
-    /// A day looked back at from the month's row; its glass is not today's.
-    var viewing: Day?
     /// The day the first page was last set for.
     @ObservationIgnored var opened: Day?
     /// The day's drink as it was put on that page.
@@ -36,5 +34,5 @@ import SwiftUI
     }
 
     /// From here on a swipe goes through `recipes`, in the order they were found.
-    func follow(_ recipes: [Recipe]) { picked = recipes; viewing = nil }
+    func follow(_ recipes: [Recipe]) { picked = recipes }
 }
