@@ -108,7 +108,7 @@ enum FieldSheet: PictureSheet {
         if own.pale {
             let clear = max(0, 1 - own.strength / 0.06)
             return own.hue >= 105 ? DrinkVoice(0.51 - 0.12 * clear, 0.105 - 0.015 * clear, own.hue > 140 ? own.hue : own.hue + 8 + 6 * clear)
-                : DrinkVoice(0.62 - 0.08 * clear, 0.125, own.hue > 70 ? own.hue - 14 : own.hue)
+                : DrinkVoice(0.565 - 0.07 * clear, 0.125, own.hue > 70 ? own.hue - 14 : own.hue)
         }
         var voice = own.painted(taste)
         if own.dark { return voice }
@@ -139,7 +139,7 @@ enum FieldSheet: PictureSheet {
         let cool = (135..<320).contains(voice.hue), hue = voice.hue
         return .init(rim: (cool ? DrinkVoice(0.46, 0.13, hue + 42) : DrinkVoice(0.44, 0.165, hue > 320 ? hue - 20 : min(22, max(4, hue - 28)))).rgb,
                      deep: DrinkVoice(voice.light - 0.10, voice.strength * 1.06, hue + lean(hue)).rgb,
-                     main: voice.rgb, light: DrinkVoice(min(0.93, voice.light + 0.085), voice.strength * 0.92, hue + (cool ? -10 : (70..<100).contains(hue) ? 0 : 9)).rgb)
+                     main: voice.rgb, light: DrinkVoice(min(0.93, voice.light + 0.085), voice.strength * 0.92, hue + (cool ? -10 : (70..<100).contains(hue) ? -8 : 9)).rgb)
     }
     /// The low field under a single drink is the same colour late at night.
     nonisolated private static func floor(_ voice: DrinkVoice) -> ColourField.Glazes {

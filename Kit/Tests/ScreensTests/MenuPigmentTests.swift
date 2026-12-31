@@ -54,6 +54,15 @@ import UniformTypeIdentifiers
         }
     }
 
+    /// Two clear drinks side by side: each keeps its own green, and the clearer one is the lighter.
+    @Test func aMartiniIsNotTheGreenOfAMargarita() throws {
+        let (martini, margarita) = try (#require(Catalog.shared.recipe("dry_martini")), #require(Catalog.shared.recipe("margarita")))
+        let paint = [martini, margarita].map { recipe in DrinkVoice(MenuPigments.pigment(DrinkVoice(RGB(hex: recipe.look.colors[0])).rgb)) }
+        #expect(paint[0].light > paint[1].light + 0.03)
+        #expect(paint[0].hue > paint[1].hue + 8)
+        #expect(paint[0].strength < paint[1].strength)
+    }
+
     /// Read off the paint: the ink of each name against what lies under it, on every paper.
     @Test(arguments: DrinkMenu.Paper.allCases)
     func everyNameOnASkyCanBeRead(_ paper: DrinkMenu.Paper) throws {
