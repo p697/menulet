@@ -5,18 +5,23 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.*
+import com.ziweiliu.xiaojiudan.ui.drinking
+import com.ziweiliu.xiaojiudan.ui.pouring
+import com.ziweiliu.xiaojiudan.ui.puttingAway
+import com.ziweiliu.xiaojiudan.ui.stocking
+import com.ziweiliu.xiaojiudan.ui.togglePaint
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 
 data class AppContent(val bundle: CatalogBundle? = null, val state: AppState? = null, val error: String? = null)
-/** NEEDS_PLUS: the write was refused whole for the free personal recipe limit; the screen offers Menulet Plus. */
-enum class SaveStatus { SAVING, SAVED, NEEDS_PLUS }
+enum class SaveStatus { SAVING, SAVED }
 
 class MenuletViewModel(application: Application) : AndroidViewModel(application) {
     val repository = (application as MenuletApplication).repository
     val plus = (application as MenuletApplication).plus
+    val notes get() = repository.notes
     private val _content = MutableStateFlow(AppContent())
     val content = _content.asStateFlow()
     private val _message = MutableStateFlow<String?>(null)
@@ -51,12 +56,10 @@ class MenuletViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             try { repository.block(); _saves.value += key to SaveStatus.SAVED }
             catch (cancelled: CancellationException) { _saves.value -= key; throw cancelled }
-            catch (_: PlusRequiredException) { _saves.value += key to SaveStatus.NEEDS_PLUS }
             catch (error: Exception) { _saves.value -= key; showSaveError(error) }
         }
     }
     fun consumeSave(key: String) { if (_saves.value[key] == SaveStatus.SAVED) _saves.value -= key }
-    fun consumePlusRequest(key: String) { if (_saves.value[key] == SaveStatus.NEEDS_PLUS) _saves.value -= key }
     private fun showSaveError(error: Exception) {
         _message.value = when ((error as? BackupException)?.reason) {
                 BackupFailure.TOO_LARGE -> "数据总量已达到备份上限，请先导出并精简内容后再保存。"
@@ -64,5 +67,46 @@ class MenuletViewModel(application: Application) : AndroidViewModel(application)
                 else -> "保存失败，请检查输入并重试。"
             }
         }
+
+    // MARK: A glass a day, the shelf and evenings with friends
+
+    /** A glass was filled by hand: it is today's until another one is. */
+    fun pour(recipe: Recipe, words: L10n) = change { update { it.pouring(recipe, words.recipeName(recipe)) } }
+
+    /** "真喝了一杯". `onSaved` runs once the entry is really kept; a drink already written down today counts as kept. */
+    fun drink(recipe: Recipe, catalog: Catalog, words: L10n, onSaved: () -> Unit = {}) = change {
+        update { it.drinking(recipe, words.recipeName(recipe), catalog) }
+        onSaved()
+    }
+
+    /** Wets a pan or dries it. A bottle with a brand, a note or a twin is left alone; `rememberPaintToggle` opens it instead. */
+    fun togglePan(ingredient: String) = change { update { it.togglePaint(ingredient) } }
+
+    /** Everyday things that go on the shelf together. Nothing is ever taken off. */
+    fun stockPans(ingredients: Collection<String>) = change { update { it.stocking(ingredients) } }
+
+    fun repaint(month: MonthPage, style: MenuPosterStyle) = notes.repaint(month, style)
+
+    /** Today's drink, once it has been said. */
+    fun keepPick(pick: DailyPick) = notes.setPick(pick)
+
+    /** Takes the place of an evening still under way, so ask before calling it with one. */
+    fun startEvening(night: PartyNight) = notes.setNight(night)
+
+    /** One step of the evening under way: an order, a drink handed over, a page turned. */
+    fun changeEvening(step: (PartyNight) -> PartyNight) { notes.night.value?.let { notes.setNight(step(it)) } }
+
+    fun discardEvening() = notes.setNight(null)
+
+    /** Puts the evening away under the save key `closeKey`. It stays under way unless everything was really written. */
+    fun closeEvening(emptied: Set<String>, catalog: Catalog, words: L10n) {
+        val night = notes.night.value ?: return
+        save(closeKey(night)) {
+            update { it.puttingAway(night, emptied, catalog, words) }
+            if (notes.night.value?.menu?.id == night.menu.id) notes.setNight(null)
+        }
+    }
+    fun closeKey(night: PartyNight) = "evening-${night.menu.id}"
+
     fun consumeMessage() { _message.value = null }
 }

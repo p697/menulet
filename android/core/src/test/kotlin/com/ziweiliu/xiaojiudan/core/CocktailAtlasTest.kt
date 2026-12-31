@@ -4,11 +4,11 @@ import kotlin.test.*
 
 class CocktailAtlasTest {
     private val catalog = Fixture.catalog
-    private fun atlas(includeZero: Boolean, unlocked: Boolean) = CocktailAtlas(catalog, includeZero, unlocked,
+    private fun atlas(includeZero: Boolean) = CocktailAtlas(catalog, includeZero,
         setOf("mojito", "personal_alias", "virgin_mojito"), setOf("mojito_sugar", "personal_alias"))
 
-    @Test fun fullBookUsesUniqueRecipeIdsAndOnlyPermittedChapters() {
-        val all = atlas(true, true)
+    @Test fun fullBookUsesUniqueRecipeIdsAndOnlyTheChaptersAskedFor() {
+        val all = atlas(true)
         val ids = all.plates(AtlasTopic.all).map { it.recipe.id }
         assertEquals(listOf("tequila_sunrise", "mojito", "espresso_martini", "blue_hawaiian", "negroni"), ids.take(5))
         assertEquals(442, ids.size)
@@ -17,16 +17,14 @@ class CocktailAtlasTest {
         assertTrue(all.plates(AtlasTopic.zero).all { it.recipe.isNonAlcoholic })
         assertEquals(listOf("mojito_sugar"), all.plates(AtlasTopic.favorites).map { it.recipe.id })
         assertTrue(all.plates(AtlasTopic.tried).all { it.stamped })
-        val mixed = atlas(true, false)
-        assertFalse(AtlasTopic.zero in mixed.topics)
-        assertEquals(442, mixed.plates(AtlasTopic.all).size)
-        val visible = atlas(false, false)
+        val visible = atlas(false)
+        assertFalse(AtlasTopic.zero in visible.topics, "Left out because the reader hid it, never because it is sold")
         assertTrue(visible.topics.all { topic -> visible.plates(topic).none { it.recipe.isNonAlcoholic || it.recipe.isPersonal } })
         assertEquals(setOf("mojito", "mojito_sugar"), visible.plates(AtlasTopic.tried).map { it.recipe.id }.toSet())
     }
 
     @Test fun editionsStayTogetherAndCompareRealMeasuresOnSmallAndLargePages() {
-        val book = atlas(true, true)
+        val book = atlas(true)
         for (capacity in listOf(2, 4)) {
             val pages = book.pages(AtlasTopic.variants, capacity)
             assertEquals(book.plates(AtlasTopic.variants), pages.flatten())

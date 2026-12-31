@@ -135,7 +135,6 @@ private fun localDateText(date: LocalDate, words: L10n) = date.format(DateTimeFo
         saveJournal(entry, input, removePhoto, keeping = version?.let { PersonalRecipeRecord(it.id, recipe = RecipeEditorDraft.encodedRecipe(it)) })
         if (existing == null) ProductAnalytics.capture(ProductEvent.JOURNAL)
     }
-    PlusSaveGate(model, saveKey, catalog, ::save)
     Column(Modifier.fillMaxSize()) {
         IconButton(onClick = { if (!saving) back() }, Modifier.padding(start = 4.dp, top = 4.dp)) { Icon(Icons.Outlined.Close, tr("返回"), tint = ink.ink) }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {

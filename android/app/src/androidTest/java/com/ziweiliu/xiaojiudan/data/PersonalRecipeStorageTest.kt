@@ -15,17 +15,16 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.util.UUID
 
-/** The free personal recipe limit is enforced by the real repository, and a refused write leaves Room untouched. */
+/** Personal recipes are part of the free app: the real repository keeps as many as are written, and never asks Google Play. */
 @RunWith(AndroidJUnit4::class)
-class PlusRecipeLimitStorageTest {
+class PersonalRecipeStorageTest {
     private lateinit var directory: File
     private lateinit var database: MenuletDatabase
     private lateinit var repository: LocalRepository
-    private var purchased = false
 
     @Before fun setUp() {
         val base = InstrumentationRegistry.getInstrumentation().targetContext
-        directory = File(base.cacheDir, "plus-limit-${UUID.randomUUID()}").apply { mkdirs() }
+        directory = File(base.cacheDir, "personal-recipes-${UUID.randomUUID()}").apply { mkdirs() }
         val context = object : ContextWrapper(base) {
             override fun getApplicationContext(): Context = this
             override fun getDatabasePath(name: String) = File(directory, name)
@@ -34,7 +33,7 @@ class PlusRecipeLimitStorageTest {
             override fun getNoBackupFilesDir() = File(directory, "no-backup").apply { mkdirs() }
         }
         database = Room.databaseBuilder(context, MenuletDatabase::class.java, "test.db").addMigrations(MenuletDatabase.MIGRATION_1_2).build()
-        repository = LocalRepository(context, database) { purchased }
+        repository = LocalRepository(context, database)
     }
 
     @After fun tearDown() { database.close(); directory.deleteRecursively() }
@@ -48,32 +47,21 @@ class PlusRecipeLimitStorageTest {
         return template.copy(id = id, recipe = JsonObject(template.recipe + ("id" to JsonPrimitive(id))))
     }
     private suspend fun save(record: PersonalRecipeRecord) = repository.update { it.withPersonalRecipe(record, preferredFor = null) }
-    private suspend fun refused(block: suspend () -> Unit) = try { block(); false } catch (_: PlusRequiredException) { true }
 
-    @Test fun thirdRecipeIsRefusedWholeAndDeletingFreesASlot() = runBlocking {
-        val first = recipe("a"); val second = recipe("b")
-        save(first); save(second)
-        val before = repository.load()
-        assertTrue(refused { save(recipe("c")) })
-        assertEquals(before, repository.load())
-        // Editing a saved recipe never needs Plus.
-        save(second.copy(recipe = JsonObject(second.recipe + ("name" to JsonPrimitive("Edited")))))
-        assertEquals("Edited", repository.load().personalRecipes.single { it.id == second.id }.recipe["name"]!!.jsonPrimitive.content)
-        repository.update { old -> old.copy(personalRecipes = old.personalRecipes.filterNot { it.id == first.id }) }
-        save(recipe("d"))
-        assertEquals(2, repository.load().personalRecipes.size)
-        purchased = true
-        save(recipe("e"))
-        assertEquals(3, repository.load().personalRecipes.size)
+    @Test fun aThirdRecipeIsKeptLikeTheFirst() = runBlocking {
+        val recipes = listOf("a", "b", "c", "d").map(::recipe)
+        recipes.forEach { save(it) }
+        assertEquals(recipes, repository.load().personalRecipes)
+        save(recipes[2].copy(recipe = JsonObject(recipes[2].recipe + ("name" to JsonPrimitive("Edited")))))
+        assertEquals("Edited", repository.load().personalRecipes.single { it.id == recipes[2].id }.recipe["name"]!!.jsonPrimitive.content)
     }
 
-    @Test fun refusedTweaksDoNotSaveTheJournalEntry() = runBlocking {
+    @Test fun keptTweaksAreSavedWithTheirEntry() = runBlocking {
         save(recipe("a")); save(recipe("b"))
-        val before = repository.load()
         val entry = JournalEntry(title = "Kept tweaks")
-        assertTrue(refused { repository.saveJournal(entry, keeping = recipe("c")) })
-        assertEquals(before, repository.load())
-        repository.saveJournal(entry)
+        val version = recipe("c")
+        repository.saveJournal(entry, keeping = version)
         assertEquals(listOf(entry.id), repository.load().journal.map { it.id })
+        assertTrue(version in repository.load().personalRecipes)
     }
 }

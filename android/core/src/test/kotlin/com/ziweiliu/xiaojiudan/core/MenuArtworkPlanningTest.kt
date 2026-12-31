@@ -21,7 +21,7 @@ class MenuArtworkPlanningTest {
 
     @Test fun sixTemplatesHonorCapacitiesExplicitPageCountAndLongImage() {
         val base = menu(13)
-        for (style in MenuPosterStyle.entries) {
+        for (style in PaintedStyles.choices) {
             val menu = base.withPosterStyle(style)
             val default = MenuArtworkPlanning.pages(menu, catalog)
             assertEquals((13 + style.pageCapacity - 1) / style.pageCapacity, default.size)

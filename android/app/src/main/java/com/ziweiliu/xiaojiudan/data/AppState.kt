@@ -20,6 +20,7 @@ data class AppState(
     val drinkMenus: List<JsonObject> = emptyList(),
     val deletedDefaultMenuIDs: List<String> = emptyList(),
     val settings: AppSettings = AppSettings(),
+    val pours: List<PourRecord> = emptyList(),
 ) {
     val favoriteRecipeIDs: Set<String> get() = favorites.mapTo(mutableSetOf()) { it.recipe }
     val cabinetIngredientIDs: Set<String> get() = cabinet.mapTo(mutableSetOf()) { it.ingredient }
@@ -64,6 +65,10 @@ data class JournalEntry(val id: String = UUID.randomUUID().toString().uppercase(
     /** Optional Android file revision; schema-1's logical photo path and journal identity stay stable. */
     val photoRevision: String? = null)
 
+/** The glass filled by hand on one day, named by `Day.key`. The next one poured that day takes its place. */
+@Serializable
+data class PourRecord(val day: String, val recipe: String, val title: String, val colors: List<String>, val pouredAt: String = nowISO())
+
 /** Android settings are an optional extension; iOS ignores this key when importing. */
 @Serializable
 data class BackupArchive(
@@ -73,15 +78,17 @@ data class BackupArchive(
     val personalRecipes: List<PersonalRecipeRecord>, val preferredVersions: List<RecipePreferenceRecord>,
     val journal: List<JournalEntry>, val drinkMenus: List<JsonObject> = emptyList(),
     val deletedDefaultMenuIDs: List<String> = emptyList(), val androidSettings: AppSettings? = null,
+    /** Absent from backups made before it was kept. */
+    val pours: List<PourRecord> = emptyList(),
 ) {
     fun toState() = AppState(cabinet, customIngredients, shoppingList, favorites, personalRecipes,
-        preferredVersions, journal, drinkMenus, deletedDefaultMenuIDs, androidSettings ?: AppSettings())
+        preferredVersions, journal, drinkMenus, deletedDefaultMenuIDs, androidSettings ?: AppSettings(), pours)
 
     companion object {
         fun from(state: AppState) = BackupArchive(cabinet = state.cabinet, customIngredients = state.customIngredients,
             shoppingList = state.shoppingList, favorites = state.favorites, personalRecipes = state.personalRecipes,
             preferredVersions = state.preferredVersions, journal = state.journal, drinkMenus = state.drinkMenus,
-            deletedDefaultMenuIDs = state.deletedDefaultMenuIDs, androidSettings = state.settings)
+            deletedDefaultMenuIDs = state.deletedDefaultMenuIDs, androidSettings = state.settings, pours = state.pours)
     }
 }
 

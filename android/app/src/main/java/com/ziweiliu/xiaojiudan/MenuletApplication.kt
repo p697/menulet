@@ -21,7 +21,7 @@ class MenuletApplication : Application() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     /** Created with the process so Play's purchase sheet can find the resumed activity; it connects on first use. */
     val plus by lazy { PlusStore(GooglePlayBilling(this), CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
-    val repository by lazy { LocalRepository(this) { plus.entitlement() } }
+    val repository by lazy { LocalRepository(this) }
     override fun onCreate() {
         super.onCreate()
         plus
