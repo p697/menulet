@@ -68,7 +68,7 @@ internal object PigmentPress {
     }
     private val line = ArrayList<Job>()
     private val sketching = Dispatchers.Default.limitedParallelism(2)
-    /** A window takes far longer to cut than a flat painting to lay, so nothing else stands in line behind one. */
+    /** A window takes far longer to cut than a flat painting to lay, and so do the others whose glasses stand there meanwhile. Nothing else stands in line behind one. */
     private val cutting = Dispatchers.Default.limitedParallelism(1)
     private var count = 0
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "pigment press").apply { priority = Thread.MIN_PRIORITY + 2 } }
@@ -132,7 +132,9 @@ internal object PigmentPress {
         val plan = MenuPigments.plan(order, edge.of(order.style)); val going = coroutineContext; val began = System.nanoTime()
         try {
             near(order, edge) ?: shelved(context, order, edge.of(order.style)) ?: when (val work = plan.job) {
-                is PrintJob.Window -> withContext(cutting) { Sheet(PigmentWindow.paint(work, PigmentPlates.stand(context, order, plan, hurry = true), 360, hurry = true) { going.ensureActive() }.asImageBitmap(), plain = true) }
+                // Everything on it is drawn while it waits; a small one would only be a softer one.
+                is PrintJob.Mobile -> null
+                is PrintJob.Standing -> withContext(cutting) { hurried(context, order, plan, work, going) }
                 is PrintJob.Shapes -> Sheet(ShapeEasel.paint(work, min(540, width / 2)).asImageBitmap(), plain = true)
                 else -> PlainPaint.paint(order, plan, min(540, width / 2))
             }.also { Log.d("PigmentPress", "draft ${order.style.name} ${order.drinks.size} ${(System.nanoTime() - began) / 1_000_000} ms") }
@@ -142,11 +144,25 @@ internal object PigmentPress {
         }
     }
 
-    /** Its colours alone, small and soft, quick enough to be made while a cover is put on the wall. A window brings its own light, and a table without glasses would be a hole. */
+    private fun hurried(context: Context, order: PrintOrder, plan: PrintPlan, work: PrintJob.Standing, going: kotlin.coroutines.CoroutineContext): Sheet? {
+        val keep = { going.ensureActive() }; val cup = { i: Int -> PigmentPlates.standing(context, order, plan, i, hurry = true) }
+        fun sheet(page: Bitmap, inks: List<Pigment> = emptyList()) = Sheet(page.asImageBitmap(), inks, plain = true)
+        return when (work) {
+            is PrintJob.Window -> sheet(PigmentWindow.paint(work, PigmentPlates.stand(context, order, plan, hurry = true), 360, hurry = true, keep = keep))
+            is PrintJob.Memphis -> sheet(MemphisEasel.paint(work, 540, keep, cup))
+            is PrintJob.Impasto -> sheet(ImpastoEasel.paint(work, 360, hurry = true, keep, cup))
+            is PrintJob.Night -> sheet(NightEasel.paint(work, 360, hurry = true, keep) { PigmentPlates.lit(context, order, plan, it, hurry = true) })
+            is PrintJob.Curtain -> sheet(CurtainEasel.paint(work, 360, hurry = true, keep, cup))
+            is PrintJob.Field -> FieldEasel.paint(work, 360, hurry = true, keep, cup).let { (page, inks) -> sheet(page, inks) }
+            is PrintJob.Mobile -> null
+        }
+    }
+
+    /** Its colours alone, small and soft, quick enough to be made while a cover is put on the wall. A page that shows its glasses meanwhile brings its own ground, and a table without glasses would be a hole. */
     fun flat(order: PrintOrder, edge: PrintEdge): Sheet? = runCatching {
         val plan = MenuPigments.plan(order, edge.of(order.style))
         when (val work = plan.job) {
-            is PrintJob.Window, is PrintJob.Room -> null
+            is PrintJob.Standing, is PrintJob.Room -> null
             is PrintJob.Shapes -> Sheet(ShapeEasel.paint(work, 200).asImageBitmap(), plain = true)
             is PrintJob.Dusk -> PlainPaint.paint(order, plan, 72)
             else -> PlainPaint.paint(order, plan, 200)
@@ -206,6 +222,12 @@ internal object PigmentPress {
         fun drawn(width: Int) = when (val work = plan.job) {
             is PrintJob.Window -> Sheet(PigmentWindow.paint(work, PigmentPlates.stand(job.context, order, plan), width, keep = keep).asImageBitmap())
             is PrintJob.Shapes -> Sheet(ShapeEasel.paint(work, width).asImageBitmap())
+            is PrintJob.Night -> Sheet(NightEasel.paint(work, width, keep = keep) { PigmentPlates.lit(job.context, order, plan, it) }.asImageBitmap())
+            is PrintJob.Impasto -> Sheet(ImpastoEasel.paint(work, width, keep = keep) { PigmentPlates.standing(job.context, order, plan, it) }.asImageBitmap())
+            is PrintJob.Memphis -> Sheet(MemphisEasel.paint(work, width, keep) { PigmentPlates.standing(job.context, order, plan, it) }.asImageBitmap())
+            is PrintJob.Mobile -> Sheet(MobileEasel.paint(work, width, keep) { PigmentPlates.standing(job.context, order, plan, it) }.asImageBitmap())
+            is PrintJob.Curtain -> Sheet(CurtainEasel.paint(work, width, keep = keep) { PigmentPlates.standing(job.context, order, plan, it) }.asImageBitmap())
+            is PrintJob.Field -> FieldEasel.paint(work, width, keep = keep) { PigmentPlates.standing(job.context, order, plan, it) }.let { (page, inks) -> Sheet(page.asImageBitmap(), inks) }
             // The system may have taken a used bench's context away while the app was out of sight. A new one gets another try.
             else -> { val used = bench != null; lay(job.context, order, width, edge, keep) ?: (if (used) lay(job.context, order, width, edge, keep) else null) ?: PlainPaint.paint(order, plan, min(width, 720)) }
         }
@@ -430,7 +452,7 @@ private class PigmentBench(val coarse: Boolean) {
             is PrintJob.Swatch -> PigmentPress.Sheet(drops(job.values, width, job.spare, ground).image(), spare = job.spare)
             is PrintJob.Light -> PigmentPress.Sheet(shadows(context, job, width).image())
             is PrintJob.Room -> PigmentPress.Sheet(room(context, job, width).image())
-            is PrintJob.Window, is PrintJob.Shapes -> error("not a wet painting")
+            is PrintJob.Standing, is PrintJob.Shapes -> error("not a wet painting")
         }
     }
 
@@ -639,7 +661,7 @@ internal object PigmentPlates {
     fun kept(id: String): ImageBitmap? = lifted.get(id)
     fun lifted(context: Context, id: String, glass: Glassware): ImageBitmap? = lifted.get(id) ?: lift(context, id, glass !in solid, if (PigmentPress.small(context)) 632 else 840)?.also { lifted.put(id, it) }
     fun lifted(context: Context, drink: PrintDrink): ImageBitmap? = drink.plate?.let { lifted(context, it, drink.glass) }
-    fun trim() { lifted.evictAll(); sketched.evictAll() }
+    fun trim() { lifted.evictAll(); sketched.evictAll(); developed.evictAll() }
     private val sketched = LruCache<String, ImageBitmap>(32)
     fun fewer() = lifted.resize(12 * 1024 * 1024)
     /** Nothing shows through metal, clay or china. */
@@ -657,32 +679,52 @@ internal object PigmentPlates {
         return picture.asImageBitmap().also { sketched.put(id, it) }
     }
 
+    /** One drink as large as it can stand on a page, and where the whole of its picture lies, in page widths. */
+    fun standing(context: Context, order: PrintOrder, plan: PrintPlan, i: Int, hurry: Boolean = false): Pair<Bitmap, RectF> {
+        val drink = order.drinks[i]; val print = if (hurry) sketch(context, drink) else lifted(context, drink); val at = if (print != null) plan.plates[i] else (plan.job as PrintJob.Standing).cups[i]
+        return (print?.asAndroidBitmap() ?: ShapeEasel.cup(drink, if (hurry) 256 else 840, (plan.job as PrintJob.Standing).behind(i))) to RectF(at.x.toFloat(), at.y.toFloat(), at.right.toFloat(), at.bottom.toFloat())
+    }
+
+    /** A drink as it looks in the dark, and everything inside its outline. `area` is where they lie, in shares of its print or, on a page, in page widths. */
+    class Lit(val ink: Bitmap, val cover: Bitmap, val area: RectF)
+    /** The glasses of the last evening, so that a menu with one drink changed is not developed all over again. */
+    private val developed = object : LruCache<String, Lit>(14 * 1024 * 1024) { override fun sizeOf(key: String, value: Lit) = value.ink.byteCount + value.cover.byteCount }
+
+    private fun develop(context: Context, drink: PrintDrink, n: Int): Lit? {
+        val id = drink.plate ?: return null; val key = "$id/$n"
+        developed.get(key)?.let { return it }
+        val cut = drink.cut ?: return null; val picture = CoastArt.path(id)?.let { decode(context, it, n) } ?: return null; val matte = decode(context, "Coast/pour/$id.webp", n) ?: return null
+        val left = max(0, ((cut.left - 2) * n / 100).toInt()); val top = max(0, ((cut.top - 2) * n / 100).toInt()); val w = min(n, ((cut.right + 2) * n / 100).toInt()) - left; val h = min(n, ((cut.foot + 2) * n / 100).toInt()) - top
+        if (w < 9 || h < 9) return null
+        val ink = IntArray(w * h); val outline = IntArray(w * h)
+        picture.getPixels(ink, 0, w, left, top, w, h); matte.getPixels(outline, 0, w, left, top, w, h); picture.recycle(); matte.recycle()
+        val (lit, cover) = NightGlass.develop(ink, outline, w, h, left, top, n, cut, drink.ice == Ice.crushed, drink.glass in solid); val side = n.toFloat()
+        fun sheet(pixels: IntArray) = createBitmap(w, h).also { it.setPixels(pixels, 0, w, 0, 0, w, h) }
+        return Lit(sheet(lit), sheet(cover), RectF(left / side, top / side, (left + w) / side, (top + h) / side)).also { developed.put(key, it) }
+    }
+
+    /** One drink of 夜场 on its page. One nobody painted is built from circles and straight lines, and stands there as it is. */
+    fun lit(context: Context, order: PrintOrder, plan: PrintPlan, i: Int, hurry: Boolean = false): Lit {
+        val drink = order.drinks[i]; val at = plan.plates[i]; val lit = develop(context, drink, if (hurry) 256 else 632)
+        if (lit != null) return Lit(lit.ink, lit.cover, RectF((at.x + lit.area.left * at.width).toFloat(), (at.y + lit.area.top * at.height).toFloat(), (at.x + lit.area.right * at.width).toFloat(), (at.y + lit.area.bottom * at.height).toFloat()))
+        val (cup, area) = standing(context, order, plan, i, hurry)
+        return Lit(cup, cup, area)
+    }
+
+    /** The same small, in the square of its print, for the moment before the page is painted. */
+    fun lamplit(context: Context, drink: PrintDrink): ImageBitmap {
+        val n = 256; val lit = develop(context, drink, n) ?: return ShapeEasel.cup(drink, n).asImageBitmap(); val side = n.toFloat()
+        return createBitmap(n, n).also { Canvas(it).drawBitmap(lit.ink, lit.area.left * side, lit.area.top * side, null) }.asImageBitmap()
+    }
+
     /** Every drink of a page with where the whole of its picture lies, in page widths. One nobody painted is built from circles and straight lines. */
     fun stand(context: Context, order: PrintOrder, plan: PrintPlan, hurry: Boolean = false): List<Pair<Bitmap, RectF>> {
-        val bodies = (plan.job as? PrintJob.Window)?.cups
+        val bodies = (plan.job as? PrintJob.Standing)?.cups
         return order.drinks.mapIndexed { i, drink ->
             // A window is sketched small, so its glasses need not be cut any finer.
             val print = (if (hurry) sketch(context, drink) else drink.plate?.let { lift(context, it, drink.glass !in solid, 480) })?.asAndroidBitmap(); val at = if (print != null || bodies == null) plan.plates[i] else bodies[i]
             (print ?: ShapeEasel.cup(drink, 420)) to RectF(at.x.toFloat(), at.y.toFloat(), at.right.toFloat(), at.bottom.toFloat())
         }
-    }
-
-    /** Averaged twice over `reach` pixels to every side. */
-    internal fun soft(values: FloatArray, w: Int, h: Int, reach: Int): FloatArray {
-        var from = values.copyOf(); var to = FloatArray(values.size)
-        repeat(4) { turn ->
-            val across = turn % 2 == 0; val along = if (across) 1 else w; val jump = if (across) w else 1; val count = if (across) w else h
-            for (line in 0 until if (across) h else w) {
-                val start = line * jump; var sum = 0f
-                for (k in -reach..reach) sum += from[start + k.coerceIn(0, count - 1) * along]
-                for (k in 0 until count) {
-                    to[start + k * along] = sum / (2 * reach + 1)
-                    sum += from[start + min(count - 1, k + reach + 1) * along] - from[start + max(0, k - reach) * along]
-                }
-            }
-            from = to.also { to = from }
-        }
-        return from
     }
 
     private fun low(c: Int) = min(c shr 16 and 255, min(c shr 8 and 255, c and 255))
@@ -762,7 +804,7 @@ internal object PigmentPlates {
             }
         }
         // Scissors do not follow every hair of the paper: what sticks out by a pixel or two is cut off.
-        val line = soft(FloatArray(all) { if (kind[it] == 1.toByte()) 0f else 1f }, w, h, 2)
+        val line = PigmentGrain.soft(FloatArray(all) { if (kind[it] == 1.toByte()) 0f else 1f }, w, h, 2)
         for (at in 0 until all) {
             if (kind[at] == 0.toByte() && line[at] >= .98f) continue
             val edge = kind[at] == 2.toByte()
@@ -790,7 +832,7 @@ internal object PigmentPlates {
     /** Glass with nothing in it lets the wall through: over the drink, and under it down to the foot. Its lines and its lights stay. */
     private fun clear(ink: IntArray, outline: IntArray, alpha: IntArray, w: Int, h: Int, left: Int, top: Int, side: Int, cut: PaintCut) {
         val surface = cut.profile.firstOrNull()?.takeIf { it.size > 3 } ?: return; val floor = cut.profile.last()
-        val near = soft(FloatArray(w * h) { if (alpha[it] == 255) low(ink[it]).toFloat() else 210f }, w, h, max(2, side / 90)); val unit = 100.0 / side; val heaped = heaped(ink, outline, w, h, side)
+        val near = PigmentGrain.soft(FloatArray(w * h) { if (alpha[it] == 255) low(ink[it]).toFloat() else 210f }, w, h, max(2, side / 90)); val unit = 100.0 / side; val heaped = heaped(ink, outline, w, h, side)
         for (y in 0 until h) {
             val row = (y + top) * unit; val over = ((surface[0] - row - 1.2) / 3).coerceIn(0.0, 1.0); val under = ((row - floor[0]) / 3).coerceIn(0.0, 1.0)
             if (over + under <= 0) continue

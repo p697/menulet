@@ -115,13 +115,14 @@ class MenuGalleryTest {
                     key(style) { MenuletTheme("light") { MenuGallery(listOf(menu.withPosterStyle(style)), bundle.catalog, emptyMap(), menu.id, {}, {}, {}, {}, {}, {}, {}) { _, _ -> } } }
                 }
             }
-            for (next in listOf(MenuPosterStyle.window, MenuPosterStyle.dusk, MenuPosterStyle.light, MenuPosterStyle.group, MenuPosterStyle.swatch)) {
+            for (next in listOf(MenuPosterStyle.window, MenuPosterStyle.dusk, MenuPosterStyle.light, MenuPosterStyle.group, MenuPosterStyle.swatch, MenuPosterStyle.field, MenuPosterStyle.curtain, MenuPosterStyle.night, MenuPosterStyle.mobile, MenuPosterStyle.impasto, MenuPosterStyle.memphis)) {
                 compose.runOnIdle { style = next }
-                if (next == MenuPosterStyle.window) {
+                if (next.isPicture) {
                     compose.waitUntil(30_000) { listOf("standing", "draft").any { compose.onAllNodesWithTag("menus.artwork.$it", useUnmergedTree = true).fetchSemanticsNodes().size == 1 } }
-                    keep("waiting-window-first")
+                    keep("waiting-${next.name}-first")
                 }
-                compose.waitUntil(60_000) { compose.onAllNodesWithTag("menus.artwork.draft", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
+                // 悬 has nothing that could be made in a hurry: its glasses stand there until the page is done.
+                if (next != MenuPosterStyle.mobile) compose.waitUntil(60_000) { compose.onAllNodesWithTag("menus.artwork.draft", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
                 compose.mainClock.advanceTimeBy(600); compose.waitForIdle()
                 val shot = keep("waiting-${next.name}")
                 val colours = (0 until 400).map { shot.getPixel(shot.width * (it % 20 + 1) / 22, shot.height * (it / 20 + 1) / 44) shr 4 and 0x0F0F0F }.toSet()
@@ -148,7 +149,7 @@ class MenuGalleryTest {
         }
     }
 
-    /** The two that bring their own ground, and the one with long shadows, as they hang in the gallery: by day, at night, in large type and from right to left. */
+    /** Those that bring their own ground, and the one with long shadows, as they hang in the gallery: by day, at night, in large type and from right to left. */
     @Test fun paintingsWithTheirOwnGroundHangInTheGallery() {
         val drinks = listOf("negroni", "espresso_martini", "pina_colada", "gin_tonic").mapNotNull(bundle.catalog::recipe)
         val menu = drinks.fold(DrinkMenu.create("晚餐之后")) { all, next -> all.adding(next, bundle.catalog) }
@@ -160,7 +161,7 @@ class MenuGalleryTest {
                 key(look) { MenuletTheme(theme) { MenuGallery(listOf(menu.withPosterStyle(style)), bundle.catalog, emptyMap(), menu.id, {}, {}, {}, {}, {}, {}, {}) { _, _ -> } } }
             }
         }
-        for (style in listOf(MenuPosterStyle.window, MenuPosterStyle.shape, MenuPosterStyle.light)) for ((theme, language) in listOf("light" to "zh-Hans", "dark" to "zh-Hans", "light" to "ar")) {
+        for (style in listOf(MenuPosterStyle.window, MenuPosterStyle.shape, MenuPosterStyle.light, MenuPosterStyle.field, MenuPosterStyle.curtain, MenuPosterStyle.night, MenuPosterStyle.mobile, MenuPosterStyle.impasto, MenuPosterStyle.memphis)) for ((theme, language) in listOf("light" to "zh-Hans", "dark" to "zh-Hans", "light" to "ar")) {
             compose.runOnIdle { look = Triple(style, theme, language) }
             compose.waitUntil(120_000) { compose.onAllNodesWithTag("menus.artwork.dry", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
             keep("gallery-${style.name}-$theme-$language")

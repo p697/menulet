@@ -80,7 +80,9 @@ class ShapeCup(val glass: Glassware, val ice: Ice, val garnish: List<Garnish>, c
 
     init {
         val v = vessel
-        var left = 0.0; var right = v.ring?.let { it.first + it.third + .03 - v.half } ?: 0.0
+        // A saucer is wider than its cup.
+        val saucer = if (v.foot > 0 && !v.stem) .06 else 0.0
+        var left = saucer; var right = max(saucer, v.ring?.let { it.first + it.third + .03 - v.half } ?: 0.0)
         var top = if (ice == Ice.hot) .2 else if (ice == Ice.crushed && v.wall != null) .08 else 0.0
         hung.forEachIndexed { i, piece ->
             val over = max(0.0, v.rim + piece.side - v.half)
