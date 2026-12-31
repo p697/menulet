@@ -46,18 +46,20 @@ extension AppModel {
 
     /// Puts the evening away: the menu joins the others, each drink served joins the month, and the bottles that ran out
     /// leave the shelf. Nothing is taken off the shelf unless the menu was really saved.
-    func keep(_ night: PartyNight, empty: Set<IngredientID>, on now: Date = .now) throws {
+    func keep(_ night: PartyNight, empty: Set<IngredientID>, on now: Date = .now, persist: (() throws -> Void)? = nil) throws {
         var menu = night.menu
         menu.date = now
         menu.guests = night.guests
-        try saveDrinkMenu(menu)
-        let names = night.guests
-        for round in night.served(in: catalog) {
+        let names = night.guests, note = names.isEmpty ? "" : L10n.tr("和{0}", names.joined(separator: L10n.listSeparator))
+        var had = Set(logs.filter { Day($0.date) == Day(now) }.compactMap { $0.recordedRecipe(in: catalog)?.id })
+        try saveDrinkMenu(menu, with: night.served(in: catalog).filter { had.insert($0.drink.snapshot.recipe.id).inserted }.map { round in
             let recipe = round.drink.snapshot.recipe
-            guard !logs.contains(where: { Day($0.date) == Day(now) && $0.recordedRecipe(in: catalog)?.id == recipe.id }) else { continue }
-            let note = names.isEmpty ? "" : L10n.tr("和{0}", names.joined(separator: L10n.listSeparator))
-            saveLog(catalog.recipe(recipe.id) ?? recipe, title: round.name, draft: LogDraft(note: note, date: now, snapshot: snapshot(of: recipe, servings: round.count)))
-        }
+            let log = StoredLog(recipeID: recipe.id, title: round.name, date: now)
+            log.note = note
+            log.recipeSnapshot = try? JSONEncoder().encode(snapshot(of: recipe, servings: round.count))
+            return log
+        }, persist: persist)
+        justDrunk = nil
         let gone = empty.intersection(pantry.owned)
         if !gone.isEmpty { remove(gone) }
     }
@@ -129,10 +131,8 @@ struct PartyContainer: View {
                                     .confirmationDialog(L10n.tr("不留这张酒单？"), isPresented: $leaving, titleVisibility: .visible) {
                                         Button(L10n.tr("不请了"), role: .destructive) { close(); book.night = nil }
                                     }
-                            case .ordering:
-                                if night.orders.isEmpty {
-                                    Button(L10n.tr("编辑酒单")) { book.night?.stage = .menu }.font(InkFont.item(17)).accessibilityIdentifier("party.edit")
-                                }
+                            // The phone is in a friend's hands. The host goes back to change the menu.
+                            case .ordering: EmptyView()
                             case .bar:
                                 Button(L10n.tr("编辑酒单")) { book.night?.stage = .menu }.font(InkFont.item(17)).accessibilityIdentifier("party.edit")
                             case .closing:
@@ -145,7 +145,7 @@ struct PartyContainer: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .paperBack()
+        .paperBack(action: isUnordered ? { book.night?.stage = .menu } : nil)
         .toolbarBackground(.hidden, for: .navigationBar)
         .onAppear(perform: begin)
         .task(id: model.pantry) { candidates = offered() }
@@ -165,6 +165,9 @@ struct PartyContainer: View {
         .plusSheet($locked, menu: locked) { _ in book.night?.invite() }
         .menuSaveError($error)
     }
+
+    /// Handed round, and nobody has ordered yet.
+    private var isUnordered: Bool { book.night.map { $0.stage == .ordering && $0.orders.isEmpty } ?? false }
 
     /// Too little at home to write a menu from.
     private var bare: some View {

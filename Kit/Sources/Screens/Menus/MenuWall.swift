@@ -32,6 +32,10 @@ public struct MenuWall: View {
     @Environment(\.isStaticRender) private var isStatic
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.inkZoom) private var zoom
+    /// The room above the button, what the first row of menus takes with its heading, and how tall the month is for its width.
+    @State private var room: CGFloat = 0
+    @State private var covers: [UUID: CGFloat] = [:]
+    @State private var shape: CGFloat = 0
 
     public init(month: MonthPage, menus: [DrinkMenu], catalog: Catalog, evening: Int?, actions: Actions) {
         self.month = month
@@ -53,6 +57,7 @@ public struct MenuWall: View {
                     .frame(maxWidth: 820, alignment: .leading).frame(maxWidth: .infinity)
                     .padding(.horizontal, 21).padding(.top, 14).padding(.bottom, 26)
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
                 invite
             }
         } facing: {
@@ -67,12 +72,20 @@ public struct MenuWall: View {
         let stacked = typeSize.isAccessibilitySize
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 18)) : AnyLayout(HStackLayout(alignment: .bottom, spacing: 20))
         return layout {
-            Button(action: actions.month) { MonthPicture(page: month, catalog: catalog) }
+            Button { zoom.from(month.cover) { actions.month() } } label: { MonthPicture(page: month, catalog: catalog, small: true).inkZoomSource(month.cover) }
                 .buttonStyle(.plain).frame(maxWidth: stacked ? 260 : 300)
-                .containerRelativeFrame(.horizontal) { width, _ in stacked ? min(width, 260) : min(300, width * 0.5) }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width > 1 ? ($0.size.height / $0.size.width * 100).rounded() / 100 : 0 } action: { shape = $0 }
+                .containerRelativeFrame(.horizontal) { width, _ in stacked ? min(width, 260) : fitted(min(300, width * 0.5)) }
                 .accessibilityLabel(L10n.date(month.first.date, template: "LLLL")).accessibilityValue(words).accessibilityIdentifier("menus.month")
             caption
         }
+    }
+
+    /// A little smaller, when that is all it takes for the first menus to stand above the button with their names whole.
+    private func fitted(_ width: CGFloat) -> CGFloat {
+        guard room > 0, shape > 0, let row = menus.prefix(2).compactMap({ covers[$0.id] }).max() else { return width }
+        let left = (room - 14 - 34 - 44 - 14 - row - 10) / shape
+        return left < width && left > width * 0.78 ? left : width
     }
 
     private var caption: some View {
@@ -90,12 +103,12 @@ public struct MenuWall: View {
 
     private var words: String {
         if month.glasses.isEmpty { return L10n.tr("倒第一杯，就开始画") }
-        return month.drunk > 0 ? L10n.count("喝过 {0} 种", month.drunk) : L10n.count("倒过 {0} 种", month.glasses.count)
+        return month.words
     }
 
     private var facing: some View {
         VStack(spacing: 22) {
-            Button(action: actions.month) { MonthPicture(page: month, catalog: catalog) }
+            Button { zoom.from(month.cover) { actions.month() } } label: { MonthPicture(page: month, catalog: catalog).inkZoomSource(month.cover) }
                 .buttonStyle(.plain).frame(maxHeight: .infinity)
                 .accessibilityLabel(L10n.date(month.first.date, template: "LLLL")).accessibilityValue(words).accessibilityIdentifier("menus.month")
             caption
@@ -149,6 +162,7 @@ public struct MenuWall: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading).contentShape(.rect)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { covers[menu.id] = $0 }
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)

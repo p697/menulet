@@ -82,7 +82,8 @@ enum NightSheet: PictureSheet {
         let rows = lineup(drinks), first = max(shape.head * 1080 + 7, 40)
         let caption = captions(drinks, rows, top: first, mirrored: shape.mirrored)
         let seats = seats(drinks, cups, rows, top: caption.foot + (n > 6 ? 34 : 44), foot: tall - 88, mirrored: shape.mirrored)
-        guard let far = seats.first, let easel = PigmentEasel(width: shape.width, tall: shape.height) else { return MenuPrint(sheet: nil, marks: caption.marks) }
+        let plates = seats.sorted { $0.place.drink < $1.place.drink }.map { $0.place.plate(cups[$0.place.drink]) }
+        guard let far = seats.first, let easel = shape.easel else { return MenuPrint(sheet: nil, marks: caption.marks, plates: plates) }
         let crown: Double = seats.map { $0.place.foot - $0.place.height }.min() ?? caption.foot, edge: Double = far.place.foot - far.scale * 0.1
         // The arc rises over the tallest of them, but never into the names.
         let radius = min(500, max(390, (edge - crown) * 1.04)), summit = max(caption.foot + 16, min(crown - 14, edge - radius * 1.2))
@@ -91,7 +92,7 @@ enum NightSheet: PictureSheet {
             return .init(image: drink.plate.flatMap { NightRoom.lit($0, crushed: drink.ice == .crushed, solid: [Glassware.teacup, .julep, .copperMug, .tiki].contains(drink.glass), light: light) } ?? cup.image, outline: cup.image,
                          picture: seat.place.picture(cup), body: seat.place.body, color: MenuPigments.voice(drink), light: light)
         })
-        return MenuPrint(sheet: room.paint(on: easel), marks: caption.marks, plates: seats.sorted { $0.place.drink < $1.place.drink }.map { $0.place.plate(cups[$0.place.drink]) })
+        return MenuPrint(sheet: room.paint(on: easel), marks: caption.marks, plates: plates)
     }
 
     /// Who stands in which row, the back one first. The tall ones go to the back; otherwise everyone keeps the menu's order.
