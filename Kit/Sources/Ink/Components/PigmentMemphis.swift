@@ -203,3 +203,120 @@ public struct MemphisBrush {
         page.restoreGState()
     }
 }
+
+extension PigmentEasel {
+    /// A glass as a screen print: its picture in five flat inks at the most, a black line round it and a hard black shadow to
+    /// the lower right. What is clear in it is one more flat ink, thin enough for the shape behind it to show.
+    public func poster(_ cup: Cup, ink: RGB, line: Double = 5, shadow: Double = 8) {
+        each(cup, pad: line + shadow + 4) { film in
+            let w = film.width, h = film.height, all = w * h, k = scale
+            // Broad shapes only: the grain of the watercolour goes before the inks are chosen.
+            var planes = [[Float]](repeating: .init(repeating: 0, count: all), count: 4)
+            for at in 0..<all {
+                let a = Float(film.bytes[at * 4 + 3]) / 255
+                for c in 0..<3 { planes[c][at] = Float(film.bytes[at * 4 + c]) / 255 * a }
+                planes[3][at] = a
+            }
+            let sharp = planes[3]
+            for c in 0..<4 { planes[c] = Self.soft(planes[c], w, h, max(1, Int(2.8 * k))) }
+            var spots = [SIMD3<Float>](repeating: .zero, count: all), sample: [SIMD3<Float>] = []
+            for at in 0..<all where planes[3][at] > 0.05 {
+                let a = planes[3][at], c = RGB(r: Double(planes[0][at] / a), g: Double(planes[1][at] / a), b: Double(planes[2][at] / a)).lab
+                spots[at] = SIMD3(Float(c.x) * 0.8, Float(c.y) * 1.6, Float(c.z) * 1.6)
+                if sharp[at] > 0.9, at % 7 == 0 { sample.append(spots[at]) }
+            }
+            var inks = Self.inks(sample, 5)
+            guard !inks.isEmpty else { return }
+            inks.sort { $0.x < $1.x }
+            // One coat for each ink, its edge pulled smooth; the last is clear glass.
+            var coats = [[Float]](repeating: .init(repeating: 0, count: all), count: inks.count + 1)
+            for at in 0..<all where sharp[at] > 0.3 {
+                var best = inks.count, far = Float.infinity
+                if sharp[at] > 0.93 { for (i, ink) in inks.enumerated() { let d = spots[at] - ink, e = (d * d).sum(); if e < far { (far, best) = (e, i) } } }
+                coats[best][at] = 1
+            }
+            for i in coats.indices { coats[i] = Self.soft(coats[i], w, h, max(1, Int(3.4 * k))) }
+            let flats = inks.map { lab -> SIMD4<Float> in
+                let c = SIMD3(Double(lab.x) / 0.8, Double(lab.y) / 1.6, Double(lab.z) / 1.6), chroma = hypot(c.y, c.z)
+                // Print is louder than watercolour; white stays white.
+                let gain = chroma < 0.02 ? 0.6 : min(1.35, 0.23 / chroma), rgb = RGB(lab: [c.x > 0.8 ? min(0.99, c.x + 0.05) : c.x, c.y * gain, c.z * gain])
+                return SIMD4(Float(rgb.r), Float(rgb.g), Float(rgb.b), 1)
+            } + [SIMD4(0.5, 0.496, 0.485, 0.5)]
+            // How far every spot is from the glass, for the line round it.
+            var body = sharp.map { $0 > 0.3 ? Float(1) : 0 }
+            body = Self.soft(body, w, h, max(1, Int(k * 3)))
+            var near = Self.reach(body.map { $0 > 0.5 }, w, h)
+            for at in 0..<all { near[at] = min(near[at], 40) }
+            near = Self.soft(near, w, h, 1)
+            let off = Int((shadow * k).rounded()), thick = Float(line * k), black = SIMD4(Float(ink.r), Float(ink.g), Float(ink.b), 1)
+            func outer(_ at: Int) -> Float { min(1, max(0, thick - near[at] + 0.5)) }
+            for y in 0..<h {
+                for x in 0..<w {
+                    let at = y * w + x
+                    var out = SIMD4<Float>.zero
+                    // Premultiplied from here, from the bottom up: shadow, line, inks.
+                    if x >= off, y >= off { out = black * outer(at - off * w - off) }
+                    let edge = outer(at), inside = min(1, max(0, (body[at] - 0.5) * 9 + 0.5))
+                    if edge > 0 {
+                        // The thickest coat wins; where two are alike lies the soft line between them.
+                        var first = 0, second = 1
+                        if coats[1][at] > coats[0][at] { (first, second) = (1, 0) }
+                        for i in 2..<max(2, coats.count) {
+                            if coats[i][at] > coats[first][at] { (first, second) = (i, first) } else if coats[i][at] > coats[second][at] { second = i }
+                        }
+                        let share = min(0.5, (coats[first][at] - coats[second][at]) * 4), flat = flats[second] + (flats[first] - flats[second]) * (0.5 + share)
+                        // The shadow does not show through the glass that throws it.
+                        out = out * (1 - inside) + flat * inside
+                        let rim = edge * (1 - inside)
+                        out = black * rim + out * (1 - rim)
+                    }
+                    let a = max(out.w, 1e-4)
+                    for c in 0..<3 { film.bytes[at * 4 + c] = UInt8(min(1, max(0, out[c] / a)) * 255 + 0.5) }
+                    film.bytes[at * 4 + 3] = UInt8(min(1, out.w) * 255 + 0.5)
+                }
+            }
+        }
+    }
+
+    /// The few colours that stand for all of them: each next one is what the others are furthest from, then all settle.
+    private static func inks(_ sample: [SIMD3<Float>], _ count: Int) -> [SIMD3<Float>] {
+        guard !sample.isEmpty else { return [] }
+        var inks = [sample.reduce(.zero, +) / Float(sample.count)]
+        var away = sample.map { d2($0, inks[0]) }
+        while inks.count < count {
+            // Not the one odd pixel, but something there is a little of.
+            let ranked = away.indices.sorted { away[$0] > away[$1] }, pick = ranked[min(ranked.count - 1, ranked.count / 60)]
+            guard away[pick] > 0.0012 else { break }
+            inks.append(sample[pick])
+            for i in sample.indices { away[i] = min(away[i], d2(sample[i], sample[pick])) }
+        }
+        for _ in 0..<8 {
+            var sums = [(SIMD3<Float>, Float)](repeating: (.zero, 0), count: inks.count)
+            for spot in sample {
+                let at = inks.indices.min { d2(spot, inks[$0]) < d2(spot, inks[$1]) } ?? 0
+                sums[at].0 += spot
+                sums[at].1 += 1
+            }
+            inks = zip(inks, sums).map { $1.1 > 0 ? $1.0 / $1.1 : $0 }
+        }
+        return inks
+    }
+    private static func d2(_ a: SIMD3<Float>, _ b: SIMD3<Float>) -> Float { let d = a - b; return (d * d).sum() }
+
+    /// How far every pixel is from the nearest one of `shape`, in pixels.
+    private static func reach(_ shape: [Bool], _ w: Int, _ h: Int) -> [Float] {
+        var far = shape.map { $0 ? Float(0) : 1e4 }
+        for back in [false, true] {
+            for j in 0..<h { for i in 0..<w {
+                let x = back ? w - 1 - i : i, y = back ? h - 1 - j : j, at = y * w + x, s = back ? 1 : -1
+                if x + s >= 0, x + s < w { far[at] = min(far[at], far[at + s] + 1) }
+                if y + s >= 0, y + s < h {
+                    far[at] = min(far[at], far[at + s * w] + 1)
+                    if x + s >= 0, x + s < w { far[at] = min(far[at], far[at + s * w + s] + 1.414) }
+                    if x - s >= 0, x - s < w { far[at] = min(far[at], far[at + s * w - s] + 1.414) }
+                }
+            } }
+        }
+        return far
+    }
+}

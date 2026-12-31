@@ -56,7 +56,8 @@ public struct MenuPlate: View {
 
     nonisolated(unsafe) private static let plates: NSCache<NSString, CGImage> = {
         let cache = NSCache<NSString, CGImage>()
-        cache.totalCostLimit = 14 * 1_024 * 1_024
+        // One page of nine glasses.
+        cache.totalCostLimit = 26 * 1_024 * 1_024
         return cache
     }()
 
@@ -74,60 +75,128 @@ public struct MenuPlate: View {
         return result
     }
 
+    /// Porcelain, metal and carved wood: nothing shows through them.
+    nonisolated private static let solid: Set<String> = Set(Catalog.shared.recipes.compactMap { recipe in
+        [.teacup, .julep, .copperMug, .tiki].contains(recipe.glass) ? FolioPlate.original(for: recipe) : nil
+    })
+
     nonisolated private static func lift(_ key: String, _ matte: CGImage) -> CGImage? {
-        guard let source = CoastArt.master(key) else { return nil }
-        let n = min(source.width, 632)
-        func page(_ image: CGImage) -> CGContext? {
-            let canvas = CGContext(data: nil, width: n, height: n, bitsPerComponent: 8, bytesPerRow: 4*n,
+        guard let source = CoastArt.master(key), let cut = PaintCut.all[key] else { return nil }
+        let n = min(source.width, 840), side = Double(n) / 100
+        let left = max(0, Int((cut.left - 3) * side)), top = max(0, Int((cut.top - 3) * side))
+        let w = min(n, Int((cut.right + 3) * side)) - left, h = min(n, Int((cut.foot + 3) * side)) - top
+        func page(_ image: CGImage, _ w: Int, _ h: Int, _ frame: CGRect) -> CGContext? {
+            let canvas = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 4 * w,
                                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
             canvas?.interpolationQuality = .high
-            canvas?.draw(image, in: CGRect(x: 0, y: 0, width: n, height: n))
+            canvas?.draw(image, in: frame)
             return canvas
         }
-        guard let picture = page(source), let maskPage = page(matte),
-              let ink = picture.data?.assumingMemoryBound(to: UInt8.self),
-              let outline = maskPage.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
-        withExtendedLifetime(maskPage) {
-            // The matte is cut a little wide. Walk in from outside across the print's own white paper until the first
-            // stroke of paint, so no pale line follows the glass onto a dark wall.
-            var margin = [UInt8](repeating: 0, count: n * n), front: [Int] = []
-            func white(_ at: Int) -> Bool { min(ink[at * 4], ink[at * 4 + 1], ink[at * 4 + 2]) > 176 }
-            for at in 0..<n * n where max(outline[at * 4], outline[at * 4 + 2]) < 250 {
-                margin[at] = 1
+        // Only the part with the drink on it is worked on.
+        let frame = CGRect(x: -left, y: h + top - n, width: n, height: n)
+        guard w > 8, h > 8, let picture = page(source, w, h, frame), let mask = page(matte, w, h, frame),
+              let ink = picture.data?.assumingMemoryBound(to: UInt8.self), let outline = mask.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        withExtendedLifetime(mask) {
+            let film = PlateFilm(ink: ink, outline: outline, w: w, h: h, left: left, top: top, side: Double(n))
+            film.trim()
+            if !solid.contains(key) { film.clear(cut) }
+        }
+        return picture.makeImage().flatMap { page($0, n, n, CGRect(x: left, y: n - top - h, width: w, height: h)) }?.makeImage()
+    }
+}
+
+/// A picture on its white paper and the matte it is cut out with: red the glass, blue what lies on or in it, both soft at the edge.
+private struct PlateFilm {
+    let ink: UnsafeMutablePointer<UInt8>, outline: UnsafeMutablePointer<UInt8>
+    let w: Int, h: Int
+    /// Where this part lies in the whole square picture, and how large that is.
+    let left: Int, top: Int, side: Double
+
+    private func color(_ at: Int) -> SIMD3<Float> { SIMD3(Float(ink[at * 4]), Float(ink[at * 4 + 1]), Float(ink[at * 4 + 2])) }
+    private func cover(_ at: Int) -> UInt8 { max(outline[at * 4], outline[at * 4 + 2]) }
+    private func garnish(_ at: Int) -> Bool { outline[at * 4] < 128 || outline[at * 4 + 2] > 128 }
+    /// The four pixels beside this one, or -1 past the edge.
+    private func beside(_ at: Int) -> SIMD4<Int> {
+        let x = at % w
+        return SIMD4(x > 0 ? at - 1 : -1, x < w - 1 ? at + 1 : -1, at - w, at + w < w * h ? at + w : -1)
+    }
+    /// How much of a pixel is not the wash that lies beside it. Foam is lighter than its wash, everything else darker.
+    private func paint(_ at: Int, _ wash: SIMD3<Float>) -> Float {
+        let c = color(at), less = ((wash - c) / wash).max(), more = outline[at * 4 + 2] > 128 ? (c - wash).max() : 0
+        return more > 11 ? max(less, min(1, (more - 4) / max(12, 246 - wash.min()))) : less
+    }
+
+    /// The matte is a third of the picture's size, and a wash of colour lies round every glass. So the cut is made again, pixel by
+    /// pixel: from outside across that wash, up to the first thing that is not wash; and the wash is taken out of the edge itself.
+    func trim() {
+        let all = w * h, deep = max(3, Int(side / 62)), wide = max(3, Int(side / 170))
+        // 0 the drink, 1 paper, 2 the outermost pixels of the drink.
+        var kind = [UInt8](repeating: 0, count: all), past = kind, ground = [SIMD3<Float>](repeating: .zero, count: all)
+        var front: [Int] = [], lost: [Int] = []
+        for at in 0..<all where cover(at) < 24 { kind[at] = 1 }
+        for y in 2..<(h - 2) {
+            for at in (y * w + 2)..<(y * w + w - 2) where kind[at] == 1 && (kind[at - 1] == 0 || kind[at + 1] == 0 || kind[at - w] == 0 || kind[at + w] == 0) {
+                var sum = SIMD3<Float>.zero, count: Float = 0
+                for near in [at, at - 1, at + 1, at - 2, at + 2, at - w, at + w, at - 2 * w, at + 2 * w] where kind[near] == 1 { sum += color(near); count += 1 }
+                ground[at] = (sum / count).clamped(lowerBound: SIMD3(repeating: 1), upperBound: SIMD3(repeating: 255))
                 front.append(at)
             }
-            for step in 0..<max(3, n / 62) {
-                var next: [Int] = []
-                for at in front {
-                    let x = at % n
-                    for near in [x > 0 ? at - 1 : -1, x < n - 1 ? at + 1 : -1, at - n, at + n]
-                    where near >= 0 && near < n * n && margin[near] == 0 && (step < 2 || outline[near * 4] < 128) {
-                        margin[near] = 1
-                        if white(near) { next.append(near) }
-                    }
+        }
+        while !front.isEmpty {
+            var next: [Int] = []
+            for at in front {
+                let wash = ground[at], sides = beside(at)
+                for k in 0..<4 where sides[k] >= 0 && kind[sides[k]] == 0 {
+                    let near = sides[k], loose = garnish(near)
+                    guard paint(near, wash) < 0.11 else { ground[near] = wash; kind[near] = 2; continue }
+                    past[near] = past[at] + (cover(near) > 160 ? 1 : 0)
+                    // White on white with no line between: there the matte knows better.
+                    if past[near] > (loose ? deep : wide) { if !loose { lost.append(near) }; continue }
+                    ground[near] = wash * 0.8 + color(near) * 0.2
+                    kind[near] = 1
+                    next.append(near)
                 }
-                front = next
             }
-            for at in 0..<n * n where margin[at] == 1 {
-                let i = at * 4, edge = Int(max(outline[i], outline[i + 2]))
-                let paint = min(255, max(0, 250 - Int(min(ink[i], ink[i + 1], ink[i + 2]))) * 255 / 250)
-                let alpha = min(edge, paint)
-                for k in 0...2 { ink[i + k] = UInt8(max(0, Int(ink[i + k]) - (255 - paint)) * alpha / max(1, paint)) }
-                ink[i + 3] = UInt8(alpha)
-            }
-            // Glass with nothing in it lets half the wall through.
-            let surface = (PaintCut.all[key]?.profile.first?.first ?? 0) / 100 * Double(n)
-            for y in 0..<min(n, Int(surface)) {
-                let clear = 0.5 * min(1, (surface - Double(y)) / (0.03 * Double(n)))
-                for at in y * n..<(y + 1) * n where margin[at] == 0 && outline[at * 4] > 128 && outline[at * 4 + 2] < 128 {
-                    let i = at * 4, low = Double(min(ink[i], ink[i + 1], ink[i + 2])), high = Double(max(ink[i], ink[i + 1], ink[i + 2]))
-                    // Peel and pith are painted, however pale.
-                    let open = Int(low * clear * min(1, max(0, (38 - high + low) / 16)))
-                    for k in 0...2 { ink[i + k] -= UInt8(open) }
-                    ink[i + 3] = UInt8(255 - open)
-                }
+            front = next
+        }
+        for at in lost {
+            let reach = wide + 2, x = at % w, y = at / w
+            for v in max(0, y - reach)...min(h - 1, y + reach) { for near in (v * w + max(0, x - reach))...(v * w + min(w - 1, x + reach)) where kind[near] == 1 && cover(near) > 210 {
+                let clean = (color(near) / ground[near] * 255).clamped(lowerBound: .zero, upperBound: SIMD3(repeating: 255))
+                kind[near] = 0
+                for k in 0...2 { ink[near * 4 + k] = UInt8(clean[k]) }
+            } }
+        }
+        // Scissors do not follow every hair of the paper: what sticks out by a pixel or two is cut off.
+        let line = PigmentEasel.soft(kind.map { $0 == 1 ? 0 : 1 }, w, h, 2)
+        for at in 0..<all where kind[at] != 0 || line[at] < 0.98 {
+            let own: Float = kind[at] == 1 ? 0 : kind[at] == 2 ? min(1, max(0, paint(at, ground[at])) * 1.3) : 1
+            let alpha = min(own, max(0, (line[at] - 0.30) / 0.28)), mine = kind[at] == 2 ? (color(at) - ground[at] * (1 - own)) / max(0.01, own) : color(at)
+            for k in 0...2 { ink[at * 4 + k] = UInt8(min(255, max(0, mine[k])) * alpha) }
+            ink[at * 4 + 3] = UInt8(alpha * 255)
+        }
+    }
+
+    /// Glass with nothing in it lets the wall through: over the drink, and under it down to the foot. Its lines and its lights stay.
+    func clear(_ cut: PaintCut) {
+        guard let surface = cut.profile.first, let floor = cut.profile.last, surface.count > 3 else { return }
+        var low = [Float](repeating: 210, count: w * h)
+        for at in 0..<w * h where ink[at * 4 + 3] == 255 { low[at] = Float(min(ink[at * 4], ink[at * 4 + 1], ink[at * 4 + 2])) }
+        let near = PigmentEasel.soft(low, w, h, max(2, Int(side / 90))), unit = 100 / side
+        for y in 0..<h {
+            let row = Double(y + top) * unit, over = min(1, max(0, (surface[0] - row - 1.2) / 3)), under = min(1, max(0, (row - floor[0]) / 3))
+            guard over + under > 0 else { continue }
+            // The far half of the surface lies higher than the drink begins.
+            let up = (row - surface[0]) / max(0.4, surface[1] * surface[3])
+            for at in y * w..<(y + 1) * w where ink[at * 4 + 3] == 255 && !garnish(at) {
+                let i = at * 4, dim = low[at], high = Float(max(ink[i], ink[i + 1], ink[i + 2])), across = (Double(at - y * w + left) * unit - surface[2]) / surface[1]
+                let open = max(0.5 * over * min(1, max(0, (across * across + up * up - 0.8) / 0.25)), 0.66 * under)
+                let light = under > 0 ? min(1, max(0, (dim - near[at] - 4) / 26)) : 0
+                // Peel and pith are painted, however pale.
+                let gone = UInt8(dim * Float(open) * min(1, max(0, (38 - high + dim) / 16)) * (1 - 0.62 * light))
+                for k in 0...2 { ink[i + k] -= gone }
+                ink[i + 3] = 255 - gone
             }
         }
-        return picture.makeImage()
     }
 }

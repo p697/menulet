@@ -40,6 +40,19 @@ import UniformTypeIdentifiers
         }
     }
 
+    /// A drink has one pigment, whatever stands beside it: the hue of what is in its glass, however pale.
+    @Test func everyDrinkIsPaintedInItsOwnHue() {
+        for recipe in Catalog.shared.recipes {
+            let own = recipe.look.colors.map { DrinkVoice(RGB(hex: $0)) }
+            // Under this a grey has no hue to speak of.
+            for voice in own where voice.strength > 0.012 {
+                let paint = DrinkVoice(MenuPigments.pigment(voice.rgb))
+                #expect(DrinkVoice.turn(paint.hue, voice.hue) < 15 && DrinkVoice.turn(voice.painted, voice.hue) < 15, "\(recipe.id) \(voice.hue) \(paint.hue)")
+                #expect(!voice.pale || paint.strength > voice.strength, "\(recipe.id)")
+            }
+        }
+    }
+
     /// Read off the paint: the ink of each name against what lies under it, on every paper.
     @Test(arguments: DrinkMenu.Paper.allCases)
     func everyNameOnASkyCanBeRead(_ paper: DrinkMenu.Paper) throws {

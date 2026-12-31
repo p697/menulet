@@ -58,18 +58,10 @@ enum MenuPigments {
     // MARK: Colour
 
     /// A drink that is almost clear still gets a colour: what little hue it has, turned up, like shadows on snow.
-    static func pigment(_ color: RGB, _ index: Int) -> RGB {
-        var c = color.lab
-        let chroma = hypot(c.y, c.z)
-        if chroma < 0.05, c.x > 0.8 {
-            let q = min(1, max(0, (0.048 - chroma) / 0.02)), t = index % 3
-            c.y = c.y * 1.5 + [-0.016, 0, 0.016][t] * q
-            c.z = c.z * 1.6 + [-0.062, 0.012, -0.05][t] * q
-            c.x = min(c.x, 0.885)
-        } else if c.x > 0.86 {
-            c = [0.85, c.y * 1.45, c.z * 1.45]
-        }
-        return RGB(lab: c)
+    static func pigment(_ color: RGB) -> RGB {
+        let own = DrinkVoice(color)
+        if own.pale { return DrinkVoice(min(own.light, 0.885), min(0.1, 0.045 + own.strength), own.painted).rgb }
+        return own.light > 0.86 ? DrinkVoice(0.85, own.strength * 1.45, own.hue).rgb : color
     }
 
     /// Dark browns let some warmth through, or they dry like mud.
@@ -89,11 +81,11 @@ enum MenuPigments {
     /// Clear and blue drinks go up into the sky, warm ones come down to the horizon, and the darkest cool ones are the sea.
     private static func arrange(_ drinks: [PrintDrink]) -> (bands: [Band], sea: Int) {
         var sky = drinks.enumerated().map { index, drink -> Band in
-            let low = pigment(drink.colors[0], index), high = pigment(drink.colors[drink.colors.count - 1], index), m = (low.lab + high.lab) / 2
+            let low = pigment(drink.colors[0]), high = pigment(drink.colors[drink.colors.count - 1]), m = (low.lab + high.lab) / 2
             let chroma = hypot(m.y, m.z)
             var hue = atan2(m.z, m.y) * 57.3
             if hue < -65 { hue += 360 }
-            return Band(drink: index, high: high, low: low, middle: m, hue: hue, clear: chroma < 0.026 && m.x > 0.75, cool: chroma >= 0.026 && hue > 125)
+            return Band(drink: index, high: high, low: low, middle: m, hue: hue, clear: DrinkVoice(drink.colors[0]).pale, cool: chroma >= 0.026 && hue > 125)
         }
         let n = sky.count
         guard n > 1 else { return (sky, 0) }
@@ -105,7 +97,7 @@ enum MenuPigments {
             sea.append(next)
             sky.removeAll { $0.drink == next.drink }
         }
-        func key(_ band: Band) -> Double { band.clear ? 500 + band.middle.x * 10 : band.cool && band.hue > 150 ? -300 : band.hue + (band.middle.x - 0.5) * 70 }
+        func key(_ band: Band) -> Double { band.cool && band.hue > 150 ? -300 : band.clear ? band.hue - 200 : band.hue + (band.middle.x - 0.5) * 70 }
         return (sky.sorted { key($0) < key($1) } + sea.sorted { $0.middle.x > $1.middle.x }, sea.count)
     }
 
@@ -297,8 +289,8 @@ enum MenuPigments {
 
         var dice = PigmentDice(shape.seed % 7919)
         let seed = Double(shape.seed % 997) / 97
-        let colors = drinks.prefix(n).enumerated().map { i, drink in
-            (high: warm(pigment(drink.colors[drink.colors.count - 1], i), light: true), low: warm(pigment(drink.colors[0], i), light: false))
+        let colors = drinks.prefix(n).map { drink in
+            (high: warm(pigment(drink.colors[drink.colors.count - 1]), light: true), low: warm(pigment(drink.colors[0]), light: false))
         }
         let marks = labels.map { label -> MenuPrint.Mark in
             let size = sizes[label.drink].h / (drinks[label.drink].ems * sizes[label.drink].h > 1.2 ? 2.1 : 1.12)
@@ -359,6 +351,9 @@ enum MenuPigments {
         // The sun drops no lower than the last name can follow it on the page.
         let last = boxes[n - 1], end = x + line - (last.right - last.cx) * s
         lean = min(lean, max(0.05, (0.955 - end - (last.right - last.left) * s * 0.40) / ((bottom - ground) * 0.94)))
+        // A bowl opens towards its rim, which lies furthest out and stays on the page whole.
+        let stems = drinks.map { [.coupe, .margarita, .martini, .nickAndNora, .flute, .wine].contains($0.glass) }
+        if stems[n - 1] { lean = min(lean, max(0.05, (0.985 - end - (last.right - last.cx) * s * 1.4) / (bottom - ground))) }
         let angle = atan(lean)
         var marks: [MenuPrint.Mark] = [], plates: [CGRect] = [], shadows: [PigmentPress.Shadow] = []
         for (i, drink) in drinks.enumerated() {
@@ -379,7 +374,7 @@ enum MenuPigments {
             let up = foot - s * 0.035, far = (glass + 0.10) * K * s, half = s * 0.62, tip = cx + lean * far
             let shade: [Double] = [min(cx, tip) - half, up - s * 0.06 * K, max(cx, tip) + half, up + far, cx, up,
                                    start / (K * s), (start + down) / (K * s), type * 0.62 / s, 0.62, s, K, lean, box.cx, box.foot - 0.02,
-                                   Double(drink.seed % 97), rough, 0.35 / (Double(shape.width) * s), glass, H]
+                                   Double(drink.seed % 97), rough, 0.35 / (Double(shape.width) * s), glass, H, stems[i] ? glass * 0.15 : 0, from * 0.9]
             shadows.append(.init(key: drink.plate, colors: drink.colors, shade: shade.map(Float.init)))
         }
         return MenuPrint(sheet: PigmentPress.shared?.shadows(shadows, width: shape.width, height: H), marks: marks, plates: plates)
