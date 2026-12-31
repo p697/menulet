@@ -146,7 +146,7 @@ import UIKit
 
     /// Puts a drink on the page. The one already there keeps its paint.
     public func show(_ next: PaintDrink, entrance: Entrance) {
-        guard drink?.id != next.id || sheet == nil else { return }
+        guard drink?.print != next.print || sheet == nil else { return }
         silence()
         loading?.cancel()
         turn = nil
@@ -154,23 +154,23 @@ import UIKit
         isTurning = false
         drink = next
         begin(entrance)
-        sheet = sheets.first { $0.id == next.id }?.image
+        sheet = sheets.first { $0.id == next.print }?.image
         cutFruit()
         guard sheet == nil else { wake(); return }
         loading = Task {
-            let image = await PaintSheet.load(next.id)
-            guard !Task.isCancelled, drink?.id == next.id, let image else { return }
-            keep(image, for: next.id)
+            let image = await PaintSheet.load(next.print)
+            guard !Task.isCancelled, drink?.print == next.print, let image else { return }
+            keep(image, for: next.print)
             sheet = image
             cutFruit()
             wake()
         }
     }
 
-    /// Loads the drinks a swipe away.
-    public func warm(_ ids: [String]) {
+    /// Loads the pictures a swipe away.
+    public func warm(_ prints: [String]) {
         Task {
-            for id in ids where !sheets.contains(where: { $0.id == id }) {
+            for id in prints where !sheets.contains(where: { $0.id == id }) {
                 if let image = await PaintSheet.load(id) { keep(image, for: id) }
             }
         }
@@ -179,7 +179,7 @@ import UIKit
     /// Choosing a name is an explicit request to see this glass fill, even on a return visit.
     public func pourFromMenu(_ next: PaintDrink, reduceMotion: Bool) {
         still = reduceMotion
-        if drink?.id == next.id, sheet != nil {
+        if drink?.print == next.print, sheet != nil {
             silence()
             turn = nil
             caught = nil
@@ -201,20 +201,20 @@ import UIKit
     /// let it go. A glass nobody has poured yet comes in empty, `waiting`; any other comes with its drink.
     public func turn(to next: PaintDrink, direction: Double, entrance: Entrance = .wet) {
         // Swiped again before this one is gone: the next one is another.
-        if turn != nil, turn?.next.id != next.id {
+        if turn != nil, turn?.next.print != next.print {
             turn?.next = next
             turn?.entrance = entrance
             turn?.waited = 0
-            warm([next.id])
+            warm([next.print])
             return
         }
-        guard turn == nil, let drink, next.id != drink.id else { return }
+        guard turn == nil, let drink, next.print != drink.print else { return }
         silence()
         guard !still else {
             show(next, entrance: entrance == .waiting ? .waiting : .painted)
             return
         }
-        warm([next.id])
+        warm([next.print])
         turn = Turn(next: next, entrance: entrance, direction: direction, speed: -slide * direction)
         dragging = false
         isTurning = true
@@ -254,7 +254,13 @@ import UIKit
         held = false
         glass?.release()
         hush()
+        wake()
     }
+
+    /// The finger that is down has poured something. Until then it may still be on its way to turn the page.
+    var hasLanded: Bool { glass?.hasLanded == true }
+    /// Called with the first drop of a hold.
+    @ObservationIgnored var landed: (() -> Void)?
 
     /// Where a point of the screen lies on the print, in sides of it.
     private func place(_ point: CGPoint) -> CGPoint? {
@@ -272,7 +278,7 @@ import UIKit
     /// A finger that starts slowly in the drink stirs it. False where it is a swipe.
     func stir(from point: CGPoint, speed: CGFloat) -> Bool {
         // One that is still sliding is caught, not stirred.
-        guard turn == nil, abs(pose.x) < 0.02, !still, let glass, let at = place(point), glass.holds(at.x, at.y), let print, abs(speed) / print.side < 1.1 else { return false }
+        guard turn == nil, abs(pose.x) < 0.02, !still, let glass, glass.isOwn, let at = place(point), glass.holds(at.x, at.y), let print, abs(speed) / print.side < 1.1 else { return false }
         stirred = at
         byHand = true
         return true
@@ -414,7 +420,7 @@ import UIKit
         byHand = false
         stirred = nil
         guard let drink else { return }
-        if glass?.drink.id != drink.id { glass = PourGlass(drink, cells: cells) }
+        if glass?.drink.print != drink.print { glass = PourGlass(drink, cells: cells) }
         glass?.isStill = still
         switch still && entrance != .waiting ? .painted : entrance {
         case .pencil, .waiting: glass?.empty()
@@ -437,13 +443,14 @@ import UIKit
         if poured != glass.poured { poured = glass.poured }
         if pouring != glass.pouring { pouring = glass.pouring }
         if isIcing != glass.isIcing { isIcing = glass.isIcing }
-        if isEmptying != glass.isDrinking { isEmptying = glass.isDrinking }
+        if isEmptying != (glass.isDrinking || glass.isReturning) { isEmptying = glass.isDrinking || glass.isReturning }
         if isGarnishing != glass.isGarnishing { isGarnishing = glass.isGarnishing }
         let ice = !glass.ice.isEmpty && !glass.ice.contains { $0.isIn }
         if hasIceWaiting != ice { hasIceWaiting = ice }
         let full = glass.poured >= 0.999 && glass.pouring == nil && !glass.isGarnishing && !glass.isDrinking
         if full, !wasFull, byHand { fills += 1 }
-        wasFull = full
+        // A glass that only fills again as it was is not one more that a hand has filled.
+        wasFull = full || glass.isReturning
     }
 
     private func silence() {
@@ -456,7 +463,7 @@ import UIKit
     private func keep(_ image: CGImage, for id: String) {
         sheets.removeAll { $0.id == id }
         sheets.append((id, image))
-        while sheets.count > 5, let old = sheets.firstIndex(where: { $0.id != drink?.id }) { sheets.remove(at: old) }
+        while sheets.count > 5, let old = sheets.firstIndex(where: { $0.id != drink?.print }) { sheets.remove(at: old) }
     }
 
     private func wake() {
@@ -509,6 +516,7 @@ import UIKit
 
     /// Heard and felt, as long as it was a hand that did it.
     private func answer(_ glass: PourGlass) {
+        if held, glass.hasLanded, let landed { self.landed = nil; landed() }
         let cues = glass.drain(), height = glass.drink.height(glass.poured)
         if glass.isLanding { run(at: height) } else if runs, !held || glass.pouring == nil || !glass.stream.isOn { hush() }
         if runs {
@@ -569,7 +577,7 @@ import UIKit
                 slide = 0
                 return true
             }
-            if t >= 1, let image = sheets.first(where: { $0.id == turn.next.id })?.image {
+            if t >= 1, let image = sheets.first(where: { $0.id == turn.next.print })?.image {
                 self.turn = nil
                 isTurning = false
                 self.drink = turn.next

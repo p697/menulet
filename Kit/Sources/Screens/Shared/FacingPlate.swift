@@ -28,7 +28,7 @@ struct FacingPlate: View {
     }
 
     private var content: some View {
-        let echo = !recipe.nameEn.isEmpty && L10n.showsEnglishEcho(recipe.nameEn, title: recipe.name)
+        let echo = !recipe.isPersonal && !recipe.nameEn.isEmpty && L10n.showsEnglishEcho(recipe.nameEn, title: recipe.name)
         let large = typeSize.isAccessibilitySize
         return VStack(spacing: 0) {
             Button(action: open) {

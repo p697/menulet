@@ -371,7 +371,7 @@ struct PaintOpening: ViewModifier {
                 if shelf.opened != today?.day { shelf.follow([]) }
                 (shelf.opened, shelf.placed) = (today?.day, first.id)
                 stage.show(first, entrance: today?.isOpen == false ? .painted : .waiting)
-                if deck.count > 1 { stage.warm([deck[1].id, deck[deck.count - 1].id]) }
+                if deck.count > 1 { stage.warm([deck[1], deck[deck.count - 1]].compactMap(FolioPlate.picture)) }
             }
     }
 }

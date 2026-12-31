@@ -4,7 +4,7 @@ import simd
 
 /// What `Paint.metal` is told about one frame. The order is written once here and once there.
 enum PaintUniforms {
-    static let count = 672
+    static let count = 680
 
     @MainActor static func make(_ glass: PourGlass, _ pose: PaintStage.Pose, size: CGSize, center: CGPoint, side: CGFloat, fade: CGFloat, scale: CGFloat) -> [Float] {
         let drink = glass.drink, cut = drink.cut, rest = drink.rest, light = pose.light, poured = glass.poured
@@ -21,7 +21,7 @@ enum PaintUniforms {
         put(28, drink.drop)
         // Paint still on the move blurs the likeness.
         let swirl = min(1, glass.water.energy * 2.2)
-        put(31, cut.middle(at: row) / 100, glass.finish * (1 - 0.28 * swirl) * (0.94 + 0.06 * glass.gate), (cut.profile.first?[0] ?? 20) / 100, glass.stirred)
+        put(31, cut.middle(at: row) / 100, glass.finish * (1 - 0.12 * swirl) * (0.94 + 0.06 * glass.gate), (cut.profile.first?[0] ?? 20) / 100, glass.stirred)
         put(35, glass.foam, glass.fizz, glass.wash, glass.damp, min(1, poured / 0.006))
         put(40, rest.rim[0], rest.rim[1], rest.rim[2], rest.rim[3], rest.isOpaque ? 1 : 0, rest.hasCrust ? 1 : 0)
         let last = glass.fruit.last
@@ -57,6 +57,15 @@ enum PaintUniforms {
                 let v = lump.turn.act(axis)
                 put(408 + n * 17 + k * 3, v.x, v.y * ca + v.z * sa, v.z * ca - v.y * sa)
             }
+        }
+        // Ice of the picture's own would stand double beside what still lies in the glass, crushed ice is all of it the picture's.
+        let sharp = drink.hasIce && drink.iceKind != .crushed ? 0.30 : 0.75
+        put(672, max(0, (rest.apart == nil ? glass.finish : 0.5 + 0.5 * poured) - 0.35) / 0.65 * sharp)
+        put(673, drink.lidded(poured), drink.met(poured) ?? -1)
+        if let two = rest.apart {
+            let levels = drink.sides(max(poured, 0.0001))
+            put(8, levels.0)
+            put(675, levels.1, two[0], two[1], two[2], two[3])
         }
         return a
     }

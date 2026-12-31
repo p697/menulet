@@ -12,6 +12,8 @@ struct OwnPlate: @unchecked Sendable {
     let image: CGImage
     /// Red the object, green how far inside the wall, blue what lies on or in it, as in `Coast/pour`.
     let matte: CGImage
+    /// The ice and foam standing out of the drink, white on black.
+    let heap: CGImage?
     let cut: PaintCut
 
     // MARK: Names
@@ -58,8 +60,11 @@ struct OwnPlate: @unchecked Sendable {
     /// Whether foam or ice stands so high that nothing is seen through the glass above the drink.
     static func isBrimming(_ key: String) -> Bool {
         guard let spec = spec(key) else { return false }
-        return spec.look.foam || spec.look.foamRise > 0 || spec.ice == .crushed
+        return spec.look.foamRise > 0
     }
+
+    /// The ice and foam standing out of the drink, white on black: on white paper nothing tells them from empty glass.
+    static func heap(_ key: String) -> CGImage? { of(key)?.heap }
 
     // MARK: What it is made of
 
@@ -269,7 +274,7 @@ struct OwnPlate: @unchecked Sendable {
     /// A swatch as the book paints it: clearer than the hex a recipe keeps.
     private static func pigment(_ hex: String) -> SIMD4<Float> {
         let c = RGB(hex: hex), high = max(c.r, c.g, c.b), low = min(c.r, c.g, c.b), chroma = high > 0 ? (high - low) / high : 0
-        let ease = min(1, chroma / 0.22), full = pow(chroma, 0.78) * ease + chroma * (1 - ease), light = pow(high, 0.6)
+        let ease = min(1, chroma / 0.22), full = pow(chroma, 0.88) * ease + chroma * (1 - ease), light = pow(high, 0.6)
         func channel(_ v: Double) -> Float {
             let away = high > low ? (high - v) / (high - low) : 0, taken: Double = -log(max(0.012, light * (1 - full * away)))
             return Float(taken)
@@ -315,16 +320,19 @@ struct OwnPlate: @unchecked Sendable {
                          lumps: lumps, fruit: laid, isOpaque: stand.solid, hasCrust: stand.pieces.contains { $0.name == "saltRim" || $0.name == "sugarRim" })
     }
 
-    private struct Paper: @unchecked Sendable { let ink: UnsafeMutablePointer<UInt8> }
+    private struct Paper: @unchecked Sendable { let ink, heap: UnsafeMutablePointer<UInt8> }
 
     static func paint(_ spec: DrinkSpec, side n: Int = 840) -> OwnPlate? {
         guard let stand = Stand(spec), let glass = Film(spec.glass.rawValue), let page = canvas(n), let fruit = canvas(270),
               let ink = page.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
-        lay(glass, spec, stand, Paper(ink: ink), n)
+        guard let heaped = canvas(270), let heap = heaped.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        heaped.setFillColor(gray: 0, alpha: 1)
+        heaped.fill(CGRect(x: 0, y: 0, width: 270, height: 270))
+        lay(glass, spec, stand, Paper(ink: ink, heap: heap), n)
         if spec.look.bubbles, !stand.solid { for bead in beads(stand, seed: spec.seed) { bead.draw(on: page, stand, n) } }
         for piece in stand.pieces { put(piece, on: page, fruit, stand, glass, n) }
         guard let image = page.makeImage(), let matte = matte(spec.glass, fruit, stand) else { return nil }
-        return OwnPlate(image: image, matte: matte, cut: stand.cut)
+        return OwnPlate(image: image, matte: matte, heap: heaped.makeImage(), cut: stand.cut)
     }
 
     private static func canvas(_ w: Int, _ h: Int? = nil) -> CGContext? {
@@ -342,6 +350,8 @@ struct OwnPlate: @unchecked Sendable {
         let bare = spec.look.fill <= 0.001, colours = bare ? [SIMD4<Float>.zero] : (spec.look.colors.isEmpty ? ["#E2C79A"] : spec.look.colors).map(pigment), top = colours[colours.count - 1]
         let paints = stand.solid ? [top] : colours
         let mean = paints.reduce(SIMD4<Float>.zero, +) / Float(paints.count), weight = (mean * mean).sum().squareRoot()
+        // How much of the light a drink takes: next to nothing in a gin, nearly all of it in a crème de cassis.
+        let dense = stand.solid || bare ? 0 : step(weight, 0.4, 1.5)
         // The wash behind stays a wash, however dark the drink is.
         let washed = mean * min(1, 0.8 / max(0.001, weight)) * 1.2, foamed = top * min(0.6, 0.75 / max(0.001, (top * top).sum().squareRoot())) + cream
         let cloudy = step(Float(spec.look.opacity), 0.8, 1) * 0.6, layered = spec.look.layered, seed = Float(spec.seed % 628) / 100, mirrored = spec.seed % 2 == 1 && ![.copperMug, .teacup, .irishCoffee].contains(spec.glass), solid = stand.solid
@@ -424,6 +434,12 @@ struct OwnPlate: @unchecked Sendable {
                 for k in 0..<3 { d.mix(c[k], 1, spare) }
                 if bare { for k in 0..<3 { d.mix(c[k], 0.985, within) } }
 
+                // Every row of the small sheet is written once.
+                let small = j * 270 / n, heaped: UnsafeMutablePointer<UInt8>? = down < level[3] && (small * n + 269) / 270 == j ? paper.heap + small * 270 * 4 : nil
+                func heap(_ lies: Row) {
+                    guard let heaped else { return }
+                    for i in 0..<270 where gate[i * n / 270] > 0 { let v = UInt8(min(1, max(0, lies[i * n / 270])) * 255); for q in 0..<4 { heaped[i * 4 + q] = max(heaped[i * 4 + q], v) } }
+                }
                 if let ice, down > -0.77, down < iceDepth {
                     let v = (down * 0.985 + 0.78) / (iceDepth + 0.78) * Float(ice.h)
                     ice.read(0, 2, icePlaces, v, lies, d)
@@ -432,6 +448,7 @@ struct OwnPlate: @unchecked Sendable {
                         ice.read(0, 3, icePlaces, v, spare, d)
                         if solid, down > 0 { d.times(spare, within, spare) }
                         d.most(lies, spare, lies)
+                        heap(spare)
                     }
                     d.times(lies, gate, lies)
                     // Deep down the pieces are lost in the drink.
@@ -481,6 +498,31 @@ struct OwnPlate: @unchecked Sendable {
                     }
                     for k in 0..<3 { d.mix(c[k], more[k], lies); d.mix(paint[k], foamed[k], lies) }
                     d.mix(t, spare, lies)
+                    heap(lies)
+                }
+                if dense > 0, y > level[0] - arch, y < bottom + 2 {
+                    // The more colour a drink has, the more the light in it tells: thin along the wall and high up, a pool of it below.
+                    let sunk = max(0, (y - level[0]) / (bottom - level[0])), here = room(moved ? painted + (y - level[0]) * (bottom - painted) / (bottom - level[0]) : y), more = 1 + dense * (ice == nil ? 0.7 : 0.2)
+                    let deep = 1 + dense * (0.34 * step(sunk, 0.42, 0.96) - 0.20 * (1 - step(sunk, 0, 0.5)))
+                    d.scale(x, 1 / here.x, -here.y / here.x, spare)
+                    vDSP_vabs(spare, 1, spare, 1, vDSP_Length(n))
+                    d.step(spare, 0.70, 0.99, up)
+                    d.scale(up, -0.34 * dense * deep, deep, up)
+                    d.scale(t, more, 1 - more, spare)
+                    d.clip(spare, 0.1, 2.4)
+                    d.times(spare, up, spare)
+                    // Wet paint runs into blooms with an edge to them. One place in four is enough to see that.
+                    let few = n / 4 + 2, blooms = d[29], across = Double(stride) * 4
+                    for i in 0..<few {
+                        let u = Double(from) + Double(i) * across + Double(spec.seed % 97), v = Double(y)
+                        let broad = step(Float(PigmentEasel.grain(u / 11, v / 7)), 0.36, 0.64), fine = step(Float(PigmentEasel.grain(u / 4.2 + 30, v / 2.9)), 0.3, 0.7)
+                        blooms[i] = 1 + dense * (0.30 * (broad - 0.5) + 0.16 * (fine - 0.5))
+                    }
+                    var quarter: Float = 0.25, first: Float = 0
+                    vDSP_vramp(&first, &quarter, up, 1, vDSP_Length(n))
+                    vDSP_vlint(blooms, up, 1, d[30], 1, vDSP_Length(n), vDSP_Length(few))
+                    d.times(spare, d[30], spare)
+                    d.mix(t, spare, within)
                 }
                 // Where there is no drink, foot and stem have only a breath of it.
                 let held = inside ? step(y, level[0] - arch - 1.5, level[0] - arch) * (1 - step(y, bottom, bottom + 2.5)) : 0

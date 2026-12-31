@@ -93,8 +93,9 @@ import Testing
 struct PourFit: Sendable {
     var area = 0, spill = 0, left = 0.0, right = 0.0, uneven = 0.0, tilt = 0.0
 
-    init(_ wall: [Float], empty: [Float], full: [Float], level: Double, cut: PaintCut, rest: PaintRest) {
+    init(_ wall: [Float], empty: [Float], full: [Float], level: Double, cut: PaintCut, rest: PaintRest, second: Bool) {
         let side = PourPress.side, size = Double(side)
+        let halfway = rest.apart.map { Int(($0[0] + $0[1]) / 2 * size) }, columns = halfway.map { second ? $0..<side : 0..<$0 } ?? 0..<side
         func isPainted(_ x: Int, _ y: Int) -> Bool { empty[y * side + x] - full[y * side + x] > 0.10 }
         guard !rest.isOpaque, wall.contains(where: { $0 > 0 }) else {
             // Metal, wood and china hide the drink, all but what is seen through the mouth.
@@ -106,7 +107,7 @@ struct PourFit: Sendable {
         let floor = (cut.profile.last?[0] ?? 80) / 100 * size, row = level * size
         var rows = 0.0
         for y in Int(row + 2)..<max(Int(row + 3), Int(floor - 2)) {
-            let room = (0..<side).filter { wall[y * side + $0] > 0 }
+            let room = columns.filter { wall[y * side + $0] > 0 }
             guard let first = room.first, let last = room.last, last - first > 24 else { continue }
             let found = room.filter { isPainted($0, y) }
             let a = Double((found.first ?? last) - first), b = Double(last - (found.last ?? first))
@@ -114,7 +115,7 @@ struct PourFit: Sendable {
         }
         if rows > 0 { left /= rows; right /= rows; uneven /= rows }
         // The surface meets both walls at one height.
-        let half = cut.halfWidth(at: level * 100) / 100 * size, middle = cut.middle(at: level * 100) / 100 * size
+        let half = (rest.apart?[2] ?? cut.halfWidth(at: level * 100) / 100) * size, middle = (rest.apart?[second ? 1 : 0] ?? cut.middle(at: level * 100) / 100) * size
         func top(_ x: Double) -> Int? { (0..<side).first { isPainted(min(side - 1, max(0, Int(x.rounded()))), $0) } }
         if half > 14, let a = top(middle - half * 0.8), let b = top(middle + half * 0.8) { tilt = Double(abs(a - b)) }
     }
@@ -160,16 +161,17 @@ final class PourPress: @unchecked Sendable {
 
     /// What the shader is told for each picture of one drink.
     struct Job: Sendable {
-        let id: String, glass: Glassware, cut: PaintCut, rest: PaintRest, levels: [Double], empty: Frame, plain: [Frame], pictures: [Frame]
+        let id: String, glass: Glassware, cut: PaintCut, rest: PaintRest, levels: [Double], empty: Frame, plain: [(frame: Frame, second: Bool)], pictures: [Frame]
 
         @MainActor init(_ drink: PaintDrink, glass: Glassware, marks: [Double], light: PaintStage.Light?) {
             id = drink.id
             self.glass = glass
             cut = drink.cut
             rest = drink.rest
-            levels = marks.map(drink.level)
+            // Of two glasses side by side it is the one being filled that is measured.
+            levels = marks.map { poured in drink.rest.apart == nil ? drink.level(poured) : drink.side(at: poured) == 0 ? drink.sides(poured).0 : drink.sides(poured).1 }
             empty = PourPress.plain(drink, 0)
-            plain = marks.map { PourPress.plain(drink, $0) }
+            plain = marks.map { (PourPress.plain(drink, $0), drink.side(at: $0) == 1) }
             pictures = light.map { PourPress.scenes(drink, light: $0) } ?? []
         }
     }
@@ -179,7 +181,7 @@ final class PourPress: @unchecked Sendable {
 
     func print(_ job: Job) async throws -> Print {
         let image = await PaintSheet.load(job.id), sheet = try texture(#require(image)), wall = try #require(Self.wall(job.id)), empty = try draw(job.empty, sheet)
-        return Print(fits: try zip(job.plain, job.levels).map { PourFit(wall, empty: empty, full: try draw($0, sheet), level: $1, cut: job.cut, rest: job.rest) }, rim: RimFit(empty, cut: job.cut, rest: job.rest),
+        return Print(fits: try zip(job.plain, job.levels).map { PourFit(wall, empty: empty, full: try draw($0.frame, sheet), level: $1, cut: job.cut, rest: job.rest, second: $0.second) }, rim: RimFit(empty, cut: job.cut, rest: job.rest),
                      pictures: try job.pictures.map { try picture($0, sheet) })
     }
 
@@ -329,8 +331,10 @@ final class PourPress: @unchecked Sendable {
         glass.water.fill(SIMD3(repeating: 3.9))
         var frame = frame(glass, side: CGFloat(side), light: .noon, scale: 1)
         let level = drink.level(max(poured, 0.0001)), row = level * 100
-        frame.a[8] = Float(level); frame.a[9] = Float(drink.cut.halfWidth(at: row) / 100); frame.a[10] = Float(drink.cut.roundness(at: row)); frame.a[31] = Float(drink.cut.middle(at: row) / 100)
+        if drink.rest.apart == nil { frame.a[8] = Float(level) }
+        frame.a[9] = Float(drink.cut.halfWidth(at: row) / 100); frame.a[10] = Float(drink.cut.roundness(at: row)); frame.a[31] = Float(drink.cut.middle(at: row) / 100)
         frame.a[13] = Float(poured)
+        if drink.rest.apart != nil { let both = drink.sides(max(poured, 0.0001)); frame.a[8] = Float(both.0); frame.a[675] = Float(both.1) }
         frame.a[39] = poured > 0 ? 1 : 0
         frame.a[53] = 0
         frame.a[78] = 0

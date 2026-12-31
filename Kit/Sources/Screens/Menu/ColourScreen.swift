@@ -310,7 +310,7 @@ public struct ColourScreen: View {
             return
         }
         guard !reduceMotion else { stage.show(drink, entrance: .painted); actions.picked(); return }
-        stage.warm([drink.id])
+        stage.warm([drink.print])
         withAnimation(.easeOut(duration: 0.16)) { leaving = true }
         withAnimation(.easeIn(duration: 0.42)) { bloom = 1 } completion: {
             DrinkDeck.shared.isArriving = true

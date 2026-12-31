@@ -16,12 +16,10 @@ public struct PaintDrink: Identifiable, Sendable {
 
     /// The mark a paint leaves on the sheet, up to where the glass is once it is in.
     struct Wash { let mark: Double; let color: RGB; let strength: Double }
-    /// A layer that keeps to itself: the last paint on top, or sunk to the bottom.
-    struct Band { let row: Double; let side: Double; let color: RGB }
 
     public let id: String
     /// The picture it comes to. An edited recipe keeps its id and gets another one.
-    public let print: String?
+    public let print: String
     public let paints: [Paint]
     /// How full the glass is once each paint is in.
     let marks: [Double]
@@ -35,7 +33,6 @@ public struct PaintDrink: Identifiable, Sendable {
     /// The colour its drop has on the card, half way up.
     let drop: RGB
     private let finished: RGB
-    let band: Band?
     let rest: PaintRest
     /// What lies in the glass before the first bottle, and what goes on after the last.
     public let iceKind: Ice
@@ -50,6 +47,12 @@ public struct PaintDrink: Identifiable, Sendable {
     let isLayered: Bool
     /// Which paints lie on top of the ones before.
     let floats: [Bool]
+    /// How full the glass is where one layer ends in the picture, for how much of the drink is in it by then.
+    private let steps: [(poured: Double, filled: Double)]
+    /// Where the last paint goes down into the rest in swirls: from how much of the drink on. No layer lies still in these.
+    private let meeting: Double?
+    /// While this much goes in, what is in the glass comes round to the picture of it.
+    private let coming: ClosedRange<Double>
 
     @MainActor private static var mixed: [String: (recipe: Recipe, drink: PaintDrink)] = [:]
 
@@ -89,7 +92,7 @@ public struct PaintDrink: Identifiable, Sendable {
         }
         guard !paints.isEmpty else { return nil }
         self.id = recipe.id
-        self.print = print
+        self.print = print ?? recipe.id
         self.paints = paints
         self.cut = cut
         let rest = print.flatMap(PaintRest.of) ?? PaintRest(cut)
@@ -100,36 +103,89 @@ public struct PaintDrink: Identifiable, Sendable {
         marks = paints.map { filled += $0.volume; return min(1, filled / total) }
         let whole = min(8, max(5, 3.5 + 0.8 * Double(paints.count)))
         beats = paints.map { max(0.55, whole * $0.volume / total) }
-        // Water leaves little more than its edge.
-        washes = zip(paints, marks).map { Wash(mark: $1, color: Self.stain($0), strength: $0.isClear ? 0.26 : 1) }
+        // Water leaves no mark worth drawing: beside the glass it is only a smudge.
+        washes = zip(paints, marks).map { Wash(mark: $1, color: Self.stain($0), strength: $0.isClear ? 0 : 1) }
         let look = recipe.look.colors.map(RGB.init(hex:))
         func chroma(_ c: RGB) -> Double { max(c.r, c.g, c.b) - min(c.r, c.g, c.b) }
         signature = look.max { chroma($0) < chroma($1) } ?? RGB(hex: "#E2C79A")
         drop = (look.first ?? signature).mix(look.last ?? signature, 0.4)
         let share = 1 / Double(max(look.count, 1))
         finished = look.reduce(RGB(r: 0, g: 0, b: 0)) { RGB(r: $0.r + $1.r * share, g: $0.g + $1.g * share, b: $0.b + $1.b * share) }
-        func distance(_ a: RGB, _ b: RGB) -> Double { abs(a.r - b.r) + abs(a.g - b.g) + abs(a.b - b.b) }
-        // A last splash is too little to lie as a layer of its own; the drink comes round to its picture as any other does.
-        if recipe.look.layered, paints.count > 1, look.count > 1, let low = look.first, let high = look.last, let last = paints.last, last.volume / total > 0.06 {
-            let part = last.volume / total
-            let floats = distance(last.color, high) <= distance(last.color, low)
-            let row = levels[Int(Double(levels.count - 1) * (floats ? 1 - part : part))]
-            band = Band(row: row, side: floats ? 1 : -1, color: floats ? high : low)
-        } else { band = nil }
-        let part = paints[paints.count - 1].volume / total
-        isLayered = band != nil || paints[paints.count - 1].flow == .syrup && part > 0.08 && paints.count > 1
         iceKind = recipe.ice
         garnish = recipe.garnish.filter { $0 != .saltRim && $0 != .sugarRim }
         foams = recipe.look.foam && !rest.isOpaque
         bubbles = recipe.look.bubbles && !rest.isOpaque
         rowsTaken = rest.colours.map { PourGlass.depth($0) * 0.92 }
         ice = rest.ice(recipe.ice, cut: cut, levels: levels)
-        // Where every one of them is found in the picture at its own height, all of them are layers; else only the last.
-        let rows = rest.colours, tops = [0] + marks
-        func apart(_ a: RGB, _ b: RGB) -> Double { abs(a.r - b.r) + abs(a.g - b.g) + abs(a.b - b.b) }
-        let stacked = band != nil && paints.indices.allSatisfy { apart(paints[$0].color, rows[min(rows.count - 1, max(0, Int((1 - (tops[$0] + tops[$0 + 1]) / 2) * Double(rows.count))))]) < 0.8 }
-        let last = paints.count - 1, side = band?.side ?? 0, ownFlow = paints.map(\.flow)
-        floats = paints.indices.map { $0 > 0 && !ownFlow[$0].drops && (stacked || $0 == last && side > 0) }
+        let last = paints.count - 1, part = paints[last].volume / total, flows = paints.map(\.flow), tops = [0] + marks
+        // What is in the glass before the last one, and after it, against the picture's own colours.
+        let taken = rest.colours.map(PourGlass.depth)
+        func apart(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double { let d = simd_abs(PaintDrink.light(a) - PaintDrink.light(b)); return d.sum() }
+        func stirred(_ range: Range<Int>) -> SIMD3<Double> {
+            range.reduce(SIMD3()) { $0 + PourGlass.takes(paints[$1].color) * paints[$1].volume } / max(1e-6, range.reduce(0) { $0 + paints[$1].volume })
+        }
+        // A last splash is too little to lie as a layer of its own; the drink comes round to its picture as any other does.
+        let isLaid = recipe.look.layered && paints.count > 1 && part > 0.06 && !rest.isOpaque && rest.apart == nil
+        let sinks = !isLaid && last > 0 && flows[last] == .syrup && part > 0.08
+        // Every paint a stripe of its own, where the picture has them all; else the last one over the rest.
+        let single = paints.indices.map { stirred($0..<$0 + 1) }, pair = isLaid ? Self.stripes([stirred(0..<last), single[last]], in: taken, apart) : (ends: [], far: 0)
+        let each = isLaid && last > 1 && !flows.contains { $0.drops } ? Self.stripes(single, in: taken, apart) : (ends: [], far: .infinity)
+        let isStacked = each.far < min(0.55, pair.far), isStriped = isLaid && (isStacked || pair.far < 0.5)
+        // Neither one nor the other: the picture shows how they run into each other.
+        meeting = isLaid && !isStriped ? tops[last] : nil
+        let floating = paints.indices.map { isStriped && $0 > 0 && (isStacked || $0 == last) }
+        floats = floating
+        isLayered = isLaid || sinks
+        let top = (cut.profile.first?[0] ?? 20) / 100, low = (cut.profile.last?[0] ?? 80) / 100, levels = levels
+        let ends = isStacked ? each.ends : pair.ends, at = isStacked ? Array(marks.dropLast()) : [tops[last]]
+        steps = isStriped ? [(0, 0)] + zip(at, ends).map { poured, end in
+            // The surface stands there once as much of the drink is in as fills the glass so far.
+            let row = top + (low - top) * end, k = levels.firstIndex { $0 <= row } ?? levels.count - 1
+            return (poured, min(0.97, max(0.03, Double(k) / Double(levels.count - 1))))
+        } + [(1, 1)] : []
+        // It starts to look like itself with the paint that brings it nearest to its colours: a clear spirit is clear until then.
+        let lower = isLaid ? (isStacked ? 0..<1 : 0..<last) : sinks ? last..<last + 1 : 0..<last + 1, until = marks[lower.upperBound - 1]
+        let aim = taken.isEmpty ? SIMD3() : (isLaid ? taken.suffix(max(1, taken.count / 3)) : taken[...]).reduce(SIMD3(), +) / Double(isLaid ? max(1, taken.count / 3) : taken.count)
+        var from = tops[lower.lowerBound], gain = 0.04
+        if !sinks {
+            var before = apart(SIMD3(), aim)
+            for k in lower {
+                let after = apart(stirred(lower.lowerBound..<k + 1), aim)
+                if before - after > gain { gain = before - after; from = tops[k] }
+                before = after
+            }
+        }
+        // Never all at once at the very end.
+        coming = max(0, min(from, until - 0.30 * until))...until
+    }
+
+    /// What is left of white light.
+    private static func light(_ taken: SIMD3<Double>) -> SIMD3<Double> { SIMD3(exp(-taken.x), exp(-taken.y), exp(-taken.z)) }
+
+    /// Where the stripes of a drink, given from the bottom up, end in its picture, 0 at the surface and 1 at the bottom, and how far
+    /// off their colours are at the worst.
+    private static func stripes(_ paints: [SIMD3<Double>], in rows: [SIMD3<Double>], _ apart: (SIMD3<Double>, SIMD3<Double>) -> Double) -> (ends: [Double], far: Double) {
+        let count = paints.count, tall = rows.count
+        guard count > 1, tall >= count else { return ([], .infinity) }
+        // cost[k][n]: the lowest n rows shared among the first k + 1 paints.
+        let up = Array(rows.reversed())
+        var cost = [[Double]](repeating: .init(repeating: .infinity, count: tall + 1), count: count), cuts = [[Int]](repeating: .init(repeating: 0, count: tall + 1), count: count)
+        for k in 0..<count {
+            for n in k + 1...tall - (count - 1 - k) {
+                for from in k == 0 ? 0...0 : k...n - 1 {
+                    let own = up[from..<n].reduce(0) { $0 + apart($1, paints[k]) }, all = own + (k == 0 ? 0 : cost[k - 1][from])
+                    if all < cost[k][n] { cost[k][n] = all; cuts[k][n] = from }
+                }
+            }
+        }
+        var ends: [Double] = [], n = tall, far = 0.0
+        for k in stride(from: count - 1, through: 0, by: -1) {
+            let from = cuts[k][n]
+            far = max(far, up[from..<n].reduce(0) { $0 + apart($1, paints[k]) } / Double(n - from))
+            if k > 0 { ends.insert(1 - (Double(from) - 0.5) / Double(tall - 1), at: 0) }
+            n = from
+        }
+        return (ends, far)
     }
 
     var rim: (x: Double, y: Double, rx: Double, ry: Double) { (rest.rim[0], rest.rim[1], rest.rim[2], rest.rim[3]) }
@@ -139,12 +195,6 @@ public struct PaintDrink: Identifiable, Sendable {
     var isCold: Bool { iceKind != .none && iceKind != .hot }
     /// What is laid on top is let down gently.
     func flow(of index: Int) -> PourFlow { floats[index] ? .float : paints[index].flow }
-    /// The layer going in at this point, or the last one, and the row it lies on.
-    func float(at poured: Double) -> (row: Double, color: RGB)? {
-        let i = index(at: poured)
-        guard floats[i] else { return nil }
-        return (level(marks[i - 1]), i == paints.count - 1 ? band?.color ?? paints[i].color : paints[i].color)
-    }
 
     /// What a paint leaves on the sheet. Thinned with water a black coffee is not grey but the warm brown it was all along,
     /// and water itself dries to a cool edge.
@@ -161,14 +211,38 @@ public struct PaintDrink: Identifiable, Sendable {
         return RGB(r: c.r * 0.9 + 0.1, g: c.g * 0.9 + 0.1, b: c.b * 0.9 + 0.1).mix(RGB(r: brown[0], g: brown[1], b: brown[2]), dark)
     }
 
-    /// How far the drink has come round to the picture of it.
+    /// How far the drink has come round to the picture of it. A stripe is that from the first drop: it goes in where the picture has it.
     func finish(_ poured: Double) -> Double {
-        let t = min(1, max(0, (poured - 0.35) / 0.65))
+        // Two glasses have each their own from the first drop.
+        guard rest.apart == nil else { return 1 }
+        let t = min(1, max(0, (poured - coming.lowerBound) / max(1e-3, coming.upperBound - coming.lowerBound)))
         return t * t * (3 - 2 * t)
     }
+    /// 0–1: how far the last paint has come down into the rest, where the two run into each other; nil where they do not.
+    func met(_ poured: Double) -> Double? { meeting.map { min(1, max(0, (poured - $0) / max(1e-3, 1 - $0))) } }
+    /// 0–1: how much the surface is that of the finished drink. Before the top layer goes in it is the surface of what lies below.
+    func lidded(_ poured: Double) -> Double {
+        guard isLayered, marks.count > 1 else { return 1 }
+        let from = marks[marks.count - 2], t = min(1, max(0, (poured - from) / max(1e-3, (1 - from) * 0.4)))
+        return t * t * (3 - 2 * t)
+    }
+    /// Which of two glasses is being filled.
+    func side(at poured: Double) -> Int { rest.apart != nil && poured >= marks[0] - 1e-9 ? 1 : 0 }
+    /// The height of the drink in each of the two; out of sight as long as there is none.
+    func sides(_ poured: Double) -> (Double, Double) {
+        let first = marks[0]
+        return (level(min(1, poured / first)), poured <= first ? 1.2 : level((poured - first) / max(1e-3, 1 - first)))
+    }
+    /// The one going in now lies on the ones before.
+    func isFloating(at poured: Double) -> Bool { floats[index(at: poured)] }
 
     func level(_ poured: Double) -> Double {
-        let at = min(1, max(0, poured)) * Double(levels.count - 1), i = min(levels.count - 2, Int(at))
+        var filled = min(1, max(0, poured))
+        if let next = steps.firstIndex(where: { $0.poured > filled }), next > 0 {
+            let a = steps[next - 1], b = steps[next]
+            filled = a.filled + (b.filled - a.filled) * (filled - a.poured) / max(1e-6, b.poured - a.poured)
+        }
+        let at = filled * Double(levels.count - 1), i = min(levels.count - 2, Int(at))
         return levels[i] + (levels[i + 1] - levels[i]) * (at - Double(i))
     }
 

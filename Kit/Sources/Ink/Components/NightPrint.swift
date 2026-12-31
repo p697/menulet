@@ -16,7 +16,7 @@ enum NightPrint {
             let outline = Bundle.drinkArt.url(forResource: key, withExtension: "webp", subdirectory: "Coast/outline")
                 .flatMap { CGImageSourceCreateWithURL($0 as CFURL, nil) }.flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
             // A white crown on white paper has nothing to be told apart by.
-            return sheet.lit(cut: CoastArt.matte(key), outline: outline, solidGlass: key == "ramos_gin_fizz", brimming: brimming.contains(key) || OwnPlate.isBrimming(key), holes: holes[key] ?? [], fill: PaintCut.of(key)?.profile.first)
+            return sheet.lit(cut: CoastArt.matte(key), outline: outline, solidGlass: key == "ramos_gin_fizz", brimming: brimming.contains(key) || OwnPlate.isBrimming(key), holes: holes[key] ?? [], fill: PaintCut.of(key)?.profile.first, heap: OwnPlate.heap(key))
         }
     }
 
@@ -74,7 +74,7 @@ enum NightPrint {
             red = whitened(red); green = whitened(green); blue = whitened(blue)
         }
 
-        mutating func lit(cut: CGImage?, outline: CGImage?, solidGlass: Bool, brimming: Bool, holes: [(Float, Float)], fill: [Double]?) -> CGImage? {
+        mutating func lit(cut: CGImage?, outline: CGImage?, solidGlass: Bool, brimming: Bool, holes: [(Float, Float)], fill: [Double]?, heap: CGImage?) -> CGImage? {
             let count = width * height
             let lum = vDSP.add(vDSP.add(vDSP.multiply(0.3, red), vDSP.multiply(0.59, green)), vDSP.multiply(0.11, blue))
             let low = vDSP.minimum(red, vDSP.minimum(green, blue))
@@ -107,12 +107,16 @@ enum NightPrint {
                 } else {
                     // The paper leaks in where the far rim is drawn too faintly to hold it off.
                     solid = vDSP.maximum(solid, vDSP.multiply(step(box(object, 5), 0.70, 0.95), flipped(pierced)))
-                    // The drink lights the glass a little above and below itself; colour inside the glass is always kept.
-                    let glow = vDSP.maximum(glow(liquid), vDSP.multiply(step(box(chroma, 3), 0.10, 0.28), columns(of: liquid)))
+                    // The drink lights the glass a little above and below itself, where there is ice or a breath of colour to light:
+                    // empty glass is its edges and a few lights. Colour inside the glass is always kept.
+                    let tinted = vDSP.add(0.07, vDSP.multiply(0.93, step(box(chroma, 5), 0.05, 0.16)))
+                    let near = vDSP.maximum(glow(liquid, up: 26, down: 9), vDSP.multiply(tinted, glow(liquid, up: 70, down: 70)))
+                    let glow = vDSP.maximum(near, vDSP.multiply(step(box(chroma, 3), 0.10, 0.28), columns(of: liquid)))
                     body = vDSP.maximum(body, vDSP.multiply(vDSP.multiply(object, solid), glow))
                     if brimming {
                         body = vDSP.maximum(body, vDSP.multiply(standing(on: liquid), vDSP.multiply(object, solid)))
                     }
+                    if let heap = heap.flatMap({ Self.planes($0, width, height)?.first }) { body = vDSP.maximum(body, vDSP.multiply(heap, object)) }
                     if solidGlass { body = vDSP.maximum(body, vDSP.multiply(0.94, vDSP.multiply(object, solid))) }
                 }
                 let line = vDSP.multiply(vDSP.clip(vDSP.multiply(5, vDSP.subtract(box(lum, 13), lum)), to: 0...1), step(flipped(lum), 0.04, 0.13))
@@ -218,20 +222,19 @@ enum NightPrint {
             return liquid
         }
 
-        /// The liquid fades out over a sixth of the print above and below itself.
-        private func glow(_ liquid: Plane) -> Plane {
-            let fall = -1 / (70 * unit)
+        /// The liquid fades out above and below itself, over so much of a print 420 high.
+        private func glow(_ liquid: Plane, up above: Float, down below: Float) -> Plane {
             var up = liquid, down = liquid
             up.withUnsafeMutableBufferPointer { up in
                 down.withUnsafeMutableBufferPointer { down in
-                    var fall = fall
+                    var rise = -1 / (above * unit), fall = -1 / (below * unit)
                     var row = Plane(repeating: 0, count: width)
                     for y in 1..<height {
                         let line = down.baseAddress! + y * width
                         vDSP_vsadd(line - width, 1, &fall, &row, 1, vDSP_Length(width))
                         vDSP_vmax(line, 1, row, 1, line, 1, vDSP_Length(width))
                         let back = up.baseAddress! + (height - 1 - y) * width
-                        vDSP_vsadd(back + width, 1, &fall, &row, 1, vDSP_Length(width))
+                        vDSP_vsadd(back + width, 1, &rise, &row, 1, vDSP_Length(width))
                         vDSP_vmax(back, 1, row, 1, back, 1, vDSP_Length(width))
                     }
                 }

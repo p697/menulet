@@ -112,6 +112,8 @@ struct DrinkFront: View {
 
     private func column(_ recipe: Recipe) -> some View {
         let hidden = leaving || stage.isTurning, clear = max(0, 1 - pushed * 2.2)
+        // The glass goes up over the name; the words below it stay to be read for as long as a finger holds the sheet halfway.
+        let kept = 1 - pushed * 0.4
         return VStack(alignment: .leading, spacing: 0) {
             if let today {
                 dayLine(today, recipe).modifier(Fade(shown: stage.isBusy ? 0.12 : 1, over: 0.3)).opacity(leaving ? 0 : clear)
@@ -122,19 +124,19 @@ struct DrinkFront: View {
                 .modifier(Fade(shown: hidden ? 0 : stage.isBusy ? 0.12 : 1)).opacity(clear)
             if large {
                 room
-                words(recipe).id(recipe.id).transition(.identity).modifier(Fade(shown: hidden ? 0 : 1)).opacity(clear)
+                words(recipe).id(recipe.id).transition(.identity).modifier(Fade(shown: hidden ? 0 : 1)).opacity(kept)
                 Spacer().frame(height: 4)
-                actions(recipe).opacity(leaving ? 0 : clear)
-                if let today { tale(today, recipe).padding(.top, 10).id(recipe.id).transition(.identity).modifier(Fade(shown: hidden ? 0 : 1)).opacity(clear) }
+                actions(recipe).modifier(Fade(shown: leaving ? 0 : 1, over: 0.14)).opacity(kept)
+                if let today { tale(today, recipe).padding(.top, 10).id(recipe.id).transition(.identity).modifier(Fade(shown: hidden ? 0 : 1)).opacity(kept) }
             } else {
                 Spacer(minLength: 0)
-                if let today { tale(today, recipe).id(recipe.id).transition(.identity).modifier(Fade(shown: hidden ? 0 : 1)).opacity(clear) }
-                words(recipe).id(recipe.id).transition(.identity).modifier(Fade(shown: hidden ? 0 : 1)).opacity(clear)
+                if let today { tale(today, recipe).id(recipe.id).transition(.identity).modifier(Fade(shown: hidden ? 0 : 1)).opacity(kept) }
+                words(recipe).id(recipe.id).transition(.identity).modifier(Fade(shown: hidden ? 0 : 1)).opacity(kept)
                 Spacer().frame(height: 4)
-                actions(recipe).opacity(leaving ? 0 : clear)
+                actions(recipe).modifier(Fade(shown: leaving ? 0 : 1, over: 0.14)).opacity(kept)
             }
             if let today {
-                MonthKeepsake(page: today, catalog: catalog, awaits: bead != nil).opacity(leaving ? 0 : clear)
+                MonthKeepsake(page: today, catalog: catalog, awaits: bead != nil).modifier(Fade(shown: leaving ? 0 : 1, over: 0.14)).opacity(kept)
             }
         }
         .padding(.top, facing ? 18 : 6).padding(.bottom, 7)
@@ -181,11 +183,11 @@ struct DrinkFront: View {
         // Swiped away and back, today's glass is as it was left: nobody has poured it yet.
         let waits = today?.isOpen == true && drink.id == today?.pick?.id
         stage.turn(to: drink, direction: Double(count), entrance: waits ? .waiting : .wet)
-        stage.warm([deck[(next + count + deck.count) % deck.count].id])
+        stage.warm([deck[(next + count + deck.count) % deck.count]].compactMap(FolioPlate.picture))
     }
 
     private func title(_ recipe: Recipe) -> some View {
-        let echo = !recipe.nameEn.isEmpty && L10n.showsEnglishEcho(recipe.nameEn, title: recipe.name)
+        let echo = !recipe.isPersonal && !recipe.nameEn.isEmpty && L10n.showsEnglishEcho(recipe.nameEn, title: recipe.name)
         let upright = echo && Self.setsNamesUpright && recipe.name.count <= 9 && !typeSize.isAccessibilitySize
         return HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {

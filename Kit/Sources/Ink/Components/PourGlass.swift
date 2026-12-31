@@ -84,9 +84,18 @@ final class PourGlass {
     private var time = 0.0, begun = false, pressed = 0.0, idle = 0.0, rest = 0.0, nextIce = 0.0, chained = false
     private var dressing = Dressing.waiting, dash = 0.0, dashes = 0, give = 0.0, want: Double?
     private(set) var isDrinking = false
+    /// The finger that is down has brought a drop into the glass: from here on it pours, whatever way it goes.
+    private(set) var hasLanded = false
+    /// What is in the glass was poured by hand, and may be stirred by it.
+    private(set) var isOwn = false
+    /// This touch began to empty a finished glass, and where it was not meant to, the glass is filling again as it was.
+    private var isEmptied = false
+    private(set) var isReturning = false
     /// A hand went into the drink after it was full.
     private var isTouched = false
     private var drunk = 0.0
+    /// Where the ice lies in an empty glass, for the eyes that want nothing to fall.
+    private var lying: [(at: SIMD3<Double>, turn: simd_quatd)] = []
     private var seed: UInt64
     /// Out of sight above the page, where things are dropped from.
     var above = 0.5
@@ -113,15 +122,26 @@ final class PourGlass {
     // MARK: The glass
 
     private var rim: (x: Double, y: Double, rx: Double, ry: Double) { drink.rim }
-    private var spout: Double { drink.cut.cx / 100 - (drink.cut.profile.first?[1] ?? 20) / 100 * 0.35 }
+    private var spout: Double {
+        if let two = drink.rest.apart { return two[drink.side(at: poured)] - two[2] * 0.3 }
+        return drink.cut.cx / 100 - (drink.cut.profile.first?[1] ?? 20) / 100 * 0.35
+    }
     private var brim: Double { (drink.cut.profile.first?[0] ?? 20) / 100 }
-    func middle(_ y: Double) -> Double { drink.cut.middle(at: y * 100) / 100 }
+    func middle(_ y: Double) -> Double {
+        if let two = drink.rest.apart { return two[drink.side(at: poured)] }
+        return drink.cut.middle(at: y * 100) / 100
+    }
     func halfWidth(_ y: Double) -> Double {
+        if let two = drink.rest.apart { return two[2] }
         guard y < brim else { return drink.cut.halfWidth(at: y * 100) / 100 }
         let t = min(1, max(0, (y - rim.y) / max(1e-4, brim - rim.y))), lip = rim.rx - 0.012
         return lip + (drink.cut.halfWidth(at: brim * 100) / 100 - lip) * t
     }
-    var level: Double { drink.level(max(poured, 0.0001)) }
+    var level: Double {
+        guard drink.rest.apart != nil else { return drink.level(max(poured, 0.0001)) }
+        let two = drink.sides(max(poured, 0.0001))
+        return drink.side(at: poured) == 0 ? two.0 : min(two.1, drink.levels.first ?? 1)
+    }
     private var isFull: Bool { poured >= 1 }
 
     /// What the drink is made of so far, evenly stirred; a layer that keeps to itself is left out.
@@ -135,20 +155,11 @@ final class PourGlass {
         return own * (SIMD3(repeating: 1) + SIMD3(-0.42, 0.04, 0.38) * grey)
     }
 
-    /// How far what is in the glass has come round to the picture of it.
-    var finish: Double {
-        guard drink.isLayered else { return drink.finish(poured) }
-        let t = min(1, since * 0.8)
-        return t * t * (3 - 2 * t)
-    }
+    /// How far what is in the glass has come round to the picture of it. While it fills it is already painted in the picture's own
+    /// colours and in the places it has them, only wet; then it comes into focus.
+    var finish: Double { drink.finish(poured) }
 
     private static func ease(_ a: Double, _ b: Double, _ x: Double) -> Double { let t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
-
-    /// The colours of the picture take over from the evenly stirred drink.
-    var lateness: Double {
-        let last = drink.paints.count - 1
-        return 0.95 * (drink.isLayered ? Self.ease(0.25, 1, drink.share(of: last, poured: poured) * 0.35 + since * 0.7) : Self.ease(0.55, 1, poured))
-    }
 
     // MARK: Asked for
 
@@ -159,6 +170,7 @@ final class PourGlass {
         drops = []; stream = Stream(); stream.x = spout; cues = []
         pouring = nil; begun = false; pressed = 0; idle = 0; rest = 0; chained = false; isLanding = false
         dressing = .waiting; give = 0; want = nil; isDrinking = false; drunk = 0; dash = 0; dashes = 0
+        hasLanded = false; isOwn = false; isEmptied = false; isReturning = false
         for i in ice.indices { ice[i].isIn = false; ice[i].shown = 1 }
         // The first one in lies at the bottom.
         queue = ice.indices.sorted { ice[$0].home.y > ice[$1].home.y }
@@ -179,10 +191,46 @@ final class PourGlass {
         water.fill(drink.rowsTaken, top: brim, floor: drink.levels.first ?? 1)
     }
 
-    func hold(at x: Double?) { pressed = 0; idle = 0; if let x { aim(x) }; if !isFull, dressing == .waiting { begun = true } }
+    func hold(at x: Double?) { pressed = 0; idle = 0; hasLanded = false; isEmptied = false; if let x { aim(x) }; if !isFull, dressing == .waiting { begun = true } }
     /// The bottle follows the finger as far as the mouth of the glass.
-    func aim(_ x: Double) { want = min(rim.x + rim.rx * 0.45, max(rim.x - rim.rx * 0.72, x)) }
-    func release() { want = nil; pressed = 0 }
+    func aim(_ x: Double) {
+        // Of two glasses it is the one whose turn it is.
+        if let two = drink.rest.apart { let at = two[drink.side(at: poured)]; want = min(at + two[2] * 0.5, max(at - two[2] * 0.6, x)); return }
+        want = min(rim.x + rim.rx * 0.45, max(rim.x - rim.rx * 0.72, x))
+    }
+    func release() {
+        want = nil
+        pressed = 0
+        // Let go before anything went in, it was only a rest of the finger: a finished picture is not lost to that.
+        if isEmptied, !hasLanded { comeBack() }
+    }
+
+    /// Whatever had already gone out of it comes in again, faster than it went.
+    private func comeBack() {
+        isEmptied = false
+        isReturning = true
+        if poured <= 0 { water.fill(drink.rowsTaken, top: brim, floor: drink.levels.first ?? 1); drunk = 1 }
+        isDrinking = false
+        stream = Stream()
+        stream.x = spout
+        drops = []
+        pouring = nil
+        begun = false
+        chained = false
+        rest = 0
+        dressing = .done
+    }
+
+    private func comeBack(_ dt: Double) {
+        drunk = max(0, drunk - dt / 0.35)
+        poured = drunk > 0 ? 1 - drunk * drunk * (3 - 2 * drunk) : 1
+        guard drunk <= 0 else { return }
+        for i in fruit.indices where !fruit[i].isOn { fruit[i] = Fruit(box: fruit[i].box); fruit[i].isOn = true; fruit[i].there = 0 }
+        wash = min(1, wash + dt * 2.4)
+        gate = min(1, gate + dt * 2.4)
+        if gate >= 1, wash >= 1 { isReturning = false }
+    }
+
     func begin() { idle = 0; begun = true }
     func drain() -> [Cue] { defer { cues.removeAll(keepingCapacity: true) }; return cues }
 
@@ -249,11 +297,13 @@ final class PourGlass {
         let wants = held || auto || begun && poured > 0.97 && !isFull && !isDrinking
         time += dt
         if isDrinking { drinkUp(dt, held) }
-        let goes = wants && !isDrinking && dressing == .waiting
+        if isReturning { comeBack(dt) }
+        let goes = wants && !isDrinking && dressing == .waiting, before = poured
         if goes, !isFull { begun = true }
         dropIce(dt)
         if rest > 0 { rest -= dt }
         pour(dt * hurry, goes, wants)
+        if isDown, goes, poured > before { hasLanded = true; isOwn = true }
         stream.x += ((want ?? spout) - stream.x) * min(1, dt * 9)
         froth(dt)
         dress(dt)
@@ -262,17 +312,17 @@ final class PourGlass {
         moveIce(steady, level, held)
         ripple(steady)
         fly(steady, level)
-        let busy = wants || stream.isOn || isDrinking || dressing == .falling || dressing == .done && gate < 1 || begun && !queue.isEmpty || !drops.isEmpty || rest > 0
+        let busy = wants || stream.isOn || isDrinking || isReturning || dressing == .falling || dressing == .done && gate < 1 || begun && !queue.isEmpty || !drops.isEmpty || rest > 0
         idle = busy ? 0 : idle + dt
         let calm = min(1, max(0, idle - 1) / 2)
         if poured > 0.0005, !done || loose > 0 || gate < 1 {
             var mood = PourWater.Mood()
             mood.target = mixed
-            mood.isLayered = drink.isLayered && pouringLast || drink.float(at: poured) != nil
-            mood.toward = lateness
-            mood.float = drink.float(at: poured).map { ($0.row, Self.takes($0.color) * 0.92) }
-            let late = lateness / 0.95
-            mood.settle = mood.isLayered ? 0.05 + late * 0.9 : pouring != nil ? 0.22 + 0.5 * late * late : 0.75 + (done ? 0.5 : 0)
+            let near = finish, floats = drink.isFloating(at: poured)
+            mood.isLayered = drink.isLayered && pouringLast || floats
+            mood.toward = 0.97 * near
+            // What is let down over a spoon lies still at once; what is poured in keeps its swirls until nothing more comes.
+            mood.settle = floats ? 4 : mood.isLayered ? 0.3 + near * 1.2 : pouring != nil ? 0.22 + 0.9 * near * near : 0.75 + (done ? 0.5 : 0)
             mood.rows = drink.rowsTaken
             mood.damp = 0.55 + calm * 3
             mood.top = brim
@@ -295,10 +345,11 @@ final class PourGlass {
 
     /// A full glass is emptied first, and only by someone who means it.
     private func press(_ dt: Double) {
-        guard !isDrinking else { return }
+        guard !isDrinking, !isReturning else { return }
         pressed = isFull && dressing == .done && gate > 0.9 ? pressed + dt : -99
         guard pressed > 0.2 else { return }
         isDrinking = true
+        isEmptied = true
         loose = 1
         drunk = 0
     }
@@ -331,8 +382,9 @@ final class PourGlass {
     private func dropIce(_ dt: Double) {
         guard begun, !queue.isEmpty, !isDrinking else { return }
         if isStill {
-            for i in queue { ice[i].isIn = true; ice[i].at = ice[i].home; ice[i].turn = ice[i].homeTurn; ice[i].speed = .zero; ice[i].spin = .zero; ice[i].shown = 0 }
+            for i in queue { ice[i].isIn = true; ice[i].speed = .zero; ice[i].spin = .zero; ice[i].shown = 0 }
             queue = []
+            float()
             return
         }
         nextIce -= dt
@@ -387,6 +439,7 @@ final class PourGlass {
         var isPouring = false
         if goes, !isFull, queue.isEmpty, rest <= 0, !stream.isEnding {
             let index = drink.index(at: poured), paint = drink.paints[index], flow = drink.flow(of: index)
+            if pouring != index, index > 0, drink.rest.apart != nil { stream = Stream(); stream.x = spout; want = nil }
             if pouring != index { pouring = index; cues.append(.bottle); dash = 0; dashes = 0 }
             let start = index == 0 ? 0 : drink.marks[index - 1], end = drink.marks[index]
             if flow.drops {
@@ -508,6 +561,7 @@ final class PourGlass {
 
     /// The last touch.
     private func dress(_ dt: Double) {
+        guard !isReturning else { fadeFruit(dt); return }
         if isFull, dressing == .waiting, !stream.isOn, drops.allSatisfy({ !$0.dash }) {
             dressing = .falling
             since = 0
@@ -578,7 +632,8 @@ final class PourGlass {
 
     private func moveIce(_ dt: Double, _ level: Double, _ held: Bool) {
         for i in ice.indices where ice[i].isIn && ice[i].shown < 1 { ice[i].shown = min(1, ice[i].shown + dt * 4) }
-        guard !isStill, ice.contains(where: \.isIn) else { return }
+        guard !isStill else { return float() }
+        guard ice.contains(where: \.isIn) else { return }
         let done = isFull && !isDrinking
         // The finished picture is not disturbed by what lies under it.
         if done, gate >= 1, loose <= 0 { return }
@@ -600,6 +655,35 @@ final class PourGlass {
                 water.push(ice[i].at.x, max(ice[i].at.y, level + 0.01), ice[i].speed.x, ice[i].speed.y, ice[i].reach * 0.5, poured < 0.999 ? 0.35 : 0.2)
             }
         }
+    }
+
+    /// Where nothing may move by itself the ice lies at the bottom from the start, and rises only as far as the drink does.
+    private func float() {
+        guard ice.contains(where: \.isIn) else { return }
+        if lying.isEmpty { lying = settled() }
+        let rise = Self.ease(0, 1, poured), level = level
+        for i in ice.indices where ice[i].isIn {
+            let low = lying[i], home = ice[i].home
+            var at = low.at + (home - low.at) * rise
+            // It never stands higher out of the drink than ice does, nor lower than the glass goes.
+            at.y = poured >= 1 ? home.y : min(max(low.at.y, home.y), max(at.y, min(low.at.y, level - ice[i].half * 0.25)))
+            ice[i].at = at
+            ice[i].turn = simd_slerp(low.turn, ice[i].homeTurn, rise)
+        }
+    }
+
+    /// How the lumps come to lie in the empty glass, worked out at once instead of shown.
+    private func settled() -> [(at: SIMD3<Double>, turn: simd_quatd)] {
+        let kept = (ice, queue, begun, cues, rest, nextIce, time, seed, poured, isDrinking)
+        defer { (ice, queue, begun, cues, rest, nextIce, time, seed, poured, isDrinking) = kept; isStill = true }
+        isStill = false
+        begun = true
+        poured = 0
+        isDrinking = false
+        for i in ice.indices { ice[i].isIn = false }
+        queue = ice.indices.sorted { ice[$0].home.y > ice[$1].home.y }
+        for _ in 0..<(90 + ice.count * 14) { dropIce(1 / 60); moveIce(1 / 60, 9, false) }
+        return ice.map { ($0.at, $0.turn) }
     }
 
     private func ripple(_ dt: Double) {
