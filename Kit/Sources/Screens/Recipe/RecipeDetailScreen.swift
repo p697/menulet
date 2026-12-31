@@ -98,6 +98,7 @@ public struct RecipeDetailScreen: View {
     /// The page being pulled down from its top, to go back to where it came from.
     @State private var pull = PagePull()
     @Environment(\.foldBack) private var foldBack
+    @Environment(\.isRehearsal) private var isRehearsal
 
     public init(model: Model, actions: Actions) {
         self.model = model
@@ -114,7 +115,7 @@ public struct RecipeDetailScreen: View {
 
     /// The drink as paint, where there is a print to paint it on.
     private var drink: PaintDrink? { PaintCanvas.paints || isStatic ? PaintDrink.of(recipe, catalog: model.catalog) : nil }
-    private var stage: PaintStage { PaintStage.shared.drink?.id == recipe.id ? .shared : ownStage }
+    private var stage: PaintStage { !isRehearsal && PaintStage.shared.drink?.id == recipe.id ? .shared : ownStage }
 
     public var body: some View {
         PaintPage { page in sheet(on: page) }
@@ -186,7 +187,7 @@ public struct RecipeDetailScreen: View {
             }
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, value in
                 scroll.y = spread == nil ? value : 0
-                RecipeStand.isInSight = value < 60
+                if !isRehearsal { RecipeStand.isInSight = value < 60 }
                 if foldBack != nil { pull.moved(to: value) }
             }
             .onScrollPhaseChange { before, now, context in
@@ -210,11 +211,11 @@ public struct RecipeDetailScreen: View {
         .background(PaperBackground())
         .onChange(of: page, initial: true) { _, page in
             // Before its first layout the page has no height worth remembering.
-            if spread == nil, page.size.height > 240 { RecipeStand.last = (page.origin.y, page.size.height) }
+            if spread == nil, !isRehearsal, page.size.height > 240 { RecipeStand.last = (page.origin.y, page.size.height) }
         }
         // Beside the first page, a swipe there takes the shared stage away and this page's glass moves to its own.
         .task(id: [recipe.id, stage === PaintStage.shared ? "shared" : "own"]) {
-            guard let drink else { return }
+            guard let drink, !isRehearsal else { return }
             RecipeStand.isInSight = spread == nil
             stage.show(drink, entrance: arrived ? .painted : .wet)
             withAnimation(.easeOut(duration: isStatic || reduceMotion ? 0 : 0.24)) { arrived = true }
@@ -238,7 +239,7 @@ public struct RecipeDetailScreen: View {
         }
     }
 
-    private var isShown: Bool { drink == nil || arrived || isStatic }
+    private var isShown: Bool { drink == nil || arrived || isStatic || isRehearsal }
 
     /// Scrolls the ingredient list to `line` and pulses its mark, so the status line shows what it means.
     private func point(at line: Int, with scroller: ScrollViewProxy) {

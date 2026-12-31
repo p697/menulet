@@ -171,6 +171,9 @@ public struct RecipeDraft: Hashable, Sendable {
         if pastedLines[index].parts == nil { append(pastedLines.remove(at: index), ingredient: ingredient, ounces: ounces) }
     }
 
+    /// One part as it was typed, in millilitres.
+    static func partSize(_ typed: Double, ounces: Bool) -> Double { ounces ? typed * Serving.millilitresPerOunce : typed }
+
     /// Ratios have no volume until the user provides one. Converting does not fill any other missing amounts.
     public mutating func resolveParts(millilitres: Double, ounces: Bool = VolumeUnit.showsOunces) {
         guard millilitres.isFinite, millilitres > 0,

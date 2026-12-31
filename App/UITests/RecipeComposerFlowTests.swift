@@ -4,9 +4,9 @@ import XCTest
 final class RecipeComposerFlowTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
-    @MainActor private func openComposer(record: Bool = true) -> XCUIApplication {
+    @MainActor private func openComposer(_ extra: [String] = [], record: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-seed-cabinet"]
+        app.launchArguments = ["-ui-testing", "-seed-cabinet"] + extra
         app.launch()
         app.writeRecipe(record: record)
         if !record { return app }
@@ -64,6 +64,26 @@ final class RecipeComposerFlowTests: XCTestCase {
         app.otherElements["PopoverDismissRegion"].coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.2)).tap()
         XCTAssertTrue(app.buttons["替换"].waitForNonExistence(timeout: 5))
         assertValue(app.textFields["recipe-name"], "Menu paste")
+    }
+
+    /// Where amounts read in ounces, a recipe pasted in parts asks for ounces, and what is typed is taken as ounces.
+    @MainActor func testAPartIsAskedForInOunces() {
+        UIPasteboard.general.string = "Parts\n2 parts gin\n1 part lime juice"
+        let app = openComposer(["-volume-unit", "oz"])
+        app.buttons["recipe.more"].tap()
+        XCTAssertTrue(app.buttons["recipe.paste"].waitForExistence(timeout: 5))
+        app.buttons["recipe.paste"].tap()
+        let part = app.textFields["一份等于多少 oz？"]
+        for _ in 0..<4 where !(part.exists && part.isHittable) { app.swipeUp() }
+        XCTAssertTrue(part.isHittable)
+        part.tap()
+        part.typeText("0.75")
+        capture(app, "一份_盎司")
+        app.buttons["recipe.part.done"].tap()
+        XCTAssertTrue(part.waitForNonExistence(timeout: 5))
+        capture(app, "一份_换算后")
+        assertValue(app.buttons["金酒用量"], "1.5液盎司")
+        assertValue(app.buttons["青柠汁用量"], "0.75液盎司")
     }
 
     @MainActor func testCategoryPickReturnsToDraftAndAppearsInRecents() {
