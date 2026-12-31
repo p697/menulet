@@ -9,6 +9,7 @@ public struct NotesScreen: View {
     private let log: () -> Void
     private let read: (UUID) -> Void
     @Environment(\.inkTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// The page's own, so that an empty glass can stand in the middle of it.
     @State private var height: CGFloat = 0
 
@@ -44,14 +45,11 @@ public struct NotesScreen: View {
         InkScroll {
             MenuColumn {
                 StudioHeader("Journal", title: L10n.tr("酒记")) {
-                    if !entries.isEmpty {
-                        Button(action: log) {
-                            Text(L10n.tr("记一杯")).font(InkFont.item(17)).foregroundStyle(theme.accent)
-                                .frame(minWidth: 44, minHeight: 44).contentShape(.rect)
-                        }
-                    }
+                    if !entries.isEmpty, !typeSize.isAccessibilitySize { write }
                 }
                 .padding(.vertical, 12)
+                // At the largest sizes the two words have no room beside each other.
+                if !entries.isEmpty, typeSize.isAccessibilitySize { write }
                 FolioRule()
                 if entries.isEmpty {
                     EmptyGlass(glass: .rocks) { Button(L10n.tr("记一杯"), action: log).buttonStyle(.inkSecondary) }
@@ -68,6 +66,13 @@ public struct NotesScreen: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .buttonStyle(.plain).foregroundStyle(theme.ink).background(PaperBackground())
+    }
+
+    private var write: some View {
+        Button(action: log) {
+            Text(L10n.tr("记一杯")).font(InkFont.item(17)).foregroundStyle(theme.accent)
+                .frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+        }
     }
 
     /// About what the title takes above the rows. A little more only leaves the glass higher.

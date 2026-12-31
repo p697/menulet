@@ -30,7 +30,8 @@ struct ColourWallTests {
         let bare = stands([], nil), nearlyThere = stands(Set(Kitchen.items().dropLast(3)), 2)
         #expect(offered)
         #expect(counting, "Also while it is being counted")
-        #expect(!useless && !bare && !nearlyThere)
+        #expect(bare, "An empty shelf begins with them")
+        #expect(!useless && !nearlyThere)
     }
 
     @Test func everyLightHasItsDrinks() throws {

@@ -343,12 +343,12 @@ final class AppModel {
         }
     }
 
-    /// Counted as the shelf counts, so the number that was promised is the one that is reached. Not worth it on an empty shelf, or
-    /// when the things are mostly there.
+    /// Counted as the shelf counts, so the number that was promised is the one that is reached. Not worth it when the
+    /// things are mostly there.
     private func countEveryday() {
         everydayCount?.cancel()
         let missing = Kitchen.items().filter { !pantry.owned.contains($0) }
-        guard !pantry.owned.isEmpty, missing.count > 3 else { update(\.everydayGain, to: nil); return }
+        guard missing.count > 3 else { update(\.everydayGain, to: nil); return }
         var stocked = pantry
         stocked.owned.formUnion(missing)
         let builder = MenuBuilder(catalog: catalog), now = Set(menu.colourReady.map(\.recipe.swatchID)).count
