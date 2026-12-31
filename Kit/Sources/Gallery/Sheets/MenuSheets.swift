@@ -39,8 +39,6 @@ enum MenuSheets {
             GallerySheet("colours-few") { Phone { ColourPreview(light: .ready, owned: ["gin", "campari", "sweet_vermouth", "tonic_water"]) } },
             // The shelf up, with the card folded over it, and the same on a wide page.
             GallerySheet("colours-shelf") { Phone { ColourPreview(light: .ready, owned: Sample.pantry.owned, shelving: true) } },
-            GallerySheet("colours-shelf-tablet") { Phone(height: 1194, width: 834) { ColourPreview(light: .ready, owned: Sample.pantry.owned, shelving: true) } },
-            GallerySheet("colours-shelf-lying") { Phone(height: 834, width: 1194) { ColourPreview(light: .ready, owned: Sample.pantry.owned, shelving: true) } },
             GallerySheet("colours-ready") { Phone { ColourPreview(light: .ready, owned: Sample.pantry.owned) } },
             // One's own makes an odd number.
             GallerySheet("colours-own") { Phone { ColourPreview(light: .creations, own: 1) } },
