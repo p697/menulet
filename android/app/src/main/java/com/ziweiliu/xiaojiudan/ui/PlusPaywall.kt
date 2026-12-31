@@ -64,7 +64,7 @@ import kotlinx.coroutines.ensureActive
     }
     DisposableEffect(Unit) { onDispose { plus.clearMessage() } }
     val shown = remember(menu, catalog, words) { menu?.takeIf { it.drinks.isNotEmpty() } ?: sampleMenu(catalog, words) }
-    val styles = remember(sold) { sold.ifEmpty { MenuPosterStyle.paintings.filter { it in PaintedStyles } } }
+    val styles = remember(sold) { sold.ifEmpty { PaintedStyles.deck } }
     BoxWithConstraints(modifier.fillMaxSize()) {
         if (maxWidth > maxHeight && maxHeight < 560.dp) {
             // On its side a phone has no height to give: the pictures hang beside the words.

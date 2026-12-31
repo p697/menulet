@@ -23,7 +23,6 @@ import kotlin.random.Random
     val saves by model.saves.collectAsStateWithLifecycle()
     val content by model.content.collectAsStateWithLifecycle()
     var browsing by rememberSaveable { mutableStateOf(false) }
-    var locked by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     /** Nothing could be picked: there is too little at home. */
     var bare by remember { mutableStateOf(false) }
@@ -53,13 +52,14 @@ import kotlin.random.Random
     if (current == null) { if (bare && !leaving) EveningBare(onShelf, { model.startEvening(Evening.blank(words)); browsing = true }, onBack); return }
     last[0] = current
     val candidates = remember(all) { PartyPick.candidates(all) }
+    val handOut = rememberPlusGate<Boolean>(model.plus, current.menu, catalog, content.bundle?.programs.orEmpty()) { model.changeEvening { it.invite() } }
     val known = remember(current.menu, catalog) { current.menu.catalog(catalog) }
     val lacking = remember(current.menu, catalog, state.cabinet) { current.lacking(catalog, Pantry(state.cabinetIngredientIDs)) }
     val shelf = remember(current, catalog, state.cabinet, content.bundle, plus.hasPlus, words) {
         EveningShelf(if (current.stage == PartyNight.Stage.closing) state.bottlesOpened(current, catalog, words) else emptyList(), content.bundle?.programs.orEmpty(), plus.hasPlus)
     }
     EveningScreen(current, model::changeEvening, candidates, lacking, known, busy = closing != null || leaving, actions = EveningActions(
-        invite = { if (PlusAccess.canHandOut(current.menu, plus.hasPlus)) model.changeEvening { it.invite() } else locked = true },
+        invite = { handOut(true) },
         shuffle = { model.changeEvening { Evening.shuffled(it, all, catalog, Random.nextLong()) } },
         browse = { browsing = true },
         follow = onFollow,
@@ -70,6 +70,4 @@ import kotlin.random.Random
         browsing = false
         recipe?.let { picked -> model.changeEvening { it.withMenu(it.menu.adding(picked, catalog)) } }
     }
-    // Picked up again where it was asked for, once Plus is bought.
-    if (locked) PlusPaywallSheet(model.plus, catalog, current.menu) { locked = false; if (model.plus.hasPlus) model.changeEvening { it.invite() } }
 }

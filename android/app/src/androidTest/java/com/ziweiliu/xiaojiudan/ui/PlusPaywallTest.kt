@@ -38,7 +38,7 @@ import java.io.File
 class PlusPaywallTest {
     @get:Rule val compose = createComposeRule()
     private val bundle: CatalogBundle by lazy { runBlocking { ApplicationProvider.getApplicationContext<MenuletApplication>().catalog.await() } }
-    private val sold = PaintedStyles.ready
+    private val sold = PaintedStyles.deck
     private val menu by lazy {
         listOf("negroni", "pina_colada", "gin_tonic", "blue_lagoon").mapNotNull(bundle.catalog::recipe)
             .fold(DrinkMenu.create("海边")) { all, next -> all.adding(next, bundle.catalog) }.withPosterStyle(sold[1])
