@@ -34,6 +34,16 @@ class PoursTest {
         assertEquals("negroni", before.favorites.single().recipe); assertTrue(before.pours.isEmpty())
     }
 
+    @Test fun aNewInstallShowsAlcoholFreeDrinksAndAnOldOneKeepsItsChoice() {
+        assertTrue(AppState().settings.showNonAlcoholic)
+        // The choice is always spelled out, so what a new install starts with never reaches one that is there already.
+        for (chosen in listOf(true, false)) {
+            val saved = StorageJson.format.encodeToString(AppState(settings = AppSettings(showNonAlcoholic = chosen)))
+            assertEquals(JsonPrimitive(chosen), Json.parseToJsonElement(saved).jsonObject.getValue("settings").jsonObject["showNonAlcoholic"])
+            assertEquals(chosen, StorageJson.format.decodeFromString<AppState>(saved).settings.showNonAlcoholic)
+        }
+    }
+
     @Test fun aDayAlreadyPouredHereStays() {
         val local = AppState(pours = listOf(negroni))
         val merged = StateMerger.merge(local, AppState(pours = listOf(pour("2026-12-30"), pour("2026-12-29"), pour("2026-12-29", "gimlet"), pour("someday"))))

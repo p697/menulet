@@ -1,4 +1,6 @@
 {
+  "自己调": "Mix your own",
+  "倒满这杯": "Fill the glass",
   "Android 版本无需注册账号。酒柜、自定义配方、酒单、照片和调酒记录保存在本机，应用没有广告或付费追踪。": "The Android version requires no account. Your bar, custom recipes, menus, photos and mixing journal are stored on this device. The app has no ads or paid tracking.",
   "Google ML Kit 会处理设备与应用信息、每次安装的标识符、性能和错误等诊断数据，用于维护和改进识别服务。这些数据通过 HTTPS 传输，和照片内容、识别结果不同。": "Google ML Kit processes diagnostic data such as device and app information, per-installation identifiers, performance and errors to maintain and improve recognition. This data is sent over HTTPS and is separate from photo content and recognition results.",
   "Google ML Kit 隐私说明": "Google ML Kit privacy information",
