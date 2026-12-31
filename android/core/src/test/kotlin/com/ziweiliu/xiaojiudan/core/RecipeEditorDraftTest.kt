@@ -35,6 +35,17 @@ class RecipeEditorDraftTest {
         assertTrue(draft.pending.isEmpty()); assertTrue(draft.recipe(catalog, words)!!.sourceNote!!.contains(raw))
         assertEquals(draft, Catalog.json.decodeFromString<RecipeEditorDraft>(Catalog.json.encodeToString(draft)))
     }
+    @Test fun aPartIsAskedForInTheUnitTheRecipeIsReadIn() {
+        val raw = "My drink\n2 parts gin\n1 part lemon juice"
+        fun parts(words: L10n, typed: String) = RecipeEditorDraft.pasting(RecipeText.parse(raw, catalog, words), raw, words).let { it.resolveParts(it.partSize(typed)!!, words) }
+        val ounces = parts(words, "0.75")
+        assertTrue(ounces.pending.isEmpty())
+        assertEquals(listOf("1.5", "0.75"), ounces.items.map { it.amount })
+        assertEquals(listOf("1½ oz", "¾ oz"), ounces.items.map { Serving.text(it.item()!!.amount, ounces = true, l10n = words) })
+        val metric = L10n("en")
+        assertEquals(listOf(40.0, 20.0), parts(metric, "20").items.map { it.item()!!.amount.value })
+        assertNull(RecipeEditorDraft(ounces = true).partSize("a jigger"))
+    }
     @Test fun missingAmountsRemainEmptyAndDuplicateLinesRemainSeparate() {
         val reading = RecipeText.Reading(name = "Layered", lines = listOf(RecipeText.Line(0, "gin", "gin", "gin"), RecipeText.Line(1, "gin again", "gin", "gin", Amount(10.0, AmountUnit.ml))))
         val draft = RecipeEditorDraft.pasting(reading, "gin\ngin again", L10n())

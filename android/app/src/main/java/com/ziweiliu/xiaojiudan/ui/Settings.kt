@@ -58,6 +58,7 @@ import kotlinx.coroutines.withContext
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var choice by remember { mutableStateOf("") }
+    val reminder = com.ziweiliu.xiaojiudan.reminder.rememberReminderSetting()
     var preparing by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var prepared by remember { mutableStateOf<PreparedImport?>(null) }
@@ -107,6 +108,8 @@ import kotlinx.coroutines.withContext
                 SettingsChoiceRow(tr("外观"), themeName, Icons.Outlined.Contrast) { choice = "theme" }
                 SettingsDivider()
                 SettingsChoiceRow(tr("语言"), languageName, Icons.Outlined.Language) { choice = "language" }
+                SettingsDivider()
+                SettingsChoiceRow(tr("每天那杯提醒我"), reminder.value, Icons.Outlined.Notifications) { choice = "reminder" }
             }
             MenuSectionHeader(tr("配方"), "Recipes", Modifier.padding(top = 26.dp, bottom = 12.dp))
             SettingsCard(enabled = !busy) {
@@ -179,6 +182,7 @@ import kotlinx.coroutines.withContext
     if (choice.isNotEmpty()) {
         val choices = when (choice) {
             "language" -> listOf("system" to words.tr("跟随系统")) + L10n.languages.toList()
+            "reminder" -> reminder.choices
             "theme" -> listOf("system" to words.tr("跟随系统"), "light" to words.tr("浅色"), "dark" to words.tr("深色"))
             else -> listOf("auto" to words.tr("自动"), "ml" to words.tr("毫升"), "oz" to words.tr("盎司"))
         }
@@ -186,7 +190,8 @@ import kotlinx.coroutines.withContext
             LazyColumn(Modifier.heightIn(max = 540.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(choices) { (id, name) -> ListItem(headlineContent = { Text(name) }, modifier = Modifier.clickable {
                     val key = choice
-                    if (key == "language") model.change { com.ziweiliu.xiaojiudan.platform.LanguageController.select(context, id, this) }
+                    if (key == "reminder") reminder.choose(id)
+                    else if (key == "language") model.change { com.ziweiliu.xiaojiudan.platform.LanguageController.select(context, id, this) }
                     else model.change { update { old -> old.copy(settings = when (key) {
                         "theme" -> old.settings.copy(theme = id)
                         else -> old.settings.copy(volumeUnit = id)

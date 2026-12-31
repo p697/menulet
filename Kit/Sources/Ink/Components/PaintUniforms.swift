@@ -35,8 +35,14 @@ enum PaintUniforms {
         put(68, stream.color)
         let water = glass.water
         put(72, water.x0, water.y0, water.cell * Double(water.across), water.cell * Double(water.down), Double(water.wide), Double(water.tall))
+        // How far its colour has climbed a cup nobody can see into, and whether that is the cold.
+        put(78, rest.isOpaque ? poured : 0, drink.isCold ? 1 : 0)
         for (n, colour) in rest.colours.prefix(16).enumerated() { put(80 + n * 3, colour) }
         put(128, rest.surface)
+        // Where the wall stands at the height of the full drink, as drawn: a little outside the room in it.
+        let shoulder = cut.profile.first?[0] ?? 20
+        put(71, cut.halfWidth(at: shoulder) / 100 + 0.010)
+        put(131, cut.middle(at: shoulder) / 100)
         for n in 0..<64 { a[132 + n] = Float(glass.wave[n]) }
         for (n, wash) in drink.washes.prefix(12).enumerated() { put(196 + n * 5, wash.mark, wash.color.r, wash.color.g, wash.color.b, wash.strength) }
         for (n, drop) in glass.drops.prefix(16).enumerated() { put(256 + n * 7, drop.x, drop.y, drop.r, 1 / (1 + min(1.6, abs(drop.vy) * 0.7)), drop.color.r, drop.color.g, drop.color.b) }

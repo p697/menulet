@@ -16,6 +16,7 @@ class ChineseLineBreaksTest {
         val settings = ChineseLineBreaks.settings("不用摇壶，也能开吧")
         assertEquals(listOf("不用摇壶，", "也能开吧"), pieces(settings.first().text))
         assertEquals(listOf("不用", "摇壶，", "也能", "开吧"), pieces(settings.last().text))
+        assertEquals(listOf("倒第一杯，", "就开始画"), pieces(ChineseLineBreaks.settings("倒第一杯，就开始画").first().text))
     }
 
     @Test fun shortTitlesAndLatinRunsStayTogether() {

@@ -74,6 +74,35 @@ import Testing
         #expect(model.logs.count == 2)
     }
 
+    /// One tap says it was drunk, and writing about it is about that glass. No other entry is ever written into.
+    @Test func oneDrinkIsOneEntry() throws {
+        let model = makeModel(), negroni = try #require(model.catalog.recipe("negroni")), mojito = try #require(model.catalog.recipe("mojito"))
+        func note(_ recipe: Recipe, at date: Date = .now, _ words: String = "") -> Bool {
+            var made = model.snapshot(of: recipe)
+            made.servings = 2
+            let draft = LogDraft(note: words, date: date, snapshot: made)
+            return model.saveLog(recipe, title: recipe.name, draft: draft, editing: model.awaitsWords(recipe, at: date)?.id).saved
+        }
+        #expect(model.drink(negroni))
+        let tap = try #require(model.drunkToday(negroni))
+        #expect(model.awaitsWords(mojito, at: .now) == nil, "Another drink")
+        #expect(model.awaitsWords(negroni, at: .now - 5 * 3600) == nil, "Another time")
+        #expect(note(negroni, "With Lin"))
+        #expect(model.logs.map(\.id) == [tap.id] && model.logs.first?.note == "With Lin" && model.logs.first?.snapshot?.servings == 2)
+
+        // A second glass, though it is the same drink, and one that was noted without a word stays as it is.
+        #expect(note(negroni) && note(negroni) && model.logs.count == 3)
+
+        // A tap that failed to be written about still waits.
+        #expect(model.drink(mojito))
+        let waiting = try #require(model.awaitsWords(mojito, at: .now)?.id)
+        struct Full: Error {}
+        #expect(!model.saveLog(mojito, title: mojito.name, draft: LogDraft(note: "x"), editing: waiting) { throw Full() }.saved)
+        #expect(model.awaitsWords(mojito, at: .now)?.id == waiting && model.logs.count == 4)
+        model.takeBack(mojito)
+        #expect(model.awaitsWords(mojito, at: .now) == nil && model.logs.count == 3)
+    }
+
     @Test func buyingRemovesFromShoppingList() {
         let model = makeModel()
         model.addToShoppingList("campari", reason: "为了尼格罗尼")

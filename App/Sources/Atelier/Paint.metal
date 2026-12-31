@@ -103,6 +103,7 @@ float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
     device const float *stream = a + 58;       // x, top, head, how open; width, thick; side x, y0, y1, on; rgb
     const float4 grid = float4(a[72], a[73], a[74], a[75]);
     const Dye dye{(device const ushort *)dyes, int2(a[76], a[77]), grid};
+    const float climbed = a[78], cold = a[79]; // how far its own colour has come up a cup nobody can see into, and whether it frosts
     device const float *rows = a + 80;         // 16 x rgb, from the surface down
     const float3 lid = float3(a[128], a[129], a[130]);
     device const float *wave = a + 132;        // 64
@@ -135,7 +136,8 @@ float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
     float laid = 0;
     for (int k = 0; k < pieces; k++) { laid = max(laid, step(fruit[k * 8], i.x) * step(i.x, fruit[k * 8 + 2]) * step(fruit[k * 8 + 1], i.y) * step(i.y, fruit[k * 8 + 3])); }
     const float crusted = crust ? 1 - smoothstep(.016f, .024f, abs(lip)) * 1.f : 0.f;
-    const float gar = cut.b * laid * (1 - crusted);
+    // Salt is part of the glass, a slice of fruit that hangs over it is not.
+    const float gar = cut.b * laid * (1 - crusted * (1 - smoothstep(.35f, .65f, cut.b)));
     const float2 other = float2(2 * axis - i.x, i.y);
     const bool mirrored = gar > .02f && inside(other) > .5f;
     const float2 bare = mirrored ? other : i;
@@ -143,7 +145,11 @@ float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
     // Heaped ice and leaves over the mouth are no part of the glass.
     const float heap = step(i.y, rim.y) * smoothstep(.004f, .010f, lip) * (1 - crusted);
     float obj = kept.r * (1 - heap);
-    if (mirrored) { obj *= 1 - smoothstep(.02f, .10f, kept.b * laid); }
+    if (mirrored) { obj *= (1 - smoothstep(.02f, .10f, kept.b * laid)) * (1 - crusted); }
+    // From the mouth down to where the drink will stand the wall is known only by its two ends.
+    const float neck = clamp((i.y - rim.y) / max(brim - rim.y, .001f), 0.f, 1.f);
+    const float side1 = opaque ? 1.f : abs(abs(i.x - mix(rim.x, a[131], neck)) - mix(rim.z, a[71], neck));
+    const float necked = step(rim.y, i.y) * step(i.y, brim + .006f);
 
     // Once the drink is whole the print comes up entire, its own hand-laid washes included.
     // Colour takes where the last thing landed and spreads from there.
@@ -215,13 +221,16 @@ float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
         const float room = smoothstep(.0035f, .0095f, mirrored ? sheet.wall(bare) : inner);
         const float base = smoothstep(-.007f, -.002f, ring(i - bottom.xy, bottom.zw)) * step(bottom.y, i.y);
         const float over = step(i.y, rim.y + rim.w * arc) * step(abs(mouth.x), rim.z);
-        const float lines = max(max(1 - max(room, opaque ? over * smoothstep(-.006f, -.010f, lip) : 0.f), 1 - smoothstep(.0035f, .0075f, abs(lip))), max(base, crusted));
+        const float lines = max(max(1 - max(room, opaque ? over * smoothstep(-.006f, -.010f, lip) : 0.f), 1 - smoothstep(.0035f, .0075f, abs(lip))), max(max(base, crusted), necked * (1 - smoothstep(.007f, .013f, side1))));
         const float3 plain = sheet.art(bare);
         const float lum = dot(plain, float3(.3, .59, .11)), soften = max(sheet.blur(bare), .02f), vivid = max(plain.r, max(plain.g, plain.b)) - min(plain.r, min(plain.g, plain.b));
-        const float line = clamp((soften - lum) * 6, 0.f, 1.f) * smoothstep(.04f, .13f, 1 - lum) * (1 - .72f * smoothstep(.15f, .40f, vivid)) * lines;
+        // What is heaped over a cup hides the far side of its mouth.
+        const float veiled = opaque && cold > .5f ? 1 - smoothstep(-.35f, -.15f, mouth.y / rim.w) : 0.f;
+        const float line = (1 - veiled) * clamp((soften - lum) * 6, 0.f, 1.f) * smoothstep(.04f, .13f, 1 - lum) * (1 - .72f * smoothstep(.15f, .40f, vivid)) * lines;
         // Where fruit hides both sides of the mouth it is drawn on from what is known of it.
-        const float drawn = max(line, (mirrored && kept.b > .1f ? .5f : .16f) * exp(-pow(lip / .0016f, 2)) * (.55f + .9f * g1) * within);
-        const float3 pencil = mix(float3(1), float3(.17, .21, .20), drawn * .80f * max(obj, step(abs(lip), .006f)));
+        const float unseen = necked * (1 - smoothstep(.2f, .6f, obj)), hand = (.55f + .9f * g1) * within;
+        const float drawn = max(line, max((mirrored && (kept.b > .1f || crusted > .5f) ? .5f : mix(.16f, .5f, veiled)) * exp(-pow(lip / .0016f, 2)), unseen * .5f * exp(-pow(side1 / .0016f, 2))) * hand);
+        const float3 pencil = mix(float3(1), float3(.17, .21, .20), drawn * .80f * max(obj, max(step(abs(lip), .006f), unseen * step(side1, .006f))));
 
         // The surface is the mouth seen again lower down: an ellipse from wall to wall, level once the glass is still.
         const float shy = .0030f * smoothstep(.42f, .74f, sheet.cloud(i * 7 + 60)) + .0010f * g2;
@@ -360,6 +369,20 @@ float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
         col *= mix(g, g * pencil, .55f * here + 1 - here);
         col *= mix(float3(1), dryIce, (1 - under) * (1 - lost));
 
+        // Copper, silver and clay hide the drink and take on its cold instead: their colour comes up with the level behind an edge of
+        // frost, with the drops that stand on them.
+        if (opaque && climbed > .001f) {
+            const float round = (i.x - axis) / max(bowl * 1.12f, .001f), sag = rim.w * sqrt(max(0.f, 1 - round * round));
+            const float front = mix(foot + .015f, rim.y - rim.w * 1.2f, climbed) + sag + (g1 - .5f) * .050f + (g2 - .5f) * .022f;
+            const float metal = max(obj, crusted) * (1 - gar) * smoothstep(-.0050f, .0015f, lip), up = i.y - front;
+            const float3 own = min(sheet.art(bare) * 1.012f, 1.f);
+            // Frost is thickest where it has just formed, and fine as salt at its edge.
+            const float rime = cold * exp(-max(up, 0.f) / .045f) * smoothstep(-.030f, .004f, up + (grain(i * 210) - .5f) * .030f);
+            const float3 frosted = mix(own, 1 - (1 - own) * float3(.34, .26, .22), rime * (.62f + .5f * (g2 - .4f)));
+            col = mix(col, ground * frosted, metal * smoothstep(-.004f, .014f, up + (grain(i * 150) - .5f) * .012f));
+            col *= 1 - rime * metal * float3(.10, .055, .030) * (1 - smoothstep(0.f, .014f, up));
+        }
+
         // The pour, one loaded brush stroke. It leaves the bottle broad and thins as it falls.
         if (stream[3] > .001f) {
             const float sx = stream[0], t0 = stream[1], hd = stream[2], thick = stream[5];
@@ -408,7 +431,7 @@ float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
             const float3 piece = sheet.cut(u);
             // Metal and clay hide the drink but not what stands over the rim, which there belongs to the fruit.
             const float2 above = u - rim.xy;
-            const float solid = smoothstep(.30f, .62f, max(piece.b, opaque ? piece.r * step(above.y, -rim.w * sqrt(max(0.f, 1 - pow(above.x / rim.z, 2)))) : 0.f)) * f[7] * (crust ? smoothstep(.016f, .024f, abs(ring(u - rim.xy, rim.zw))) : 1.f)
+            const float solid = smoothstep(.30f, .62f, max(piece.b, opaque ? piece.r * step(above.y, -rim.w * sqrt(max(0.f, 1 - pow(above.x / rim.z, 2)))) : 0.f)) * f[7] * (crust ? max(smoothstep(.016f, .024f, abs(ring(u - rim.xy, rim.zw))), smoothstep(.35f, .65f, piece.b)) : 1.f)
                 // What hangs into the drink is not clean enough to fall with the rest.
                 * (1 - smoothstep(.002f, .006f, sheet.wall(u)) * smoothstep(-.006f, 0.f, u.y - level + oval * halfWidth));
             col = mix(col, clean * min(sheet.art(u) * 1.012f, 1.f), solid);

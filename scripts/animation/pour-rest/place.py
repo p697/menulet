@@ -10,7 +10,8 @@ pour-masks/cut.py. rest.json, per drink, in sides of the print:
   ice      x, y, half edge, then the turn as a quaternion, one per cube; a sphere has no turn
   fruit    boxes (left, top, right, bottom) of what is laid on last, in the order it goes on
 fixes.json holds what the search gets wrong: the rim, ice or fruit by hand, and where the ribs of a glass begin, which are
-not ice. --keep-ice leaves the ice as it was, which is the slow part.
+not ice. A rim under mint, crushed ice or a slice of fruit is the one it most often puts in the wrong place, and the empty
+glass is then drawn with its mouth off its walls; PourTests looks for that in every glass. --keep-ice leaves the ice as it was, which is the slow part.
 """
 import json, os, sys
 from concurrent.futures import ProcessPoolExecutor

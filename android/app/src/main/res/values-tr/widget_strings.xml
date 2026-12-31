@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_recovery_open">Menulet’i aç</string>
     <string name="app_name">Menulet</string>
+    <string name="widget_name">Bugünün kadehi</string>
+    <string name="widget_description">Her gün boş bir kadeh. Doldurmak için dokun.</string>
 </resources>

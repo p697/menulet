@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.ziweiliu.xiaojiudan.core.*
@@ -128,7 +129,8 @@ private fun MonthPage.soFar(words: L10n) = if (glasses.isEmpty()) words.tr("倒�
     Column(Modifier.fillMaxWidth()) {
         val name = type.display(27f)
         BasicText(month.first.monthName(words), Modifier.semantics { heading() }, name.copy(color = ink.ink), maxLines = 1, autoSize = TextAutoSize.StepBased(name.fontSize * .6f, name.fontSize, .5.sp))
-        Text(month.soFar(words), Modifier.padding(top = 4.dp), style = type.body(16f), color = ink.inkSoft)
+        // Beside the month there is little room: no line is left with a single word on it.
+        BalancedText(month.soFar(words), type.body(16f).copy(lineBreak = LineBreak.Heading), ink.inkSoft, Modifier.padding(top = 4.dp))
         PageWord(words.tr("看这一年"), "menus.year", type.body(17f), year, Modifier.padding(top = 8.dp))
     }
 }
@@ -136,7 +138,7 @@ private fun MonthPage.soFar(words: L10n) = if (glasses.isEmpty()) words.tr("倒�
 /** A word that leads somewhere, a finger tall. */
 @Composable private fun PageWord(text: String, tag: String, style: TextStyle, go: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.testTag(tag).clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = go).heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-        Text(text, style = style, color = LocalInk.current.accent)
+        Text(text, style = style.copy(lineBreak = LineBreak.Heading), color = LocalInk.current.accent)
     }
 }
 

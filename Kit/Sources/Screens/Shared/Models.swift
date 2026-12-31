@@ -136,6 +136,11 @@ public struct LogDraft: Hashable, Sendable {
 
     /// Quick taste notes offered as one-tap tags.
     public static var suggestedTags: [String] { JournalTag.suggested }
+    /// Once 尝一口 has sweetened or soured the drink, that it wants more of either is no longer the question.
+    public static func suggestedTags(adjusted: Bool) -> [String] {
+        let settled = adjusted ? [JournalTag.preset(.sweeter), .preset(.moreSour)].map(\.stored) : []
+        return suggestedTags.filter { !settled.contains($0) }
+    }
 }
 
 /// A bottle found by label scanning or in an imported list, awaiting the user's confirmation.

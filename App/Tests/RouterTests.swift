@@ -112,10 +112,10 @@ import UIKit
         let recipe = try #require(Catalog.shared.recipe("mojito"))
         let snapshot = RecipeSnapshot(recipe: recipe, servings: 2, brands: ["white_rum": "本次用酒"])
         router.follow(recipeID: recipe.id, servings: 2, snapshot: snapshot)
-        router.finishFollowing(recipeID: recipe.id, snapshot: snapshot)
+        router.finishFollowing(recipeID: recipe.id, snapshot: snapshot, verdict: .tooSour)
         #expect(router.logTarget == nil)
         router.coverDismissed()
-        #expect(router.logTarget?.snapshot == snapshot)
+        #expect(router.logTarget?.snapshot == snapshot && router.logTarget?.verdict == .tooSour)
     }
 
     @Test func aLinkWaitsUntilTheCoverHasGone() {
