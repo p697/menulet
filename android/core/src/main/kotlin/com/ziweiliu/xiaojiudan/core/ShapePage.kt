@@ -29,7 +29,7 @@ object ShapePage {
     internal fun plan(order: PrintOrder): PrintPlan {
         // Without a title the tiles start at the very top.
         val top = if (order.head * 440 < 12) 0.0 else order.head * 1080; val high = order.height * 1080
-        val cups = order.drinks.map { drink -> ShapeCup(drink.glass, drink.ice, drink.garnish, drink.colors, drink.look) { MenuPigments.pigment(it, drink) } }
+        val cups = order.drinks.map { drink -> ShapeCup(drink.glass, drink.ice, drink.garnish, drink.colors, drink.look, MenuPigments::pigment) }
         val (size, plain) = tiles(order.drinks, cups, MenuRect(0.0, top, 1080.0, high - top), order.mirrored)
         val tiles = colored(cut(plain, size), order.seed)
         return PrintPlan(tiles.map { tile ->

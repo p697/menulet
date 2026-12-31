@@ -595,58 +595,125 @@ internal object PigmentPlates {
         }
     }
 
+    /** Averaged twice over `reach` pixels to every side. */
+    internal fun soft(values: FloatArray, w: Int, h: Int, reach: Int): FloatArray {
+        var from = values.copyOf(); var to = FloatArray(values.size)
+        repeat(4) { turn ->
+            val across = turn % 2 == 0; val along = if (across) 1 else w; val jump = if (across) w else 1; val count = if (across) w else h
+            for (line in 0 until if (across) h else w) {
+                val start = line * jump; var sum = 0f
+                for (k in -reach..reach) sum += from[start + k.coerceIn(0, count - 1) * along]
+                for (k in 0 until count) {
+                    to[start + k * along] = sum / (2 * reach + 1)
+                    sum += from[start + min(count - 1, k + reach + 1) * along] - from[start + max(0, k - reach) * along]
+                }
+            }
+            from = to.also { to = from }
+        }
+        return from
+    }
+
+    private fun low(c: Int) = min(c shr 16 and 255, min(c shr 8 and 255, c and 255))
+    private fun high(c: Int) = max(c shr 16 and 255, max(c shr 8 and 255, c and 255))
+
     private fun lift(context: Context, id: String, clear: Boolean): ImageBitmap? {
         val n = 632; val size = n * n
         val picture = CoastArt.path(id)?.let { decode(context, it, n) } ?: return null
         val matte = decode(context, "Coast/pour/$id.webp", n) ?: return null
         val ink = IntArray(size); val outline = IntArray(size)
-        picture.getPixels(ink, 0, n, 0, 0, n, n); matte.getPixels(outline, 0, n, 0, 0, n, n)
-        fun low(c: Int) = min(c shr 16 and 255, min(c shr 8 and 255, c and 255))
-        fun high(c: Int) = max(c shr 16 and 255, max(c shr 8 and 255, c and 255))
-        fun body(at: Int) = outline[at] shr 16 and 255
-        fun garnish(at: Int) = outline[at] and 255
-        // The matte is cut a little wide. Walk in from outside across the print's own white paper until the first stroke of
-        // paint, so no pale line follows the glass onto a dark wall.
-        val margin = BooleanArray(size); var front = IntArray(size); var count = 0
-        for (at in 0 until size) if (max(body(at), garnish(at)) < 250) { margin[at] = true; front[count++] = at }
-        var next = IntArray(size)
-        for (step in 0 until max(3, n / 62)) {
+        picture.getPixels(ink, 0, n, 0, 0, n, n); matte.getPixels(outline, 0, n, 0, 0, n, n); matte.recycle()
+        val alpha = IntArray(size) { 255 }
+        trim(ink, outline, alpha, n)
+        if (clear) PaintShelf.silhouette(id)?.let { clear(ink, outline, alpha, n, it) }
+        // Premultiplied, red first, as a bitmap keeps its bytes.
+        for (at in 0 until size) { val c = ink[at]; ink[at] = (alpha[at] shl 24) or ((c and 255) shl 16) or (c and 0xFF00) or (c shr 16 and 255) }
+        picture.copyPixelsFromBuffer(java.nio.IntBuffer.wrap(ink))
+        picture.setHasAlpha(true)
+        return picture.asImageBitmap()
+    }
+
+    /**
+     * The matte is a third of the picture's size, and a wash of colour lies round every glass. So the cut is made again, pixel by
+     * pixel: from outside across that wash, up to the first thing that is not wash; and the wash is taken out of the edge itself.
+     */
+    private fun trim(ink: IntArray, outline: IntArray, alpha: IntArray, n: Int) {
+        val all = n * n; val deep = max(3, n / 62); val wide = max(3, n / 170)
+        fun cover(at: Int) = max(outline[at] shr 16 and 255, outline[at] and 255)
+        fun garnish(at: Int) = (outline[at] shr 16 and 255) < 128 || (outline[at] and 255) > 128
+        // 0 the drink, 1 paper, 2 the outermost pixels of the drink.
+        val kind = ByteArray(all); val past = ByteArray(all); val ground = FloatArray(all * 3)
+        /** How much of a pixel is not the wash beside it. Foam is lighter than its wash, everything else darker. */
+        fun paint(at: Int, wash: Int): Float {
+            val c = ink[at]; var less = -9f; var more = -999f; var least = 255f
+            for (k in 0..2) { val v = (c shr (16 - k * 8) and 255).toFloat(); val g = ground[wash * 3 + k]; less = max(less, (g - v) / g); more = max(more, v - g); least = min(least, g) }
+            return if ((outline[at] and 255) > 128 && more > 11) max(less, min(1f, (more - 4) / max(12f, 246 - least))) else less
+        }
+        for (at in 0 until all) if (cover(at) < 24) kind[at] = 1
+        var front = IntArray(all); var next = IntArray(all); var count = 0; val lost = ArrayList<Int>()
+        for (y in 2 until n - 2) for (at in y * n + 2 until y * n + n - 2) {
+            if (kind[at] != 1.toByte() || kind[at - 1] != 0.toByte() && kind[at + 1] != 0.toByte() && kind[at - n] != 0.toByte() && kind[at + n] != 0.toByte()) continue
+            var r = 0f; var g = 0f; var b = 0f; var seen = 0
+            for (near in intArrayOf(at, at - 1, at + 1, at - 2, at + 2, at - n, at + n, at - 2 * n, at + 2 * n)) if (kind[near] == 1.toByte()) { val c = ink[near]; r += c shr 16 and 255; g += c shr 8 and 255; b += c and 255; seen++ }
+            ground[at * 3] = max(1f, r / seen); ground[at * 3 + 1] = max(1f, g / seen); ground[at * 3 + 2] = max(1f, b / seen)
+            front[count++] = at
+        }
+        while (count > 0) {
             var found = 0
             for (i in 0 until count) {
                 val at = front[i]; val x = at % n
                 for (k in 0 until 4) {
                     val near = when (k) { 0 -> if (x > 0) at - 1 else -1; 1 -> if (x < n - 1) at + 1 else -1; 2 -> at - n; else -> at + n }
-                    if (near < 0 || near >= size || margin[near]) continue
-                    // Inside the glass only what is bare paper still belongs to the outside, or a pale drink keeps a rim of it.
-                    if (step >= 2 && body(near) >= 128 && (low(ink[near]) < 236 || high(ink[near]) - low(ink[near]) > 12)) continue
-                    margin[near] = true
-                    if (low(ink[near]) > 176) next[found++] = near
+                    if (near < 0 || near >= all || kind[near] != 0.toByte()) continue
+                    if (paint(near, at) >= .11f) { for (c in 0..2) ground[near * 3 + c] = ground[at * 3 + c]; kind[near] = 2; continue }
+                    past[near] = (past[at] + if (cover(near) > 160) 1 else 0).toByte()
+                    // White on white with no line between: there the matte knows better.
+                    val loose = garnish(near)
+                    if (past[near] > if (loose) deep else wide) { if (!loose) lost += near; continue }
+                    for (c in 0..2) ground[near * 3 + c] = max(1f, ground[at * 3 + c] * .8f + (ink[near] shr (16 - c * 8) and 255) * .2f)
+                    kind[near] = 1
+                    next[found++] = near
                 }
             }
             front = next.also { next = front }; count = found
         }
-        val surface = (PaintShelf.surface(id)?.firstOrNull() ?: 0.0) / 100 * n
-        // Under the drink there is only glass again: a stem, a foot, a heavy base.
-        val floor = if (clear) (PaintShelf.silhouette(id)?.profile?.lastOrNull()?.firstOrNull() ?: 100.0) / 100 * n else n.toDouble()
-        // Premultiplied, red first, as a bitmap keeps its bytes.
-        val out = IntArray(size)
-        for (at in 0 until size) {
-            val c = ink[at]; val red = c shr 16 and 255; val green = c shr 8 and 255; val blue = c and 255
-            if (margin[at]) {
-                val paint = ((250 - low(c)).coerceAtLeast(0) * 255 / 250).coerceAtMost(255); val alpha = min(max(body(at), garnish(at)), paint)
-                fun part(value: Int) = min(alpha, max(0, value - (255 - paint)) * alpha / max(1, paint))
-                out[at] = (alpha shl 24) or (part(blue) shl 16) or (part(green) shl 8) or part(red)
-            } else {
-                // Glass with nothing in it lets half the wall through. Peel and pith are painted, however pale.
-                val y = at / n
-                val empty = if (body(at) <= 128 || garnish(at) >= 128) 0.0 else if (y < surface) .5 * min(1.0, (surface - y) / (.03 * n))
-                    else if (y > floor) .72 * min(1.0, (y - floor) / (.03 * n)) else 0.0
-                val open = (low(c) * empty * ((38 - high(c) + low(c)) / 16.0).coerceIn(0.0, 1.0)).toInt()
-                out[at] = ((255 - open) shl 24) or ((blue - open) shl 16) or ((green - open) shl 8) or (red - open)
+        val reach = wide + 2
+        for (at in lost) {
+            val x = at % n; val y = at / n
+            for (v in max(0, y - reach)..min(n - 1, y + reach)) for (near in v * n + max(0, x - reach)..v * n + min(n - 1, x + reach)) {
+                if (kind[near] != 1.toByte() || cover(near) <= 210) continue
+                fun clean(k: Int) = ((ink[near] shr (16 - k * 8) and 255) / ground[near * 3 + k].coerceAtLeast(1f) * 255).coerceIn(0f, 255f).toInt()
+                kind[near] = 0; ink[near] = Color.rgb(clean(0), clean(1), clean(2))
             }
         }
-        picture.copyPixelsFromBuffer(java.nio.IntBuffer.wrap(out))
-        picture.setHasAlpha(true)
-        return picture.asImageBitmap()
+        // Scissors do not follow every hair of the paper: what sticks out by a pixel or two is cut off.
+        val line = soft(FloatArray(all) { if (kind[it] == 1.toByte()) 0f else 1f }, n, n, 2)
+        for (at in 0 until all) {
+            if (kind[at] == 0.toByte() && line[at] >= .98f) continue
+            val edge = kind[at] == 2.toByte()
+            val own = if (kind[at] == 1.toByte()) 0f else if (edge) (paint(at, at) * 1.3f).coerceIn(0f, 1f) else 1f; val a = min(own, max(0f, (line[at] - .30f) / .28f)).coerceIn(0f, 1f)
+            fun part(k: Int): Int { val v = (ink[at] shr (16 - k * 8) and 255).toFloat(); val mine = if (edge) (v - ground[at * 3 + k] * (1 - own)) / max(.01f, own) else v; return (mine.coerceIn(0f, 255f) * a).toInt() }
+            ink[at] = Color.rgb(part(0), part(1), part(2)); alpha[at] = (a * 255).toInt()
+        }
+    }
+
+    /** Glass with nothing in it lets the wall through: over the drink, and under it down to the foot. Its lines and its lights stay. */
+    private fun clear(ink: IntArray, outline: IntArray, alpha: IntArray, n: Int, cut: PaintCut) {
+        val surface = cut.profile.firstOrNull()?.takeIf { it.size > 3 } ?: return; val floor = cut.profile.last()
+        val near = soft(FloatArray(n * n) { if (alpha[it] == 255) low(ink[it]).toFloat() else 210f }, n, n, max(2, n / 90)); val unit = 100.0 / n
+        for (y in 0 until n) {
+            val row = y * unit; val over = ((surface[0] - row - 1.2) / 3).coerceIn(0.0, 1.0); val under = ((row - floor[0]) / 3).coerceIn(0.0, 1.0)
+            if (over + under <= 0) continue
+            // The far half of the surface lies higher than the drink begins.
+            val up = (row - surface[0]) / max(.4, surface[1] * surface[3])
+            for (at in y * n until (y + 1) * n) {
+                if (alpha[at] != 255 || (outline[at] shr 16 and 255) < 128 || (outline[at] and 255) > 128) continue
+                val c = ink[at]; val dim = low(c); val across = ((at - y * n) * unit - surface[2]) / surface[1]
+                val open = max(.5 * over * ((across * across + up * up - .8) / .25).coerceIn(0.0, 1.0), .66 * under)
+                val light = if (under > 0) ((dim - near[at] - 4) / 26.0).coerceIn(0.0, 1.0) else 0.0
+                // Peel and pith are painted, however pale.
+                val gone = (dim * open * ((38 - high(c) + dim) / 16.0).coerceIn(0.0, 1.0) * (1 - .62 * light)).toInt()
+                ink[at] = c - gone * 0x010101; alpha[at] = 255 - gone
+            }
+        }
     }
 }

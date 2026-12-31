@@ -59,9 +59,9 @@ private fun DrawScope.leadPlate(box: MenuRect) {
     drawRoundRect(lead, at, size, CornerRadius(3f))
     drawRoundRect(leadEdge, at + Offset(.6f, .6f), Size(size.width - 1.2f, size.height - 1.2f), CornerRadius(2.4f), Stroke(1.2f))
 }
-/** The frame of 彩窗 and the plate its title stands on. They are there before the glass is. */
+/** The frame of 彩窗, a hair over its lower edge so that nothing shines through there, and the plate its title stands on. They are there before the glass is. */
 private fun DrawScope.windowFrame(painting: MenuPainting) {
-    drawRect(lead, Offset(4.5f, painting.top.toFloat() + 4.5f), Size(MenuLayoutPlanner.width.toFloat() - 9, painting.height.toFloat() - 9), style = Stroke(9f))
+    drawRect(lead, Offset(4.5f, painting.top.toFloat() + 4.5f), Size(MenuLayoutPlanner.width.toFloat() - 9, painting.height.toFloat() - 8.5f), style = Stroke(10f))
     painting.sign?.let { leadPlate(it) }
 }
 private fun DrawScope.dimWindow(painting: MenuPainting) = drawRect(Brush.verticalGradient(listOf(Color(0xFF22338F), Color(0xFF3B2A8C)), painting.top.toFloat(), (painting.top + painting.height).toFloat()),

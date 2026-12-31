@@ -235,18 +235,19 @@ object MenuPigments {
 
     // Colour
 
+    /** Almost clear or milky: a glass that has a hue but hardly any colour. */
+    private val Lab.pale get() = x > .8 && chroma < .075
+
     /**
-     * A drink that is almost clear still gets a colour: what little hue it has, turned up, like shadows on snow. Which way it
-     * leans belongs to the drink and not to its place in the menu, so it is known by the same colour on every page.
+     * A drink that is almost clear still gets a colour: what little hue it has, turned up, like shadows on snow. It is the same
+     * in every style and wherever the drink stands on the menu, never further from the glass than a lean to yellow: cream and
+     * straw turn pink when they are only made stronger.
      */
-    fun pigment(color: Pigment, drink: PrintDrink): Pigment {
-        var c = color.lab
-        val chroma = c.chroma
-        if (chroma < .05 && c.x > .8) {
-            val q = ((.048 - chroma) / .02).coerceIn(0.0, 1.0); val t = drink.seed % 3
-            c = Lab(min(c.x, .885), c.y * 1.5 + listOf(-.016, 0.0, .016)[t] * q, c.z * 1.6 + listOf(-.062, .012, -.05)[t] * q)
-        } else if (c.x > .86) c = Lab(.85, c.y * 1.45, c.z * 1.45)
-        return c.pigment()
+    fun pigment(color: Pigment): Pigment {
+        val c = color.lab
+        fun paint(light: Double, strength: Double, hue: Double) = Lab(light, cos(hue / 57.2958) * strength, sin(hue / 57.2958) * strength).pigment()
+        return if (c.pale) paint(min(c.x, .885), min(.1, .045 + c.chroma), if (c.hue in 30.0..112.0) c.hue + 12 else c.hue)
+            else if (c.x > .86) paint(.85, c.chroma * 1.45, c.hue) else color
     }
 
     /** Dark browns let some warmth through, or they dry like mud. */
@@ -264,9 +265,9 @@ object MenuPigments {
     /** Clear and blue drinks go up into the sky, warm ones come down to the horizon, and the darkest cool ones are the sea. */
     private fun arrange(drinks: List<PrintDrink>): Pair<List<Band>, Int> {
         val sky = drinks.mapIndexed { index, drink ->
-            val low = pigment(drink.colors.first(), drink); val high = pigment(drink.colors.last(), drink); val m = (low.lab + high.lab) / 2.0
+            val low = pigment(drink.colors.first()); val high = pigment(drink.colors.last()); val m = (low.lab + high.lab) / 2.0
             val hue = if (m.hue < -65) m.hue + 360 else m.hue
-            Band(index, high, low, m, hue, m.chroma < .026 && m.x > .75, m.chroma >= .026 && hue > 125)
+            Band(index, high, low, m, hue, drink.colors.first().lab.pale, m.chroma >= .026 && hue > 125)
         }.toMutableList()
         val n = sky.size
         if (n < 2) return sky to 0
@@ -275,8 +276,8 @@ object MenuPigments {
         sky.removeAll(sea)
         while (sea.size < wanted && sky.isNotEmpty()) sky.minBy { it.middle.x }.let { sea += it; sky -= it }
         fun key(band: Band) = when {
-            band.clear -> 500 + band.middle.x * 10
             band.cool && band.hue > 150 -> -300.0
+            band.clear -> band.hue - 200
             else -> band.hue + (band.middle.x - .5) * 70
         }
         return sky.sortedBy(::key) + sea.sortedByDescending { it.middle.x } to sea.size
@@ -448,7 +449,7 @@ object MenuPigments {
 
         val dice = PigmentDice(order.seed % 7919)
         val seed = order.seed % 997 / 97.0
-        val colors = drinks.map { drink -> warm(pigment(drink.colors.last(), drink), true) to warm(pigment(drink.colors.first(), drink), false) }
+        val colors = drinks.map { drink -> warm(pigment(drink.colors.last()), true) to warm(pigment(drink.colors.first()), false) }
         val marks = labels.map { label ->
             val size = sizes[label.drink].h / if (drinks[label.drink].ems * sizes[label.drink].h > 1.2) 2.1 else 1.12
             PrintMark(label.drink, label.box.x + label.box.width / 2, label.box.y + label.box.height / 2, label.box.width, label.box.height,

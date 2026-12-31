@@ -23,7 +23,7 @@ internal object PlainPaint {
         return PigmentPress.Sheet(image.asImageBitmap(), inks, plain = true)
     }
 
-    private fun tones(drink: PrintDrink) = MenuPigments.pigment(drink.colors.last(), drink) to MenuPigments.pigment(drink.colors.first(), drink)
+    private fun tones(drink: PrintDrink) = MenuPigments.pigment(drink.colors.last()) to MenuPigments.pigment(drink.colors.first())
 
     private fun ink(image: Bitmap, mark: PrintMark): Pigment {
         val c = image.getPixel(image.width / 3, (mark.y * image.width).toInt().coerceIn(0, image.height - 1))

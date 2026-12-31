@@ -45,7 +45,7 @@ class PigmentPressTest {
         "three" to listOf("gin_tonic", "aperol_spritz", "espresso_martini"),
         "sea" to listOf("aperol_spritz", "mojito", "tequila_sunrise", "gin_tonic", "daiquiri"),
         "dark" to listOf("negroni", "old_fashioned", "manhattan", "boulevardier"),
-        "clear" to listOf("gin_tonic", "martini", "tom_collins", "moscow_mule", "ranch_water"),
+        "clear" to listOf("gin_tonic", "dry_martini", "tom_collins", "moscow_mule", "ranch_water"),
         "six" to listOf("blue_hawaii", "bramble", "whiskey_sour", "mojito", "negroni", "pina_colada"),
     )
 
@@ -248,5 +248,43 @@ class PigmentPressTest {
         }
         compose.waitForIdle()
         pages.forEach { (name, laid) -> runBlocking { MenuImageExporter.export(context, laid, false) }.single().let { it.copyTo(File(evidence, "$name.png"), overwrite = true); it.delete() } }
+    }
+
+    /** What people really write: long names, other scripts, their own recipes, no title. */
+    @Test fun ownWordsAndOwnRecipesArePrinted() {
+        val own = requireNotNull(bundle.catalog.recipe("negroni")).let { it.copy(id = "my-own", name = "阳台上的第一杯", glass = Glassware.wine, look = it.look.copy(colors = listOf("#6AA7B8", "#F3D9A0")), garnish = listOf(Garnish.mint)) }
+        val dinner = menu(listOf("negroni", "espresso_martini", "ramos_gin_fizz", "old_fashioned")).copy(title = "晚餐之后", subtitle = "After dinner")
+        val cases = linkedMapOf(
+            "dinner" to (dinner to "zh-Hans"),
+            "own" to (menu(listOf("dry_martini")).adding(own, bundle.catalog) to "zh-Hans"),
+            "english" to (menu(menus.getValue("six")).copy(title = "The long evening after the longest dinner", subtitle = "") to "en"),
+            "arabic" to (menu(menus.getValue("six").take(3)).copy(title = "") to "ar"),
+            "long" to (menu(menus.getValue("sea")).let { all -> all.copy(title = "从傍晚一直坐到海风把所有杯子都吹凉的那个漫长的夏天", showsMeasures = true, design = MenuDesign(text = mapOf(all.drinks.first().id to MenuDesign.Copy(name = "一直坐到海风把杯子吹凉的那一杯", note = "朋友自带的一瓶。")))) } to "zh-Hans"),
+            "bare" to (menu(listOf("cosmopolitan", "daiquiri", "white_russian", "hot_toddy", "irish_coffee", "champagne_cocktail")).copy(design = MenuDesign(showsTitle = false)) to "zh-Hans"),
+        )
+        val pages = linkedMapOf<String, List<PreparedMenuPage>>()
+        compose.setContent {
+            for ((name, case) in cases) CompositionLocalProvider(LocalWords provides L10n(case.second, bundle.translations)) {
+                for (style in painted) { val laid = rememberMenuPages(case.first.withPosterStyle(style), bundle.catalog); SideEffect { pages["$name-${style.name}"] = laid } }
+            }
+        }
+        compose.waitForIdle()
+        pages.forEach { (name, laid) -> runBlocking { MenuImageExporter.export(context, laid, false) }.first().let { it.copyTo(File(evidence, "words-$name.png"), overwrite = true); it.delete() } }
+    }
+
+    /** Every glass on a dark wall: no paper round it, and the wall shows through its stem. */
+    @Test fun glassesAreCutCleanlyFromTheirPaper() {
+        val ids = listOf("espresso_martini", "daiquiri", "dry_martini", "ramos_gin_fizz", "pina_colada", "gin_tonic", "old_fashioned", "champagne_cocktail", "moscow_mule", "white_russian", "spritz", "margarita")
+        val glasses = ids.mapNotNull(bundle.catalog::recipe).mapNotNull { PigmentPlates.lifted(context, it.id, it.glass)?.asAndroidBitmap() }
+        val wall = Bitmap.createBitmap(1600, 1200, Bitmap.Config.ARGB_8888); val page = android.graphics.Canvas(wall)
+        glasses.forEachIndexed { i, glass ->
+            val x = i % 4 * 400f; val y = i / 4 * 400f
+            page.drawRect(x, y, x + 400, y + 400, android.graphics.Paint().apply { color = listOf(0xFF1D2B53, 0xFF7B1F3A, 0xFF0E5A50)[(i + i / 4) % 3].toInt() })
+            page.drawBitmap(glass, null, android.graphics.RectF(x, y, x + 400, y + 400), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+            // Its corners are clear film, and somewhere under the drink the wall is seen.
+            assertEquals(0, glass.getPixel(4, 4) ushr 24)
+        }
+        assertTrue(glasses.size > 8)
+        File(evidence, "glasses.png").outputStream().use { wall.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }
