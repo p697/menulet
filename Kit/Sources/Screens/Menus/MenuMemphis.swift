@@ -116,6 +116,10 @@ enum MemphisSheet: PictureSheet {
         }
         let stands = n == 3 ? trio(drinks, cups, rows, look, plates, talls.max() ?? 0, shape.mirrored) : lines(drinks, cups, rows, look, plates, talls, shape.mirrored)
 
+        let marks = stands.map { s in
+            MenuPigments.mark(s.place.drink, x: s.plate.midX, y: s.plate.midY, width: s.plate.width, height: s.plate.height, type: types[s.place.drink], color: ink)
+        }, glasses = stands.map { $0.place.plate(cups[$0.place.drink]) }
+        guard !shape.bare else { return MenuPrint(marks: marks, plates: glasses) }
         let colors = colors(drinks, reach: stands.map(\.reach)), forms = forms(n)
         func draw(_ page: CGContext) {
             let brush = MemphisBrush(page)
@@ -160,9 +164,7 @@ enum MemphisSheet: PictureSheet {
             brush.lay(edge(width: 1080, y: (hem + 5) * point), .flat(ink))
             brush.lay(edge(width: 1080, y: hem * point), .flat(yellow))
         }
-        return MenuPrint(sheet: easel.finish(), marks: stands.map { s in
-            MenuPigments.mark(s.place.drink, x: s.plate.midX, y: s.plate.midY, width: s.plate.width, height: s.plate.height, type: types[s.place.drink], color: ink)
-        }, plates: stands.map { $0.place.plate(cups[$0.place.drink]) })
+        return MenuPrint(sheet: easel.finish(), marks: marks, plates: glasses)
     }
 
     /// A glass at `foot`, moved so that it stands on the middle of its share, whatever hangs over its rim.

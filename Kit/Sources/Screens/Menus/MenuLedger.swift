@@ -199,6 +199,7 @@ enum LedgerSheet: PictureSheet {
         let stood = places.map { p in
             MenuPigments.Place(drink: p.drink, row: p.row, column: 0, count: 1, x: across(p.x), foot: p.foot, width: p.width, height: p.height, cell: p.cell)
         }
+        guard !shape.bare else { return MenuPrint(marks: marks, plates: stood.map { $0.plate(cups[$0.drink]) }, chosen: stood.map(\.drink)) }
         for (i, p) in stood.enumerated() {
             // Behind the drink itself, drying just inside the edge of the page, and ending before the words begin.
             let middle: Double = broad ? 330 : i % 2 == 0 ? 176 : 150, wide: Double = broad ? 480 : (412 - middle) / 1.1, color = WashStain.color(of: cups[p.drink])

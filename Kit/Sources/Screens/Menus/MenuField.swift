@@ -78,6 +78,10 @@ enum FieldSheet: PictureSheet {
         guard !drinks.isEmpty else { return MenuPrint() }
         let tall = shape.height * 1080, calm = min(tall - shape.tail * 1080 + 20, tall - 60)
         let wall = Wall(drinks, cups, top: shape.head * 1080 + 18, bottom: min(calm - 34, tall - 96))
+        let glasses = shape.mirrored ? wall.glasses.map(\.turned) : wall.glasses, names = shape.mirrored ? wall.names.map(\.turned) : wall.names
+        let plates = zip(glasses, cups).map { $0.picture(of: $1).applying(.init(scaleX: 1 / 1080, y: 1 / 1080)) }
+        // The colour of a name follows the paint under it.
+        guard !shape.bare else { return MenuPrint(plates: plates) }
         let voices = voices(drinks, wall.fields.map { $0.floor ? [] : $0.drinks })
         let fields = wall.fields.map { field in
             ColourField.Field(area: field.area, glazes: field.floor ? [floor(voices[0])] : field.drinks.count == 2 ? between(voices[field.drinks[0]], voices[field.drinks[1]]) : [glazes(voices[field.drinks[0]])], lamps: field.floor ? [] : field.drinks.map { wall.glasses[$0] })
@@ -87,13 +91,12 @@ enum FieldSheet: PictureSheet {
         let paint = ColourField(on: easel, ground: ground, haze: RGB(lab: haze), calm: calm)
         for (i, field) in fields.enumerated() { paint?.glaze(shape.mirrored ? field.turned : field, seed: i * 17 + drinks.count * 3) }
         paint?.dry(on: easel, calm: calm)
-        let glasses = shape.mirrored ? wall.glasses.map(\.turned) : wall.glasses, names = shape.mirrored ? wall.names.map(\.turned) : wall.names
         for (glass, cup) in zip(glasses, cups) { easel.shine(.init(image: cup.image, picture: glass.picture(of: cup), body: glass, color: ground), light: light) }
         return MenuPrint(sheet: easel.finish(), marks: names.enumerated().map { i, name in
             // Dark or pale, by the paint that is really there.
             let under = paint?.light(under: name) ?? (low: 0, middle: 0, high: 0), black = ((under.low + under.middle) / 2 + 0.05) / (dark.relativeLuminance + 0.05), white = (pale.relativeLuminance + 0.05) / ((under.high + under.middle) / 2 + 0.05)
             return MenuPigments.mark(i, x: name.midX, y: name.midY, width: name.width, height: name.height, type: wall.types[i], color: white > 3.8 || white > black ? pale : dark)
-        }, plates: zip(glasses, cups).map { $0.picture(of: $1).applying(.init(scaleX: 1 / 1080, y: 1 / 1080)) })
+        }, plates: plates)
     }
 
     // MARK: Colour

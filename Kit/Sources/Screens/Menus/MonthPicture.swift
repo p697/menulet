@@ -26,7 +26,7 @@ struct MenuPicture: View {
         GeometryReader { geometry in
             ZStack(alignment: .topLeading) {
                 if small {
-                    print(style, in: geometry.size).blankUntilDry()
+                    print(style, in: geometry.size).blankUntilDrawn()
                 } else {
                     print(style, in: geometry.size)
                         .environment(\.paintsUnseen, standing != nil)
@@ -82,23 +82,24 @@ struct MenuPicture: View {
 }
 
 extension View {
-    /// Among others a picture is a blank sheet until its paint is there. The dark of a window alone would look like a hole.
-    func blankUntilDry() -> some View { modifier(BlankUntilDry()) }
+    /// Among others a picture is a blank sheet until its glasses stand on it. A bare ground alone would look like a hole.
+    func blankUntilDrawn() -> some View { modifier(BlankUntilDrawn()) }
 }
 
-private struct BlankUntilDry: ViewModifier {
-    @State private var isDry: Bool?
+private struct BlankUntilDrawn: ViewModifier {
+    @State private var isDrawn: Bool?
     @Environment(\.isStaticRender) private var isStatic
 
     func body(content: Content) -> some View {
         content
-            .environment(\.paintsUnseen, true)
-            .opacity(isDry == true || isStatic ? 1 : 0)
+            // What comes while the sheet is blank comes with it. The paint after the glasses dries in over them.
+            .environment(\.paintsUnseen, isDrawn != true)
+            .opacity(isDrawn == true || isStatic ? 1 : 0)
             .background { InkTheme.day.paperShade }
-            .backgroundPreferenceValue(MenuDrying.self) { wet in
-                Color.clear.onChange(of: wet == 0, initial: true) { _, done in
-                    // One that was dry to begin with is simply there.
-                    withAnimation(isDry == nil ? nil : .easeOut(duration: 0.3)) { isDry = done }
+            .backgroundPreferenceValue(MenuBare.self) { bare in
+                Color.clear.onChange(of: bare == 0, initial: true) { _, done in
+                    // One that was there to begin with is simply there.
+                    withAnimation(isDrawn == nil ? nil : .easeOut(duration: 0.3)) { isDrawn = done }
                 }
             }
     }

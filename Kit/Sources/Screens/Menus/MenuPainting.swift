@@ -207,7 +207,7 @@ struct MenuCompositionScene: View {
 
     /// Without a graphics device the names still stand on their own colours.
     @ViewBuilder func plainWash(_ print: MenuPrint, _ mark: MenuPrint.Mark) -> some View {
-        if print.sheet == nil {
+        if print.sheet == nil, !print.bare {
             entries[mark.drink].watercolour.opacity(0.75)
                 .frame(width: mark.size.width * 440 + 26, height: mark.size.height * 440)
                 .position(x: mark.center.x * 440, y: mark.center.y * 440)

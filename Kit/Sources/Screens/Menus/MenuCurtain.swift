@@ -139,10 +139,12 @@ enum CurtainSheet: PictureSheet {
             let colors = drinks[i].colors
             return colors[0].mix(colors[colors.count - 1], 0.4).lab * 0.4 + glass.cup.color.lab * 0.6
         })
-        easel.hang(glasses.indices.map { k in
-            CurtainHanging(left: rail.edges[k], right: rail.edges[k + 1], up: dyes[k].up, deep: dyes[k].deep, cup: glasses[k].cup, axis: rail.axes[k], foot: rail.feet[k],
-                           width: glasses[k].width * rail.scale, height: glasses[k].height * rail.scale)
-        }, paper: ground, floor: floor)
+        if !shape.bare {
+            easel.hang(glasses.indices.map { k in
+                CurtainHanging(left: rail.edges[k], right: rail.edges[k + 1], up: dyes[k].up, deep: dyes[k].deep, cup: glasses[k].cup, axis: rail.axes[k], foot: rail.feet[k],
+                               width: glasses[k].width * rail.scale, height: glasses[k].height * rail.scale)
+            }, paper: ground, floor: floor)
+        }
         var plates = [CGRect](repeating: .zero, count: drinks.count)
         for (k, i) in order.enumerated() {
             let glass = glasses[k], width = glass.width * rail.scale, height = glass.height * rail.scale

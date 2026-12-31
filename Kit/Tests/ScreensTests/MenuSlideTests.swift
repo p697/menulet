@@ -3,6 +3,7 @@ import CoreGraphics
 import Engine
 import Foundation
 import Ink
+import SwiftUI
 import Testing
 @testable import Screens
 
@@ -93,5 +94,73 @@ struct MenuSlideTests {
         let page = CGRect(x: 0, y: 0, width: 1, height: scene.height / 440).insetBy(dx: -0.01, dy: -0.01)
         #expect(spots.allSatisfy { page.contains($0.box) && $0.box.width > 0.03 && $0.box.height > 0.02 }, "\(style) \(spots)")
         if style.isPicture && style != .ledger || style == .group || style == .light { #expect(spots.count == scene.entries.count, "\(style)") }
+    }
+}
+
+/// Nobody should look at bare ground: a cover shows what was finished anywhere, and until then its glasses.
+@MainActor @Suite(.serialized) struct MenuCoverPaintTests {
+    /// Drinks no other test puts together in this order, so nothing of the page is on the rack yet.
+    private func menu(_ style: DrinkMenu.PosterStyle, _ ids: String...) -> DrinkMenu {
+        var menu = DrinkMenu(title: "十二月")
+        menu.selectedPosterStyle = style
+        for id in ids { if let recipe = Catalog.shared.recipe(id) { menu.add(recipe, catalog: .shared) } }
+        return menu
+    }
+
+    private func order(_ menu: DrinkMenu, _ press: MenuPress) -> MenuPigments.Order {
+        let scene = MenuCompositionScene(entries: menu.drinks.map { MenuEntry($0, in: menu, catalog: .shared) }, style: menu.selectedPosterStyle, paper: menu.selectedPaper, credit: MenuCredit(menu))
+        return scene.order(mirrored: false, press: press)
+    }
+
+    @Test func aFinishedPageIsTheCoverToo() async throws {
+        let menu = menu(.window, "mojito", "negroni"), page = order(menu, .page), cover = order(menu, .cover)
+        #expect(page.page == cover.page && page.key != cover.key && MenuPigments.alike(cover) == nil)
+        let large = MenuPigments.print(page)
+        guard large.sheet != nil else { return }
+        #expect(MenuPigments.ready(cover) == nil && MenuPigments.alike(cover)?.fine == true, "The cover has it to show at once")
+        let small = try #require(await MenuPigments.printed(cover, for: .cover))
+        #expect(small.sheet?.image.width == cover.shape.width)
+        #expect(small.marks.map(\.center) == large.marks.map(\.center) && small.plates == large.plates)
+        // Painted anew it would be cut into other pieces of glass than the large one.
+        let image = try #require(large.sheet?.image), anew = try #require(PigmentEasel(width: cover.shape.width, tall: Double(image.height) / Double(image.width)))
+        PigmentEasel.put(image, in: CGRect(x: 0, y: 0, width: PigmentEasel.across, height: anew.tall), on: anew.page)
+        #expect(small.sheet?.image.dataProvider?.data as Data? == anew.finish()?.image.dataProvider?.data as Data?)
+    }
+
+    @Test func aSmallPaintingStandsInForTheLargeOne() {
+        let menu = menu(.window, "spritz", "negroni"), page = order(menu, .page)
+        guard MenuPigments.print(order(menu, .cover)).sheet != nil else { return }
+        #expect(MenuPigments.ready(page) == nil && MenuPigments.alike(page)?.fine == false)
+        #expect(MenuPigments.print(page).sheet?.image.width == page.shape.width, "And is never blown up into it")
+    }
+
+    #if os(macOS)
+    /// On the wall itself: the glasses are there first, and a cover that waits gets the page as soon as that is dry, whoever asked for it.
+    @Test func whatIsFinishedReachesTheWaitingCover() async throws {
+        guard PigmentPress.shared != nil else { return }
+        let menu = menu(.window, "daiquiri", "mojito", "negroni")
+        var wet: [Int] = [], bare: [Int] = []
+        let cover = MenuCover(menu: menu, catalog: .shared).frame(width: 160)
+            .onPreferenceChange(MenuDrying.self) { count in MainActor.assumeIsolated { wet.append(count) } }
+            .onPreferenceChange(MenuBare.self) { count in MainActor.assumeIsolated { bare.append(count) } }
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 160, height: 208), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: cover)
+        window.orderBack(nil)
+        defer { window.close() }
+        for _ in 0..<600 where wet.last != 0 { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(wet.last == 0 && bare.last == 0)
+        #expect(MenuPigments.ready(order(menu, .cover)) != nil)
+    }
+    #endif
+
+    @Test(arguments: DrinkMenu.PosterStyle.allCases.filter(\.isPicture)) func theGlassesStandWhereThePaintingHasThem(_ style: DrinkMenu.PosterStyle) async {
+        let order = order(menu(style, "gin_tonic", "daiquiri", "negroni", "whiskey_sour", "espresso_martini"), .cover), painted = MenuPigments.print(order)
+        guard let sketch = await MenuPigments.sketch(order) else {
+            #expect([.mobile, .shape].contains(style), "These are painted as fast as they are drawn")
+            return
+        }
+        #expect(sketch.print.sheet == nil && sketch.cups.count == painted.plates.count && sketch.print.plates == painted.plates)
+        #expect(sketch.print.marks.isEmpty || sketch.print.marks.map(\.center) == painted.marks.map(\.center))
     }
 }
