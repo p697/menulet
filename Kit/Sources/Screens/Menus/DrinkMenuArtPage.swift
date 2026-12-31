@@ -50,6 +50,9 @@ public struct DrinkMenuArtPage: View {
                 MenuStickerLayer(stickers: menu.artworkStickers(in: catalog).filter { $0.page == page })
             }
         }
+        .overlayPreferenceValue(MenuNameFrames.self) { frames in
+            if menu.orders?.isEmpty == false { MenuOrders(menu: menu, drinks: drinks, frames: frames) }
+        }
         .fixedSize(horizontal: false, vertical: true)
         .environment(\.inkTheme, theme)
         .environment(\.colorScheme, theme.isNight ? .dark : .light)

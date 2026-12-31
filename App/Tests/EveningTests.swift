@@ -84,6 +84,8 @@ import Testing
         #expect(model.logs.isEmpty && model.drinkMenus.isEmpty && model.pantry.contains("gin"))
         try model.keep(night, empty: ["gin"])
         #expect(model.logs.count == 2 && model.drinkMenus.first?.guests == ["Lin"] && !model.pantry.contains("gin"))
+        let kept = try #require(model.drinkMenus.first)
+        #expect(kept.drinks.map { kept.orders?[$0.id.uuidString] } == [["Lin"], ["Lin"]] && night.menu.orders == nil)
     }
 
     /// An evening nobody put away waits, by its own day, and makes room for the next.

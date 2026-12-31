@@ -18,14 +18,17 @@ struct MenuPrintExport: ViewModifier {
     @State private var exportedCount = 0
     @State private var saved = false
     @State private var sharing = false
-    /// Waiting on Plus: true to save, false to share.
-    @State private var wanted: Bool?
+    /// Waiting on Plus.
+    @State private var wanted: Way?
     @Environment(PlusStore.self) private var plus
     @Binding var showingExports: Bool
     @State private var error: String?
     @State private var files: [URL] = []
     @State private var cover: MenuShareCover?
     @State private var exportTask: Task<Void, Never>?
+
+    /// An evening that is over has its friends' names on it. They are shared too, unless only the menu is wanted.
+    private enum Way { case save, share, plain }
 
     private var pageCount: Int { menu?.artworkPages(in: model.catalog).count ?? 0 }
     func body(content: Content) -> some View {
@@ -41,16 +44,21 @@ struct MenuPrintExport: ViewModifier {
                 }
             }
             .paperMenu(isPresented: $showingExports) {
-                Button { startExport(save: true) } label: {
+                Button { startExport(.save) } label: {
                     Label(saved ? L10n.tr("已保存") : L10n.tr("存到相册"), systemImage: "arrow.down.to.line")
                 }.disabled(saved).accessibilityIdentifier("menu.save-image")
-                Button { startExport(save: false) } label: {
+                Button { startExport(.share) } label: {
                     Label(L10n.tr("分享"), systemImage: "square.and.arrow.up")
                 }.accessibilityIdentifier("menu.share-image")
+                if menu?.orders?.isEmpty == false {
+                    Button { startExport(.plain) } label: {
+                        Label(L10n.tr("只分享酒单"), systemImage: "doc")
+                    }.accessibilityIdentifier("menu.share-plain")
+                }
             }
             .onChange(of: menu) { saved = false }
             .sheet(isPresented: $sharing, onDismiss: removeFiles) { ActivitySheet(items: shareItems) { sharing = false } }
-            .plusSheet($wanted, menu: menu) { startExport(save: $0) }
+            .plusSheet($wanted, menu: menu) { startExport($0) }
             .onDisappear { exportTask?.cancel(); if !sharing { removeFiles() } }
             .alert(L10n.tr("暂时没能完成"), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button(L10n.tr("好"), role: .cancel) {}
@@ -69,10 +77,13 @@ struct MenuPrintExport: ViewModifier {
                          scale: scale, maximumPixels: 32_000_000, minimumScale: 2)
     }
 
-    private func startExport(save: Bool) {
+    private func startExport(_ way: Way) {
         guard !exporting, let menu, menu.isValid, !menu.drinks.isEmpty else { return }
-        guard PlusAccess.canHandOut(menu, purchased: plus.hasPlus) else { wanted = save; return }
-        let document = menu
+        guard PlusAccess.canHandOut(menu, purchased: plus.hasPlus) else { wanted = way; return }
+        var plain = menu
+        plain.orders = nil
+        let document = way == .plain ? plain : menu
+        let save = way == .save
         let pages = document.artworkPages(in: model.catalog)
         let pageCount = pages.count
         exporting = true; exportedCount = 0; removeFiles()

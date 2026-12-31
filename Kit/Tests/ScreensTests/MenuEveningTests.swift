@@ -84,6 +84,21 @@ import Testing
         #expect(!menu.printsTitle && MenuCredit(menu) == nil)
     }
 
+    @Test func whoHadWhatIsKeptWithTheMenu() throws {
+        var night = PartyNight(menu: try menu(["mojito", "negroni", "daiquiri"], title: "Friday"))
+        let drinks = night.menu.drinks
+        for (drink, guest) in [(0, "Lin"), (0, "Lin"), (0, "安安"), (1, "")] { night.order(drinks[drink], for: guest) }
+        var kept = night.menu
+        #expect(kept.orders == nil, "What is sent out before tells nothing of it")
+        kept.orders = night.had(in: .shared)
+        #expect(kept.friends(for: drinks[0].id) == ["Lin", "安安"] && kept.friends(for: drinks[1].id).isEmpty)
+        #expect(kept.orders?[drinks[1].id.uuidString]?.count == 1 && kept.orders?[drinks[2].id.uuidString] == nil, "A ring without a name, and none")
+        #expect(kept.isValid && kept.duplicate().orders == nil)
+        #expect(try JSONDecoder().decode(DrinkMenu.self, from: JSONEncoder().encode(kept)).orders == kept.orders)
+        kept.take(off: drinks[0].id)
+        #expect(kept.orders?.count == 1)
+    }
+
     @Test func anEveningEndsInTheMorningNotAtMidnight() throws {
         let drink = try menu(["mojito"], title: L10n.tr("今晚"))
         var night = PartyNight(menu: drink, now: time(7, 19))

@@ -90,13 +90,19 @@ struct MenuDeck: View {
             .task(id: Offer(menu: current.id, ingredients: current.ingredientIDs, isWanted: hold != nil)) {
                 if hold != nil { candidates = actions.offered?(current) ?? [] }
             }
-            .onChange(of: current.drinks.map(\.id)) { old, new in
+            .onChange(of: Drinks(menu: current.id, ids: current.drinks.map(\.id))) { was, now in
+                guard was.menu == now.menu else { return }
+                let old = was.ids, new = now.ids
+                // Changed for another, also from the wall of all drinks, it is not in hand any more. One moved still is.
+                if Set(old) != Set(new) { hold = nil }
                 // What was just put on the menu, or moved, may stand on another of its pages.
                 guard let drink = hold?.drink ?? new.first(where: { !old.contains($0) }),
                       let at = displayed(current).artworkPages(in: catalog).firstIndex(where: { $0.contains { $0.id == drink } }) else { return }
                 if at != page { (page, portion) = (at, 0) }
             }
     }
+
+    private struct Drinks: Equatable { let menu: UUID, ids: [UUID] }
 
     private struct Offer: Equatable { let menu: UUID, ingredients: Set<IngredientID>, isWanted: Bool }
 
@@ -306,6 +312,7 @@ struct MenuDeck: View {
                 .onDisappear { dry.remove(leaf) }
                 // The names under the finger are those of this page only.
                 .transformPreference(MenuNameFrames.self) { if !here { $0 = [:] } }
+                .environment(\.printsOrders, !here || hold == nil)
                 .environment(\.paintsAhead, !here && leaf != wanted)
                 .environment(\.paintsUnseen, here && standing != nil)
                 .environment(\.layoutDirection, direction)
@@ -490,7 +497,9 @@ struct MenuDeck: View {
             pulled(to: hand.base + way)
         case .ended(let moved, let speed):
             hand.holding = false
-            let at = hand.base + (hand.across ? moved.width : moved.height), speed = hand.across ? speed.width : speed.height
+            let speed = hand.across ? speed.width : speed.height, pulled = hand.base + (hand.across ? moved.width : moved.height)
+            // A flick over before the page could follow has no way behind it, only speed.
+            let at = pulled != 0 ? pulled : speed < 0 ? -0.01 : 0.01
             let way = way(of: at), next = next(way), distance = distance(way, to: next)
             let thrown = PageThrow.speed(speed, at: at, farthest: hand.farthest)
             if next == nil, leaves(way) {

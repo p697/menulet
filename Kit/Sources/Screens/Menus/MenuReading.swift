@@ -106,6 +106,8 @@ struct MenuReading: View {
                     Text(verbatim: entry.name).font(InkFont.item(21)).foregroundStyle(chosen == drink.id ? theme.accent : theme.ink)
                     Text(verbatim: entry.composition)
                         .font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
+                    let friends = menu.friends(for: drink.id)
+                    if !friends.isEmpty { Text(verbatim: friends.joined(separator: L10n.listSeparator)).font(InkFont.body(15)).foregroundStyle(theme.accent) }
                 }
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)

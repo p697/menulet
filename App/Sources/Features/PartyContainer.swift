@@ -89,6 +89,7 @@ extension AppModel {
         var menu = night.menu
         menu.date = now
         menu.guests = night.guests
+        menu.orders = night.had(in: catalog)
         // Somebody who only got a number is not worth writing down.
         let names = menu.namedGuests, note = names.isEmpty ? "" : L10n.tr("和{0}", names.joined(separator: L10n.listSeparator))
         var had = Set(logs.filter { Day($0.date) == Day(now) }.compactMap { $0.recordedRecipe(in: catalog)?.id })

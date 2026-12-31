@@ -102,6 +102,14 @@ public struct PartyNight: Codable, Equatable, Sendable {
         return made.isEmpty ? rounds : rounds.filter { made.contains($0.id) }
     }
 
+    /// Who had what of it, once each, for the menu that is kept.
+    public func had(in catalog: Catalog) -> [String: [String]] {
+        Dictionary(uniqueKeysWithValues: served(in: catalog).map { round in
+            var seen = Set<String>()
+            return (round.id.uuidString, round.orders.map(\.guest).filter { seen.insert($0).inserted })
+        })
+    }
+
     public struct Supply: Identifiable, Sendable {
         public struct Key: Hashable, Sendable {
             public let ingredient: IngredientID

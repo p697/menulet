@@ -42,6 +42,7 @@ final class GuestMenuFlowTests: XCTestCase {
         // An invitation can go out before anybody comes.
         app.buttons["party.share"].tap()
         XCTAssertTrue(app.buttons["menu.share-image"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["menu.share-plain"].exists, "Nobody has ordered yet")
         capture(app, "请客_先发请柬")
         app.buttons["关闭"].firstMatch.tap()
         XCTAssertTrue(app.buttons["menu.share-image"].waitForNonExistence(timeout: 5))
@@ -86,6 +87,15 @@ final class GuestMenuFlowTests: XCTestCase {
                        "An evening that is over goes by its day, and only those with a name are in its line")
         XCTAssertEqual(app.buttons["menus.party"].label, "请朋友来")
         capture(app, "请客_酒单页")
+        // The rings and the names stay in its painting, and it can be shared without them.
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.cover.' AND label CONTAINS 'Lin'")).firstMatch.tap()
+        let had = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.drink.' AND value CONTAINS 'Lin'")).firstMatch
+        XCTAssertTrue(had.waitForExistence(timeout: 8))
+        RunLoop.current.run(until: .now + 2)
+        capture(app, "请客_圈和名字留在画上")
+        app.buttons["menus.share"].tap()
+        XCTAssertTrue(app.buttons["menu.share-plain"].waitForExistence(timeout: 5))
+        capture(app, "请客_只分享酒单")
     }
 
     /// Leaving in the middle, or the app closing, keeps every order.

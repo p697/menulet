@@ -37,17 +37,24 @@ final class RestingPan: UIPanGestureRecognizer {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         rested = false
+        if let touch = touches.first { moved = touch.timestamp }
         super.touchesBegan(touches, with: event)
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
-        if let touch = touches.first, touch.location(in: nil) != touch.previousLocation(in: nil) { moved = touch.timestamp }
+        note(touches)
         super.touchesMoved(touches, with: event)
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        // While the app is busy the last of the way can arrive only with the finger's leaving.
+        note(touches)
         if let touch = touches.first { rested = FingerRest.isRest(touch.timestamp - moved) }
         super.touchesEnded(touches, with: event)
+    }
+
+    private func note(_ touches: Set<UITouch>) {
+        if let touch = touches.first, touch.location(in: nil) != touch.previousLocation(in: nil) { moved = touch.timestamp }
     }
 
     override func velocity(in view: UIView?) -> CGPoint { rested ? .zero : super.velocity(in: view) }

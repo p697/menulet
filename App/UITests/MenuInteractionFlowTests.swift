@@ -34,6 +34,7 @@ final class MenuInteractionFlowTests: XCTestCase {
         XCTAssertTrue(done.waitForExistence(timeout: 8))
         XCTAssertFalse(done.isEnabled)
         capture(app, "新建酒单_在色谱上挑")
+        app.buttons["colours.cancel-print"].tap()
         app.openChapter(.drinkMenus)
         XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 8))
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.cover.'")).count, 0)

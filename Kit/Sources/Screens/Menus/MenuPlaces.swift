@@ -78,3 +78,32 @@ extension MenuCompositionScene {
         }
     }
 }
+
+/// One drink of a page as a finger and a red pencil find it.
+struct MenuPlace: Identifiable {
+    let drink: DrinkMenu.Drink, order: Int, main: CGRect, name: CGRect, circle: CGRect
+    var id: UUID { drink.id }
+
+    /// Nearer glasses come last, as they are painted.
+    static func all(of drinks: [DrinkMenu.Drink], _ frames: MenuNameFrames.Value, in page: GeometryProxy) -> [Self] {
+        drinks.enumerated().compactMap { order, drink -> Self? in
+            let name = frames.names[drink.id].map { page[$0] }, spot = frames.spots[drink.id]
+            guard let own = spot.map({ page[$0.frame] }) ?? name else { return nil }
+            // In the list more is said close under the name; the loop stays clear of it. A band of the sky has only the name.
+            let isLine = spot?.glass == false && own.width < page.size.width * 0.9, word = name ?? own
+            let written = CGRect(x: word.minX - 13, y: word.minY - 9, width: word.width + 26, height: word.height + (isLine ? 8 : 18))
+            // A name alone is all there is to touch, so it gets the paper around it too.
+            let main = spot == nil ? own.insetBy(dx: min(-16, (own.width - 56) / 2), dy: min(-16, (own.height - 56) / 2)) : own
+            return Self(drink: drink, order: order, main: main, name: spot == nil ? main : name ?? own,
+                        circle: spot?.glass == true ? round(own, name) : written)
+        }
+        .sorted { $0.main.maxY < $1.main.maxY }
+    }
+
+    /// A name written right under or over its glass goes inside the loop, instead of being crossed out by it.
+    private static func round(_ glass: CGRect, _ name: CGRect?) -> CGRect {
+        var all = glass
+        if let name, glass.minX...glass.maxX ~= name.midX, max(name.minY - glass.maxY, glass.minY - name.maxY) < glass.height * 0.16 { all = glass.union(name) }
+        return all.insetBy(dx: -all.width * (all == glass ? 0.1 : 0.15) - 5, dy: -all.height * 0.06 - 4)
+    }
+}

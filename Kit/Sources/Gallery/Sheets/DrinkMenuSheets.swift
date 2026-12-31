@@ -127,8 +127,23 @@ enum DrinkMenuSheets {
         return sheets
     }
 
+    /// An evening put away, with its friends' rings, in every painting.
+    @MainActor private static var kept: [GallerySheet] {
+        DrinkMenu.PosterStyle.paintings.map { style in
+            GallerySheet("kept-\(style.rawValue)") {
+                var menu = DrinkMenu(title: "周五", now: Sample.date)
+                for id in ["gin_tonic", "margarita", "negroni", "daiquiri", "mojito"] {
+                    if let recipe = Sample.catalog.recipe(id) { menu.add(recipe, catalog: Sample.catalog) }
+                }
+                menu.guests = ["安安", "Lin", "小周"]
+                menu.orders = Dictionary(uniqueKeysWithValues: zip([menu.drinks[0], menu.drinks[2], menu.drinks[3]].map(\.id.uuidString), [["安安", "Lin"], ["小周"], ["4 号朋友"]]))
+                return page(style, menu, page: 0)
+            }
+        }
+    }
+
     @MainActor static var all: [GallerySheet] {
-        proofs + GallerySheet.bilingual("menus-wall") {
+        proofs + kept + GallerySheet.bilingual("menus-wall") {
             var kept = sample; kept.guests = ["Lin", "Mia"]
             return Phone(height: 1100) { wall(month, [kept] + starters) }
         }

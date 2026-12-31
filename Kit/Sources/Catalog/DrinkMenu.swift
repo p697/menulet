@@ -9,6 +9,8 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
     public var date: Date?
     /// Who it was poured for. Menus saved before evenings were kept have none.
     public var guests: [String]?
+    /// Which of them had what, by the drink's id. Evenings put away before this was kept know only who was there.
+    public var orders: [String: [String]]?
     public var createdAt: Date
     public var modifiedAt: Date
     public var isPinned = false
@@ -225,6 +227,7 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
         var one = DrinkMenu()
         guard one.add(recipe, catalog: catalog), let drink = one.drinks.first else { return false }
         design?.text[drinks[index].id.uuidString] = nil
+        orders?[drinks[index].id.uuidString] = nil
         drinks[index] = drink
         return true
     }
@@ -237,6 +240,7 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
     public mutating func take(off id: UUID) {
         drinks.removeAll { $0.id == id }
         design?.text[id.uuidString] = nil
+        orders?[id.uuidString] = nil
     }
 
     /// One place on, or back.
@@ -252,7 +256,7 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
         let suffixLength = L10n.tr("{0} · 副本", "").count
         copy.title = L10n.tr("{0} · 副本", String(displayTitle.prefix(max(0, 120 - suffixLength))))
         copy.isPinned = false; copy.isArchived = false
-        copy.guests = nil
+        (copy.guests, copy.orders) = (nil, nil)
         copy.drinks = drinks.map { Drink(snapshot: $0.snapshot) }
         if var presentation = design {
             presentation.text = Dictionary(uniqueKeysWithValues: zip(drinks, copy.drinks).compactMap { old, new in
@@ -275,6 +279,7 @@ public struct DrinkMenu: Identifiable, Codable, Hashable, Sendable {
     public var isValid: Bool {
         title.count <= 120 && subtitle.count <= 500 && drinks.count <= 100 && ingredients.count <= 1_000
             && (guests ?? []).count <= 200 && (guests ?? []).allSatisfy { $0.count <= 60 }
+            && (orders ?? [:]).count <= 200 && (orders ?? [:]).values.allSatisfy { $0.count <= 200 && $0.allSatisfy { $0.count <= 60 } }
             && (design?.isValid ?? true)
             && Set(drinks.map(\.id)).count == drinks.count
             && Set(drinks.map { $0.snapshot.recipe.id }).count == drinks.count

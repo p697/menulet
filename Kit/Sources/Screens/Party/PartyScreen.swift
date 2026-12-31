@@ -133,6 +133,8 @@ private struct PartyMenuPage: View {
         } facing: {
             picture.padding(28)
         }
+        // Changed for another, also from the wall of all drinks, it is not in hand any more. One moved still is.
+        .onChange(of: Set(night.menu.drinks.map(\.id))) { hold = nil }
         .sensoryFeedback(.selection, trigger: hold) { $1 != nil }
     }
 
