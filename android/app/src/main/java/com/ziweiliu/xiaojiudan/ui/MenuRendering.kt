@@ -86,7 +86,7 @@ internal data class PreparedMenuPage(val layout: MenuPageLayout, val text: List<
     val measurer = remember(resolver, direction) { TextMeasurer(resolver, Density(1f, 1f), direction, cacheSize = 512) }
     return remember(menu, catalog, words, measurer, fonts, programs) {
         fun measure(request: MenuTextRequest, constrained: Boolean = true): TextLayoutResult = measurer.measure(
-            text = AnnotatedString(request.text), style = TextStyle(fontFamily = fonts[request.font], fontWeight = when (request.font) { MenuFont.poster -> FontWeight.Black; MenuFont.broad -> FontWeight.Bold; MenuFont.posterLight -> FontWeight.Medium; else -> null }, fontSize = request.fontSize.sp,
+            text = AnnotatedString(request.text), style = TextStyle(fontFamily = fonts[request.font], fontWeight = when (request.font) { MenuFont.poster -> FontWeight.Black; MenuFont.broad -> FontWeight.Bold; MenuFont.posterLight -> FontWeight.Medium; MenuFont.marker -> if (words.language == "zh-Hans" || words.language in InkType.latinLanguages) null else FontWeight.Bold; else -> null }, fontSize = request.fontSize.sp,
                 lineHeight = (request.fontSize * 1.25 + request.lineSpacing).sp, letterSpacing = request.tracking.sp,
                 // Balance short centered notes, especially in the narrow column beside a glass.
                 lineBreak = if (request.fontSize >= 27 ||

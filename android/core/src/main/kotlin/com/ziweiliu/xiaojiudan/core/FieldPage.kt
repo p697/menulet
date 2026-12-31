@@ -23,7 +23,7 @@ object FieldPage {
 
     internal fun plan(order: PrintOrder): PrintPlan {
         val drinks = order.drinks; val tall = order.height * 1080; val calm = min(tall - order.tail * 1080 + 20, tall - 60)
-        val wall = Wall(drinks, order.head * 1080 + 18, min(calm - 34, tall - 96))
+        val wall = Wall(drinks, order.head * 1080 + 18, min(calm - 34, tall - 96), order.mirrored)
         val voices = voices(drinks, wall.fields.map { if (it.floor) emptyList() else it.drinks })
         fun MenuRect.turned() = if (order.mirrored) MenuRect(1080 - right, y, width, height) else this
         val fields = wall.fields.map { field ->
@@ -106,7 +106,7 @@ object FieldPage {
     // Where everything hangs
 
     /** The fields, and in each of them one or two drinks with their names. */
-    private class Wall(drinks: List<PrintDrink>, top: Double, bottom: Double) {
+    private class Wall(drinks: List<PrintDrink>, top: Double, bottom: Double, private val mirrored: Boolean) {
         class Field(val area: MenuRect, val drinks: List<Int>, val floor: Boolean = false)
         val fields = mutableListOf<Field>()
         private val none = MenuRect(.0, .0, .0, .0)
@@ -153,7 +153,9 @@ object FieldPage {
                         // Beside a stem there is more room than beside a bowl, so the name looks for its height.
                         val space = if (solo) 48.0 else 17.0; val free = if (solo) WIDTH * .67 - 48 + wide / 2 else cell - 26; val long = drinks[i].ems * most * 1.06; val outline = CupOutline.of(drinks[i])
                         val tries = listOf(.5, .58, .66, .72).map { at ->
-                            val middle = glass.y + tall * at; val ends = outline.reach(glass, middle - most * .9, middle + most * .9) ?: .0..wide
+                            val middle = glass.y + tall * at; val seen = outline.reach(glass, middle - most * .9, middle + most * .9) ?: .0..wide
+                            // The page is turned round afterwards, but the picture of the glass is not: its garnish stays on the same side.
+                            val ends = if (mirrored) wide - seen.endInclusive..wide - seen.start else seen
                             middle to if (after) ends.endInclusive else wide - ends.start
                         }
                         val (at, edge) = tries.drop(1).fold(tries[0]) { best, next -> if (next.second < best.second - 12) next else best }; val left = free - edge - space

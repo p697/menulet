@@ -38,13 +38,20 @@ class FieldPageTest {
     }
 
     @Test fun glassesAndNamesStayOnThePageAndApart() {
-        for (words in listOf(null, L10n("ar", emptyMap()))) for (ids in menus) {
+        // Names that lie, from the left and from the right, beside those that stand.
+        val lying = catalog.drinks.associate { it.name to it.nameEn }
+        for (words in listOf(null, L10n("ar", emptyMap()), L10n("en", mapOf("en" to lying)), L10n("ar", mapOf("ar" to lying)))) for (ids in menus) {
             val page = page(*ids.toTypedArray(), words = words); val job = MenuPigments.plan(page.paintings.single().order).job as PrintJob.Field
             val names = job.names; val cups = job.cups.map { MenuRect(it.x * 1080, it.y * 1080, it.width * 1080, it.height * 1080) }
             for (box in names + cups) assertTrue(box.x >= 24 && box.right <= 1056 && box.y >= 0 && box.bottom <= job.height * 1080, "$ids $box")
             for (i in names.indices) for (j in names.indices) if (i != j) {
                 assertTrue(names[i].right <= names[j].x || names[j].right <= names[i].x || names[i].bottom <= names[j].y || names[j].bottom <= names[i].y, "$ids $i $j")
                 assertTrue(names[i].right <= cups[j].x || cups[j].right <= names[i].x || names[i].bottom <= cups[j].y || cups[j].bottom <= names[i].y, "$ids name $i on glass $j")
+            }
+            // Whichever way the page runs, a name keeps clear of its own glass and of what hangs on the rim.
+            val drinks = page.paintings.single().order.drinks
+            if (ids.size > 1) for (i in names.indices) CupOutline.of(drinks[i]).reach(cups[i], names[i].y + names[i].height * .15, names[i].bottom - names[i].height * .15)?.let { glass ->
+                assertTrue(names[i].right <= glass.start + 1 || names[i].x >= glass.endInclusive - 1, "$ids ${words?.language} name $i ${names[i]} on its glass $glass")
             }
             // The title lies under the last field.
             assertTrue(page.header.single { it.role == "title" }.bounds.y * 1080 / 440 > cups.maxOf { it.bottom })

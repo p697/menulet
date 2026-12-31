@@ -109,6 +109,19 @@ class StandingPagesTest {
         assertTrue(page(MenuPosterStyle.night, menus[3], title = false).header.isEmpty())
     }
 
+    /** Android's own Arabic letters bring much air with them. The original stays in its row all the same, clear of the next rule. */
+    @Test fun aTallScriptKeepsToItsRow() {
+        val tall = object : MenuTextMeasure {
+            override fun height(request: MenuTextRequest) = request.fontSize * if (request.font == MenuFont.english) 1.3 else 2.1
+            override fun preferredWidth(request: MenuTextRequest) = PrintDrink.ems(request.text) * request.fontSize * .8
+        }
+        val menu = menus[3].fold(DrinkMenu.create("بعد العشاء").withPosterStyle(MenuPosterStyle.night)) { all, id -> all.adding(requireNotNull(catalog.recipe(id)), catalog) }
+        for (cell in MenuLayoutPlanner(tall, cut = { Fixture.cuts[it.id] }).plan(menu, catalog, L10n("ar", emptyMap())).single().entries) {
+            val echo = cell.texts.single { it.role == "echo" }.bounds
+            assertTrue(echo.bottom <= cell.bounds.bottom + 1, "$echo ${cell.bounds}"); assertTrue(echo.y > cell.bounds.y + cell.bounds.height * .4)
+        }
+    }
+
     /** White paper is gone, the lines on it are light, and the paint is still there. */
     @Test fun aPrintStandsInTheDark() {
         val n = 200; val cut = PaintCut(50.0, 90.0, 10.0, 25.0, 75.0, listOf(listOf(45.0, 22.0, 50.0, .2), listOf(82.0, 22.0, 50.0, .2)))

@@ -137,8 +137,8 @@ private fun DrawScope.paintSheet(painting: MenuPainting, sheet: PigmentPress.She
         dstSize = IntSize((width * (1 + 2 * sheet.spare)).roundToInt(), painting.height.roundToInt()), filterQuality = FilterQuality.High)
     else (plan.job as? PrintJob.Standing)?.let { job ->
         dim(painting)
-        // The glasses stand there already while the page round them is painted.
-        painting.order.drinks.forEachIndexed { i, drink ->
+        // The glasses stand there already while the page round them is painted, those in front over those behind.
+        painting.order.drinks.withIndex().sortedBy { (i, _) -> job.cups[i].bottom }.forEach { (i, drink) ->
             val at = if (drink.plate != null) plan.plates[i] else job.cups[i]
             pictures[cells[painting.first + i].entry.id]?.let { drawImage(it, dstOffset = IntOffset((at.x * width).roundToInt(), (top + at.y * width).roundToInt()),
                 dstSize = IntSize((at.width * width).roundToInt(), (at.height * width).roundToInt()), filterQuality = FilterQuality.Medium) }

@@ -70,8 +70,10 @@ object CurtainPage {
             return if (letters.size < 6) listOf(one) else listOf(one, Run(split(letters).maxOf { it.size } * STEP - .09, 1 + TURN))
         }
         val whole = ems * 1.12; val breadth = if (rightToLeft(name)) 1.0 else .8; val one = Run(whole + .04, breadth)
+        // Arabic goes further over and under its line than Latin does.
+        val second = if (rightToLeft(name)) 1.45 else TURN
         val part = name.indices.filter { name[it] == ' ' }.minOfOrNull { max(PrintDrink.ems(name.take(it)), PrintDrink.ems(name.drop(it + 1))) / ems } ?: return listOf(one)
-        return if (part > .88) listOf(one) else listOf(one, Run(whole * max(.52, part + .02) + .04, breadth + TURN))
+        return if (part > .88) listOf(one) else listOf(one, Run(whole * max(.52, part + .02) + .04, breadth + second))
     }
 
     /** A glass in the height of a highball: the whole of its picture, garnish and all. */

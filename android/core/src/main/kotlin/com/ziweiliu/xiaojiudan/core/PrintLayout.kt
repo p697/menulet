@@ -243,8 +243,10 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
                 // It keeps to one line and to its own size, whatever type the reader has asked for.
                 val size = echo / design.textScale; block("echo", english, x - w / 2, 0.0, w, size * (w / max(1.0, wide(english, size, MenuFont.english)) * .985).coerceIn(.55, 1.0), MenuAlignment.center, MenuInk.gold, MenuFont.english)
             }
-            val taken = second?.let { it.bounds.height + 1 } ?: 0.0; val name = lettered(entry.name, w, h - taken, mark.type * width, MenuAlignment.center); val top = y - (name.bounds.height + taken) / 2
-            MenuEntryLayout(entry, MenuRect(x - w / 2, y - h / 2, w, h), plate, listOfNotNull(name.copy(bounds = name.bounds.copy(x = x - w / 2, y = top)), second?.let { it.copy(bounds = it.bounds.copy(y = top + name.bounds.height + 1)) }))
+            val taken = second?.let { it.bounds.height + 1 } ?: 0.0; val name = lettered(entry.name, w, h - taken, mark.type * width, MenuAlignment.center)
+            // Some scripts bring more air over and under a line than the row has; the letters themselves fit.
+            val high = min(name.bounds.height, h - taken); val top = y - (high + taken) / 2
+            MenuEntryLayout(entry, MenuRect(x - w / 2, y - h / 2, w, h), plate, listOfNotNull(name.copy(bounds = name.bounds.copy(x = x - w / 2, y = top - (name.bounds.height - high) / 2)), second?.let { it.copy(bounds = it.bounds.copy(y = top + high + 1)) }))
         }
         return MenuRowLayout(MenuRect(0.0, painting.top, width, painting.height), cells.sortedBy { entries.indexOf(it.entry) })
     }
