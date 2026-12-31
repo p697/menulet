@@ -25,10 +25,18 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import androidx.compose.ui.input.pointer.pointerInput
@@ -54,6 +62,7 @@ import com.ziweiliu.xiaojiudan.ui.art.mixing.rememberMotionAllowed
 import com.ziweiliu.xiaojiudan.ui.coast.rememberPlate
 import com.ziweiliu.xiaojiudan.ui.ink.LocalInk
 import java.nio.ShortBuffer
+import androidx.compose.ui.util.lerp
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -64,6 +73,7 @@ import kotlin.math.roundToInt
  * way to the page's paper. Two pages that work it out from the same numbers share one glass across a page turn.
  */
 internal data class PaintStand(val center: Offset, val side: Float, val fade: Float) {
+    fun toward(other: PaintStand, way: Float) = if (way >= 1) other else PaintStand(lerp(center, other.center, way), lerp(side, other.side, way), lerp(fade, other.fade, way))
     companion object {
         /**
          * Stands the glass (its garnish included) as large as `area` allows, its foot at the bottom. `aside` is kept free along
@@ -114,10 +124,28 @@ internal data class PaintStand(val center: Offset, val side: Float, val fade: Fl
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) PaintFilm(stage, film, modifier, stand)
     else (stage.drink ?: print)?.let { drink ->
         val plate = rememberPlate(drink.id, small = false)
+        val pencil = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
         Spacer(modifier.clearAndSetSemantics { }.drawBehind {
+            stage.frame
             val at = stand(drink, size)
-            if (plate != null) drawImage(plate, dstOffset = IntOffset((at.center.x - at.side / 2).roundToInt(), (at.center.y - at.side / 2).roundToInt()),
-                dstSize = IntSize(at.side.roundToInt(), at.side.roundToInt()), filterQuality = FilterQuality.High)
+            if (plate == null || at.side <= 0) return@drawBehind
+            val corner = Offset(at.center.x - at.side / 2, at.center.y - at.side / 2)
+            fun print(alpha: Float, filter: ColorFilter? = null, mode: BlendMode = BlendMode.SrcOver) = drawImage(plate,
+                dstOffset = IntOffset(corner.x.roundToInt(), corner.y.roundToInt()), dstSize = IntSize(at.side.roundToInt(), at.side.roundToInt()),
+                alpha = alpha, colorFilter = filter, blendMode = mode, filterQuality = FilterQuality.High)
+            val glass = stage.glass?.takeIf { it.drink.id == drink.id }
+            val done = glass?.gate?.toFloat() ?: 1f
+            if (done >= 1) { print(1f); return@drawBehind }
+            // A pencil drawing, coloured in as far as it is poured; the rest of its colour comes up once it is full.
+            print(.42f * (1 - done), pencil)
+            if (done > 0) print(done)
+            val poured = glass?.poured ?: 1.0
+            if (poured <= 0) return@drawBehind
+            val level = corner.y + drink.level(poured).toFloat() * at.side; val soft = at.side * .018f
+            drawIntoCanvas { it.saveLayer(Rect(corner, Size(at.side, at.side)), Paint().apply { alpha = 1 - done }) }
+            print(1f)
+            drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), level - soft, level + soft), corner, Size(at.side, at.side), blendMode = BlendMode.DstIn)
+            drawIntoCanvas { it.restore() }
         })
     }
 }
@@ -214,10 +242,11 @@ internal class PaintLift(val up: Float, val speed: Float?)
 
 /**
  * The glass answers to touch: hold to pour, tap to nudge it, draw slowly through the drink to stir it, and swipe for another
- * where there is one. `turn` takes the direction and how fast the glass was thrown, in page widths a second. The hold gives up
- * as soon as the finger travels, the swipe only begins sideways, and a page underneath still scrolls.
+ * where there is one. A glass in flight stops under the finger: let go near its place it
+ * comes home, thrown the other way it turns round. `turn` takes the direction. The hold gives up as soon as the finger travels,
+ * the swipe only begins sideways, and a page underneath still scrolls.
  */
-internal fun Modifier.paintTouches(stage: PaintStage, turn: ((Double, Double) -> Unit)?, lift: ((PaintLift) -> Unit)? = null, key: Any? = null): Modifier = composed {
+internal fun Modifier.paintTouches(stage: PaintStage, turn: ((Double) -> Unit)?, lift: ((PaintLift) -> Unit)? = null, key: Any? = null): Modifier = composed {
     val corner = remember { arrayOf(Offset.Zero) }
     onGloballyPositioned { corner[0] = it.positionInRoot() }.pointerInput(stage, key, turn != null, lift != null) {
         val give = 12.dp.toPx()
@@ -226,8 +255,11 @@ internal fun Modifier.paintTouches(stage: PaintStage, turn: ((Double, Double) ->
             val tracker = VelocityTracker().apply { addPosition(down.uptimeMillis, down.position) }
             var way = Offset.Zero
             var kind = 0 // 1 hold, 2 swipe, 3 lift, 4 tap, 5 not ours
+            // One caught as it left is simply held; there is nothing in it to pour into.
+            val left = stage.isTurning
+            val caught = turn != null && stage.grab(); val leaving = caught && left
             try {
-                withTimeout(170) {
+                withTimeout(if (leaving) 60_000 else 170) {
                     while (kind == 0) {
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: run { kind = 5; null } ?: break
                         if (change.isConsumed) { kind = 5; break }
@@ -238,6 +270,8 @@ internal fun Modifier.paintTouches(stage: PaintStage, turn: ((Double, Double) ->
                     }
                 }
             } catch (_: PointerEventTimeoutCancellationException) { kind = 1 }
+            finally { if (caught && kind != 2) stage.endDrag() }
+            if (leaving && kind != 2) return@awaitEachGesture
             val width = max(1f, size.width.toFloat())
             when (kind) {
                 1 -> {
@@ -250,7 +284,7 @@ internal fun Modifier.paintTouches(stage: PaintStage, turn: ((Double, Double) ->
                         } while (change?.pressed == true)
                     } finally { stage.release() }
                 }
-                2, 3 -> if (kind == 2 && stage.beginStir(corner[0] + down.position, tracker.calculateVelocity().x)) {
+                2, 3 -> if (kind == 2 && !caught && stage.beginStir(corner[0] + down.position, tracker.calculateVelocity().x)) {
                     try {
                         while (true) {
                             val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
@@ -276,13 +310,11 @@ internal fun Modifier.paintTouches(stage: PaintStage, turn: ((Double, Double) ->
                     } finally {
                         val speed = tracker.calculateVelocity()
                         if (kind == 2) {
-                            stage.endDrag()
-                            val flung = speed.x / width.toDouble(); val thrown = way.x / width + flung * .12
-                            if (ended && abs(thrown) > .2) turn?.invoke(if (thrown < 0) 1.0 else -1.0, if (thrown * flung > 0) abs(flung) else 0.0)
+                            if (ended) stage.endDrag(way.x / width.toDouble(), speed.x / width.toDouble())?.let { turn?.invoke(it) } else stage.endDrag()
                         } else lift?.invoke(if (ended) PaintLift(-way.y, -speed.y) else PaintLift(0f, 0f))
                     }
                 }
-                4 -> stage.nudge()
+                4 -> if (!caught) stage.nudge()
             }
         }
     }
