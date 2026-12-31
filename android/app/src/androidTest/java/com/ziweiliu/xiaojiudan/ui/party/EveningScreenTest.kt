@@ -63,8 +63,11 @@ class EveningScreenTest {
         assertTrue(night.orders.isEmpty())
         compose.onNodeWithTag("party.name").assertTextContains("Lin"); compose.onNodeWithTag("party.want.negroni").assertIsSelected()
         tap("party.confirm")
+        // A keyboard still on its way out would take the first back for itself.
+        Espresso.closeSoftKeyboard(); compose.onNodeWithTag("party.thanks").assertExists()
         Espresso.pressBack(); compose.waitForIdle()
         assertTrue("Back takes the order back too", night.orders.isEmpty())
+        Espresso.closeSoftKeyboard()
         Espresso.pressBack(); compose.waitForIdle()
         assertEquals(PartyNight.Stage.menu, night.stage)
     }
