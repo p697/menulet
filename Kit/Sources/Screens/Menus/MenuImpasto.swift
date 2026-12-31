@@ -152,17 +152,22 @@ enum ImpastoSheet: PictureSheet {
                 return CGSize(width: tall * cup.aspect, height: tall)
             }
             // The largest glasses the names leave room for; names so long that glasses would get small are set smaller.
-            for (shrink, least) in [(1.0, 380.0), (0.9, 360), (0.8, 110)] {
+            for (shrink, least) in [(1.0, 380.0), (0.9, 360), (0.8, 220), (0.66, 110)] {
                 type = [84, 68, 58, 54, 46, 46][min(n, 6) - 1] * shrink
                 let sizes = Self.sizes(drinks, type: type)
-                var scale = 1100.0
-                while scale > least {
-                    scale *= 0.985
-                    let cups = statures.map { CGSize(width: $0.width * scale, height: $0.height * scale) }
-                    // Names wider than their glasses may need the columns further apart.
-                    if stand(columns, cups, sizes, outlines, spread: false, top: top, bottom: bottom) || n > 4 && stand(columns, cups, sizes, outlines, spread: true, top: top, bottom: bottom) { return }
+                // Names wider than their glasses may need the columns further apart; with four that is only so where nothing else fits.
+                for ways in n < 4 ? [[false]] : n == 4 ? [[false], [true]] : [[false, true]] {
+                    var scale = 1100.0
+                    while scale > least {
+                        scale *= 0.985
+                        let cups = statures.map { CGSize(width: $0.width * scale, height: $0.height * scale) }
+                        if ways.contains(where: { stand(columns, cups, sizes, outlines, spread: $0, top: top, bottom: bottom) }) { return }
+                    }
                 }
             }
+            // Rather a slip over the edge of a glass than glasses too small to see.
+            let cups = statures.map { CGSize(width: $0.width * 220, height: $0.height * 220) }
+            _ = stand(columns, cups, Self.sizes(drinks, type: type), outlines, spread: n > 3, loose: true, top: top, bottom: bottom)
         }
 
         private static func sizes(_ drinks: [PrintDrink], type: Double) -> [CGSize] {
@@ -176,17 +181,24 @@ enum ImpastoSheet: PictureSheet {
         }
 
         /// Puts everything in its place, and says whether all of it has room there.
-        private mutating func stand(_ columns: [(drinks: [Int], drop: Double)], _ sizes: [CGSize], _ names: [CGSize], _ outlines: [CupOutline], spread: Bool, top: Double, bottom: Double) -> Bool {
+        private mutating func stand(_ columns: [(drinks: [Int], drop: Double)], _ sizes: [CGSize], _ names: [CGSize], _ outlines: [CupOutline], spread: Bool, loose: Bool = false, top: Double, bottom: Double) -> Bool {
             let n = sizes.count, margin = 24.0, gap = 12.0, beside = n == 2 || n == 3
             let widths = columns.map { $0.drinks.map { spread ? max(sizes[$0].width, names[$0].width) : sizes[$0].width }.max() ?? 0 }, spare = 1080 - margin * 2 - widths.reduce(0, +)
-            guard spare >= 0 || columns.count > 2, columns.count > 1 || widths[0] < 830 else { return false }
+            guard loose || (spare >= 0 || columns.count > 2) && (columns.count > 1 || widths[0] < 830) else { return false }
             glasses = .init(repeating: .zero, count: n)
             slips = glasses
+            let first = margin + widths[0] / 2, last = 1080 - margin - widths[columns.count - 1] / 2
             var x = margin, fits = true
             for (c, column) in columns.enumerated() {
-                // Three wide columns may reach into each other: their glasses do not stand side by side.
-                let middle = spread ? [margin + widths[0] / 2, (1080 + widths[0] - widths[2]) / 2, 1080 - margin - widths[2] / 2][c] : spare > 0 ? x + spare / Double(columns.count + 1) + widths[c] / 2
-                    : margin + widths[0] / 2 + (1080 - margin * 2 - (widths[0] + widths[columns.count - 1]) / 2) * Double(c) / Double(columns.count - 1)
+                let middle: Double
+                if spread {
+                    middle = c == 0 ? first : c == columns.count - 1 ? last : (1080 + widths[0] - widths[c + 1]) / 2
+                } else if spare > 0 {
+                    middle = x + spare / Double(columns.count + 1) + widths[c] / 2
+                } else {
+                    // Three wide columns may reach into each other: their glasses do not stand side by side.
+                    middle = first + (last - first) * Double(c) / Double(max(1, columns.count - 1))
+                }
                 x += spare / Double(columns.count + 1) + widths[c]
                 let taken = column.drinks.reduce(0) { $0 + sizes[$1].height + (beside ? 0 : names[$1].height + gap) }, room = bottom - top - taken
                 let step = n > 3 ? 26.0 : 0, several = Double(column.drinks.count - 1)
@@ -197,7 +209,7 @@ enum ImpastoSheet: PictureSheet {
                     y += sizes[i].height + (beside ? 0 : names[i].height + gap) + (several > 0 ? (room - min(room, step)) / several : 0)
                 }
             }
-            guard fits else { return false }
+            guard fits || loose else { return false }
             for i in 0..<n {
                 let glass = glasses[i], size = names[i]
                 var middle = CGPoint(x: glass.midX, y: glass.maxY + gap + size.height / 2)
@@ -218,8 +230,10 @@ enum ImpastoSheet: PictureSheet {
                     middle.y = max(top + size.height / 2 + 6, middle.y)
                 }
                 middle.x = max(margin + size.width / 2, min(1080 - margin - size.width / 2, middle.x))
+                if loose { middle.y = min(middle.y, bottom + 6 - size.height / 2) }
                 slips[i] = CGRect(x: middle.x - size.width / 2, y: middle.y - size.height / 2, width: size.width, height: size.height)
             }
+            guard !loose else { return true }
             for i in 0..<n {
                 guard slips[i].maxY <= bottom + 6 else { return false }
                 for j in 0..<n {

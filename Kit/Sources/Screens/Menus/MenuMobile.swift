@@ -53,7 +53,8 @@ enum MobileSheet: PictureSheet {
 
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
         guard !drinks.isEmpty, let easel = PigmentEasel(width: shape.width, tall: shape.height) else { return MenuPrint(sheet: nil) }
-        let mobile = Mobile(drinks, cups, floor: easel.tall - shape.tail * 1080 - 26, mirrored: shape.mirrored).hung()
+        var hanging = Mobile(drinks, cups, floor: easel.tall - shape.tail * 1080 - 26, mirrored: shape.mirrored)
+        let mobile = hanging.hung()
         let page = easel.page
         page.ink(ground)
         page.fill(CGRect(x: 0, y: 0, width: 1080, height: easel.tall))
@@ -179,14 +180,26 @@ private struct Mobile {
     struct Plan { var type: Double, glasses: [Hung] = [], pieces: [Piece] = [] }
 
     let glasses: [Glass], floor: Double
+    /// What a column keeps for its names at most.
+    private var berth = 172.0
     init(_ drinks: [PrintDrink], _ cups: [CupCutout], floor: Double, mirrored: Bool) {
         glasses = zip(drinks, cups).enumerated().map { Glass($0, $1.0, $1.1, mirrored: mirrored) }
         self.floor = floor
     }
 
     /// As large as it can hang.
-    func hung() -> Plan {
-        var low = 120.0, high = 1000.0, best = plan(low) ?? Plan(type: 46)
+    mutating func hung() -> Plan {
+        var low = 120.0, high = 1000.0, found: Plan?
+        // Several very long names have to make do with less room, or nothing would hang at all.
+        for width in [172.0, 150, 124, 100] where found == nil {
+            berth = width
+            found = plan(low)
+        }
+        while found == nil, low > 1 {
+            low *= 0.8
+            found = plan(low)
+        }
+        guard var best = found else { return Plan(type: 46) }
         for _ in 0..<22 {
             let middle = (low + high) / 2
             if let plan = plan(middle) { (low, best) = (middle, plan) } else { high = middle }
@@ -221,7 +234,7 @@ private struct Mobile {
     private func columns(_ sets: [[Int]], _ scale: Double, edge: Double = 34, gap: Double) -> Columns? {
         // No narrower than a name on two lines.
         let sides = sets.map { set in
-            let least = min(172, max(100, set.map { glasses[$0].longest * 41 / 2 + 8 }.max()!))
+            let least = min(berth, max(100, set.map { glasses[$0].longest * 41 / 2 + 8 }.max()!))
             return (max(least, set.map { glasses[$0].left * scale }.max()!), max(least, set.map { glasses[$0].right * scale }.max()!))
         }
         let spare = 1080 - edge * 2 - gap * Double(sets.count - 1) - sides.reduce(0) { $0 + $1.0 + $1.1 }

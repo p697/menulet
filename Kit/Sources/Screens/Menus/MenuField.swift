@@ -77,7 +77,7 @@ enum FieldSheet: PictureSheet {
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
         guard !drinks.isEmpty else { return MenuPrint() }
         let tall = shape.height * 1080, calm = min(tall - shape.tail * 1080 + 20, tall - 60)
-        let wall = Wall(drinks, cups, top: shape.head * 1080 + 18, bottom: min(calm - 34, tall - 96))
+        let wall = Wall(drinks, cups, top: shape.head * 1080 + 18, bottom: min(calm - 34, tall - 96), mirrored: shape.mirrored)
         let glasses = shape.mirrored ? wall.glasses.map(\.turned) : wall.glasses, names = shape.mirrored ? wall.names.map(\.turned) : wall.names
         let plates = zip(glasses, cups).map { $0.picture(of: $1).applying(.init(scaleX: 1 / 1080, y: 1 / 1080)) }
         // The colour of a name follows the paint under it.
@@ -174,7 +174,7 @@ enum FieldSheet: PictureSheet {
         struct Field { let area: CGRect, drinks: [Int]; var floor = false }
         private(set) var fields: [Field] = [], glasses: [CGRect] = [], names: [CGRect] = [], types: [Double] = []
 
-        init(_ drinks: [PrintDrink], _ cups: [CupCutout], top: Double, bottom: Double) {
+        init(_ drinks: [PrintDrink], _ cups: [CupCutout], top: Double, bottom: Double, mirrored: Bool) {
             let n = drinks.count, left = 44.0, right = 1036.0, width = right - left, upright = drinks.allSatisfy(\.upright)
             let statures = zip(drinks, cups).map { drink, cup -> CGSize in
                 let tall = MenuPigments.stature(drink.glass) / cup.body
@@ -220,9 +220,15 @@ enum FieldSheet: PictureSheet {
                     } else {
                         // Beside a stem there is more room than beside a bowl, so the name looks for its height.
                         let space = solo ? 48.0 : 17, free = solo ? width * 0.67 - 48 + size.width / 2 : cell - 26, long = drinks[i].ems * most * 1.06
-                        let tries = [0.5, 0.58, 0.66, 0.72].map { at -> (y: Double, edge: Double) in
-                            let middle = glass.minY + glass.height * at, ends = outlines[i].reach(in: glass, from: middle - most * 0.9, to: middle + most * 0.9) ?? 0...size.width
-                            return (middle, after ? ends.upperBound : size.width - ends.lowerBound)
+                        func edge(_ glass: CGRect, around middle: Double, _ high: Double) -> Double {
+                            let seen = outlines[i].reach(in: glass, from: middle - most * high, to: middle + most * high) ?? 0...size.width
+                            // The wall is turned round afterwards for a page that reads from the right, the pictures of the glasses are not.
+                            return after == mirrored ? size.width - seen.lowerBound : seen.upperBound
+                        }
+                        let tries = [0.5, 0.58, 0.66, 0.72].map { [glass] at -> (y: Double, edge: Double) in
+                            let middle = glass.minY + glass.height * at, one = edge(glass, around: middle, 0.9)
+                            // A name on two lines is higher, and must not stand on the foot.
+                            return (middle, long > free - one - space ? edge(glass, around: middle, 1.3) : one)
                         }
                         let best = tries.dropFirst().reduce(tries[0]) { $1.edge < $0.edge - 12 ? $1 : $0 }, wide = min(long, free - best.edge - space, long > free - best.edge - space ? (face.half(of: drinks[i].name) ?? 99) * most * 1.1 : long)
                         types[i] = most
