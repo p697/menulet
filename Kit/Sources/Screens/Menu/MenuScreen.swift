@@ -359,7 +359,8 @@ struct PaintOpening: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .task(id: [today?.day.key, today?.pick?.id ?? deck.first?.id]) {
+            // Before the first frame, not after it.
+            .onChange(of: [today?.day.key, today?.pick?.id ?? deck.first?.id], initial: true) {
                 let isNewDay = DrinkDeck.shared.opened != today?.day
                 guard stage.drink == nil || isNewDay, let first = (today?.pick ?? deck.first).flatMap({ PaintDrink.of($0, catalog: catalog) }) else { return }
                 // Last night's glass goes back on the shelf.
