@@ -3,7 +3,7 @@ import CoreGraphics
 import Ink
 import SwiftUI
 
-// 一笔. One loaded stroke of thick paint for every drink, in the colours of that drink, swept across cream paper; the glass
+// 一笔. One stroke of a dry brush for every drink, in the one colour of that drink, swept across cream paper; the glass
 // stands in front of it and the name is on a black slip pasted askew.
 
 enum ImpastoSheet: PictureSheet {
@@ -84,14 +84,14 @@ enum ImpastoSheet: PictureSheet {
         let glasses = shape.mirrored ? group.glasses.map(\.turned) : group.glasses, slips = shape.mirrored ? group.slips.map(\.turned) : group.slips
         let easel = PigmentEasel(width: shape.width, tall: shape.height)
         if let easel {
-            let paint = ThickPaint(on: easel), colors = colors(drinks, outlines)
+            let paint = ThickPaint(on: easel), colors = drinks.map(colors)
             // In two full rows the strokes meet, so the middle ones go down last and are not lost under both neighbours.
             for i in n == 6 ? [0, 2, 1, 3, 5, 4] : Array(0..<n) { sweep(paint, i, n, glasses[i], colors[i], top: top, bottom: bottom, mirrored: shape.mirrored) }
             paint.dry(on: easel, paper: ground)
             for (i, glass) in glasses.enumerated() {
                 let picture = glass.picture(of: cups[i])
                 PigmentEasel.silhouette(cups[i].image, RGB(hex: "#2E1A12")).map { PigmentEasel.put($0, in: picture.offsetBy(dx: 7, dy: 9), on: easel.page, alpha: 0.2) }
-                easel.stand(.init(image: cups[i].image, picture: picture, body: glass, color: ground), veil: 0.42)
+                PigmentEasel.put(cups[i].image, in: picture, on: easel.page)
             }
         }
         return MenuPrint(sheet: easel?.finish(), marks: slips.enumerated().map { i, slip in
@@ -104,7 +104,7 @@ enum ImpastoSheet: PictureSheet {
         func side(_ x: Double) -> Double { mirrored ? 1080 - x : x }
         guard n > 1 else {
             let half = 172.0, run = bottom - top - half * 2 - 16
-            paint.lay(.init(path: bends.map { CGPoint(x: side($0 * 1080), y: top + half + 8 + $1 * run) }, half: half, thick: 15, colors: colors, full: 0.74, seed: 5))
+            paint.lay(.init(path: bends.map { CGPoint(x: side($0 * 1080), y: top + half + 8 + $1 * run) }, half: half, thick: 15, colors: colors, full: 0.35, seed: 5))
             return
         }
         // Two or three strokes cross the whole page, more of them stay around their own glass.
@@ -125,31 +125,12 @@ enum ImpastoSheet: PictureSheet {
 
     // MARK: Colour
 
-    nonisolated private static let taste = DrinkVoice.Taste(light: 0.47...0.78, lift: 0.07, strength: 0.14...0.21, gain: 1.25, turn: 15, apart: 0.084, coffee: .init(0.70, 0.145, 62), pale: [
-        .lemon: .init(0.90, 0.15, 101), .lime: .init(0.81, 0.165, 122), .sky: .init(0.76, 0.095, 232), .mint: .init(0.80, 0.11, 162),
-        .apricot: .init(0.82, 0.12, 66), .lilac: .init(0.73, 0.10, 305), .blush: .init(0.77, 0.12, 18)
-    ])
-    /// What a pale drink's own colour is streaked with.
-    nonisolated private static let streaks: [DrinkVoice.Pale: DrinkVoice] = [
-        .lemon: .init(0.83, 0.155, 84), .lime: .init(0.90, 0.15, 104), .mint: .init(0.89, 0.13, 110),
-        .apricot: .init(0.72, 0.15, 32), .lilac: .init(0.82, 0.08, 20), .blush: .init(0.88, 0.11, 80)
-    ]
+    nonisolated private static let taste = DrinkVoice.Taste(light: 0.47...0.78, lift: 0.05, strength: 0.14...0.21, gain: 1.2, dark: (0.34, 0.06))
 
-    /// Each drink's own colour, a second one out of its glass, and a third that is lighter or deeper.
-    nonisolated private static func colors(_ drinks: [PrintDrink], _ outlines: [CupOutline]) -> [(RGB, RGB, RGB)] {
-        zip(DrinkVoice.of(drinks, taste), outlines).map { drink, outline in
-            let own = drink.voice
-            switch drink.kind {
-            case .coffee: return (own.rgb, DrinkVoice(0.32, 0.085, 38).rgb, DrinkVoice(0.93, 0.055, 84).rgb)
-            // The peel on a clear drink is all the colour it has.
-            case .pale(.sky): return (own.rgb, DrinkVoice(0.89, 0.14, min(118, max(98, outline.colors.first?.hue ?? 118))).rgb, DrinkVoice(0.955, 0.04, own.hue).rgb)
-            case .pale(let kind): return (own.rgb, streaks[kind, default: own].rgb, DrinkVoice(0.955, 0.04, own.hue).rgb)
-            case .strong:
-                let other = outline.colors.filter { DrinkVoice.turn($0.hue, own.hue) > 24 }.min { DrinkVoice.turn($0.hue, own.hue) < DrinkVoice.turn($1.hue, own.hue) }
-                let second = other.map { DrinkVoice(min(0.82, max(0.6, $0.light)), max(0.155, $0.strength * 1.1), $0.hue) } ?? DrinkVoice(min(0.86, own.light + 0.16), 0.155, own.hue + (own.hue < 100 ? 30 : -30))
-                return (own.rgb, second.rgb, own.light > 0.66 ? DrinkVoice(0.90, 0.095, own.hue + 8).rgb : DrinkVoice(own.light - 0.16, 0.12, own.hue - 14).rgb)
-            }
-        }
+    /// One pigment for each drink, as thick or as thin as the brush left it.
+    nonisolated private static func colors(_ drink: PrintDrink) -> (RGB, RGB, RGB) {
+        let own = drink.voice.painted(taste)
+        return (own.rgb, DrinkVoice(own.light - 0.07, own.strength * 1.04, own.hue).rgb, DrinkVoice(min(0.97, own.light + 0.07), own.strength * 0.8, own.hue).rgb)
     }
 
     // MARK: Where they stand
@@ -256,13 +237,13 @@ enum ImpastoSheet: PictureSheet {
         pen.fill(pen.page, "#F3EDE1")
         pen.fill(Path(CGRect(x: 8, y: 8, width: 46, height: 8)), "#141416")
         // Hair by hair, each running dry in its own place.
-        let hairs: [(String, CGFloat)] = [("#B3261C", 63), ("#D93A26", 72), ("#F0742A", 66), ("#D93A26", 75), ("#F6A95A", 69), ("#C92E22", 62), ("#D93A26", 73), ("#8E1220", 65), ("#F0742A", 71), ("#B3261C", 60)]
+        let hairs: [(String, CGFloat)] = [("#B8301F", 58), ("#D2402B", 72), ("#C93824", 64), ("#D2402B", 75), ("#E0604A", 52), ("#C93824", 68), ("#B8301F", 56), ("#D2402B", 73), ("#E0604A", 60), ("#B8301F", 70)]
         for (i, (hex, end)) in hairs.enumerated() {
-            let y = CGFloat(i) * 2.9 - 13
+            let y = CGFloat(i) * 3.4 - 15.5
             pen.stroke(Path {
                 $0.move(to: CGPoint(x: 8 + abs(y) * 0.35, y: 64 + y))
                 $0.addCurve(to: CGPoint(x: end, y: 46 + y * 1.1), control1: CGPoint(x: 26, y: 36 + y), control2: CGPoint(x: 46, y: 64 + y))
-            }, hex, 3.5)
+            }, hex, 2.3)
         }
         pen.fill(pen.bowl(37, 38, 2), "#FFF3E2", 0.92)
         pen.glass(37, 38, 2, "#F6C05A", line: "#141416", 1.3)
@@ -303,12 +284,10 @@ extension MenuFace {
     }
 }
 
-/// How far a glass reaches to either side at every height, and the clear colours in it; both from a small copy of its picture.
+/// How far a glass reaches to either side at every height, from a small copy of its picture.
 struct CupOutline {
     /// From the top of the painted part to its foot, in shares of its width.
     private var sides: [ClosedRange<Double>?] = []
-    /// The most of it first.
-    private(set) var colors: [DrinkVoice] = []
 
     init(_ cup: CupCutout) {
         let box = cup.bounds, shape = Double(cup.image.height) / Double(max(1, cup.image.width))
@@ -316,7 +295,6 @@ struct CupOutline {
         PigmentEasel.put(cup.image, in: CGRect(x: 0, y: 0, width: 1080, height: 1080 * shape), on: small.page)
         guard let film = PigmentEasel.pixels(small.page) else { return }
         let left = max(0, Int(box.minX * Double(film.width))), right = min(film.width, Int((box.maxX * Double(film.width)).rounded(.up)))
-        var bins = [(weight: Double, sum: SIMD3<Double>)](repeating: (0, .zero), count: 18), count = 0.0
         sides = (0..<48).map { row in
             let from = Int((box.minY + box.height * Double(row) / 48) * Double(film.height)), to = Int((box.minY + box.height * Double(row + 1) / 48) * Double(film.height))
             var low = Int.max, high = -1
@@ -324,19 +302,12 @@ struct CupOutline {
                 for x in left..<max(left, right) {
                     let i = (y * film.width + x) * 4
                     if film.bytes[i + 3] > 50 { (low, high) = (min(low, x), max(high, x)) }
-                    guard film.bytes[i + 3] > 245 else { continue }
-                    count += 1
-                    let color = RGB(r: Double(film.bytes[i]) / 255, g: Double(film.bytes[i + 1]) / 255, b: Double(film.bytes[i + 2]) / 255), voice = DrinkVoice(color)
-                    guard voice.strength > 0.09 else { continue }
-                    bins[min(17, Int(voice.hue / 20))].weight += voice.strength
-                    bins[min(17, Int(voice.hue / 20))].sum += color.lab * voice.strength
                 }
             }
             guard high >= low else { return nil }
             func share(_ x: Int) -> Double { (Double(x) / Double(film.width) - box.minX) / box.width }
             return share(low)...share(high + 1)
         }
-        colors = bins.filter { $0.weight > max(0.001, count * 0.0035) }.sorted { $0.weight > $1.weight }.map { DrinkVoice(lab: $0.sum / $0.weight) }
     }
 
     /// Its left and right ends between two heights, when it stands in `box`.
@@ -359,58 +330,5 @@ struct CupOutline {
             guard let side, let ends = other.reach(in: otherBox, from: top - gap, to: top + box.height / 48 + gap) else { return false }
             return box.minX + box.width * side.lowerBound < ends.upperBound + gap && box.minX + box.width * side.upperBound > ends.lowerBound - gap
         }
-    }
-}
-
-/// A colour by how light it is, how strong, and its hue in degrees.
-struct DrinkVoice: Sendable {
-    var light: Double, strength: Double, hue: Double
-    init(_ light: Double, _ strength: Double, _ hue: Double) { (self.light, self.strength, self.hue) = (light, strength, (hue + 720).truncatingRemainder(dividingBy: 360)) }
-    init(lab c: SIMD3<Double>) { self.init(c.x, hypot(c.y, c.z), atan2(c.z, c.y) * 180 / .pi) }
-    init(_ color: RGB) { self.init(lab: color.lab) }
-
-    var lab: SIMD3<Double> { [light, strength * cos(hue * .pi / 180), strength * sin(hue * .pi / 180)] }
-    var rgb: RGB { RGB(lab: lab) }
-    func apart(_ other: DrinkVoice) -> Double { let d = lab - other.lab; return (d * d).sum().squareRoot() }
-    static func turn(_ a: Double, _ b: Double) -> Double { abs((a - b + 540).truncatingRemainder(dividingBy: 360) - 180) }
-
-    /// What a drink with hardly a colour of its own is painted in.
-    enum Pale { case lemon, lime, sky, mint, apricot, lilac, blush }
-    enum Kind { case strong, coffee, pale(Pale) }
-    /// How a page turns the colour of a drink into paint.
-    struct Taste: Sendable {
-        let light: ClosedRange<Double>, lift: Double, strength: ClosedRange<Double>, gain: Double
-        /// How far a hue may turn at a time, and how different two drinks have to be.
-        let turn: Double, apart: Double
-        let coffee: DrinkVoice, pale: [Pale: DrinkVoice]
-    }
-
-    /// One colour for each drink, and never the same twice: strong ones keep theirs, pale ones take the nearest that is left,
-    /// and a second dark one leans to rust.
-    static func of(_ drinks: [PrintDrink], _ taste: Taste) -> [(voice: DrinkVoice, kind: Kind)] {
-        var found = [(voice: DrinkVoice, kind: Kind)?](repeating: nil, count: drinks.count)
-        func lonely(_ voice: DrinkVoice) -> Double { found.compactMap { $0?.voice.apart(voice) }.min() ?? 1 }
-        for (i, drink) in drinks.enumerated() {
-            guard let own = drink.colors.map({ DrinkVoice($0) }).max(by: { $0.strength < $1.strength }), own.strength >= 0.075 || own.light <= 0.8 else { continue }
-            if own.light < 0.42, own.strength < 0.07 {
-                let coffee = taste.coffee
-                found[i] = (lonely(coffee) > 0.01 ? coffee : DrinkVoice(coffee.light + 0.07, coffee.strength, coffee.hue + (coffee.hue > 40 ? -26 : 26)), .coffee)
-                continue
-            }
-            let light = min(taste.light.upperBound, max(taste.light.lowerBound, own.light + taste.lift)), strength = min(taste.strength.upperBound, max(taste.strength.lowerBound, own.strength * taste.gain))
-            let choices = [0, -1, 1, -2, 2].map { DrinkVoice(light, strength, own.hue + $0 * taste.turn) }
-            guard let voice = choices.first(where: { lonely($0) > taste.apart }) ?? choices.max(by: { lonely($0) < lonely($1) }) else { continue }
-            found[i] = (voice, .strong)
-        }
-        // Clear drinks choose first, then greenish ones, then creamy ones.
-        let orders: [[Pale]] = [[.sky, .mint, .lemon, .lime, .lilac, .apricot, .blush], [.lime, .lemon, .mint, .sky, .apricot, .lilac, .blush], [.lemon, .apricot, .lime, .blush, .mint, .sky, .lilac]]
-        for (turn, order) in orders.enumerated() {
-            for (i, drink) in drinks.enumerated() where found[i] == nil {
-                let color = drink.colors[0], group = DrinkVoice(color).strength < 0.026 ? 0 : color.g >= color.r ? 1 : 2
-                guard group == turn, let kind = order.first(where: { taste.pale[$0].map(lonely) ?? 0 > taste.apart * 0.62 }) ?? order.first, let voice = taste.pale[kind] else { continue }
-                found[i] = (voice, .pale(kind))
-            }
-        }
-        return found.map { $0 ?? (taste.coffee, .coffee) }
     }
 }

@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// Oil paint straight from the tube, one loaded stroke at a time, on bare paper. Every pixel holds a colour, how well it is
+/// Oil paint straight from the tube, one stroke of a dry brush at a time, on bare paper: a third of it is streaks of paper. Every pixel holds a colour, how well it is
 /// covered and how high the paint stands there; when the last stroke is down, one low light from the upper left goes over all of
 /// it, so ridges shine, folds throw shadows and the paper lies below. Measured like `PigmentEasel`.
 public final class ThickPaint {
@@ -10,12 +10,12 @@ public final class ThickPaint {
         public var path: [CGPoint]
         /// Half of its breadth, and how high the paint stands on it.
         public var half: Double, thick: Double
-        /// The colour it was dipped in, and two that were never quite mixed in.
+        /// The colour it was dipped in, and a deeper and a lighter one that were never quite mixed in.
         public var colors: (RGB, RGB, RGB)
         /// How much of its way it goes before the first hairs run out, of 1.
         public var full: Double
         public var seed: Int
-        public init(path: [CGPoint], half: Double, thick: Double, colors: (RGB, RGB, RGB), full: Double = 0.62, seed: Int) {
+        public init(path: [CGPoint], half: Double, thick: Double, colors: (RGB, RGB, RGB), full: Double = 0.2, seed: Int) {
             (self.path, self.half, self.thick, self.colors, self.full, self.seed) = (path, half, thick, colors, full, seed)
         }
     }
@@ -102,8 +102,9 @@ public final class ThickPaint {
                                 let hair = off + (grain(s / 210 + a, off / 120 + b) - 0.5) * 22 + (grain(s / 60 + b, off / 70) - 0.5) * 4
                                 let fine = grain(hair / 3.7 + a, s / 260), small = grain(hair / 7.5 + b, s / 330), broad = grain(hair / 24 + a, s / 520 + 3)
                                 let load = 0.36 * grain(hair / 30 + b, s / 2600) + 0.30 * grain(hair / 10 + a, s / 700) + 0.34 * grain(hair / 3 + a, s / 130)
-                                let run = max(0, (s / long - full) / (1 - full)), dry = run * run * 0.35 + run * 0.62 - 0.02
-                                let cover = min(1, edge * 0.9) * smooth(0, 0.05 + 0.05 * run, load - dry)
+                                // The brush lands loaded, and soon the tooth of the paper takes only what stands highest on it.
+                                let run = max(0, (s / long - full) / (1 - full)), dry = 0.36 + 0.13 * run + 0.12 * run * run * run - 0.40 * (1 - smooth(half * 0.2, half * 1.7, s)) + 0.16 * (grain(X / 2.6, Y / 2.6) - 0.5)
+                                let cover = min(1, edge * 0.9) * smooth(0, 0.05 + 0.04 * run, load - dry)
                                 guard cover > 0.01 else { continue }
                                 let wet = 1 - smooth(0.25, 1, run)
 
@@ -192,7 +193,7 @@ public final class ThickPaint {
                         let i = y * w + x, z = relief[i], spot = paint[i]
                         var over: Float = 0
                         for look in looks where look.x <= x && look.y <= y { over = max(over, relief[i - look.y * w - look.x] - z - look.rise) }
-                        let shade = min(1, over / 5)
+                        let shade = min(1, over / 5) * (spot.w > 0.5 ? 1 : 0.55)
                         var c = bare * (1 - shade * SIMD4<Float>(0.36, 0.40, 0.42, 0))
                         if spot.w > 0.01 {
                             let gx = (relief[y * w + min(w - 1, x + 1)] - relief[y * w + max(0, x - 1)]) * scale * 0.5, gy = (relief[down + x] - relief[up + x]) * scale * 0.5
@@ -234,70 +235,4 @@ struct Grain {
 @inline(__always) func smooth(_ a: Float, _ b: Float, _ v: Float) -> Float {
     let t = min(1, max(0, (v - a) / (b - a)))
     return t * t * (3 - 2 * t)
-}
-
-extension PigmentEasel {
-    /// Stands a glass in front of strong colour. Its white was lifted off with the paper it was painted on, and here and there a
-    /// hole with it; so a thin veil lies behind the whole of it, and white behind what is missing.
-    public func stand(_ cup: Cup, veil: Double) {
-        each(cup) { film in
-            let w = film.width, h = film.height
-            film.bytes.withUnsafeMutableBufferPointer { p in
-                let lost = Self.lost(p, w, h)
-                for at in 0..<w * h {
-                    let i = at * 4, own = Double(p[i + 3]) / 255, closed = own + (1 - own) * lost[at], all = closed + (1 - closed) * veil * closed
-                    guard all > 0 else { continue }
-                    func over(_ color: UInt8, _ white: Double) -> UInt8 { UInt8(min(255, (Double(color) * own + white * (all - own)) / all)) }
-                    (p[i], p[i + 1], p[i + 2]) = (over(p[i], 255), over(p[i + 1], 251), over(p[i + 2], 243))
-                    p[i + 3] = UInt8(all * 255)
-                }
-            }
-        }
-    }
-
-    /// How much white is missing at every pixel: some of it within the outlines of the stem and the foot, most of it in a hole in
-    /// cream or porcelain, none around the glass, between it and a smaller one, or in the ring of a handle.
-    private static func lost(_ p: UnsafeMutableBufferPointer<UInt8>, _ w: Int, _ h: Int) -> [Double] {
-        guard w > 8, h > 8 else { return .init(repeating: 0, count: w * h) }
-        func solid(_ at: Int) -> Bool { p[at * 4 + 3] > 60 }
-        var seen = [Bool](repeating: false, count: w * h)
-        /// Everything the air reaches from here. It keeps one pixel away from paint, so it does not pass a crack in an outline.
-        func air(from start: [Int]) -> [Int] {
-            var region: [Int] = [], next = 0
-            func enter(_ at: Int) {
-                let x = at % w
-                guard !seen[at], !solid(at), x == 0 || !solid(at - 1), x == w - 1 || !solid(at + 1), at < w || !solid(at - w), at >= w * (h - 1) || !solid(at + w) else { return }
-                seen[at] = true
-                region.append(at)
-            }
-            start.forEach(enter)
-            while next < region.count {
-                let at = region[next], x = at % w
-                next += 1
-                if x > 0 { enter(at - 1) }
-                if x < w - 1 { enter(at + 1) }
-                if at >= w { enter(at - w) }
-                if at < w * (h - 1) { enter(at + w) }
-            }
-            return region
-        }
-        var open = air(from: (0..<w).flatMap { [$0, $0 + w * (h - 1)] } + (0..<h).flatMap { [$0 * w, $0 * w + w - 1] }), holes: [[Int]] = []
-        for at in 0..<w * h where !seen[at] && !solid(at) {
-            let hole = air(from: [at])
-            guard hole.count * 300 > w * h else { continue }
-            let rows = hole.map { $0 / w }, first = rows.min() ?? 0, last = rows.max() ?? 0
-            // The ring of a handle is tall and below the rim; what the paper took is neither.
-            if Double(last - first) > 0.12 * Double(h), Double(first + last) > 0.6 * Double(h) { open += hole } else { holes.append(hole) }
-        }
-        var lost = (0..<w * h).map { 0.6 * min(1, max(0, (Double($0 / w) / Double(h) - 0.5) / 0.06)) }
-        // Up to the soft edge of the paint around it, but never outside the glass.
-        for hole in holes {
-            for at in hole { for dy in -3...3 { for dx in -3...3 { lost[min(w * h - 1, max(0, at + dy * w + dx))] = 0.8 } } }
-        }
-        for at in open {
-            lost[at] = 0
-            for near in [at - 1, at + 1, at - w, at + w] where near >= 0 && near < w * h && !solid(near) { lost[near] = 0 }
-        }
-        return lost
-    }
 }

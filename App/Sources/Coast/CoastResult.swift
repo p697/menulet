@@ -108,13 +108,9 @@ struct CoastResult: View {
                         .rotationEffect(.degrees(-7))
                     Text(CoastOrder.tr("打开回信"))
                 } else if let admirer = game.admirer {
-                    CoastArt("guest" + String(admirer.guest)).scaledToFit().frame(width: 34, height: 34)
-                    Text(CoastOrder.tr(CoastOrder.guests[admirer.guest]) + " · " + CoastOrder.tr("请客"))
+                    visitor(admirer, says: admirer.request, "请客")
                 } else if let guest = game.variation {
-                    CoastArt("guest" + String(guest.guest)).scaledToFit()
-                        .frame(width: 30, height: 30).accessibilityHidden(true)
-                    Text(CoastOrder.tr(CoastOrder.guests[guest.guest]) + " · " + CoastOrder.tr("照这杯调"))
-                        .lineLimit(1).minimumScaleFactor(0.77)
+                    visitor(guest, says: guest.twist.line, "照这杯调")
                 } else if game.letter != nil {
                     Text(CoastOrder.tr("酒馆来信") + "  \(game.fulfilled.count)/\(CoastLetter.all.count)")
                 } else {
@@ -128,6 +124,21 @@ struct CoastResult: View {
         }
         .accessibilityIdentifier("bar.album")
         .symbolEffect(.bounce, value: game.newMark && !game.reduced)
+    }
+
+    /// Someone at the bar has noticed the glass. Who it is, what they say and what a tap does stand together, away from the
+    /// drink's own name.
+    private func visitor(_ letter: CoastLetter, says line: String, _ offer: String) -> some View {
+        HStack(spacing: 9) {
+            CoastArt("guest" + String(letter.guest)).scaledToFit().frame(width: 40, height: 40).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(CoastOrder.tr(line)).font(InkFont.body(15)).foregroundStyle(BarInk.brown)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Text(CoastOrder.tr(CoastOrder.guests[letter.guest]) + " · " + CoastOrder.tr(offer))
+                    .lineLimit(1).minimumScaleFactor(0.77)
+            }
+            .multilineTextAlignment(.leading)
+        }
     }
 
     private var next: some View {

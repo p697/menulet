@@ -301,7 +301,9 @@ struct AtelierSequence: Sendable {
 
     /// Binary search over at most 48 events. All values before the current beat
     /// were precomputed, including edits and ingredient substitutions.
-    func frame(at time: Double) -> AtelierUniforms {
+    /// `end` closes an excerpt. The glass or shaker standing there then stays on the page: it only makes way when what
+    /// takes its place is shown too.
+    func frame(at time: Double, until end: Double? = nil) -> AtelierUniforms {
         let time = time.isFinite ? max(0, time) : 0
         var lo = 0
         var hi = shots.count
@@ -319,8 +321,9 @@ struct AtelierSequence: Sendable {
         if shot.incoming != 0 || shot.outgoing != 0 {
             let turn = min(0.23, 0.29 / duration)
             let arrive = shot.incoming != 0 ? turn : 0
-            let leave = shot.outgoing != 0 ? turn : 0
-            scene.dock = 3.46 * (shot.incoming * (1 - t.ease(0, turn)) + shot.outgoing * t.ease(1 - turn, 1))
+            let stays = end.map { $0 < shot.start + shot.duration } ?? false
+            let outgoing = stays ? 0 : shot.outgoing, leave = outgoing != 0 ? turn : 0
+            scene.dock = 3.46 * (shot.incoming * (1 - t.ease(0, turn)) + outgoing * t.ease(1 - turn, 1))
             t = min(1, max(0, (t - arrive) / (1 - arrive - leave)))
         }
         var flow = t

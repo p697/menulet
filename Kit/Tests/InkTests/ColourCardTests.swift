@@ -31,6 +31,21 @@ struct ColourCardTests {
         }
     }
 
+    /// Whatever stands under the card, its drops keep their row and their column, and the sheet stays inside what is left.
+    @Test func theSheetStepsBackAsOne() {
+        for area in areas {
+            let full = ColourGrid(count: 393, in: area)
+            #expect(ColourGrid(count: 393, in: area, columns: full.columns) == full)
+            for room in [0.85, 0.5, 0.35] {
+                let less = CGRect(x: area.minX, y: area.minY, width: area.width, height: area.height * room)
+                let grid = ColourGrid(count: 393, in: less, columns: full.columns)
+                #expect(grid.columns == full.columns && grid.rows == full.rows && grid.cell <= full.cell)
+                #expect(less.insetBy(dx: -0.01, dy: -0.01).contains(grid.bounds))
+                #expect(abs(grid.bounds.midX - full.bounds.midX) < 0.01)
+            }
+        }
+    }
+
     @Test func onlyLitDropsAreHeld() {
         let grid = ColourGrid(count: 26, in: CGRect(x: 0, y: 0, width: 120, height: 100))
         #expect(grid.columns == 6)

@@ -126,7 +126,7 @@ float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
     const float2 mouth = i - rim.xy;
     const float lip = ring(mouth, rim.zw), arc = sqrt(max(0.f, 1 - pow(mouth.x / rim.z, 2)));
     float2 j = i;
-    j.y -= tilt * (i.x - middle) * (1 - smoothstep(level, level + .30f, i.y)) * smoothstep(0.f, .004f, inner) * step(.999f, gate);
+    j.y -= tilt * (i.x - middle) * (1 - smoothstep(level, level + .30f, i.y)) * smoothstep(0.f, .004f, inner) * smoothstep(.6f, 1.f, gate);
     const float2 edge = min(i, 1 - i);
     const float3 whole = mix(float3(1), min(sheet.art(j) * 1.012f, 1.f), smoothstep(0.f, .05f, min(edge.x, edge.y)) * within);
 
@@ -147,7 +147,7 @@ float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
 
     // Once the drink is whole the print comes up entire, its own hand-laid washes included.
     // Colour takes where the last thing landed and spreads from there.
-    const float s = smoothstep(-.09f, .09f, gate * 1.34f - g1 * .50f - .46f * smoothstep(0.f, .62f, length(i - last)) - .09f);
+    const float s = smoothstep(-.17f, .17f, gate * 1.34f - g1 * .50f - .46f * smoothstep(0.f, .62f, length(i - last)) - .17f);
 
     // The marks on the sheet are the print's own. They creep out from the glass in the order the drink went in.
     if (within > .5f && wash > .001f) {

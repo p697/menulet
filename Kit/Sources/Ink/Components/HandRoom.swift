@@ -3,7 +3,9 @@ import SwiftUI
 public extension View {
     /// Handwriting leans past its own width, and text is cut off at that width. This lets the last stroke be drawn whole
     /// without moving anything around it.
-    func handRoom() -> some View { textRenderer(HandRoom()) }
+    /// It is for figures, which run from the left everywhere. On a mirrored page the room beside them would be taken off
+    /// the wrong side, and they would be drawn 24 points away, off the page or over their neighbour.
+    func handRoom() -> some View { textRenderer(HandRoom()).environment(\.layoutDirection, .leftToRight) }
 }
 
 private struct HandRoom: TextRenderer {

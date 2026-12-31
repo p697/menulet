@@ -44,6 +44,10 @@ extension AppModel {
             guard self?.drink(recipe) == true else { return }
             InkFeedback.added()
         }
+        actions.takeBack = { [weak self] recipe in
+            self?.takeBack(recipe)
+            InkFeedback.removed()
+        }
         actions.open = { [weak self] recipe in
             guard let entry = self?.drunkToday(recipe) else { return }
             router.log(recipeID: entry.recipeID, editing: entry.id)
@@ -53,7 +57,8 @@ extension AppModel {
             router.show(.drinkMenus, at: .month(today.year, today.month))
         }
         let drunk = logs.prefix { Day($0.date) >= day }.filter { Day($0.date) == day }.compactMap { $0.recordedRecipe(in: catalog)?.id }
-        return TodayPage(day: day, pick: pick.flatMap { catalog.recipe($0.recipe) }, reason: pick?.reason.text(in: catalog), marks: days, drunk: Set(drunk), actions: actions)
+        return TodayPage(day: day, pick: pick.flatMap { catalog.recipe($0.recipe) }, reason: pick?.reason.text(in: catalog), marks: days, drunk: Set(drunk),
+                         isFresh: { [weak self] in self?.canTakeBack($0) == true }, actions: actions)
     }
 }
 
@@ -63,6 +68,7 @@ struct ColourContainer: View {
     @Environment(Router.self) private var router
     @Environment(\.openRecipe) private var openRecipe
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scan: ShelfScan?
     @State private var door: ShelfFlow.Door?
     @State private var removing: CabinetEntry?
@@ -105,12 +111,9 @@ struct ColourContainer: View {
         actions.settings = router.showSettings
         actions.open = { openRecipe($0.id) }
         if router.detailTarget?.inline == true { actions.replaceDetail = { router.selectDetail(.recipe($0.id)) } }
-        // The colour has already run over the page; the first page is what it leaves.
-        actions.picked = {
-            var cut = Transaction()
-            cut.disablesAnimations = true
-            withTransaction(cut) { router.paths[.menu] = [] }
-        }
+        // The colour has already run over the page; the first page is what it leaves. Both are that colour, so it is the glass that
+        // comes up out of it.
+        actions.picked = { PageTurn.fade(over: reduceMotion ? 0 : 0.12) { router.paths[.menu] = [] } }
 
         return actions
     }

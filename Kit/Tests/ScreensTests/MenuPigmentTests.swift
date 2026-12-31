@@ -40,6 +40,29 @@ import UniformTypeIdentifiers
         }
     }
 
+    /// A drink has one pigment, whatever stands beside it: the hue of what is in its glass, however pale.
+    @Test func everyDrinkIsPaintedInItsOwnHue() {
+        for recipe in Catalog.shared.recipes {
+            let own = recipe.look.colors.map { DrinkVoice(RGB(hex: $0)) }
+            // Under this a grey has no hue to speak of.
+            for voice in own where voice.strength > 0.012 {
+                let paint = DrinkVoice(MenuPigments.pigment(voice.rgb))
+                #expect(DrinkVoice.turn(paint.hue, voice.hue) < 15, "\(recipe.id) \(voice.hue) \(paint.hue)")
+                #expect(DrinkVoice.turn(FieldSheet.tone(voice).hue, voice.hue) < 15, "\(recipe.id)")
+                #expect(!voice.pale || paint.strength > voice.strength, "\(recipe.id)")
+            }
+        }
+    }
+
+    /// Two clear drinks side by side: each keeps its own green, and the clearer one is the lighter.
+    @Test func aMartiniIsNotTheGreenOfAMargarita() throws {
+        let (martini, margarita) = try (#require(Catalog.shared.recipe("dry_martini")), #require(Catalog.shared.recipe("margarita")))
+        let paint = [martini, margarita].map { recipe in DrinkVoice(MenuPigments.pigment(DrinkVoice(RGB(hex: recipe.look.colors[0])).rgb)) }
+        #expect(paint[0].light > paint[1].light + 0.03)
+        #expect(paint[0].hue > paint[1].hue + 8)
+        #expect(paint[0].strength < paint[1].strength)
+    }
+
     /// Read off the paint: the ink of each name against what lies under it, on every paper.
     @Test(arguments: DrinkMenu.Paper.allCases)
     func everyNameOnASkyCanBeRead(_ paper: DrinkMenu.Paper) throws {
@@ -54,6 +77,20 @@ import UniformTypeIdentifiers
                 let board = paper == .chalkboard ? RGB(hex: "#1A1A1A") : order.shape.under
                 let under = sheet.light(under: area, on: board).middle, own = mark.color.relativeLuminance
                 #expect((max(under, own) + 0.05) / (min(under, own) + 0.05) > 4, "\(name) \(entries[mark.drink].name) \(paper)")
+            }
+        }
+    }
+
+    /// The fields are deep where the drinks are pale, and the names stay clear on them.
+    @Test func everyNameOnAFieldCanBeRead() throws {
+        for (name, ids) in Self.evenings + [("two", ["dry_martini", "daiquiri"]), ("classics", ["gin_tonic", "margarita", "tequila_sunrise", "ramos_gin_fizz"]), ("one", ["daiquiri"])] {
+            let menu = menu(ids, .field), entries = menu.drinks.map { MenuEntry($0, in: menu, catalog: .shared) }
+            let order = MenuPigments.Order(.field, entries, height: 1.45, mirrored: false, press: MenuPress(), paper: .ivory)
+            let print = MenuPigments.print(order), sheet = try #require(print.sheet)
+            for mark in print.marks {
+                let under = sheet.light(under: CGRect(x: mark.center.x - mark.size.width / 2, y: mark.center.y - mark.size.height / 2, width: mark.size.width, height: mark.size.height), on: FieldSheet.ground).middle
+                let own = mark.color.relativeLuminance
+                #expect((max(under, own) + 0.05) / (min(under, own) + 0.05) > 3.6, "\(name) \(entries[mark.drink].name)")
             }
         }
     }

@@ -17,15 +17,16 @@ extension AppModel {
         let id = ingredient.id
         guard !Pantry.staples.contains(id) else { return }
         if let entry = cabinet.first(where: { $0.id == id }) {
-            if entry.brand != nil || entry.product != nil || entry.bottles.count > 1 || entry.isRunningLow {
-                confirm(entry)
-            } else {
-                remove([id])
-            }
+            if entry.isPlain { remove([id]) } else { confirm(entry) }
         } else {
             add([id], purchased: false)
         }
     }
+}
+
+extension CabinetEntry {
+    /// Nothing is written down about it but that it is there, so taking it off the shelf loses nothing.
+    var isPlain: Bool { brand == nil && product == nil && bottles.count <= 1 && !isRunningLow }
 }
 
 private struct BottleRemoval: ViewModifier {
