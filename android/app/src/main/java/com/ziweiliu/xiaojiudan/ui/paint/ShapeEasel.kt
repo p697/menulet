@@ -45,15 +45,18 @@ internal object ShapeEasel {
     /** One drink alone on clear film, cut close: for a page that wants a picture of a drink nobody painted. */
     fun cup(drink: PrintDrink, height: Int): Bitmap {
         val cup = ShapeCup(drink.glass, drink.ice, drink.garnish, drink.colors, drink.look)
-        val size = height / (cup.tall + cup.top); val image = createBitmap(max(1, ((cup.half * 2 + cup.left + cup.right) * size).roundToInt()), height)
-        Glass(Canvas(image), cup, Pigment.of("#22338F")).draw((cup.half + cup.left) * size, height.toDouble(), size)
+        // Its line is drawn half outside its measure.
+        val air = PEN; val size = height / (cup.tall + cup.top + air * 2); val image = createBitmap(max(1, ((cup.half * 2 + cup.left + cup.right + air * 2) * size).roundToInt()), height)
+        Glass(Canvas(image), cup, Pigment.of("#22338F")).draw((cup.half + cup.left + air) * size, height - air * size, size)
         return image
     }
+
+    private const val PEN = .0135
 
     private class Glass(val page: Canvas, val cup: ShapeCup, val ground: Pigment) {
         private val v = cup.vessel
         private val line = ShapeCup.line(ground)
-        private val pen = .0135
+        private val pen = PEN
         private val top = -v.tall
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
         private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeJoin = Paint.Join.MITER; strokeCap = Paint.Cap.BUTT }
