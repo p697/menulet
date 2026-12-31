@@ -61,6 +61,39 @@ class DayBookTest {
         assertEquals(listOf("#C98B45"), book(AppState(journal = listOf(JournalEntry(title = "?", date = at(9).toString())))).days.getValue(today).colors)
     }
 
+    private fun AppState.evening(vararg ids: String, day: Day = today): AppState {
+        var night = PartyNight(ids.fold(DrinkMenu.create("今晚")) { menu, id -> menu.adding(recipe(id), catalog) })
+        for (drink in night.menu.drinks) night = night.order(drink.id, "Lin", L10n()).toggleMade(drink.id)
+        return puttingAway(night, emptySet(), catalog, L10n(), at(23, day), zone)
+    }
+
+    @Test fun anEveningNeverReplacesWhatTheReaderDidThemselves() {
+        val drunk = book(AppState().drink("mojito", 18).evening("negroni", "gin_tonic"))
+        assertEquals("mojito", drunk.days.getValue(today).recipe?.id); assertTrue(drunk.days.getValue(today).isDrunk)
+        assertEquals("Served is not drunk", setOf("mojito"), drunk.drunk(today))
+        assertEquals(1, drunk.month(2026, 12).drunk); assertEquals(3, drunk.month(2026, 12).glasses.size)
+
+        val poured = book(AppState().pour("gimlet", 9).evening("negroni"))
+        assertEquals("gimlet", poured.days.getValue(today).recipe?.id); assertFalse(poured.days.getValue(today).isServed)
+
+        val only = book(AppState().evening("negroni"))
+        assertEquals("negroni", only.days.getValue(today).recipe?.id); assertTrue(only.days.getValue(today).isServed)
+        assertTrue(only.drunk(today).isEmpty()); assertEquals(0, only.month(2026, 12).drunk)
+    }
+
+    @Test fun theSameDrinkForTheReaderAndForFriends() {
+        val before = AppState().drink("negroni", 18)
+        val after = before.evening("negroni")
+        assertEquals("One line a day for a drink", before.journal, after.journal)
+        assertTrue(book(after).days.getValue(today).isDrunk); assertEquals(setOf("negroni"), book(after).drunk(today))
+        // Served first, and had afterwards: the reader's own is written down beside it, once.
+        val night = AppState().evening("negroni", day = today.adding(-1))
+        val own = night.drinking(recipe("negroni"), "Negroni", catalog, at(23, today.adding(-1)).plusSeconds(1200), zone)
+        assertEquals(2, own.journal.size); assertEquals(night.journal, own.journal.take(1))
+        assertSame(own, own.drinking(recipe("negroni"), "Negroni", catalog, at(23, today.adding(-1)).plusSeconds(1300), zone))
+        assertTrue(book(own).days.getValue(today.adding(-1)).isDrunk)
+    }
+
     @Test fun monthsAreInTheirChosenStyle() {
         val state = AppState().pour("negroni", 9).pour("mojito", 9, Day(2026, 11, 3))
         val months = book(state, mapOf("24324" to "lily", "24323" to "from the future")).months

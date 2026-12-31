@@ -7,9 +7,9 @@ import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.*
 import com.ziweiliu.xiaojiudan.ui.drinking
 import com.ziweiliu.xiaojiudan.ui.pouring
-import com.ziweiliu.xiaojiudan.ui.takingBack
-import com.ziweiliu.xiaojiudan.ui.puttingAway
+import com.ziweiliu.xiaojiudan.ui.putAway
 import com.ziweiliu.xiaojiudan.ui.stocking
+import com.ziweiliu.xiaojiudan.ui.takingBack
 import com.ziweiliu.xiaojiudan.ui.togglePaint
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -103,13 +103,10 @@ class MenuletViewModel(application: Application) : AndroidViewModel(application)
 
     fun discardEvening() = notes.setNight(null)
 
-    /** Puts the evening away under the save key `closeKey`. It stays under way unless everything was really written. */
+    /** Puts the evening away under the save key `closeKey`. `emptied` are the bottles that ran out (`CabinetItem.bottle`). It stays under way unless everything was really written. */
     fun closeEvening(emptied: Set<String>, catalog: Catalog, words: L10n) {
         val night = notes.night.value ?: return
-        save(closeKey(night)) {
-            update { it.puttingAway(night, emptied, catalog, words) }
-            if (notes.night.value?.menu?.id == night.menu.id) notes.setNight(null)
-        }
+        save(closeKey(night)) { notes.putAway(night, emptied, catalog, words) { update(it) } }
     }
     fun closeKey(night: PartyNight) = "evening-${night.menu.id}"
 

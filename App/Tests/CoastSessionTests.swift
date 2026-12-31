@@ -958,6 +958,45 @@ extension CoastSessionTests {
         }
     }
 
+    @Test func leavingTheGuestsTableLeadsBackToTheFinishedDrink() throws {
+        try session { game, storage in
+            game.freestyle()
+            #expect(!game.returnToFinished())
+            game.tap(.drink("pea_tea"))
+            game.tap(.drink("lemon_juice"))
+            game.keepTitle("At my table")
+            game.settle()
+            game.serve()
+            let original = game.draft, artist = try #require(game.variation)
+            #expect(!game.returnToFinished(), "Nothing to come back from")
+            game.makeVariation()
+            game.tap(.ice)
+            game.settle()
+            let table = game.draft
+            #expect(game.returnToFinished())
+            #expect(game.isFree && game.served && game.draft == original && game.variation == artist)
+            // Over to the same table again: the glass there is as it was left, its undo too.
+            game.makeVariation()
+            #expect(game.letter == artist && game.draft == table && game.canUndo)
+            game.tap(.garnish(.mint))
+            game.settle()
+            game.serve()
+            #expect(game.fulfilled == [artist.id])
+            #expect(game.returnToFinished())
+            #expect(game.served && game.draft == original && game.variation != artist)
+            game.resume()
+            #expect(game.canUndo)
+            // Closed at a guest's table, one's own glass still has its way back the next time.
+            game.leave()
+            let next = CoastSession(catalog: catalog, owned: [], book: game.book, defaults: storage)
+            defer { next.leave() }
+            next.freestyle()
+            #expect(next.draft == original && next.canUndo)
+            next.undo()
+            #expect(next.cup.amount("lemon_juice") == 0 && next.cup.amount("pea_tea") > 0)
+        }
+    }
+
     @Test func servingAndTradingUpNeverShareTheSamePrompt() throws {
         try session { game, _ in
             let florist = try #require(CoastLetter.all.first { $0.id == "petals" })

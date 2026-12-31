@@ -50,6 +50,30 @@ import Testing
         #expect(model.pantry.owned == ["gin", "honey"])
     }
 
+    @Test func aCuriousTapCanBeTakenBackButNothingElse() throws {
+        let model = makeModel(), negroni = try #require(model.catalog.recipe("negroni")), mojito = try #require(model.catalog.recipe("mojito"))
+        // Written down in the journal before: a tap adds nothing, and there is nothing of its own to take back.
+        let old = model.saveLog(mojito, title: mojito.name, draft: LogDraft(snapshot: model.snapshot(of: mojito)))
+        #expect(model.drink(mojito) && !model.canTakeBack(mojito))
+        model.takeBack(mojito)
+        #expect(model.logs.map(\.id) == [old.id])
+
+        #expect(model.drink(negroni) && model.canTakeBack(negroni) && !model.canTakeBack(mojito))
+        model.takeBack(negroni)
+        #expect(model.logs.map(\.id) == [old.id] && model.drunkToday(negroni) == nil)
+
+        // Something written about it makes it the reader's.
+        model.drink(negroni)
+        let entry = try #require(model.drunkToday(negroni))
+        var draft = LogDraft(snapshot: entry.snapshot)
+        draft.date = entry.date
+        draft.note = "With Lin"
+        #expect(model.saveLog(negroni, title: entry.title, draft: draft, editing: entry.id).saved)
+        #expect(!model.canTakeBack(negroni))
+        model.takeBack(negroni)
+        #expect(model.logs.count == 2)
+    }
+
     @Test func buyingRemovesFromShoppingList() {
         let model = makeModel()
         model.addToShoppingList("campari", reason: "为了尼格罗尼")

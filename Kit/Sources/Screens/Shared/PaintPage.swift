@@ -4,7 +4,11 @@ import Ink
 import SwiftUI
 
 /// How far a page has scrolled, read only by what moves with it.
-@MainActor @Observable final class PaintScroll { var y: CGFloat = 0 }
+@MainActor @Observable final class PaintScroll {
+    var y: CGFloat = 0
+    /// Where a page that lays itself out around large type has left room for the glass, before it is scrolled.
+    var room: CGRect?
+}
 
 struct PaintFrame: Equatable {
     var size = CGSize(width: 393, height: 700)
@@ -144,6 +148,8 @@ struct PaintBar: View {
         .animation(.easeOut(duration: 0.3), value: stage.hasIceWaiting)
         .animation(.easeOut(duration: 0.3), value: stage.isGarnishing)
         .frame(height: 20)
+        // The page puts the row in its place at once; only what is on it moves.
+        .geometryGroup()
         .accessibilityHidden(true)
     }
 }

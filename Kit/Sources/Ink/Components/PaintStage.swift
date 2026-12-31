@@ -108,6 +108,10 @@ import UIKit
     /// How the phone has been held of late. Against that the drink tips, and in a moment it lies level again.
     @ObservationIgnored private var usual: Double?
     @ObservationIgnored private var turn: Turn?
+    /// The turn a finger took hold of. Let go the same way, the glass goes on where it was going.
+    @ObservationIgnored private var caught: Turn?
+    /// The finger took hold of a glass standing in its place, and not of one on its way.
+    @ObservationIgnored private var stood = true
     @ObservationIgnored private var landing = false
     @ObservationIgnored private var sheets: [(id: String, image: CGImage)] = []
     @ObservationIgnored private var loading: Task<Void, Never>?
@@ -123,10 +127,10 @@ import UIKit
 
     private struct Turn {
         var next: PaintDrink
+        var entrance: Entrance
         let direction: Double
-        /// Page widths a second.
+        /// Page widths a second, on its way out.
         var speed: Double
-        var progress = 0.0
         var waited = 0.0
     }
 
@@ -146,6 +150,7 @@ import UIKit
         silence()
         loading?.cancel()
         turn = nil
+        caught = nil
         isTurning = false
         drink = next
         begin(entrance)
@@ -177,6 +182,7 @@ import UIKit
         if drink?.id == next.id, sheet != nil {
             silence()
             turn = nil
+            caught = nil
             isTurning = false
             begin(.pencil)
         } else {
@@ -191,11 +197,13 @@ import UIKit
     /// The drink on the page, or the one on its way to it.
     public var heading: PaintDrink? { turn?.next ?? drink }
 
-    /// Slides the next glass in from `direction` (1 is from the right). A glass that was thrown leaves at that `speed`.
-    public func turn(to next: PaintDrink, direction: Double, speed: Double = 0) {
+    /// Slides the next glass in from `direction` (1 is from the right). A glass that was thrown leaves as fast as the finger
+    /// let it go. A glass nobody has poured yet comes in empty, `waiting`; any other comes with its drink.
+    public func turn(to next: PaintDrink, direction: Double, entrance: Entrance = .wet) {
         // Swiped again before this one is gone: the next one is another.
         if turn != nil, turn?.next.id != next.id {
             turn?.next = next
+            turn?.entrance = entrance
             turn?.waited = 0
             warm([next.id])
             return
@@ -203,14 +211,21 @@ import UIKit
         guard turn == nil, let drink, next.id != drink.id else { return }
         silence()
         guard !still else {
-            show(next, entrance: .painted)
+            show(next, entrance: entrance == .waiting ? .waiting : .painted)
             return
         }
         warm([next.id])
-        turn = Turn(next: next, direction: direction, speed: max(3.2, min(9, abs(speed))))
+        turn = Turn(next: next, entrance: entrance, direction: direction, speed: -slide * direction)
         dragging = false
         isTurning = true
         wake()
+    }
+
+    /// A finger has come down and may be about to pour.
+    func ready() {
+        #if os(iOS)
+        touch.prepare()
+        #endif
     }
 
     /// A finger down, where it is known.
@@ -243,9 +258,16 @@ import UIKit
 
     func stands(at corner: CGPoint, side: CGFloat) { print = side > 0 ? (corner, side) : nil }
 
+    /// The middle of the drink's surface, on the screen.
+    public var surface: CGPoint? {
+        guard let print, let glass else { return nil }
+        return CGPoint(x: print.corner.x + glass.middle(glass.level) * print.side, y: print.corner.y + glass.level * print.side)
+    }
+
     /// A finger that starts slowly in the drink stirs it. False where it is a swipe.
     func stir(from point: CGPoint, speed: CGFloat) -> Bool {
-        guard turn == nil, !still, let glass, let at = place(point), glass.holds(at.x, at.y), let print, abs(speed) / print.side < 1.1 else { return false }
+        // One that is still sliding is caught, not stirred.
+        guard turn == nil, abs(pose.x) < 0.02, !still, let glass, let at = place(point), glass.holds(at.x, at.y), let print, abs(speed) / print.side < 1.1 else { return false }
         stirred = at
         byHand = true
         return true
@@ -290,11 +312,17 @@ import UIKit
         wake()
     }
 
-    /// The glass follows a finger; `offset` is in page widths.
+    /// The glass follows a finger; `offset` is in page widths. One on its way out or in is taken hold of where it is.
     func drag(_ offset: Double) {
-        guard turn == nil else { return }
-        // A finger that came down while the last glass was leaving takes hold of this one where it stands.
-        if !dragging { dragging = true; grip = offset - pose.x }
+        if !dragging {
+            dragging = true
+            grip = offset - pose.x
+            stood = turn == nil && abs(pose.x) < 0.02
+            slide = 0
+            caught = turn
+            turn = nil
+            isTurning = false
+        }
         auto = false
         let next = offset - grip
         sway += (next - pose.x) * 3.2
@@ -303,7 +331,26 @@ import UIKit
         wake()
     }
 
-    func endDrag() { dragging = false; wake() }
+    /// Lets go of the glass, which keeps the finger's `speed` in page widths a second. The way to turn, 1 for the next glass
+    /// and -1 for the one before, or nil where it only comes back to its place or goes on where it was going.
+    @discardableResult func endDrag(_ offset: Double = 0, speed: Double = 0) -> Double? {
+        guard dragging else { return nil }
+        dragging = false
+        slide = min(9, max(-9, speed))
+        wake()
+        defer { caught = nil }
+        // From its place the finger's own way counts: a quick flick may be over before the glass has followed it.
+        let from = stood ? offset : pose.x, thrown = from + slide * 0.12
+        // Thrown back from the side it is on, it is on its way home.
+        guard abs(thrown) > 0.2, thrown * from > 0 else { return nil }
+        let way = thrown < 0 ? 1.0 : -1
+        guard var caught, caught.direction == way else { return way }
+        caught.speed = -slide * way
+        turn = caught
+        isTurning = true
+        // Only a second throw asks for another one.
+        return -(offset + slide * 0.12) * way > 0.2 ? way : nil
+    }
 
     /// A tap on the glass. An empty one gets its ice, or a drop where it takes none, which is how a hand finds out that it pours.
     public func nudge() {
@@ -358,6 +405,7 @@ import UIKit
         pose = Pose()
         pose.light = light
         slide = 0
+        dragging = false
         byHand = false
         stirred = nil
         guard let drink else { return }
@@ -503,7 +551,7 @@ import UIKit
         var moving = false
 
         if var turn {
-            turn.speed += dt * 14
+            turn.speed = min(9, turn.speed + dt * 22)
             pose.x -= turn.direction * turn.speed * dt
             let t = min(1, abs(pose.x) / Self.beyond)
             pose.tilt += (0.10 * turn.direction * t - pose.tilt) * min(1, dt * 12)
@@ -513,6 +561,7 @@ import UIKit
             if turn.waited > 1.5 {
                 self.turn = nil
                 isTurning = false
+                slide = 0
                 return true
             }
             if t >= 1, let image = sheets.first(where: { $0.id == turn.next.id })?.image {
@@ -521,7 +570,7 @@ import UIKit
                 self.drink = turn.next
                 sheet = image
                 cutFruit()
-                begin(.wet)
+                begin(turn.entrance)
                 // It comes in as fast as the last one left.
                 pose.x = Self.beyond * turn.direction
                 slide = -turn.direction * min(5, turn.speed)
