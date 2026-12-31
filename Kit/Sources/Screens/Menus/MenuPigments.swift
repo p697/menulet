@@ -1,4 +1,5 @@
 import Catalog
+import CryptoKit
 import Engine
 import Ink
 import SwiftUI
@@ -567,15 +568,96 @@ enum MenuPigments {
         return print
     }
 
-    /// One sheet dries at a time. Whoever no longer needs theirs when their turn comes leaves the line.
+    /// Who is waiting for a sheet, the most pressing first.
+    enum Need: Int, Comparable, Sendable {
+        case page, cover, ahead
+        static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
+    }
+
+    /// Sheets dry one at a time. The page being looked at goes before the covers on the wall, and those before the pages laid
+    /// out for later. A sheet that nobody waits for any more leaves the line, and one already on the table is not waited for.
     private actor Line {
-        func print(_ order: Order, _ stills: [Int: CupCutout]) -> MenuPrint? { Task.isCancelled ? nil : MenuPigments.print(order, stills: stills) }
+        private struct Job {
+            let order: Order, file: String?, place: Int
+            var need: Need
+            var waiting: [UUID: CheckedContinuation<MenuPrint?, Never>] = [:]
+            var work: Task<Void, Never>?
+        }
+        private var jobs: [String: Job] = [:]
+        private var place = 0
+
+        func print(_ order: Order, _ need: Need, as file: String?) async -> MenuPrint? {
+            let id = UUID()
+            return await withTaskCancellationHandler {
+                await withCheckedContinuation { join(order, need, file, id, $0) }
+            } onCancel: { Task { await self.leave(order.key, id) } }
+        }
+
+        private func join(_ order: Order, _ need: Need, _ file: String?, _ id: UUID, _ waiter: CheckedContinuation<MenuPrint?, Never>) {
+            guard !Task.isCancelled else { return waiter.resume(returning: nil) }
+            place += 1
+            var job = jobs[order.key] ?? Job(order: order, file: file, place: place, need: need)
+            job.need = min(job.need, need)
+            job.waiting[id] = waiter
+            jobs[order.key] = job
+            advance()
+        }
+
+        private func leave(_ key: String, _ id: UUID) {
+            guard let waiter = jobs[key]?.waiting.removeValue(forKey: id) else { return }
+            waiter.resume(returning: nil)
+            guard jobs[key]?.waiting.isEmpty == true else { return }
+            if let work = jobs[key]?.work { work.cancel() } else { jobs[key] = nil }
+            advance()
+        }
+
+        private func advance() {
+            guard let next = jobs.values.filter({ $0.work == nil }).min(by: { ($0.need, $0.place) < ($1.need, $1.place) }) else { return }
+            let table = jobs.values.filter { $0.work != nil }
+            // Paint cannot be stopped halfway. The page being looked at starts beside whatever is still drying for nobody or for later.
+            guard table.isEmpty || (next.need == .page && table.count < 3 && !table.contains { $0.need == .page && !$0.waiting.isEmpty }) else { return }
+            let order = next.order
+            jobs[order.key]?.work = Task.detached(priority: next.need == .ahead ? .utility : .userInitiated) {
+                let stills = await order.stills()
+                let print = Task.isCancelled ? nil : MenuPigments.print(order, stills: stills)
+                await self.finish(order, print)
+            }
+        }
+
+        private func finish(_ order: Order, _ print: MenuPrint?) {
+            guard let job = jobs.removeValue(forKey: order.key) else { return }
+            // Someone asked for it again after everyone had left.
+            if print == nil, !job.waiting.isEmpty {
+                jobs[order.key] = Job(order: order, file: job.file, place: job.place, need: job.need, waiting: job.waiting)
+            } else {
+                for waiter in job.waiting.values { waiter.resume(returning: print) }
+                if let print, let file = job.file, print.whole, print.sheet != nil { PaintingStore.shared?.keep(print, as: file) }
+            }
+            advance()
+        }
     }
     private static let line = Line()
 
-    static func printed(_ order: Order) async -> MenuPrint? {
+    static func printed(_ order: Order, for need: Need = .page) async -> MenuPrint? {
         if let done = ready(order) { return done }
-        return await line.print(order, await order.stills())
+        // One painted before, perhaps last week, only has to be fetched, and waits for nobody.
+        let store = PaintingStore.shared, file = store.map { _ in order.file }
+        if let store, let file, let kept = await store.print(file), let sheet = kept.sheet {
+            rack.prints.setObject(.init(kept), forKey: order.key as NSString, cost: sheet.cost)
+            return kept
+        }
+        return await line.print(order, need, as: file)
+    }
+}
+
+extension MenuPigments.Order {
+    /// The name of the finished painting on disk: everything it was made from. `key` will not do, since its hashes change with
+    /// every launch.
+    var file: String {
+        let parts = [style.rawValue, shape.press.key(for: style), L10n.language, shape.paper.rawValue, "\(shape.mirrored) \(shape.seed)",
+                     "\(shape.height) \(shape.head) \(shape.tail)", seats.map { "\($0.x) \($0.foot) \($0.side)" }.joined(separator: ",")]
+            + drinks.map { String(describing: $0) }
+        return SHA256.hash(data: Data(parts.joined(separator: "\n").utf8)).map { String(format: "%02x", $0) }.joined()
     }
 }
 
@@ -622,6 +704,16 @@ struct MenuPress: Equatable, Sendable {
 
 extension EnvironmentValues {
     @Entry var menuPress = MenuPress()
+    /// This page is only laid out for later, beside the one being looked at.
+    @Entry var paintsAhead = false
+    /// The page before still covers this one, so its paint need not fade in as well.
+    @Entry var paintsUnseen = false
+}
+
+/// How many sheets of a page are still wet.
+struct MenuDrying: PreferenceKey {
+    static let defaultValue = 0
+    static func reduce(value: inout Int, nextValue: () -> Int) { value += nextValue() }
 }
 
 /// Paint first, then whatever is printed over it.
@@ -630,6 +722,8 @@ struct PigmentPage<Over: View>: View {
     @ViewBuilder let over: (MenuPrint) -> Over
     @Environment(\.menuPress) private var press
     @Environment(\.scenePhase) private var phase
+    @Environment(\.paintsAhead) private var ahead
+    @Environment(\.paintsUnseen) private var unseen
     /// The page holds on to its own print, even when the rack has made room for others.
     @State private var arrived: (key: String, print: MenuPrint)?
     /// A window hangs until the next one is made: bare lead in between would look like a page gone dark.
@@ -654,11 +748,12 @@ struct PigmentPage<Over: View>: View {
                 .transition(.opacity)
             }
         }
+        .preference(key: MenuDrying.self, value: print == nil ? 1 : 0)
         .onChange(of: order.key) { if order.style.isPicture { under = arrived?.print } }
         .onChange(of: print == nil ? nil : order.key, initial: true) {
             if let print, press.later, arrived?.key != order.key { arrived = (order.key, print) }
         }
-        .task(id: Turn(key: order.key, phase: phase)) {
+        .task(id: Turn(key: order.key, phase: phase, ahead: ahead)) {
             await paint()
             guard under != nil, (try? await Task.sleep(for: .seconds(0.6))) != nil else { return }
             under = nil
@@ -668,13 +763,19 @@ struct PigmentPage<Over: View>: View {
     private func paint() async {
         // The system may refuse to paint while the app is leaving the screen. Ask once more, and again on its return.
         for wait in [0.0, 1.5] {
-            guard press.later, MenuPigments.ready(order) == nil else { return }
+            guard press.later else { return }
+            // Another page may have had it painted since this one was last drawn.
+            if let print = MenuPigments.ready(order) {
+                if arrived?.key != order.key { arrived = (order.key, print) }
+                return
+            }
             if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
-            guard let print = await MenuPigments.printed(order), !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.35)) { arrived = (order.key, print) }
+            let need: MenuPigments.Need = ahead ? .ahead : press.width < MenuPress.page.width ? .cover : .page
+            guard let print = await MenuPigments.printed(order, for: need), !Task.isCancelled else { return }
+            withAnimation(unseen ? nil : .easeOut(duration: 0.35)) { arrived = (order.key, print) }
             if print.sheet != nil || PigmentPress.shared == nil { return }
         }
     }
 
-    private struct Turn: Equatable { let key: String, phase: ScenePhase }
+    private struct Turn: Equatable { let key: String, phase: ScenePhase, ahead: Bool }
 }

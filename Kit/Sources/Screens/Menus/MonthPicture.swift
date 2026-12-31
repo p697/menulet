@@ -10,31 +10,97 @@ struct MenuPicture: View {
     let catalog: Catalog
     /// Small on a wall of others, or the one being looked at.
     var small = false
-    @State private var height: CGFloat = 634
+    var page = 0
+    /// Told the height of the whole page, of 440 across.
+    var measured: ((CGFloat) -> Void)?
+    @State private var heights: [DrinkMenu.PosterStyle: CGFloat] = [:]
+    /// The painting before this one stays up until this one is dry.
+    @State private var standing: DrinkMenu.PosterStyle?
+    @State private var isDry = false
     @Environment(\.inkTheme) private var theme
     @Environment(\.layoutDirection) private var direction
+    @Environment(\.isStaticRender) private var isStatic
 
     var body: some View {
-        let page = DrinkMenuArtPage.size.width
+        let width = DrinkMenuArtPage.size.width, style = menu.selectedPosterStyle, height = heights[standing ?? style] ?? 634
         GeometryReader { geometry in
-            DrinkMenuArtPage(menu: menu, catalog: catalog, page: 0)
-                .environment(\.layoutDirection, direction)
-                .environment(\.menuPress, small ? .cover : .page)
-                .allowsHitTesting(false)
-                .frame(width: page)
-                // Its height is rounded to the screen where it stands, and where it stands follows from its height: a
-                // change under a point is that rounding, and answering it would never end.
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if abs($0 - height) >= 1 { height = max(1, $0) } }
-                .scaleEffect(geometry.size.width / page, anchor: .topLeading)
-                .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
+            ZStack(alignment: .topLeading) {
+                if small {
+                    print(style, in: geometry.size).blankUntilDry()
+                } else {
+                    print(style, in: geometry.size)
+                        .environment(\.paintsUnseen, standing != nil)
+                        .backgroundPreferenceValue(MenuDrying.self) { wet in
+                            Color.clear.onChange(of: wet == 0, initial: true) { _, done in isDry = done }
+                        }
+                }
+                if let standing {
+                    print(standing, in: geometry.size)
+                        .transformPreference(MenuNameFrames.self) { $0 = [:] }
+                        .transition(.opacity)
+                        .zIndex(1)
+                }
+            }
         }
         .environment(\.layoutDirection, .leftToRight)
-        .aspectRatio(page / height, contentMode: .fit)
+        .aspectRatio(width / height, contentMode: .fit)
         .clipped()
         .compositingGroup()
         .shadow(color: .black.opacity(theme.isNight ? 0.3 : 0.16), radius: small ? 3 : 8, x: 1, y: small ? 2 : 5)
         .contentShape(.rect)
         .accessibilityHidden(true)
+        .onChange(of: style) { old, _ in if !small, standing == nil { standing = old } }
+        .onChange(of: height, initial: true) { measured?(height) }
+        .task(id: Covered(style: style, by: standing, dry: isDry)) {
+            guard standing != nil else { return }
+            // Paint that never comes must not hold the page for ever.
+            if !isDry, (try? await Task.sleep(for: .seconds(8))) == nil { return }
+            withAnimation(.easeInOut(duration: 0.35)) { standing = nil }
+        }
+    }
+
+    private struct Covered: Equatable { let style: DrinkMenu.PosterStyle, by: DrinkMenu.PosterStyle?, dry: Bool }
+
+    private func print(_ style: DrinkMenu.PosterStyle, in size: CGSize) -> some View {
+        var menu = menu
+        menu.selectedPosterStyle = style
+        let width = DrinkMenuArtPage.size.width
+        return DrinkMenuArtPage(menu: menu, catalog: catalog, page: page)
+            .environment(\.layoutDirection, direction)
+            .environment(\.menuPress, isStatic ? MenuPress() : small ? .cover : .page)
+            .allowsHitTesting(false)
+            .frame(width: width)
+            // Its height is rounded to the screen where it stands, and where it stands follows from its height: a
+            // change under a point is that rounding, and answering it would never end.
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { new in
+                if abs(new - (heights[style] ?? 634)) >= 1 { heights[style] = max(1, new) }
+            }
+            .scaleEffect(size.width / width, anchor: .topLeading)
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .id(style)
+    }
+}
+
+extension View {
+    /// Among others a picture is a blank sheet until its paint is there. The dark of a window alone would look like a hole.
+    func blankUntilDry() -> some View { modifier(BlankUntilDry()) }
+}
+
+private struct BlankUntilDry: ViewModifier {
+    @State private var isDry: Bool?
+    @Environment(\.isStaticRender) private var isStatic
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.paintsUnseen, true)
+            .opacity(isDry == true || isStatic ? 1 : 0)
+            .background { InkTheme.day.paperShade }
+            .backgroundPreferenceValue(MenuDrying.self) { wet in
+                Color.clear.onChange(of: wet == 0, initial: true) { _, done in
+                    // One that was dry to begin with is simply there.
+                    withAnimation(isDry == nil ? nil : .easeOut(duration: 0.3)) { isDry = done }
+                }
+            }
     }
 }
 
@@ -48,7 +114,7 @@ struct MonthPicture: View {
     var body: some View {
         if page.painted.isEmpty {
             Rectangle().fill(theme.ink.opacity(0.025))
-                .overlay { HandFrame(seed: UInt64(page.id), color: theme.inkFaint.opacity(small ? 0.6 : 1)) }
+                .overlay { HandFrame(seed: UInt64(page.id), color: theme.inkFaint) }
                 .aspectRatio(440.0 / 634, contentMode: .fit)
                 .accessibilityHidden(true)
         } else {

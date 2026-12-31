@@ -145,7 +145,7 @@ struct DrinkFront: View {
     private func dayLine(_ today: TodayPage, _ recipe: Recipe) -> some View {
         HStack(spacing: 12) {
             if let viewing, let mark = today.marks[viewing] {
-                Text(verbatim: today.date(viewing) + L10n.clauseSeparator + (mark.isDrunk ? L10n.tr("喝过") : L10n.tr("倒过")))
+                Text(verbatim: today.date(viewing) + L10n.clauseSeparator + (mark.isDrunk && !mark.isServed ? L10n.tr("喝过") : L10n.tr("倒过")))
             } else if recipe.id == today.pick?.id {
                 Text(L10n.tr("{0}，今天这杯", today.date(today.day)))
             }

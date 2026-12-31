@@ -18,7 +18,7 @@ struct MenuPainting: View {
     }
 
     /// The paint of one page, laid out to dry before the page is needed.
-    static func dry(_ menu: DrinkMenu, _ drinks: [DrinkMenu.Drink], catalog: Catalog, mirrored: Bool, press: MenuPress) async {
+    static func dry(_ menu: DrinkMenu, _ drinks: [DrinkMenu.Drink], catalog: Catalog, mirrored: Bool, press: MenuPress, for need: MenuPigments.Need = .page) async {
         let style = menu.selectedPosterStyle
         guard style.isPicture || [.dusk, .swatch, .light, .group].contains(style) else { return }
         let groups = groups(drinks.map { MenuEntry($0, in: menu, catalog: catalog) }, style)
@@ -26,7 +26,7 @@ struct MenuPainting: View {
             // Only these carry their title inside the paint.
             let credit = style.isPicture && index == 0 ? MenuCredit(menu) : nil
             let scene = MenuCompositionScene(entries: group, style: style, paper: menu.selectedPaper, credit: credit)
-            _ = await MenuPigments.printed(scene.order(mirrored: mirrored, press: press.joining(groups.count)))
+            _ = await MenuPigments.printed(scene.order(mirrored: mirrored, press: press.joining(groups.count)), for: need)
         }
     }
 
@@ -192,24 +192,17 @@ struct MenuCompositionScene: View {
 
     /// A sheet of paint with something printed on it. Coordinates come in page widths and always run from the left.
     func painting(@ViewBuilder over: @escaping (MenuPrint) -> some View) -> some View {
-        PigmentPage(order: order(mirrored: mirrored, press: press), over: over).frame(width: 440, height: height)
+        PigmentPage(order: order(mirrored: mirrored, press: press)) { print in
+            over(print)
+            places(print)
+        }
+        .frame(width: 440, height: height)
     }
 
     func order(mirrored: Bool, press: MenuPress) -> MenuPigments.Order {
         let chairs = style == .group ? seats.map { $0.applying(.init(scaleX: 1 / 440, y: 1 / 440)) } : []
         return MenuPigments.Order(style, entries, height: height / 440, chairs: chairs, mirrored: mirrored, press: press, paper: paper,
                                   head: (sign?.foot ?? heading.map { $0.atFoot ? 9 : $0.height } ?? 9) / 440, tail: (heading.map { $0.atFoot ? $0.height : 0 } ?? 0) / 440)
-    }
-
-    /// Lay the neighbouring sheets out to dry, so leafing through them never waits.
-    static func dry(_ menu: DrinkMenu, catalog: Catalog, page: Int, styles: [DrinkMenu.PosterStyle], mirrored: Bool, press: (DrinkMenu.PosterStyle) -> MenuPress) async {
-        for style in styles {
-            var menu = menu
-            menu.selectedPosterStyle = style
-            let pages = menu.artworkPages(in: catalog)
-            guard pages.indices.contains(page), !Task.isCancelled else { continue }
-            await MenuPainting.dry(menu, pages[page], catalog: catalog, mirrored: mirrored, press: press(style))
-        }
     }
 
     /// Without a graphics device the names still stand on their own colours.

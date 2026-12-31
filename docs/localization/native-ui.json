@@ -2182,7 +2182,11 @@
     "去打开": "Turn on",
     "再添几种画法": "More ways to paint",
     "全部画法都能用了。": "Every painting style is yours.",
-    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Your menu becomes another picture in each style. Recipes, the shelf and having friends over stay free."
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Your menu becomes another picture in each style. Recipes, the shelf and having friends over stay free.",
+    "把手机给朋友，想喝哪杯就点哪杯": "Hand your phone to a friend. Tap a glass to order it.",
+    "想喝哪杯就点哪杯": "Tap a glass to order it.",
+    "调过 {0} 种|one": "{0} drink made",
+    "调过 {0} 种|other": "{0} drinks made"
   },
   "zh-Hant": {
     "搜索": "搜尋",
@@ -4227,7 +4231,10 @@
     "去打开": "去打開",
     "再添几种画法": "再添幾種畫法",
     "全部画法都能用了。": "全部畫法都能用了。",
-    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "你的酒單，換一種畫法就是另一張畫。配方、酒架、請客一直免費。"
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "你的酒單，換一種畫法就是另一張畫。配方、酒架、請客一直免費。",
+    "把手机给朋友，想喝哪杯就点哪杯": "把手機給朋友，想喝哪杯就點哪杯",
+    "想喝哪杯就点哪杯": "想喝哪杯就點哪杯",
+    "调过 {0} 种|other": "調過 {0} 種"
   },
   "ja": {
     "搜索": "検索",
@@ -6272,7 +6279,10 @@
     "去打开": "オンにする",
     "再添几种画法": "描き方を、もっと",
     "全部画法都能用了。": "すべての描き方が使えます。",
-    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "描き方を変えると、同じメニューが別の絵に。レシピ、お酒の棚、友だちを招くのはずっと無料です。"
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "描き方を変えると、同じメニューが別の絵に。レシピ、お酒の棚、友だちを招くのはずっと無料です。",
+    "把手机给朋友，想喝哪杯就点哪杯": "スマホを友だちに渡して、飲みたい一杯をタップ",
+    "想喝哪杯就点哪杯": "飲みたい一杯をタップ",
+    "调过 {0} 种|other": "{0}種類を作りました"
   },
   "ko": {
     "搜索": "검색",
@@ -8317,7 +8327,10 @@
     "去打开": "켜기",
     "再添几种画法": "그리는 방법을 더",
     "全部画法都能用了。": "모든 그림 방식을 쓸 수 있어요.",
-    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "그리는 방식만 바꿔도 메뉴가 다른 그림이 돼요. 레시피, 술 선반, 친구 초대는 계속 무료예요."
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "그리는 방식만 바꿔도 메뉴가 다른 그림이 돼요. 레시피, 술 선반, 친구 초대는 계속 무료예요.",
+    "把手机给朋友，想喝哪杯就点哪杯": "친구에게 폰을 건네고, 마시고 싶은 잔을 누르세요",
+    "想喝哪杯就点哪杯": "마시고 싶은 잔을 누르세요",
+    "调过 {0} 种|other": "{0}가지를 만들었어요"
   },
   "de": {
     "搜索": "Suchen",
@@ -10397,7 +10410,11 @@
     "去打开": "Einschalten",
     "再添几种画法": "Mehr Malweisen",
     "全部画法都能用了。": "Alle Malweisen stehen dir offen.",
-    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "In jeder Malweise wird deine Karte ein anderes Bild. Rezepte, Regal und Einladungen bleiben kostenlos."
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "In jeder Malweise wird deine Karte ein anderes Bild. Rezepte, Regal und Einladungen bleiben kostenlos.",
+    "把手机给朋友，想喝哪杯就点哪杯": "Gib dein Handy weiter. Zum Bestellen ein Glas antippen.",
+    "想喝哪杯就点哪杯": "Zum Bestellen ein Glas antippen.",
+    "调过 {0} 种|one": "{0} Drink gemixt",
+    "调过 {0} 种|other": "{0} Drinks gemixt"
   },
   "es": {
     "搜索": "Buscar",
@@ -12477,7 +12494,11 @@
     "去打开": "Activar",
     "再添几种画法": "Más formas de pintar",
     "全部画法都能用了。": "Ya puedes usar todos los estilos.",
-    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Tu carta se vuelve otro cuadro con cada estilo. Las recetas, el estante e invitar a amigos siguen siendo gratis."
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Tu carta se vuelve otro cuadro con cada estilo. Las recetas, el estante e invitar a amigos siguen siendo gratis.",
+    "把手机给朋友，想喝哪杯就点哪杯": "Pasa el móvil a un amigo. Toca una copa para pedirla.",
+    "想喝哪杯就点哪杯": "Toca una copa para pedirla.",
+    "调过 {0} 种|one": "{0} cóctel preparado",
+    "调过 {0} 种|other": "{0} cócteles preparados"
   },
   "tr": {
     "搜索": "Ara",
@@ -14558,7 +14579,11 @@
     "去打开": "Aç",
     "再添几种画法": "Daha çok resim üslubu",
     "全部画法都能用了。": "Artık bütün üsluplar senin.",
-    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Menün her üslupta başka bir resme dönüşür. Tarifler, raf ve arkadaş ağırlamak hep ücretsiz."
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Menün her üslupta başka bir resme dönüşür. Tarifler, raf ve arkadaş ağırlamak hep ücretsiz.",
+    "把手机给朋友，想喝哪杯就点哪杯": "Telefonu arkadaşına ver. Sipariş için bir bardağa dokun.",
+    "想喝哪杯就点哪杯": "Sipariş için bir bardağa dokun.",
+    "调过 {0} 种|one": "{0} içki hazırlandı",
+    "调过 {0} 种|other": "{0} içki hazırlandı"
   },
   "fr-FR": {
     "搜索": "Rechercher",
@@ -16638,7 +16663,11 @@
     "去打开": "Activer",
     "再添几种画法": "D’autres façons de peindre",
     "全部画法都能用了。": "Tous les styles sont à vous.",
-    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Votre carte devient un autre tableau à chaque style. Les recettes, l’étagère et les invitations restent gratuites."
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Votre carte devient un autre tableau à chaque style. Les recettes, l’étagère et les invitations restent gratuites.",
+    "把手机给朋友，想喝哪杯就点哪杯": "Passez le téléphone à un ami. Touchez un verre pour le commander.",
+    "想喝哪杯就点哪杯": "Touchez un verre pour le commander.",
+    "调过 {0} 种|one": "{0} cocktail préparé",
+    "调过 {0} 种|other": "{0} cocktails préparés"
   },
   "pt-BR": {
     "搜索": "Buscar",
@@ -18718,7 +18747,11 @@
     "去打开": "Ativar",
     "再添几种画法": "Mais jeitos de pintar",
     "全部画法都能用了。": "Todos os estilos são seus.",
-    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Seu cardápio vira outro quadro em cada estilo. Receitas, prateleira e receber amigos continuam grátis."
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Seu cardápio vira outro quadro em cada estilo. Receitas, prateleira e receber amigos continuam grátis.",
+    "把手机给朋友，想喝哪杯就点哪杯": "Passe o celular para um amigo. Toque em um copo para pedir.",
+    "想喝哪杯就点哪杯": "Toque em um copo para pedir.",
+    "调过 {0} 种|one": "{0} drinque preparado",
+    "调过 {0} 种|other": "{0} drinques preparados"
   },
   "ru-RU": {
     "搜索": "Поиск",
@@ -20838,7 +20871,12 @@
     "去打开": "Включить",
     "再添几种画法": "Больше манер письма",
     "全部画法都能用了。": "Теперь доступны все манеры.",
-    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "В каждой манере ваше меню — новая картина. Рецепты, полка и встречи с друзьями остаются бесплатными."
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "В каждой манере ваше меню — новая картина. Рецепты, полка и встречи с друзьями остаются бесплатными.",
+    "把手机给朋友，想喝哪杯就点哪杯": "Передайте телефон другу. Коснитесь бокала, чтобы заказать.",
+    "想喝哪杯就点哪杯": "Коснитесь бокала, чтобы заказать.",
+    "调过 {0} 种|one": "Приготовлен {0} коктейль",
+    "调过 {0} 种|few": "Приготовлено {0} коктейля",
+    "调过 {0} 种|many": "Приготовлено {0} коктейлей"
   },
   "uk-UA": {
     "搜索": "Пошук",
@@ -22956,7 +22994,12 @@
     "去打开": "Увімкнути",
     "再添几种画法": "Більше манер малювання",
     "全部画法都能用了。": "Тепер доступні всі манери.",
-    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "У кожній манері ваше меню — нова картина. Рецепти, полиця й зустрічі з друзями лишаються безкоштовними."
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "У кожній манері ваше меню — нова картина. Рецепти, полиця й зустрічі з друзями лишаються безкоштовними.",
+    "把手机给朋友，想喝哪杯就点哪杯": "Передайте телефон другові. Торкніться келиха, щоб замовити.",
+    "想喝哪杯就点哪杯": "Торкніться келиха, щоб замовити.",
+    "调过 {0} 种|one": "Приготовано {0} коктейль",
+    "调过 {0} 种|few": "Приготовано {0} коктейлі",
+    "调过 {0} 种|many": "Приготовано {0} коктейлів"
   },
   "vi-VN": {
     "搜索": "Tìm kiếm",
@@ -25002,7 +25045,10 @@
     "去打开": "Bật",
     "再添几种画法": "Thêm vài lối vẽ",
     "全部画法都能用了。": "Bạn dùng được mọi lối vẽ rồi.",
-    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Mỗi lối vẽ biến thực đơn của bạn thành một bức tranh khác. Công thức, kệ rượu và mời bạn bè luôn miễn phí."
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Mỗi lối vẽ biến thực đơn của bạn thành một bức tranh khác. Công thức, kệ rượu và mời bạn bè luôn miễn phí.",
+    "把手机给朋友，想喝哪杯就点哪杯": "Đưa điện thoại cho bạn của bạn. Chạm vào ly muốn uống để gọi.",
+    "想喝哪杯就点哪杯": "Chạm vào ly muốn uống để gọi.",
+    "调过 {0} 种|other": "Đã pha {0} loại"
   },
   "th-TH": {
     "搜索": "ค้นหา",
@@ -27047,7 +27093,10 @@
     "去打开": "เปิด",
     "再添几种画法": "เพิ่มวิธีวาดอีกหลายแบบ",
     "全部画法都能用了。": "ใช้ได้ครบทุกแบบแล้ว",
-    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "เปลี่ยนวิธีวาด เมนูของคุณก็กลายเป็นอีกภาพ ส่วนสูตร ชั้นเหล้า และการชวนเพื่อนมายังฟรีเสมอ"
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "เปลี่ยนวิธีวาด เมนูของคุณก็กลายเป็นอีกภาพ ส่วนสูตร ชั้นเหล้า และการชวนเพื่อนมายังฟรีเสมอ",
+    "把手机给朋友，想喝哪杯就点哪杯": "ส่งมือถือให้เพื่อน แล้วแตะแก้วที่อยากดื่ม",
+    "想喝哪杯就点哪杯": "แตะแก้วที่อยากดื่ม",
+    "调过 {0} 种|other": "ชงไป {0} ชนิด"
   },
   "hi-IN": {
     "搜索": "खोजें",
@@ -29127,7 +29176,11 @@
     "去打开": "चालू करें",
     "再添几种画法": "चित्रकारी के और अंदाज़",
     "全部画法都能用了。": "अब सभी अंदाज़ आपके हैं।",
-    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "हर अंदाज़ में आपका मेन्यू एक नई तस्वीर बन जाता है। रेसिपी, शेल्फ़ और दोस्तों को बुलाना हमेशा मुफ़्त है।"
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "हर अंदाज़ में आपका मेन्यू एक नई तस्वीर बन जाता है। रेसिपी, शेल्फ़ और दोस्तों को बुलाना हमेशा मुफ़्त है।",
+    "把手机给朋友，想喝哪杯就点哪杯": "फ़ोन अपने दोस्त को दें। जो ड्रिंक चाहिए, उस गिलास पर टैप करें।",
+    "想喝哪杯就点哪杯": "जो ड्रिंक चाहिए, उस गिलास पर टैप करें।",
+    "调过 {0} 种|one": "{0} ड्रिंक बनाया",
+    "调过 {0} 种|other": "{0} ड्रिंक बनाए"
   },
   "es-419": {
     "搜索": "Buscar",
@@ -31207,7 +31260,11 @@
     "去打开": "Activar",
     "再添几种画法": "Más formas de pintar",
     "全部画法都能用了。": "Ya puedes usar todos los estilos.",
-    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Tu carta se vuelve otro cuadro con cada estilo. Las recetas, el estante e invitar a amigos siguen siendo gratis."
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Tu carta se vuelve otro cuadro con cada estilo. Las recetas, el estante e invitar a amigos siguen siendo gratis.",
+    "把手机给朋友，想喝哪杯就点哪杯": "Pásale el celular a un amigo. Toca una copa para pedirla.",
+    "想喝哪杯就点哪杯": "Toca una copa para pedirla.",
+    "调过 {0} 种|one": "{0} coctel preparado",
+    "调过 {0} 种|other": "{0} cocteles preparados"
   },
   "it-IT": {
     "搜索": "Cerca",
@@ -33287,7 +33344,11 @@
     "去打开": "Attiva",
     "再添几种画法": "Altri modi di dipingere",
     "全部画法都能用了。": "Tutti gli stili sono tuoi.",
-    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Il tuo menu diventa un altro quadro con ogni stile. Ricette, scaffale e inviti agli amici restano gratuiti."
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "Il tuo menu diventa un altro quadro con ogni stile. Ricette, scaffale e inviti agli amici restano gratuiti.",
+    "把手机给朋友，想喝哪杯就点哪杯": "Passa il telefono a un amico. Tocca un bicchiere per ordinarlo.",
+    "想喝哪杯就点哪杯": "Tocca un bicchiere per ordinarlo.",
+    "调过 {0} 种|one": "{0} drink preparato",
+    "调过 {0} 种|other": "{0} drink preparati"
   },
   "pt-PT": {
     "搜索": "Pesquisar",
@@ -35370,7 +35431,11 @@
     "去打开": "Ativar",
     "再添几种画法": "Mais formas de pintar",
     "全部画法都能用了。": "Todos os estilos são seus.",
-    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "A sua carta torna-se outro quadro em cada estilo. As receitas, a prateleira e receber amigos continuam grátis."
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "A sua carta torna-se outro quadro em cada estilo. As receitas, a prateleira e receber amigos continuam grátis.",
+    "把手机给朋友，想喝哪杯就点哪杯": "Passe o telemóvel a um amigo. Toque num copo para pedir.",
+    "想喝哪杯就点哪杯": "Toque num copo para pedir.",
+    "调过 {0} 种|one": "{0} cocktail preparado",
+    "调过 {0} 种|other": "{0} cocktails preparados"
   },
   "ar": {
     "搜索": "بحث",
@@ -37582,6 +37647,14 @@
     "去打开": "تشغيل",
     "再添几种画法": "طرق أخرى للرسم",
     "全部画法都能用了。": "صارت كل الأساليب متاحة لك.",
-    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "مع كل أسلوب تصير قائمتك لوحة أخرى. الوصفات والرف ودعوة الأصدقاء تبقى مجانية."
+    "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。": "مع كل أسلوب تصير قائمتك لوحة أخرى. الوصفات والرف ودعوة الأصدقاء تبقى مجانية.",
+    "把手机给朋友，想喝哪杯就点哪杯": "أعطِ هاتفك لصديق. المس الكأس التي تريدها لطلبها.",
+    "想喝哪杯就点哪杯": "المس الكأس التي تريدها لطلبها.",
+    "调过 {0} 种|zero": "حضّرت {0} مشروب",
+    "调过 {0} 种|one": "حضّرت مشروبًا واحدًا ({0})",
+    "调过 {0} 种|two": "حضّرت مشروبين ({0})",
+    "调过 {0} 种|few": "حضّرت {0} مشروبات",
+    "调过 {0} 种|many": "حضّرت {0} مشروبًا",
+    "调过 {0} 种|other": "حضّرت {0} مشروب"
   }
 }

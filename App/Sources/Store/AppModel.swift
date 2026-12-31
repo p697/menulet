@@ -48,8 +48,10 @@ final class AppModel {
     }
     /// What was poured, a row to a day, newest first.
     private(set) var pours: [Pour] = [] { didSet { markDays() } }
-    /// Every day something was poured or drunk. What was drunk speaks for its day.
+    /// Every day something was poured or drunk. What was drunk speaks for its day; what friends were served only for an empty one.
     private(set) var days: [Day: DayMark] = [:]
+    /// Journal entries an evening with friends wrote. They are not what the reader drank.
+    @ObservationIgnored private(set) var served: Set<UUID> = []
     /// What each month was painted from, newest first.
     private(set) var months: [MonthPage] = []
     /// Today's drink and the next few days', today first.
@@ -59,7 +61,7 @@ final class AppModel {
     /// Journal writes already rebuild the date-ordered entries. Avoid searching
     /// them again on each home update, including while a postcard arrives.
     private(set) var lastLikedRecipe: RecipeSnapshot?
-    private(set) var drinkMenus: [DrinkMenu] = []
+    private(set) var drinkMenus: [DrinkMenu] = [] { didSet { markDays() } }
     private(set) var menu: MenuBuilder.Menu
     /// The whole catalog sorted and grouped for 配方, plus off-menu drinks for search, rebuilt with `menu`.
     private(set) var menuPage: MenuScreen.Model
@@ -671,23 +673,15 @@ final class AppModel {
     }
 
     private func markDays() {
-        var marks: [Day: DayMark] = [:], all: [DayMark] = []
-        for pour in pours {
-            marks[pour.day] = DayMark(day: pour.day, title: pour.title, recipe: catalog.recipe(pour.recipeID), colors: pour.colors, isDrunk: false)
-            all.append(marks[pour.day]!)
+        let poured = pours.map { DayMark(day: $0.day, title: $0.title, recipe: catalog.recipe($0.recipeID), colors: $0.colors, isDrunk: false) }
+        served = LogEntry.served(in: logs, menus: drinkMenus)
+        let logged = logs.map { log in
+            let recipe = log.recordedRecipe(in: catalog)
+            return DayMark(day: Day(log.date), title: log.title, recipe: recipe, colors: recipe?.look.colors ?? [], isDrunk: true, isServed: served.contains(log.id))
         }
-        // Newest first: the last drink of a day is the one left standing.
-        var drunk = Set<Day>()
-        for log in logs {
-            let day = Day(log.date), recipe = log.recordedRecipe(in: catalog)
-            all.append(DayMark(day: day, title: log.title, recipe: recipe, colors: recipe?.look.colors ?? [], isDrunk: true))
-            guard drunk.insert(day).inserted else { continue }
-            // The reader's own words may name a drink nobody has a colour for; it borrows the day's pour, or a plain amber.
-            marks[day] = DayMark(day: day, title: log.title, recipe: recipe, colors: recipe?.look.colors ?? marks[day]?.colors ?? ["#C98B45"], isDrunk: true)
-        }
-        update(\.days, to: marks)
+        update(\.days, to: DayMark.days(poured: poured, logged: logged))
         let styles = Self.monthStyles
-        update(\.months, to: MonthPage.pages(of: all).map { page in
+        update(\.months, to: MonthPage.pages(of: poured + logged).map { page in
             guard let style = styles[String(page.id)].flatMap(DrinkMenu.PosterStyle.init) else { return page }
             var page = page
             page.style = style
@@ -712,7 +706,7 @@ final class AppModel {
     /// Today's entry for a drink, if the reader already said they had it.
     func drunkToday(_ recipe: Recipe) -> LogEntry? {
         let today = Day()
-        return logs.first { Day($0.date) == today && $0.recordedRecipe(in: catalog)?.id == recipe.id }
+        return logs.first { Day($0.date) == today && !served.contains($0.id) && $0.recordedRecipe(in: catalog)?.id == recipe.id }
     }
 
     /// "真喝了一杯": one entry, to which a photo or a line can be added later.
@@ -857,8 +851,9 @@ final class AppModel {
         })
     }
 
-    /// A failed write restores only this menu, leaving other pending user work untouched.
-    func saveDrinkMenu(_ menu: DrinkMenu, persist: (() throws -> Void)? = nil) throws {
+    /// A failed write restores only this menu, leaving other pending user work untouched. `drinks` are journal entries of the
+    /// same evening: either all of it is written, or none.
+    func saveDrinkMenu(_ menu: DrinkMenu, with drinks: [StoredLog] = [], persist: (() throws -> Void)? = nil) throws {
         guard menu.isValid else { throw CocoaError(.validationMissingMandatoryProperty) }
         var menu = menu
         menu.modifiedAt = .now
@@ -870,12 +865,15 @@ final class AppModel {
         let previous = stored.map { ($0.payload, $0.modifiedAt) }
         if stored == nil { context.insert(row) }
         row.payload = payload; row.modifiedAt = menu.modifiedAt
+        drinks.forEach(context.insert)
         do {
             if let persist { try persist() } else { try context.save() }
-            refresh { readDrinkMenus() }
+            refresh { read(drinks.isEmpty ? [.drinkMenus] : [.drinkMenus, .journal]) }
+            for _ in drinks { ProductAnalytics.capture(.journal) }
         } catch {
             if let previous { row.payload = previous.0; row.modifiedAt = previous.1 }
             else { context.delete(row) }
+            drinks.forEach(context.delete)
             throw error
         }
     }

@@ -52,7 +52,7 @@ extension AppModel {
             let today = Day()
             router.show(.drinkMenus, at: .month(today.year, today.month))
         }
-        let drunk = logs.prefix { Day($0.date) >= day }.filter { Day($0.date) == day }.compactMap { $0.recordedRecipe(in: catalog)?.id }
+        let drunk = logs.prefix { Day($0.date) >= day }.filter { Day($0.date) == day && !served.contains($0.id) }.compactMap { $0.recordedRecipe(in: catalog)?.id }
         return TodayPage(day: day, pick: pick.flatMap { catalog.recipe($0.recipe) }, reason: pick?.reason.text(in: catalog), marks: days, drunk: Set(drunk), actions: actions)
     }
 }

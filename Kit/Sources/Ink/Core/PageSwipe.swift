@@ -1,22 +1,31 @@
 import SwiftUI
 
+/// What a finger does to a page that turns, from the moment the page is sure it is meant. `across` and `down` are in points,
+/// counted from there, so the page never jumps to catch up; speeds are in points a second.
+public enum PageSwipe: Equatable, Sendable {
+    case began(across: Bool)
+    case moved(CGSize)
+    case ended(CGSize, speed: CGSize)
+    /// The system took the finger away. The page goes back to where it lay.
+    case cancelled
+}
+
 extension View {
-    /// Tells how far a finger swept across a page that turns. On a page opened out of a picture, the system closes the
-    /// page when it is pulled down and goes back when it is pushed aside; it waits for this one. A pull down is the
-    /// system's again when `pullsBack` says there is nothing before this page, and so is a swipe from the edge.
-    public func onPageSwipe(pullsBack: Bool, perform: @escaping (CGSize) -> Void) -> some View {
+    /// Tells where a finger pulls a page that turns. On a page opened out of a picture, the system would close the
+    /// page when it is pulled down and go back when it is pushed aside; it waits for this one, and only keeps a swipe from
+    /// the edge. Whatever moves the page is no tap on it.
+    public func onPageSwipe(perform: @escaping (PageSwipe) -> Void) -> some View {
         #if os(iOS)
-        gesture(PageSwipe(pullsBack: pullsBack, perform: perform))
+        gesture(PagePan(perform: perform))
         #else
-        highPriorityGesture(DragGesture(minimumDistance: 22).onEnded { perform($0.translation) })
+        modifier(PageDrag(perform: perform))
         #endif
     }
 }
 
 #if os(iOS)
-private struct PageSwipe: UIGestureRecognizerRepresentable {
-    let pullsBack: Bool
-    let perform: (CGSize) -> Void
+private struct PagePan: UIGestureRecognizerRepresentable {
+    let perform: (PageSwipe) -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
 
@@ -24,31 +33,61 @@ private struct PageSwipe: UIGestureRecognizerRepresentable {
         let pan = UIPanGestureRecognizer()
         pan.maximumNumberOfTouches = 1
         pan.delegate = context.coordinator
-        context.coordinator.pullsBack = pullsBack
         return pan
     }
 
-    func updateUIGestureRecognizer(_ pan: UIPanGestureRecognizer, context: Context) { context.coordinator.pullsBack = pullsBack }
-
     func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
-        guard pan.state == .ended else { return }
-        let moved = pan.translation(in: pan.view)
-        perform(CGSize(width: moved.x, height: moved.y))
+        // Measured in the window: the page itself moves under the finger.
+        let at = pan.translation(in: pan.view?.window)
+        let start = context.coordinator.start, moved = CGSize(width: at.x - start.x, height: at.y - start.y)
+        switch pan.state {
+        case .began:
+            context.coordinator.start = at
+            perform(.began(across: abs(at.x) > abs(at.y)))
+        case .changed: perform(.moved(moved))
+        case .ended:
+            let speed = pan.velocity(in: pan.view?.window)
+            perform(.ended(moved, speed: CGSize(width: speed.x, height: speed.y)))
+        case .cancelled, .failed: perform(.cancelled)
+        default: break
+        }
     }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        var pullsBack = false
+        var start = CGPoint.zero
 
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? UIPanGestureRecognizer, let window = pan.view?.window else { return true }
             let moved = pan.translation(in: window), start = pan.location(in: window).x - moved.x
-            if abs(moved.x) > abs(moved.y) { return start > 24 && start < window.bounds.width - 24 }
-            return !(pullsBack && moved.y > 0)
+            return abs(moved.x) <= abs(moved.y) || start > 24 && start < window.bounds.width - 24
         }
 
         func gestureRecognizer(_: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
             other is UIPanGestureRecognizer
         }
+    }
+}
+#else
+private struct PageDrag: ViewModifier {
+    let perform: (PageSwipe) -> Void
+    @State private var start: CGSize?
+
+    func body(content: Content) -> some View {
+        content.highPriorityGesture(DragGesture(minimumDistance: 10, coordinateSpace: .global)
+            .onChanged { drag in
+                let at = drag.translation
+                guard let start else {
+                    start = at
+                    perform(.began(across: abs(at.width) > abs(at.height)))
+                    return
+                }
+                perform(.moved(CGSize(width: at.width - start.width, height: at.height - start.height)))
+            }
+            .onEnded { drag in
+                let from = start ?? .zero
+                start = nil
+                perform(.ended(CGSize(width: drag.translation.width - from.width, height: drag.translation.height - from.height), speed: drag.velocity))
+            })
     }
 }
 #endif
