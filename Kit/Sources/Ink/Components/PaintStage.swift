@@ -110,6 +110,8 @@ import UIKit
     @ObservationIgnored private var turn: Turn?
     /// The turn a finger took hold of. Let go the same way, the glass goes on where it was going.
     @ObservationIgnored private var caught: Turn?
+    /// The finger took hold of a glass standing in its place, and not of one on its way.
+    @ObservationIgnored private var stood = true
     @ObservationIgnored private var landing = false
     @ObservationIgnored private var sheets: [(id: String, image: CGImage)] = []
     @ObservationIgnored private var loading: Task<Void, Never>?
@@ -315,6 +317,7 @@ import UIKit
         if !dragging {
             dragging = true
             grip = offset - pose.x
+            stood = turn == nil && abs(pose.x) < 0.02
             slide = 0
             caught = turn
             turn = nil
@@ -336,9 +339,10 @@ import UIKit
         slide = min(9, max(-9, speed))
         wake()
         defer { caught = nil }
-        let thrown = pose.x + slide * 0.12
+        // From its place the finger's own way counts: a quick flick may be over before the glass has followed it.
+        let from = stood ? offset : pose.x, thrown = from + slide * 0.12
         // Thrown back from the side it is on, it is on its way home.
-        guard abs(thrown) > 0.2, thrown * pose.x > 0 else { return nil }
+        guard abs(thrown) > 0.2, thrown * from > 0 else { return nil }
         let way = thrown < 0 ? 1.0 : -1
         guard var caught, caught.direction == way else { return way }
         caught.speed = -slide * way

@@ -206,6 +206,19 @@ import Testing
         }
     }
 
+    /// A flick may reach the page as a single event, before the glass has moved at all.
+    @Test func aFlickTurnsEvenWhereTheGlassHasNotFollowed() async throws {
+        let stage = try await stage("negroni")
+        for (offset, speed, way) in [(0.5, 0.0, -1.0), (-0.5, 0, 1), (0.1, 2, -1)] {
+            stage.drag(offset)
+            #expect(stage.endDrag(offset, speed: speed) == way)
+        }
+        stage.drag(0.3)
+        #expect(stage.endDrag(0.3, speed: -2) == nil, "Thrown back at the last moment")
+        stage.drag(0.1)
+        #expect(stage.endDrag(0.1, speed: 0.1) == nil)
+    }
+
     /// What is said under a full glass waits for the last of the fruit.
     @Test(arguments: ["mojito", "negroni", "bramble"]) func theWordsWaitForTheLastGarnish(_ id: String) async throws {
         let stage = try await stage(id)
