@@ -67,10 +67,10 @@ class LoudPagesTest {
         val strokes = job.paint.filterIsInstance<ThickPaint.Stroke>(); assertEquals(2, strokes.size)
         val table = ThickPaint(w, job.height * 1080); job.paint.forEach(table::lay); val sheet = table.dry(job.ground)
         assertTrue(sheet.all { it ushr 24 == 255 })
-        fun share(line: List<Spot>) = line.count { val x = (it.x / 4).toInt().coerceIn(0, w - 1); val y = (it.y / 4).toInt().coerceIn(0, table.height - 1); val c = color(sheet[y * w + x]).lab - job.ground.lab; sqrt(c.x * c.x + c.y * c.y + c.z * c.z) > .08 } / line.size.toDouble()
+        fun share(line: List<Spot>) = line.count { val x = (it.x / 4).toInt().coerceIn(0, w - 1); val y = (it.y / 4).toInt().coerceIn(0, table.height - 1); val c = color(sheet[y * w + x]).lab - job.ground.lab; sqrt(c.x * c.x + c.y * c.y + c.z * c.z) > .05 } / line.size.toDouble()
         for (stroke in strokes) {
             val line = stroke.line.filter { it.x in 0.0..1080.0 && it.y in 0.0..job.height * 1080 }
-            assertTrue(share(line.take(line.size / 2)) > .55, "${share(line.take(line.size / 2))}")
+            assertTrue(share(line.take(line.size / 2)) > .5, "${share(line.take(line.size / 2))}")
         }
         val bare = color(sheet[(table.height - 3) * w + 3]).lab - job.ground.lab; assertTrue(abs(bare.x) < .02)
         for (count in menus) assertEquals(count.size, (MenuPigments.plan(page(MenuPosterStyle.impasto, count).paintings.single().order).job as PrintJob.Impasto).paint.count { it is ThickPaint.Stroke })

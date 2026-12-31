@@ -86,16 +86,19 @@ object ImpastoPage {
             // The largest glasses the names leave room for; names so long that glasses would get small are set smaller.
             search@ for ((shrink, least) in listOf(1.0 to 380.0, .9 to 360.0, .8 to 220.0, .66 to 110.0)) {
                 type = listOf(84.0, 68.0, 58.0, 54.0, 46.0, 46.0)[min(n, 6) - 1] * shrink
-                val names = drinks.map { slip(it, type) }; var scale = 1100.0
-                while (scale > least) {
-                    scale *= .985
-                    val cups = statures.map { Size(it.width * scale, it.height * scale) }
-                    // Names wider than their glasses may need the columns further apart.
-                    found = stand(cups, names, false) ?: if (n > 4) stand(cups, names, true) else null
-                    if (found != null) break@search
+                val names = drinks.map { slip(it, type) }
+                // Names wider than their glasses may need the columns further apart; with four that is only so where nothing else fits.
+                for (apart in if (n == 4) listOf(false, true) else listOf(n > 4)) {
+                    var scale = 1100.0
+                    while (scale > least) {
+                        scale *= .985
+                        val cups = statures.map { Size(it.width * scale, it.height * scale) }
+                        found = (if (n == 4 && apart) null else stand(cups, names, false)) ?: if (apart) stand(cups, names, true) else null
+                        if (found != null) break@search
+                    }
                 }
                 // Rather a slip over the edge of a glass than no page at all.
-                last = stand(statures.map { Size(it.width * least, it.height * least) }, names, n > 4, loose = true) ?: last
+                last = stand(statures.map { Size(it.width * least, it.height * least) }, names, n > 3, loose = true) ?: last
             }
             val stood = checkNotNull(found ?: last) { "nothing stands between $top and $bottom" }; glasses = stood.glasses; slips = stood.slips
         }
@@ -115,7 +118,7 @@ object ImpastoPage {
             val glasses = arrayOfNulls<MenuRect>(n); var x = margin
             for ((c, column) in columns.withIndex()) {
                 // Three wide columns may reach into each other: their glasses do not stand side by side.
-                val middle = if (spread) listOf(margin + widths[0] / 2, (1080 + widths[0] - widths[2]) / 2, 1080 - margin - widths[2] / 2)[c] else if (spare > 0) x + spare / (columns.size + 1) + widths[c] / 2
+                val middle = if (spread && columns.size == 2) (if (c == 0) margin + widths[0] / 2 else 1080 - margin - widths[1] / 2) else if (spread) listOf(margin + widths[0] / 2, (1080 + widths[0] - widths[2]) / 2, 1080 - margin - widths[2] / 2)[c] else if (spare > 0) x + spare / (columns.size + 1) + widths[c] / 2
                     else margin + widths[0] / 2 + (1080 - margin * 2 - (widths[0] + widths.last()) / 2) * c / max(1, columns.size - 1)
                 x += spare / (columns.size + 1) + widths[c]
                 val room = bottom - top - column.drinks.sumOf { sizes[it].height + if (beside) 0.0 else names[it].height + gap }; val step = if (n > 3) 26.0 else 0.0; val several = column.drinks.size - 1
