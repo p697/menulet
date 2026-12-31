@@ -1,4 +1,6 @@
 import Catalog
+import Screens
+import SwiftUI
 import UIKit
 import Testing
 @testable import Xiaojiudan
@@ -34,6 +36,18 @@ import Testing
         model.togglePan(gin) { _ in confirmation = true }
         #expect(confirmation)
         #expect(model.bottles(for: "gin").count == 2)
+    }
+
+    /// Taking back what one tap put on the shelf leaves alone what was there before, and whatever has a bottle to its name since.
+    @Test func whatOneTapAddedIsTakenBackAndNothingElse() {
+        let model = makeModel()
+        let shelf = ShelfActions(model, scan: .constant(nil), door: .constant(nil), removing: .constant(nil))
+        model.add(["gin"])
+        shelf.stock(["lemon", "lime", "honey"])
+        #expect(model.pantry.owned == ["gin", "lemon", "lime", "honey"])
+        model.addBottle("honey", brand: "A")
+        shelf.unstock(["lemon", "lime", "honey"])
+        #expect(model.pantry.owned == ["gin", "honey"])
     }
 
     @Test func buyingRemovesFromShoppingList() {
