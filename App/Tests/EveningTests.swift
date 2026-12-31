@@ -60,6 +60,20 @@ import Testing
         #expect(model.days[Day()]?.recipe?.id == mine.id && model.days[Day()]?.isServed == false)
     }
 
+    /// The tap that wrote it down can be taken back, but not once it also stands for the glass a friend had.
+    @Test func takingBackLeavesTheEveningAlone() throws {
+        let model = model(), mojito = try #require(model.catalog.recipe("mojito"))
+        let mine = try own(model, "negroni")
+        #expect(model.canTakeBack(mine))
+        try model.keep(night(model, ["mojito", "negroni"]), empty: [])
+        model.takeBack(mine)
+        #expect(model.logs.count == 2 && model.days[Day()]?.recipe?.id == mine.id)
+        // The host has the friend's drink too, and thinks better of it.
+        #expect(model.drink(mojito) && model.canTakeBack(mojito))
+        model.takeBack(mojito)
+        #expect(model.logs.count == 2 && model.drunkToday(mojito) == nil && model.days[Day()]?.recipe?.id == mine.id)
+    }
+
     @Test func anEveningIsWrittenDownWholeOrNotAtAll() throws {
         let model = model()
         model.add(["gin"])

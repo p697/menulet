@@ -59,6 +59,7 @@ extension AppModel {
             log.recipeSnapshot = try? JSONEncoder().encode(snapshot(of: recipe, servings: round.count))
             return log
         }, persist: persist)
+        justDrunk = nil
         let gone = empty.intersection(pantry.owned)
         if !gone.isEmpty { remove(gone) }
     }

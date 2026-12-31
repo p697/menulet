@@ -21,7 +21,7 @@ enum PaintUniforms {
         put(28, drink.drop)
         // Paint still on the move blurs the likeness.
         let swirl = min(1, glass.water.energy * 2.2)
-        put(31, cut.middle(at: row) / 100, glass.finish * (1 - 0.28 * swirl) * (glass.gate < 1 ? 0.94 : 1), (cut.profile.first?[0] ?? 20) / 100, glass.loose)
+        put(31, cut.middle(at: row) / 100, glass.finish * (1 - 0.28 * swirl) * (0.94 + 0.06 * glass.gate), (cut.profile.first?[0] ?? 20) / 100, glass.stirred)
         put(35, glass.foam, glass.fizz, glass.wash, glass.damp, min(1, poured / 0.006))
         put(40, rest.rim[0], rest.rim[1], rest.rim[2], rest.rim[3], rest.isOpaque ? 1 : 0, rest.hasCrust ? 1 : 0)
         let last = glass.fruit.last
@@ -55,6 +55,6 @@ enum PaintUniforms {
         return a
     }
 
-    /// The colour takes from the moment the last piece lands, fast at first and slower as it dries.
-    private static func bloom(_ gate: Double) -> Double { gate <= 0 ? 0 : 0.12 + 0.88 * (1 - pow(1 - gate, 1.8)) }
+    /// The colour takes from the moment the last piece lands, slower as it dries.
+    private static func bloom(_ gate: Double) -> Double { 1 - pow(1 - gate, 1.9) }
 }

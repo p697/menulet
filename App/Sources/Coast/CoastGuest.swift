@@ -64,8 +64,6 @@ struct CoastRequest: View {
             } else if let discovery = game.discovery, !game.served || discovery.addition == nil {
                 CoastDiscoveryNote(game: game, discovery: discovery, small: small)
                     .id(discovery.addition?.id.rawValue ?? discovery.recipe.id)
-            } else if game.served, let admirer = game.admirer ?? game.variation {
-                CoastWalkIn(game: game, admirer: admirer, small: small)
             } else {
                 Button {
                     if game.canRemix && !game.served { game.togglePractice() }
@@ -529,58 +527,5 @@ private struct CoastMeter: View {
             }
         }
         .accessibilityHidden(true)
-    }
-}
-
-/// A visitor spots a glass made without a brief. Keep the creator's title
-/// and the countertop in place as the portrait becomes a little seal.
-private struct CoastWalkIn: View {
-    let game: CoastSession
-    let admirer: CoastLetter
-    let small: Bool
-    @State private var arrived = false
-
-    var body: some View {
-        let answered = game.postcard != nil
-        let twist = game.variation?.twist
-        let size: CGFloat = small ? 43 : 57
-        Button {
-            if twist != nil { game.makeVariation() }
-            else { game.offerTaste() }
-        } label: {
-            HStack(spacing: 10) {
-                CoastArt((answered ? "seal" : "guest") + String(admirer.guest))
-                    .scaledToFit().frame(width: size, height: size)
-                    .offset(x: arrived ? 0 : -8)
-                    .rotationEffect(.degrees(arrived ? 0 : -5))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: game.title)
-                        .font(InkFont.headline(small ? 16 : 20))
-                        .foregroundStyle(BarInk.forest)
-                        .lineLimit(1)
-                    Text(verbatim: CoastOrder.tr(twist?.line ?? (answered ? admirer.reply : admirer.request)))
-                        .font(InkFont.body(small ? 14 : 16))
-                        .foregroundStyle(BarInk.brown)
-                        .lineLimit(small ? 2 : 3)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .multilineTextAlignment(.leading)
-                .minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
-                Image(systemName: answered ? "envelope.open" : "chevron.forward")
-                    .foregroundStyle(BarInk.red).font(.footnote)
-            }
-            .padding(.horizontal, 12).padding(.vertical, 5)
-            .background(LinearGradient(colors: [.clear, BarInk.chalk.opacity(0.95), BarInk.chalk.opacity(0.9), .clear],
-                                       startPoint: .leading, endPoint: .trailing))
-            .contentShape(.rect)
-        }
-        .accessibilityIdentifier("bar.offer")
-        .accessibilityHint(CoastOrder.tr(twist != nil ? "照这杯调" : answered ? "打开回信" : "请客"))
-        .opacity(arrived || game.reduced ? 1 : 0)
-        .onAppear {
-            withAnimation(game.reduced ? nil : .easeOut(duration: 0.34).delay(0.4)) { arrived = true }
-        }
     }
 }

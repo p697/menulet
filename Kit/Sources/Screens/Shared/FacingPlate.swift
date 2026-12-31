@@ -96,11 +96,12 @@ public struct DailyPlate: View {
     public var body: some View {
         let deck = DrinkDeck.shared.recipes(model, on: date, leading: today?.pick)
         PaintPage { page in
-            DrinkFront(deck: deck, catalog: model.catalog, stage: stage, today: today, facing: true, open: open, counter: counter)
+            DrinkFront(deck: deck, catalog: model.catalog, stage: stage, page: page, scroll: scroll, today: today, facing: true, open: open, counter: counter)
                 .padding(.horizontal, 24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(alignment: .top) {
-                    PaintBackdrop(stage: stage, drink: deck.first.flatMap { PaintDrink.of($0, catalog: model.catalog) }, page: page, area: DrinkFront.area(on: page, large: typeSize.isAccessibilitySize, day: today != nil),
+                    PaintBackdrop(stage: stage, drink: deck.first.flatMap { PaintDrink.of($0, catalog: model.catalog) }, page: page,
+                                  area: scroll.room ?? DrinkFront.area(on: page, type: typeSize, today: today, recipe: stage.drink.flatMap { model.catalog.recipe($0.id) } ?? deck.first),
                                   fade: page.size.height, aside: DrinkFront.aside(large: typeSize.isAccessibilitySize), scroll: scroll)
                 }
         }

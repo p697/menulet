@@ -580,6 +580,8 @@ final class AppModel {
     /// The optional writer lets the failure path be exercised without filling the device's disk.
     func saveLog(_ recipe: Recipe?, title: String, draft: LogDraft, editing id: UUID? = nil, keeping version: Recipe? = nil,
                  persist: (() throws -> Void)? = nil) -> LogSaveResult {
+        // Opened and saved, it is the reader's own entry, whatever they wrote.
+        if id != nil, id == justDrunk?.id { justDrunk = nil }
         let stored: StoredLog
         let previous: LogWrite?
         if let id, let existing = storedLogs(id).first {
@@ -712,7 +714,24 @@ final class AppModel {
     /// "真喝了一杯": one entry, to which a photo or a line can be added later.
     @discardableResult func drink(_ recipe: Recipe) -> Bool {
         guard drunkToday(recipe) == nil else { return true }
-        return saveLog(recipe, title: recipe.name, draft: LogDraft(snapshot: snapshot(of: recipe))).saved
+        let result = saveLog(recipe, title: recipe.name, draft: LogDraft(snapshot: snapshot(of: recipe)))
+        justDrunk = result.saved ? logs.first { $0.id == result.id } : nil
+        return result.saved
+    }
+
+    /// The entry one tap has just made, as it was made. A curious tap can be taken back until anything is written into it
+    /// or an evening is put away, for which the same entry may stand.
+    var justDrunk: LogEntry?
+
+    func canTakeBack(_ recipe: Recipe) -> Bool {
+        guard let justDrunk, justDrunk.recipeID == recipe.id else { return false }
+        return drunkToday(recipe) == justDrunk
+    }
+
+    func takeBack(_ recipe: Recipe) {
+        guard canTakeBack(recipe), let id = justDrunk?.id else { return }
+        justDrunk = nil
+        deleteLog(id)
     }
 
     // MARK: Custom ingredients
