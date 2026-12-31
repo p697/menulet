@@ -80,7 +80,7 @@ public struct PaintCanvas: View {
                     // Without the slide, one drink fades into the next.
                     .id(reduceMotion ? stage.drink?.id : nil).transition(.opacity)
                     .animation(reduceMotion ? .easeInOut(duration: 0.2) : nil, value: reduceMotion ? stage.drink?.id : nil)
-            } else if let id = stage.drink?.id ?? print {
+            } else if let id = stage.drink?.print ?? print {
                 FolioPlate(id).frame(width: stand.side, height: stand.side).position(stand.center)
             }
         }

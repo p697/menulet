@@ -20,6 +20,8 @@ public struct PaintDrink: Identifiable, Sendable {
     struct Band { let row: Double; let side: Double; let color: RGB }
 
     public let id: String
+    /// The picture it comes to. An edited recipe keeps its id and gets another one.
+    public let print: String?
     public let paints: [Paint]
     /// How full the glass is once each paint is in.
     let marks: [Double]
@@ -49,24 +51,23 @@ public struct PaintDrink: Identifiable, Sendable {
     /// Which paints lie on top of the ones before.
     let floats: [Bool]
 
-    @MainActor private static var mixed: [String: PaintDrink] = [:]
+    @MainActor private static var mixed: [String: (recipe: Recipe, drink: PaintDrink)] = [:]
 
     /// Whether the first page can pour it.
     public static func isPrinted(_ recipe: Recipe) -> Bool { PaintCut.all[recipe.id] != nil && FolioPlate.original(for: recipe) != nil }
 
-    /// The same drink for every page that asks. An edited recipe has no print, so its id never answers for another.
+    /// The same drink for every page that asks. The id of an edited recipe never answers for another.
     @MainActor public static func of(_ recipe: Recipe, catalog: Catalog) -> PaintDrink? {
-        guard FolioPlate.original(for: recipe) != nil else { return nil }
-        if let drink = mixed[recipe.id] { return drink }
-        let drink = PaintDrink(recipe, catalog: catalog)
-        mixed[recipe.id] = drink
+        if let kept = mixed[recipe.id], kept.recipe == recipe { return kept.drink }
+        guard let drink = PaintDrink(recipe, catalog: catalog) else { return nil }
+        mixed[recipe.id] = (recipe, drink)
         return drink
     }
 
-    /// Nil where there is no original print to paint.
+    /// Nil where there is no picture to fill the glass up to.
     public init?(_ recipe: Recipe, catalog: Catalog) {
-        guard FolioPlate.original(for: recipe) != nil, let cut = PaintCut.all[recipe.id] else { return nil }
-        self.init(recipe, catalog: catalog, cut: cut)
+        guard let print = FolioPlate.picture(recipe), let cut = PaintCut.of(print) else { return nil }
+        self.init(recipe, catalog: catalog, cut: cut, print: print)
     }
 
     /// A drink with no print of its own still has its strokes.
@@ -81,16 +82,17 @@ public struct PaintDrink: Identifiable, Sendable {
         return Dictionary(uniqueKeysWithValues: poured.enumerated().map { ($1, $0) })
     }
 
-    private init?(_ recipe: Recipe, catalog: Catalog, cut: PaintCut) {
+    private init?(_ recipe: Recipe, catalog: Catalog, cut: PaintCut, print: String? = nil) {
         let paints = recipe.items.filter { !$0.optional }.map { item in
             let ingredient = catalog[item.ingredient]
             return Paint(item: item, color: RGB(hex: ingredient?.color ?? "#EBF2F2"), volume: max(1.2, item.amount.millilitres ?? 0), flow: PourFlow.of(item, kind: ingredient?.kind))
         }
         guard !paints.isEmpty else { return nil }
         self.id = recipe.id
+        self.print = print
         self.paints = paints
         self.cut = cut
-        let rest = PaintRest.all[recipe.id] ?? PaintRest(cut)
+        let rest = print.flatMap(PaintRest.of) ?? PaintRest(cut)
         self.rest = rest
         levels = rest.levels(cut)
         let total = paints.reduce(0) { $0 + $1.volume }

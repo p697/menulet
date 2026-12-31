@@ -358,10 +358,11 @@ struct MenuDeck: View {
 
     private func pour(_ drink: DrinkMenu.Drink, from menu: DrinkMenu) {
         let snapshot = drink.snapshot
-        guard !snapshot.recipe.isPersonal, let glass = PaintDrink.of(snapshot.recipe, catalog: catalog),
+        // The first page takes its words from the book: a drink that has changed since, or is gone, opens as it was on this menu.
+        func isInBook(_ recipe: Recipe) -> Bool { FolioPlate.original(for: recipe) != nil || catalog.recipe(recipe.id) == recipe }
+        guard isInBook(snapshot.recipe), let glass = PaintDrink.of(snapshot.recipe, catalog: catalog),
               let open = actions.pour else { actions.follow?(snapshot); return }
-        let printed = menu.drinks.map(\.snapshot.recipe).filter { !$0.isPersonal && FolioPlate.original(for: $0) != nil }
-        DrinkDeck.shared.follow(printed)
+        DrinkDeck.shared.follow(menu.drinks.map(\.snapshot.recipe).filter(isInBook))
         PaintStage.shared.pourFromMenu(glass, reduceMotion: reduced)
         open()
     }

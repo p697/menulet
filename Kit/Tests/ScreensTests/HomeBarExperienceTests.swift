@@ -36,7 +36,7 @@ struct HomeBarExperienceTests {
     }
 
     @MainActor @Test func everyRecipeIncludingVariantsHasItsOwnPlate() throws {
-        let unprinted = catalog.recipes.filter { !FolioDrink.hasPlate(for: $0, theme: .day) }
+        let unprinted = catalog.recipes.filter { !FolioDrink.isInEdition($0) }
         #expect(unprinted.map(\.id) == [])
         let mismatched = catalog.recipes.filter { FolioPlate.original(for: $0) != $0.id }
         #expect(mismatched.map(\.id) == [])
@@ -75,14 +75,15 @@ struct HomeBarExperienceTests {
 
     @MainActor @Test func editionPortraitsNeverOverwriteAnEditedGlass() throws {
         var recipe = try #require(catalog.recipe("negroni"))
-        #expect(FolioDrink.hasPlate(for: recipe, theme: .day))
-        #expect(FolioDrink.hasPlate(for: recipe, theme: .night))
-        #expect(!FolioDrink.hasPlate(for: recipe.personalVersion(basedOn: "A variation"), theme: .day))
+        #expect(FolioPlate.picture(recipe) == "negroni")
+        // The same look, painted from its parts.
+        let own = try #require(FolioPlate.picture(recipe.personalVersion(basedOn: "A variation")))
+        #expect(own != "negroni" && !CoastArt.hasPortrait(own))
         recipe.items[0] = RecipeItem("gin", Amount(17, .ml))
-        #expect(!FolioDrink.hasPlate(for: recipe, theme: .day))
+        #expect(!FolioDrink.isInEdition(recipe) && FolioPlate.picture(recipe) != "negroni")
         recipe = try #require(catalog.recipe("negroni"))
         recipe.glass = .coupe
-        #expect(!FolioDrink.hasPlate(for: recipe, theme: .night))
+        #expect(!FolioDrink.isInEdition(recipe) && FolioPlate.picture(recipe) != own)
     }
 
     @Test func editingTheNameKeepsTheGarnishOnTheSameSide() throws {

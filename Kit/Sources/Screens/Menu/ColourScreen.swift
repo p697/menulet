@@ -302,7 +302,7 @@ public struct ColourScreen: View {
         if let replace = actions.replaceDetail { calm(); replace(recipe); return }
         guard let drink = PaintDrink.of(recipe, catalog: model.catalog) else { calm(); actions.open(recipe); return }
         letGo += 1
-        DrinkDeck.shared.follow(drops.compactMap { selectedRecipe($0) }.filter { FolioPlate.original(for: $0) != nil })
+        DrinkDeck.shared.follow(drops.compactMap { selectedRecipe($0) })
         if isOpenSpread {
             // The facing page already holds a glass; this one takes its place.
             if stage.drink == nil { stage.show(drink, entrance: .wet) } else { stage.turn(to: drink, direction: 1) }
@@ -345,7 +345,7 @@ public struct ColourScreen: View {
 
     /// The drink under the finger, else the one in the glass. It waits for the finger to linger.
     private func upright(_ chosen: Recipe?) -> some View {
-        let id = chosen.flatMap(FolioPlate.original) ?? stage.drink?.id
+        let id = chosen.flatMap(FolioPlate.picture) ?? stage.drink?.print
         return ZStack {
             if let standing { FolioPlate(standing).id(standing).transition(.opacity) }
         }
@@ -468,7 +468,7 @@ public struct ColourScreen: View {
         }
         if let replace = actions.replaceDetail { replace(recipe); return }
         guard let drink = PaintDrink.of(recipe, catalog: model.catalog) else { actions.open(recipe); return }
-        DrinkDeck.shared.follow(groups.flatMap { $0.drinks }.filter { FolioPlate.original(for: $0) != nil })
+        DrinkDeck.shared.follow(groups.flatMap { $0.drinks })
         if isOpenSpread, stage.drink != nil { stage.turn(to: drink, direction: 1) } else { stage.show(drink, entrance: .painted) }
         if !isOpenSpread { actions.picked() }
     }

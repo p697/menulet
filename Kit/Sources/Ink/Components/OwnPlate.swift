@@ -68,43 +68,61 @@ struct OwnPlate: @unchecked Sendable {
         enum Seat: String, Decodable { case wall, drink, across, whole, heap, dust, within }
         struct Fruit: Decodable { let box: [Double], unit: [Double], sits: Seat, at: [Double]? }
         let glasses: [String: Glass], ice: [String: [Double]], fruit: [String: Fruit]
+        /// Where each lump lies, by the half width of the surface: x, y, half its edge, and how it is turned.
+        let lumps: [String: [[Double]]]
         static let all: Parts? = Bundle.drinkArt.url(forResource: "own", withExtension: "json", subdirectory: "Coast")
             .flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Parts.self, from: $0) }
     }
 
-    /// A picture in memory. `quarter` is one of the four pictures on a sheet, across and then down.
+    private static func art(_ name: String) -> CGImage? {
+        Bundle.drinkArt.url(forResource: name, withExtension: "webp", subdirectory: "Coast/own").flatMap { CGImageSourceCreateWithURL($0 as CFURL, nil) }
+            .flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+    }
+
+    /// One thing taken from a plate, in memory: its ink; how much paint lies on it; and side by side, half as large, where the drink
+    /// can be and where the thing itself is.
     private final class Film: @unchecked Sendable {
-        let image: CGImage, w: Int, h: Int
-        private let page: CGContext, bytes: UnsafePointer<UInt8>
-        init?(_ image: CGImage) {
-            (self.image, w, h) = (image, image.width, image.height)
-            guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-                  let page = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
-                  let data = page.data else { return nil }
-            page.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
-            self.page = page
-            bytes = UnsafePointer(data.assumingMemoryBound(to: UInt8.self))
-        }
-        static func named(_ name: String) -> Film? {
-            Bundle.drinkArt.url(forResource: name, withExtension: "webp", subdirectory: "Coast/own").flatMap { CGImageSourceCreateWithURL($0 as CFURL, nil) }
-                .flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }.flatMap(Film.init)
+        /// The size of the ink.
+        let w: Int, h: Int
+        private struct Sheet { let page: CGContext, bytes: UnsafePointer<UInt8>, row: Int, w: Int, h: Int, share: Float }
+        private let sheets: [Sheet]
+
+        /// The files are read side by side: that is most of the time a drink takes.
+        init?(_ name: String) {
+            struct Page: @unchecked Sendable { let context: CGContext }
+            let pages = Mutex<[Int: Page]>([:])
+            DispatchQueue.concurrentPerform(iterations: 3) { k in
+                guard let image = art(name + ["", "-t", "-m"][k]), let page = canvas(image.width, image.height) else { return }
+                page.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+                let done = Page(context: page)
+                pages.withLock { $0[k] = done }
+            }
+            let read = pages.withLock { $0 }
+            guard let ink = read[0]?.context, let paint = read[1]?.context, let masks = read[2]?.context else { return nil }
+            (w, h) = (ink.width, ink.height)
+            func sheet(_ page: CGContext, _ x: Int, _ w: Int) -> Sheet? {
+                page.data.map { Sheet(page: page, bytes: UnsafePointer($0.assumingMemoryBound(to: UInt8.self)) + x * 4, row: page.bytesPerRow, w: w, h: page.height, share: Float(w) / Float(ink.width)) }
+            }
+            sheets = [sheet(ink, 0, ink.width), sheet(paint, 0, paint.width), sheet(masks, 0, masks.width / 2), sheet(masks, masks.width / 2, masks.width / 2)].compactMap(\.self)
+            guard sheets.count == 4 else { return nil }
         }
         /// One channel at height `y`, at each place in `xs`, between its pixels.
-        func read(_ channel: Int, _ quarter: Int, _ xs: Row, _ y: Float, _ out: Row, _ desk: Desk) {
-            let w = self.w / 2, h = self.h / 2, y = min(Float(h) - 1.001, max(0, y)), j = Int(y), count = vDSP_Length(w), n = vDSP_Length(desk.n)
-            let p = bytes + ((quarter >> 1) * h + j) * self.w * 4 + (quarter & 1) * w * 4 + channel, above = desk[0], below = desk[1], places = desk[2]
+        func read(_ channel: Int, _ sheet: Int, _ xs: Row, _ y: Float, _ out: Row, _ desk: Desk) {
+            let from = sheets[sheet], y = min(Float(from.h) - 1.001, max(0, y * from.share)), j = Int(y), count = vDSP_Length(from.w), n = vDSP_Length(desk.n)
+            let p = from.bytes + j * from.row + channel, above = desk[0], below = desk[1], places = desk[2]
             vDSP_vfltu8(p, 4, above, 1, count)
-            vDSP_vfltu8(p + self.w * 4, 4, below, 1, count)
-            var part = (y - Float(j)), least: Float = 0, most = Float(w) - 1.01, share: Float = 1 / 255
+            vDSP_vfltu8(p + from.row, 4, below, 1, count)
+            var part = (y - Float(j)), least: Float = 0, most = Float(from.w) - 1.01, share: Float = 1 / 255, size = from.share
             vDSP_vintb(above, 1, below, 1, &part, above, 1, count)
             vDSP_vsmul(above, 1, &share, above, 1, count)
-            vDSP_vclip(xs, 1, &least, &most, places, 1, n)
+            vDSP_vsmul(xs, 1, &size, places, 1, n)
+            vDSP_vclip(places, 1, &least, &most, places, 1, n)
             vDSP_vlint(above, places, 1, out, 1, n, count)
         }
         /// The same for a single place.
-        func at(_ x: Float, _ y: Float, _ quarter: Int) -> SIMD4<Float> {
-            let w = self.w / 2, h = self.h / 2, x = min(Float(w) - 1.001, max(0, x)), y = min(Float(h) - 1.001, max(0, y))
-            let i = Int(x), j = Int(y), u = x - Float(i), v = y - Float(j), row = self.w * 4, p = bytes + ((quarter >> 1) * h + j) * row + ((quarter & 1) * w + i) * 4
+        func at(_ x: Float, _ y: Float, _ sheet: Int) -> SIMD4<Float> {
+            let from = sheets[sheet], x = min(Float(from.w) - 1.001, max(0, x * from.share)), y = min(Float(from.h) - 1.001, max(0, y * from.share))
+            let i = Int(x), j = Int(y), u = x - Float(i), v = y - Float(j), row = from.row, p = from.bytes + j * row + i * 4
             func pixel(_ p: UnsafePointer<UInt8>) -> SIMD4<Float> { SIMD4(Float(p[0]), Float(p[1]), Float(p[2]), Float(p[3])) }
             let above = pixel(p) * (1 - u) + pixel(p + 4) * u, below = pixel(p + row) * (1 - u) + pixel(p + row + 4) * u
             return (above * (1 - v) + below * v) / 255
@@ -262,10 +280,45 @@ struct OwnPlate: @unchecked Sendable {
     @inline(__always) private static func step(_ x: Float, _ a: Float, _ b: Float) -> Float { let t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
     private static let cream = SIMD4<Float>(0.015, 0.051, 0.122, 0) / 0.2
 
+    private static func ice(_ spec: DrinkSpec) -> String? {
+        let tall = [.highball, .collins, .flute, .hurricane].contains(spec.glass), bowl = [.coupe, .martini, .nickAndNora, .margarita].contains(spec.glass)
+        return switch spec.ice {
+        case .none, .hot: nil
+        case .cubes: tall ? "cubesTall" : bowl ? "cubesBowl" : "cubes"
+        case .bigCube: "bigCube"
+        case .sphere: "sphere"
+        case .crushed: tall ? "crushedTall" : "crushed"
+        }
+    }
+
+    /// Where everything lies in it, for the glass to be filled up to the picture.
+    static func rest(_ key: String) -> PaintRest? {
+        guard let spec = spec(key), let stand = Stand(spec) else { return nil }
+        let colours = (spec.look.colors.isEmpty ? ["#E2C79A"] : spec.look.colors).map(pigment), last = colours.count - 1, top = colours[last], layered = spec.look.layered && last > 0
+        func hex(_ taken: SIMD4<Float>) -> String { (0..<3).map { String(format: "%02X", Int((exp(-taken[$0]) * 250).rounded())) }.joined() }
+        let rows = (0..<16).map { row -> String in
+            let up = 1 - (Float(row) + 0.5) / 16, at = up * Float(last), i = min(last, Int(at))
+            return hex(stand.solid ? top : layered ? colours[min(last, Int(up * Float(last + 1)))] : colours[i] + (colours[min(last, i + 1)] - colours[i]) * (at - Float(i)))
+        }
+        let surface = stand.profile[0], k = stand.scale, rim = stand.glass.rim
+        func across(_ x: Double) -> Double { ((x - 50) * k + 50 + stand.shift) / 100 }
+        func down(_ y: Double) -> Double { (stand.foot + (y - stand.foot) * k) / 100 }
+        let lumps = stand.solid ? [] : (ice(spec).flatMap { Parts.all?.lumps[$0] } ?? []).map { lump -> [Double] in
+            let x = across(surface[2] + lump[0] * surface[1]), y = down(surface[0] + lump[1] * surface[1]), half: Double = lump[2] * surface[1] * k / 100
+            return [x, y, half] + lump.dropFirst(3)
+        }
+        let laid = stand.pieces.filter { !["steam", "crown", "leaves", "nutmeg", "saltRim", "sugarRim"].contains($0.name) }.map { piece -> [Double] in
+            let b = piece.fruit.box, x = piece.x + (piece.flipped ? -b[0] - b[2] : b[0]) * piece.sx, y = piece.y + b[1] * piece.sy
+            return [max(0, across(x)), max(0, down(y)), min(1, across(x + b[2] * piece.sx)), min(1, down(y + b[3] * piece.sy))]
+        }
+        return PaintRest(rim: [across(rim[0]), down(rim[1]), rim[2] * k / 100, rim[3] * k / 100], rows: rows.joined(), lid: spec.look.foam || spec.look.foamRise > 0 ? hex(top * 0.12 + cream * 0.4) : hex(top * 0.62),
+                         lumps: lumps, fruit: laid, isOpaque: stand.solid, hasCrust: stand.pieces.contains { $0.name == "saltRim" || $0.name == "sugarRim" })
+    }
+
     private struct Paper: @unchecked Sendable { let ink: UnsafeMutablePointer<UInt8> }
 
     static func paint(_ spec: DrinkSpec, side n: Int = 840) -> OwnPlate? {
-        guard let stand = Stand(spec), let glass = Film.named(spec.glass.rawValue), let page = canvas(n), let fruit = canvas(270),
+        guard let stand = Stand(spec), let glass = Film(spec.glass.rawValue), let page = canvas(n), let fruit = canvas(270),
               let ink = page.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
         lay(glass, spec, stand, Paper(ink: ink), n)
         if spec.look.bubbles, !stand.solid { for bead in beads(stand, seed: spec.seed) { bead.draw(on: page, stand, n) } }
@@ -282,16 +335,9 @@ struct OwnPlate: @unchecked Sendable {
 
     /// The glass with its ice and foam, in the colours of the drink.
     private static func lay(_ glass: Film, _ spec: DrinkSpec, _ stand: Stand, _ paper: Paper, _ n: Int) {
-        let tall = [.highball, .collins, .flute, .hurricane].contains(spec.glass), bowl = [.coupe, .martini, .nickAndNora, .margarita].contains(spec.glass)
-        let kind: String? = switch spec.ice {
-        case .none, .hot: nil
-        case .cubes: tall ? "cubesTall" : bowl ? "cubesBowl" : "cubes"
-        case .bigCube: "bigCube"
-        case .sphere: "sphere"
-        case .crushed: tall ? "crushedTall" : "crushed"
-        }
+        let kind = ice(spec)
         func shape(_ name: String) -> [Float] { (Parts.all?.ice[name] ?? [1, 0.2]).map { Float($0) } }
-        let ice = kind.flatMap(Film.named), iceDepth = shape(kind ?? "")[0], foam = spec.look.foam || spec.look.foamRise > 0 ? Film.named("foam") : nil, foamShape = shape("foam")
+        let ice = kind.flatMap(Film.init), iceDepth = shape(kind ?? "")[0], foam = spec.look.foam || spec.look.foamRise > 0 ? Film("foam") : nil, foamShape = shape("foam")
 
         let bare = spec.look.fill <= 0.001, colours = bare ? [SIMD4<Float>.zero] : (spec.look.colors.isEmpty ? ["#E2C79A"] : spec.look.colors).map(pigment), top = colours[colours.count - 1]
         let paints = stand.solid ? [top] : colours
@@ -301,7 +347,7 @@ struct OwnPlate: @unchecked Sendable {
         let cloudy = step(Float(spec.look.opacity), 0.8, 1) * 0.6, layered = spec.look.layered, seed = Float(spec.seed % 628) / 100, mirrored = spec.seed % 2 == 1 && ![.copperMug, .teacup, .irishCoffee].contains(spec.glass), solid = stand.solid
 
         let profile = stand.glass.profile.map { $0.map { Float($0) } }, level = stand.profile[0].map { Float($0) }, bottom = profile[profile.count - 1][0], painted = profile[0][0]
-        let unit = 100 / Float(n), scale = Float(stand.scale), shift = Float(stand.shift), foot = Float(stand.foot), pixels = Float(glass.w) / 200, moved = stand.lower != 0
+        let unit = 100 / Float(n), scale = Float(stand.scale), shift = Float(stand.shift), foot = Float(stand.foot), pixels = Float(glass.w) / 100, moved = stand.lower != 0
         let arch = level[1] * level[3], rim = stand.glass.rim.map { Float($0) }, brim = rim[1] + rim[3] + 0.9
         // The far edge of the surface where it was painted, and where it is now.
         let oldEdge = painted - profile[0][1] * profile[0][3] - 0.6, newEdge = max(brim + 0.1, level[0] - arch - 0.6), squash = profile[0][1] * profile[0][3] / max(0.1, arch)
@@ -317,7 +363,7 @@ struct OwnPlate: @unchecked Sendable {
 
         let bands = 12
         DispatchQueue.concurrentPerform(iterations: bands) { band in
-            let d = Desk(n, max(glass.w, ice?.w ?? 0) / 2, rows: 40)
+            let d = Desk(n, max(glass.w, ice?.w ?? 0), rows: 40)
             // 0 to 3 are for reading and sums.
             let x = d[4], places = d[5], other = d[6], along = d[7], gate = d[8], icePlaces = d[9], wave = d[10], object = d[11], within = d[12], t = d[13], wall = d[14], out = d[15], spare = d[16], lies = d[17], up = d[18]
             let c = [d[19], d[20], d[21]], paint = [d[22], d[23], d[24]], more = [d[25], d[26], d[27]]
@@ -330,7 +376,7 @@ struct OwnPlate: @unchecked Sendable {
                 gate[i] = abs(along[i]) < 1.05 ? 1 : 0
                 wave[i] = 0.02 * sin(x[i] * 0.21 + seed) + 0.014 * sin(x[i] * 0.47 + seed * 2.3)
             }
-            if let ice { d.scale(along, 0.985 / 2.12 * Float(ice.w) / 2, 1.06 / 2.12 * Float(ice.w) / 2, icePlaces) }
+            if let ice { d.scale(along, 0.985 / 2.12 * Float(ice.w), 1.06 / 2.12 * Float(ice.w), icePlaces) }
 
             for j in (n * band / bands)..<(n * (band + 1) / bands) {
                 let y = foot + (Float(j) * unit - foot) / scale, line = paper.ink + j * n * 4
@@ -379,7 +425,7 @@ struct OwnPlate: @unchecked Sendable {
                 if bare { for k in 0..<3 { d.mix(c[k], 0.985, within) } }
 
                 if let ice, down > -0.77, down < iceDepth {
-                    let v = (down * 0.985 + 0.78) / (iceDepth + 0.78) * Float(ice.h) / 2
+                    let v = (down * 0.985 + 0.78) / (iceDepth + 0.78) * Float(ice.h)
                     ice.read(0, 2, icePlaces, v, lies, d)
                     d.times(lies, within, lies)
                     if down < level[3] {
@@ -430,7 +476,7 @@ struct OwnPlate: @unchecked Sendable {
                         guard under < 0.17, !solid || down <= level[3] else { continue }
                         lies[i] = within[i] * (1 - step(under, 0.152, 0.17))
                         let py = down < 0 ? down * foamShape[1] / max(0.02, level[3]) : bow * foamShape[1] + down - bow * level[3]
-                        let u = (along[i] * 0.985 + 1.06) / 2.12 * Float(foam.w) / 2, v = (py + 0.78) / (foamShape[0] + 0.78) * Float(foam.h) / 2, colour = foam.at(u, v, 0)
+                        let u = (along[i] * 0.985 + 1.06) / 2.12 * Float(foam.w), v = (py + 0.78) / (foamShape[0] + 0.78) * Float(foam.h), colour = foam.at(u, v, 0)
                         (more[0][i], more[1][i], more[2][i], spare[i]) = (colour.x, colour.y, colour.z, foam.at(u, v, 1).x * 2.5)
                     }
                     for k in 0..<3 { d.mix(c[k], more[k], lies); d.mix(paint[k], foamed[k], lies) }
@@ -457,8 +503,7 @@ struct OwnPlate: @unchecked Sendable {
         func down(_ y: Double) -> Double { (stand.foot + (y - stand.foot) * k) / unit }
         let frame = CGRect(x: across(piece.x + (piece.flipped ? -b[0] - b[2] : b[0]) * piece.sx), y: down(piece.y + b[1] * piece.sy), width: b[2] * piece.sx * k / unit, height: b[3] * piece.sy * k / unit)
         let whole = frame.insetBy(dx: -1, dy: -1).integral
-        guard let art = Bundle.drinkArt.url(forResource: piece.name, withExtension: "webp", subdirectory: "Coast/own").flatMap({ CGImageSourceCreateWithURL($0 as CFURL, nil) })
-            .flatMap({ CGImageSourceCreateImageAtIndex($0, 0, nil) }), let sheet = canvas(Int(whole.width), Int(whole.height)), let ink = sheet.data?.assumingMemoryBound(to: UInt8.self) else { return }
+        guard let art = art(piece.name), let sheet = canvas(Int(whole.width), Int(whole.height)), let ink = sheet.data?.assumingMemoryBound(to: UInt8.self) else { return }
         let w = sheet.width, h = sheet.height
         sheet.saveGState()
         if piece.flipped { sheet.translateBy(x: CGFloat(w), y: 0); sheet.scaleBy(x: -1, y: 1) }
@@ -466,7 +511,7 @@ struct OwnPlate: @unchecked Sendable {
         sheet.draw(art, in: CGRect(x: left, y: whole.maxY - frame.maxY, width: frame.width, height: frame.height))
         sheet.restoreGState()
 
-        let rim = stand.glass.rim, surface = stand.profile[0], steam = piece.name == "steam", stands = piece.behind && piece.fruit.sits != .dust, sunk = stands && !stand.solid && piece.name != "leaves" && !steam, pixels = Double(glass.w) / 200
+        let rim = stand.glass.rim, surface = stand.profile[0], steam = piece.name == "steam", stands = piece.behind && piece.fruit.sits != .dust, sunk = stands && !stand.solid && piece.name != "leaves" && !steam, pixels = Double(glass.w) / 100
         for j in 0..<h {
             let at = Double(j) + whole.minY, y = stand.foot + (at * unit - stand.foot) / k, row = ink + j * w * 4
             func fade(_ i: Int, _ part: Double) { for q in 0..<4 { row[i * 4 + q] = UInt8(Double(row[i * 4 + q]) * part) } }
@@ -534,7 +579,7 @@ struct OwnPlate: @unchecked Sendable {
 
     private static func matte(_ glass: Glassware, _ fruit: CGContext, _ stand: Stand) -> CGImage? {
         let m = fruit.width, unit = Double(m) / 100, k = stand.scale
-        guard let page = canvas(m), let wall = Film.named(glass.rawValue + "-cut")?.image, let out = page.data?.assumingMemoryBound(to: UInt8.self), let laid = fruit.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        guard let page = canvas(m), let wall = art(glass.rawValue + "-cut"), let out = page.data?.assumingMemoryBound(to: UInt8.self), let laid = fruit.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
         page.setFillColor(red: 0, green: 0, blue: 0, alpha: 1)
         page.fill(CGRect(x: 0, y: 0, width: m, height: m))
         page.draw(wall, in: CGRect(x: ((0 - 50) * k + 50 + stand.shift) * unit, y: Double(m) - (stand.foot + (100 - stand.foot) * k) * unit, width: Double(m) * k, height: Double(m) * k))
@@ -555,4 +600,12 @@ struct OwnPlate: @unchecked Sendable {
 extension PaintCut {
     /// Where a print stands, whether it was painted for the catalog or put together for a drink of somebody's own.
     static func of(_ key: String) -> PaintCut? { all[key] ?? OwnPlate.cut(key) }
+}
+
+extension PaintRest {
+    static func of(_ key: String) -> PaintRest? { all[key] ?? OwnPlate.rest(key) }
+
+    init(rim: [Double], rows: String, lid: String, lumps: [[Double]], fruit: [[Double]], isOpaque: Bool, hasCrust: Bool) {
+        (self.rim, self.rows, self.lid, self.lumps, self.fruit, self.isOpaque, self.hasCrust) = (rim, rows, lid, lumps, fruit, isOpaque, hasCrust)
+    }
 }

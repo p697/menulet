@@ -1,4 +1,5 @@
 import Catalog
+import Engine
 import Ink
 import Screens
 import SwiftUI
@@ -52,18 +53,57 @@ enum OwnPlateSheets {
         return menu
     }()
 
+    /// The first page with a drink of one's own standing ready.
+    private struct Front: View {
+        let pick: Recipe
+        var body: some View {
+            let marks = ["mojito", "negroni", "aviation"].enumerated().compactMap { index, id in
+                Sample.catalog.recipe(id).map { DayMark(day: Day(year: 2026, month: 10, day: 2 + index * 3), title: $0.name, recipe: $0, colors: $0.look.colors, isDrunk: true) }
+            }
+            MenuScreen(model: MenuPreview.model(Sample.menu.all), date: Sample.date,
+                       today: TodayPage(day: Day(year: 2026, month: 10, day: 21), pick: pick, reason: nil, marks: Dictionary(uniqueKeysWithValues: marks.map { ($0.day, $0) }), months: MonthPage.pages(of: marks))) { _ in }
+        }
+    }
+
+    @MainActor private static func page(_ style: DrinkMenu.PosterStyle, _ page: Int) -> DrinkMenuArtPage {
+        var menu = mixed
+        menu.selectedPosterStyle = style
+        return DrinkMenuArtPage(menu: menu, catalog: Sample.catalog, page: page)
+    }
+
+    /// The recipe itself, its card, and the book they are all in.
+    @MainActor private static var pages: [GallerySheet] {
+        let own = mixed.drinks.map(\.snapshot.recipe)
+        return [
+            GallerySheet("own-recipe") { Phone(height: 1500) { RecipePreview(own[2]) } },
+            GallerySheet("own-share") { DrinkShareCard(recipe: own[3], catalog: Sample.catalog, date: Sample.date) },
+            GallerySheet("own-share-photo") {
+                DrinkShareCard(log: LogEntry(recipeID: own[8].id, title: own[8].name, date: Sample.date, rating: 5, photo: SamplePhoto.jpeg, snapshot: RecipeSnapshot(recipe: own[8])), catalog: Sample.catalog, photo: SamplePhoto.image)
+            },
+            GallerySheet("own-month") {
+                let marks = own.enumerated().map { DayMark(day: Day(year: 2026, month: 10, day: 2 + $0 * 2), title: $1.name, recipe: $1, colors: $1.look.colors, isDrunk: true) }
+                return Phone(height: 1500) { MonthScreen(page: MonthPage.pages(of: marks)[0], catalog: Sample.catalog, isCurrent: true, repaint: { _ in }) { _ in } }
+            },
+            GallerySheet("own-journal") {
+                Phone(height: 1700) { JournalPreview(entries: own.enumerated().map { LogEntry(recipeID: $1.id, title: $1.name, date: Sample.date.addingTimeInterval(Double(-$0) * 86_400), rating: 4, snapshot: RecipeSnapshot(recipe: $1)) }) }
+            },
+        ]
+    }
+
+    @MainActor private static var fronts: [GallerySheet] {
+        mixed.drinks.map(\.snapshot.recipe).enumerated().map { index, recipe in GallerySheet("own-front-\(index)") { Phone { Front(pick: recipe) } } }
+    }
+
     @MainActor private static var styles: [GallerySheet] {
         DrinkMenu.PosterStyle.allCases.map { style in
-            GallerySheet("own-style-\(style.rawValue)") {
-                var menu = mixed
-                menu.selectedPosterStyle = style
-                return DrinkMenuArtPage(menu: menu, catalog: Sample.catalog, page: 0)
-            }
+            GallerySheet("own-style-\(style.rawValue)") { page(style, 0) }
+        } + DrinkMenu.PosterStyle.allCases.filter { $0.capacity < 9 }.map { style in
+            GallerySheet("own-style-\(style.rawValue)-2") { page(style, 1) }
         }
     }
 
     @MainActor static var sheets: [GallerySheet] {
-        styles + [
+        styles + fronts + pages + [
             GallerySheet("own-glasses") {
                 Wall(across: 6, drinks: [Ice.none, .cubes, .bigCube, .sphere, .crushed, .hot].enumerated().flatMap { row, ice in
                     Glassware.allCases.enumerated().map { drink($0 + row * 20, $1, ice, tones[($0 + row * 2) % tones.count], opacity: $0 % 4 == 3 ? 0.9 : 0.4, foam: row == 0 && $0 % 5 == 1) }

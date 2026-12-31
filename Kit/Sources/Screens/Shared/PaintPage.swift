@@ -58,7 +58,7 @@ struct PaintBackdrop: View {
             let left = page.origin.x - corner.x, top = page.origin.y - corner.y
             let stand = PaintStand(stage.drink ?? drink, in: area.offsetBy(dx: left, dy: top), fade: top + area.maxY + fade, aside: aside)
             Group {
-                let canvas = PaintCanvas(stage, stand: stand, print: drink?.id)
+                let canvas = PaintCanvas(stage, stand: stand, print: drink?.print)
                 if isFacingPane { canvas.mask { thinning } } else { canvas }
             }
             .frame(width: sheet.size.width, height: stand.fade)

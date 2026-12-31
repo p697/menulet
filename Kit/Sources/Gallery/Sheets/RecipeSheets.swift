@@ -82,12 +82,14 @@ enum RecipeSheets {
 }
 
 struct RecipePreview: View {
-    let id: String
-    var pantry = Sample.pantry
-    var showsFavoriteHint = false
+    let recipe: Recipe
+    let pantry: Pantry
+    let showsFavoriteHint: Bool
+
+    init(id: String, pantry: Pantry = Sample.pantry, showsFavoriteHint: Bool = false) { self.init(Sample.catalog.recipe(id)!, pantry: pantry, showsFavoriteHint: showsFavoriteHint) }
+    init(_ recipe: Recipe, pantry: Pantry = Sample.pantry, showsFavoriteHint: Bool = false) { (self.recipe, self.pantry, self.showsFavoriteHint) = (recipe, pantry, showsFavoriteHint) }
 
     var body: some View {
-        let recipe = Sample.catalog.recipe(id)!
         let match = Matcher(catalog: Sample.catalog).match(recipe, pantry: pantry)
         RecipeDetailScreen(
             model: .init(recipe: recipe, strength: StrengthEstimator(catalog: Sample.catalog).estimate(recipe), lines: match.lines,

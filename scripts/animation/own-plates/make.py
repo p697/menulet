@@ -190,6 +190,8 @@ def cut(name):
     i,shapes=TR[name]; a,m=load(i)
     if name in ROUND:  # below the drink's surface a wheel is what it is on its other side
         cx,cy,hid=ROUND[name]; w=nd.gaussian_filter(hid.astype(float),1.5)[...,None]; a=a*(1-w)+samp(a,2*cx-X,2*cy-Y)*w
+    if name=='jasmine':  # the rim it stood behind runs over a petal
+        r=(slice(int(.147*n),int(.172*n)),slice(int(.48*n),int(.54*n))); b=nd.gaussian_filter1d(a[r[0].stop+4,r[1]],3,axis=0); u=b*.97; t=np.linspace(0,1,r[0].stop-r[0].start)[:,None,None]; a=a.copy(); a[r]=u*(1-t)+b*t
     s=Image.new('L',(n*2,n*2)); d=ImageDraw.Draw(s)
     for pl in shapes: d.polygon([(x*n/50,y*n/50) for x,y in pl],fill=255)
     p=np.asarray(s.resize((n,n),Image.LANCZOS))/255.>.5
@@ -250,20 +252,23 @@ SMALL=dict(jasmine=(.95,.68),coriander=(.62,.62),flower=(.9,.9))
 DIAM=dict(coupe=9.5,martini=10.5,nickAndNora=7,rocks=8.5,highball=7,collins=6.2,copperMug=8.5,wine=7.5,flute=5.5,hurricane=7.5,tiki=8,shot=5.2,margarita=11,snifter=7,irishCoffee=7.5,julep=8.8,teacup=8.5)  # cm across the mouth
 ICE=dict(cubes='mexican_firing_squad',cubesTall='perroquet_tomate',cubesBowl='ward_eight',bigCube='fancy_free',sphere='rusty_nail',crushed='bitter_mai_tai',crushedTall='absinthe_frappe')
 GLASSES=list(DIAM)
-def quarters(ink,b,c,d):
-    g=lambda v:np.repeat(np.clip(v,0,1)[...,None],3,2); return im(np.vstack([np.hstack([ink,g(b)]),np.hstack([g(c),g(d)])]))
+def sheets(path,ink,t,room,thing):
+    """The ink; the paint on it; and, half as large, where the drink can be beside where the thing is."""
+    g=lambda v:np.repeat(np.clip(v,0,1)[...,None],3,2); im(ink).save(path+'.webp',quality=90,method=6); im(g(t)).save(path+'-t.webp',quality=90,method=6)
+    a,b=[im(g(v)) for v in (room,thing)]; s=(a.width//2,a.height//2); m=Image.new('RGB',(s[0]*2,s[1])); [m.paste(v.resize(s,Image.BOX),(k*s[0],0)) for k,v in enumerate((a,b))]; m.save(path+'-m.webp',quality=90,method=6)
 def im(a): return Image.fromarray((np.clip(a,0,1)*255+.5).astype('uint8'))
 def main(out):
-    os.makedirs(out,exist_ok=True); J=dict(glasses={},ice={},fruit={}); f=lambda v:[round(float(q),2) for q in v]
+    os.makedirs(out,exist_ok=True); J=dict(glasses={},ice={},fruit={},lumps={}); lying=json.load(open(A+'rest.json')); f=lambda v:[round(float(q),2) for q in v]
     for g in GLASSES:
-        v=vessel(g); quarters(v.ink,v.t/2.5,v.room(.95),v.m[...,0]).save(f'{out}/{g}.webp',quality=90,method=6)
+        v=vessel(g); sheets(f'{out}/{g}',v.ink,v.t/2.5,v.room(.95),v.m[...,0])
         o=v.m[...,0]>.5; ys,xs=np.where(o); J['glasses'][g]=dict(rim=f(v.rim if not v.solid else [v.well[0],v.well[1],v.well[2]+1.5,v.well[3]+1.2]),profile=[f(r) for r in np.array([[y,*[np.interp(y,v.pr[:,0],v.pr[:,k]) for k in (1,2,3)]] for y in np.linspace(v.pr[0,0],v.pr[-1,0],13)])],
             box=f([xs.min()/n*100,ys.min()/n*100,xs.max()/n*100,ys.max()/n*100]),across=DIAM[g],**(dict(solid=1) if v.solid else {}))
         Image.fromarray(np.dstack([np.clip(v.m[...,0],0,1)*255,np.clip(v.m[...,1],0,1)*255,np.zeros((n,n))]).astype('uint8')).resize((270,270),Image.LANCZOS).save(f'{out}/{g}-cut.webp',quality=80)
     for k,i in [*ICE.items(),('foam','clover_leaf')]:
         d=field(i) if i in HULL else Part(i); p=d.pr[0]; a=p[1]; low=min(3.4,(d.pr[-1,0]-p[0])/a+.1) if k!='foam' else .6; W=460; H=int(W*(low+.78)/2.12); x=p[2]+a*(-1.06+2.12*np.arange(W)/W)[None].repeat(H,0); y=p[0]+a*(-.78+(low+.78)*np.arange(H)/H)[:,None].repeat(W,1)
         fade=1-smooth(y,d.pr[-1,0]-4,d.pr[-1,0]+1); lie=samp(d.lie,x,y)*fade if k!='foam' else np.ones((H,W)); rise=samp(d.rise,x,y) if k!='foam' else np.zeros((H,W))
-        quarters(samp(d.ink,x,y),samp(d.t,x,y)/2.5,lie,rise).save(f'{out}/{k}.webp',quality=90,method=6); J['ice'][k]=[round(low,3),round(float(p[3]),3)]
+        sheets(f'{out}/{k}',samp(d.ink,x,y),samp(d.t,x,y)/2.5,lie,rise); J['ice'][k]=[round(low,3),round(float(p[3]),3)]
+        if k in('cubes','cubesTall','cubesBowl','bigCube','sphere'): J['lumps'][k]=[[round(float(v),4) for v in ((q[0]*100-p[2])/a,(q[1]*100-p[0])/a,q[2]*100/a,*q[3:])] for q in lying[i].get('ice',[])]
     for k,(get,plate,at,how,to) in SITS.items():
         a,al=get(); ys,xs=np.where(al>.05); l,r,u,b=max(0,xs.min()-2),min(n,xs.max()+3),max(0,ys.min()-2),min(n,ys.max()+3); rm=[v*100 for v in Q[plate]['rim']]; at=at or (rm[0]+rm[2],rm[1]-(3.6 if k=='appleSlice' else 0)); sx,sy=SMALL.get(k,(1,1))
         if how in('whole','heap'): at=(rm[0],rm[1]) if how=='whole' else at; unit=[rm[2],rm[3]]

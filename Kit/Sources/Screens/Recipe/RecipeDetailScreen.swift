@@ -277,6 +277,9 @@ public struct RecipeDetailScreen: View {
                 .accessibilityAction { stage.finish() }
                 .accessibilityIdentifier("recipe.glass")
             VStack(alignment: .leading, spacing: 5) {
+                if recipe.isPersonal, let stamp = actions.stamp {
+                    Text(verbatim: stamp).font(InkFont.hand(20)).foregroundStyle(theme.accent)
+                }
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline, spacing: 11) { names(echo).fixedSize() }
                     VStack(alignment: .leading, spacing: 1) { names(echo) }
@@ -330,7 +333,7 @@ public struct RecipeDetailScreen: View {
         if drink != nil { painted(on: page, point: point) } else { printed(point: point) }
     }
 
-    /// The reader's own drinks and edited ones, which have no print to paint on.
+    /// Without a picture, or on a device that cannot paint.
     private func printed(point: @escaping (Int) -> Void) -> some View {
         VStack(spacing: 5) {
             if recipe.isPersonal {
