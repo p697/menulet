@@ -15,7 +15,7 @@ struct PlusPlaces: PreferenceKey {
 struct PlusLeaves: View {
     let menu: DrinkMenu
     let catalog: Catalog
-    /// In the order they are leafed through.
+    /// In the order they are leafed through, as they hang.
     let styles: [DrinkMenu.PosterStyle]
     let places: [DrinkMenu.PosterStyle: Anchor<CGRect>]
     @Binding var shown: DrinkMenu.PosterStyle?
@@ -47,6 +47,7 @@ struct PlusLeaves: View {
                         let from = home ?? box
                         VStack(spacing: 0) {
                             MenuPicture(menu: painted(style), catalog: catalog, small: abs(i - index) > 0, measured: { heights[style] = $0 })
+                                .environment(\.layoutDirection, direction)
                                 .frame(width: box.width, height: box.height)
                                 .scaleEffect(still ? 1 : scale)
                                 .frame(height: box.height)
@@ -63,6 +64,8 @@ struct PlusLeaves: View {
                 }
             }
             .frame(width: size.width, height: size.height)
+            // Places on the wall and the finger are both measured from the left, in every language.
+            .environment(\.layoutDirection, .leftToRight)
             .contentShape(.rect)
             .onTapGesture { leave() }
             .highPriorityGesture(drag(size, along: along))

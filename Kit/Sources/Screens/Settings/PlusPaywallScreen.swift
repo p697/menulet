@@ -91,7 +91,7 @@ public struct PlusPaywallScreen: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { page = $0 }
         .accessibilityHidden(held != nil)
         .overlayPreferenceValue(PlusPlaces.self) { places in
-            if held != nil { PlusLeaves(menu: shown, catalog: catalog, styles: PlusPaintings.styles(shown), places: places, shown: $held) }
+            if held != nil { PlusLeaves(menu: shown, catalog: catalog, styles: PlusPaintings.hung(shown), places: places, shown: $held) }
         }
         // Pulled down, the painting goes back, not the page.
         .interactiveDismissDisabled(held != nil)
@@ -199,6 +199,12 @@ struct PlusPaintings: View {
     static func styles(_ menu: DrinkMenu) -> [DrinkMenu.PosterStyle] {
         let asked = menu.selectedPosterStyle
         return PlusAccess.paintings.filter { $0 == asked } + PlusAccess.paintings.filter { $0 != asked }
+    }
+
+    /// The same, row by row, as one reads the wall.
+    static func hung(_ menu: DrinkMenu) -> [DrinkMenu.PosterStyle] {
+        let styles = styles(menu)
+        return rows(of: styles.count).flatMap { $0.map { styles[$0] } }
     }
 
     var body: some View {

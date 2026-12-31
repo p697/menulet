@@ -1000,11 +1000,19 @@ struct PigmentPage<Over: View>: View {
     /// The page as it was, its glasses without the paint, and the same glasses where the new page has them.
     private func move() async {
         defer { withAnimation(.easeOut(duration: 0.5)) { hasMoved = true } }
-        guard let before, let old = await MenuPigments.sketch(before), let new = await MenuPigments.sketch(order),
-              let was = await MenuPigments.printed(before.at(MenuPress.cover.width), for: .page), !Task.isCancelled else { return }
-        under = was
-        guard (try? await Task.sleep(for: .seconds(0.9))) != nil else { return }
-        withAnimation(.easeInOut(duration: 0.5)) { (sketch, under) = ((order.page, old), nil) }
+        guard let before, let old = await MenuPigments.sketch(before), let new = await MenuPigments.sketch(order), !Task.isCancelled else { return }
+        withAnimation(.easeOut(duration: 0.2)) { sketch = (order.page, old) }
+        // The old painting is mostly still there. Where it has to be painted again and that takes long, its glasses do.
+        let small = before.at(MenuPress.cover.width), painting = Task { await MenuPigments.printed(small, for: .page) }
+        defer { painting.cancel() }
+        for _ in 0..<12 where MenuPigments.ready(small) == nil {
+            guard (try? await Task.sleep(for: .seconds(0.1))) != nil else { return }
+        }
+        if let was = MenuPigments.ready(small) {
+            withAnimation(.easeOut(duration: 0.35)) { (sketch, under) = (nil, was) }
+            guard (try? await Task.sleep(for: .seconds(1.1))) != nil else { return }
+            withAnimation(.easeInOut(duration: 0.5)) { (sketch, under) = ((order.page, old), nil) }
+        }
         guard (try? await Task.sleep(for: .seconds(0.45))) != nil else { return }
         withAnimation(.spring(duration: 1.1, bounce: 0.08)) { sketch = (order.page, new) }
         try? await Task.sleep(for: .seconds(1.0))
