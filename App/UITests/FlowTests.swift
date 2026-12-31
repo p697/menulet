@@ -93,7 +93,6 @@ final class HomeBarFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-seed-cabinet", "-seed-replay"]
         app.launch()
         app.openChapter(.journal)
-        app.buttons["folio.journal"].tap()
         let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS '尼格罗尼'")).firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 5))
         entry.tap()
@@ -327,7 +326,7 @@ final class HomeBarFlowTests: XCTestCase {
         XCTAssertTrue(keep.waitForExistence(timeout: 10))
         XCTAssertEqual(keep.label, "收藏")
         keep.tap()
-        let hint = app.staticTexts["我的收藏"]
+        let hint = app.staticTexts["喜欢"]
         XCTAssertTrue(hint.waitForExistence(timeout: 3))
         XCTAssertEqual(keep.label, "取消收藏")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "第一次收藏"; shot.lifetime = .keepAlways; add(shot)

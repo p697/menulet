@@ -476,14 +476,19 @@ float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
     const float ragged = (grain(q * 3.1f) - .5f) * .10f + (grain(q * 9) - .5f) * .035f;
     const float cloud = grain(q * 2.1f + 40) * .65f + grain(q * 6.3f + 7) * .35f;
 
-    const float2 base = floor(q - .5f);
+    const int rows = max(1, (total + columns - 1) / columns);
+    const float top = floor(q.y - .5f);
     for (int k = 0; k < 4; k++) {
-        const float2 c = base + float2(k & 1, k >> 1);
-        if (c.x < 0 || c.y < 0 || c.x >= columns) { continue; }
-        const int n = int(c.y) * columns + int(c.x);
-        if (n >= total) { continue; }
+        const float y = top + (k >> 1);
+        if (y < 0 || y >= rows) { continue; }
+        // Some rows hold a drop less than others and space them wider, so that any number makes a whole sheet.
+        const int first = int(y) * total / rows, length = (int(y) + 1) * total / rows - first;
+        const float wide = float(columns) / max(length, 1);
+        const float2 c = float2(floor(q.x / wide - .5f) + (k & 1), y);
+        if (c.x < 0 || c.x >= length) { continue; }
+        const int n = first + int(c.x);
         const float s = hash(c + 3.1f), s2 = hash(c * 1.7f + 11.f), s3 = hash(c.yx * 2.3f + 5.f);
-        const float2 center = c + .5f + (float2(s, s2) - .5f) * .16f;
+        const float2 center = float2((c.x + .5f) * wide, y + .5f) + (float2(s, s2) - .5f) * .16f;
         const float2 v = q - center;
         if (dot(v, v) > .50f) { continue; }
         const float angle = atan2(v.y, v.x);

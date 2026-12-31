@@ -37,9 +37,7 @@ final class PaperSheetFlowTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-skip-onboarding"]
         #endif
         app.launch()
-        app.openChapter(.journal)
-        XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 5))
-        app.buttons["menu.settings"].tap()
+        app.openSettings()
         XCTAssertTrue(app.buttons["settings.language"].waitForExistence(timeout: 5))
         app.buttons["settings.language"].tap()
         try checkPaper(app, title: "应用语言", name: "语言_初始")
@@ -52,7 +50,7 @@ final class PaperSheetFlowTests: XCTestCase {
         let header = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: close.frame.midY / app.frame.height))
         header.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
-        app.buttons["menu.settings"].tap()
+        app.buttons["colours.settings"].tap()
         XCTAssertTrue(app.buttons["settings.close"].waitForExistence(timeout: 5))
         app.buttons["settings.close"].tap()
     }

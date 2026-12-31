@@ -134,6 +134,9 @@ struct PaintShelf: View {
     let photo: ShelfPhoto?
     /// Looking one up; the page around makes room for that.
     @Binding var searching: Bool
+    @Binding var stocked: [IngredientID]
+    /// The everyday things were offered and taken, or not wanted. Until then nobody is told to buy anything.
+    @Binding var answeredEveryday: Bool
     /// The shelf goes along with a finger on its head, and is told how it was let go.
     let slide: (ShelfSlide) -> Void
     let actions: ShelfActions
@@ -143,8 +146,6 @@ struct PaintShelf: View {
     @State private var query = ""
     /// How much of the shelf the keyboard covers.
     @State private var keyboard: CGFloat = 0
-    /// What one tap put here together, until the shelf is closed.
-    @State private var stocked: [IngredientID] = []
     @State private var pointed: IngredientID?
     @State private var choosingPhoto = false
     /// Pans of the photo that have had their turn to light up.
@@ -288,7 +289,10 @@ struct PaintShelf: View {
         ScrollViewReader { paper in
             ScrollView {
                 let list = shown
-                if part == .kitchen, !searching { everyday }
+                // Once answered it is no longer at the foot, but it still stands with the things it is about.
+                if part == .kitchen, !searching, !offersEveryday, EverydayOffer.missing(supply).count > 3 {
+                    EverydayOffer(supply: supply, actions: actions, stocked: $stocked)
+                }
                 if !sought.isEmpty, list.isEmpty {
                     Text(L10n.tr("没找到“{0}”", sought)).font(InkFont.body(17)).foregroundStyle(theme.inkSoft)
                         .lineLimit(2).multilineTextAlignment(.center)
@@ -318,38 +322,15 @@ struct PaintShelf: View {
         }
     }
 
-    /// The things most kitchens have, in one tap: named as they are added, and taken back the same way.
-    @ViewBuilder private var everyday: some View {
-        let missing = Kitchen.items().filter { !supply.owned.contains($0) }, added = stocked.filter(supply.owned.contains)
-        if !added.isEmpty {
-            HStack(spacing: 14) {
-                Text(L10n.count("新添 {0} 样", added.count)).foregroundStyle(theme.inkSoft)
-                Button { actions.unstock(added); stocked = [] } label: {
-                    Text(L10n.tr("撤销")).foregroundStyle(theme.accent).frame(minHeight: 44).contentShape(.rect)
-                }
-                .accessibilityIdentifier("shelf.everyday.undo")
-                Spacer(minLength: 0)
-            }
-            .font(InkFont.body(16)).padding(.horizontal, 19)
-        } else if missing.count > 3 {
-            Button { stocked = missing; actions.stock(missing) } label: {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(verbatim: "＋ " + L10n.tr("常见的都放上")).font(InkFont.body(16)).foregroundStyle(theme.accent)
-                    Text(verbatim: names(of: missing)).font(InkFont.body(13)).foregroundStyle(theme.inkSoft)
-                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(.rect)
-            }
-            .padding(.horizontal, 19).padding(.bottom, 6).accessibilityIdentifier("shelf.everyday")
-        }
+    private var offersEveryday: Bool {
+        !searching && (!EverydayOffer.added(stocked, supply).isEmpty || !answeredEveryday && EverydayOffer.stands(supply))
     }
 
-    private func names(of ids: [IngredientID]) -> String {
-        ids.compactMap { Catalog.shared[$0]?.panName }.joined(separator: L10n.listSeparator)
-    }
-
+    /// What to do next, the free thing before the one that costs money.
     @ViewBuilder private var foot: some View {
-        if let suggested, let next = supply.next, !next.unlocks.isEmpty, !supply.owned.contains(suggested.id), !searching,
+        if offersEveryday {
+            EverydayOffer(supply: supply, actions: actions, stocked: $stocked) { answeredEveryday = true }
+        } else if let suggested, let next = supply.next, !next.unlocks.isEmpty, !supply.owned.contains(suggested.id), !searching,
            ingredients.contains(where: { $0.id == suggested.id }) {
             Button {
                 part = ShelfPart.of(suggested.kind)
@@ -434,6 +415,70 @@ struct PaintShelf: View {
     private func choice(_ words: String) -> some View {
         Text(verbatim: words).font(InkFont.item(17)).lineLimit(1).minimumScaleFactor(0.7).frame(minHeight: 44).contentShape(.rect)
     }
+}
+
+/// The things most kitchens have, in one tap: named before they are added, and taken back the same way.
+public struct EverydayOffer: View {
+    let supply: ColourPantry
+    let actions: ShelfActions
+    @Binding var stocked: [IngredientID]
+    /// Under the card there is one line for the names.
+    var isOneLine = false
+    /// Called when they are taken or not wanted. Without it there is nothing to say no to.
+    var answered: (() -> Void)?
+    @Environment(\.inkTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    public static let answeredKey = "shelf.everyday.answered"
+    static let height: CGFloat = 56
+
+    nonisolated static func missing(_ supply: ColourPantry) -> [IngredientID] { Kitchen.items().filter { !supply.owned.contains($0) } }
+    nonisolated static func added(_ stocked: [IngredientID], _ supply: ColourPantry) -> [IngredientID] { stocked.filter(supply.owned.contains) }
+    /// Worth saying: something stands at home already, the everyday things do not, and they would make more of it.
+    nonisolated static func stands(_ supply: ColourPantry) -> Bool { !supply.owned.isEmpty && missing(supply).count > 3 && supply.everyday != 0 }
+
+    public var body: some View {
+        let missing = Self.missing(supply), added = Self.added(stocked, supply)
+        HStack(spacing: 14) {
+            if !added.isEmpty {
+                Text(L10n.count("新添 {0} 样", added.count)).foregroundStyle(theme.inkSoft)
+                Button { change { actions.unstock(added); stocked = [] } } label: {
+                    Text(L10n.tr("撤销")).foregroundStyle(theme.accent).frame(minHeight: 44).contentShape(.rect)
+                }
+                .accessibilityIdentifier("shelf.everyday.undo")
+                Spacer(minLength: 0)
+            } else {
+                Button {
+                    change { stocked = missing; actions.stock(missing); answered?() }
+                    InkFeedback.added()
+                } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(alignment: .firstTextBaseline, spacing: 9) {
+                            Text(verbatim: "＋ " + L10n.tr("常见的都放上")).foregroundStyle(theme.accent)
+                            if let more = supply.everyday, more > 0 { Text(L10n.count("多调 {0} 杯", more)).font(InkFont.body(15)).foregroundStyle(theme.inkSoft) }
+                        }
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        Text(verbatim: missing.compactMap { Catalog.shared[$0]?.panName }.joined(separator: L10n.listSeparator))
+                            .font(InkFont.body(13)).foregroundStyle(theme.inkSoft).multilineTextAlignment(.leading)
+                            .lineLimit(isOneLine ? 1 : nil).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(.rect)
+                }
+                .accessibilityIdentifier("shelf.everyday")
+                if let answered {
+                    Button { change(answered) } label: {
+                        Image(systemName: "xmark").font(.system(size: 14)).foregroundStyle(theme.inkSoft).frame(width: 44, height: 44).contentShape(.rect)
+                    }
+                    .padding(.trailing, -14)
+                    .accessibilityLabel(L10n.tr("跳过")).accessibilityIdentifier("shelf.everyday.skip")
+                }
+            }
+        }
+        .buttonStyle(.plain).font(InkFont.body(16)).padding(.horizontal, 19).padding(.bottom, 6)
+        .frame(minHeight: Self.height)
+    }
+
+    private func change(_ make: () -> Void) { withAnimation(reduced ? nil : .easeInOut(duration: 0.38), make) }
 }
 
 /// How far the keyboard reaches up over a view that stays where it is.

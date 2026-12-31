@@ -19,9 +19,25 @@ struct ColourCardTests {
         }
     }
 
+    /// One more drink never leaves a drop alone in a row of its own.
+    @Test func anyNumberMakesAWholeSheet() {
+        for area in areas {
+            for count in Array(1...40) + Array(385...470) {
+                let grid = ColourGrid(count: count, in: area), rows = (0..<grid.rows).map(grid.drops(inRow:))
+                #expect(rows.first?.lowerBound == 0 && rows.last?.upperBound == count && zip(rows, rows.dropFirst()).allSatisfy { $0.upperBound == $1.lowerBound })
+                #expect((rows.map(\.count).max() ?? 0) - (rows.map(\.count).min() ?? 0) <= 1 && rows.map(\.count).max() == grid.columns, "\(count) in \(area)")
+                #expect(rows.enumerated().allSatisfy { row, drops in drops.allSatisfy { grid.row(of: $0) == row } })
+                #expect(area.insetBy(dx: -0.01, dy: -0.01).contains(grid.bounds))
+                #expect(ColourGrid(count: count, in: area, columns: grid.columns) == grid)
+                let drops = (0..<count).map { ColourDrop(id: "\($0)", colors: [RGB(r: Double($0 % 7) / 7, g: Double($0 % 11) / 11, b: 0.4)], had: true) }
+                #expect(Set(ColourDrop.arranged(drops, on: grid)) == Set(drops))
+            }
+        }
+    }
+
     @Test func cornersAreHeldPastTheEdgeUntilTheFingerLeaves() {
         for area in areas {
-            let grid = ColourGrid(count: 393, in: area), card = grid.bounds, last = grid.columns - 1
+            let grid = ColourGrid(count: 393, in: area), card = grid.bounds, last = grid.drops(inRow: 0).upperBound - 1
             #expect(grid.drop(at: CGPoint(x: card.maxX + 30, y: card.minY - 20), slack: 44, over: 24, count: 393) == last)
             #expect(grid.drop(at: CGPoint(x: card.minX - 30, y: card.minY - 20), slack: 44, over: 24, count: 393) == 0)
             #expect(grid.drop(at: CGPoint(x: card.midX, y: card.minY - 30), slack: 44, over: 24, count: 393) == nil)

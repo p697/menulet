@@ -18,12 +18,16 @@ public struct ColourDrop: Identifiable, Hashable, Sendable {
 
     /// Down the card the colours turn: clear, blue, green, yellow, amber, red, pink. Across it they deepen. Two rows share
     /// one step of the turn, so neighbours stay close both ways.
-    public static func arranged(_ drops: [ColourDrop], columns: Int) -> [ColourDrop] {
-        guard columns > 0 else { return drops }
+    public static func arranged(_ drops: [ColourDrop], on grid: ColourGrid) -> [ColourDrop] {
+        guard grid.count == drops.count else { return drops }
         let turned = drops.map { ($0, $0.tone) }.sorted { ($0.1.turn, $0.0.id) < ($1.1.turn, $1.0.id) }
-        return stride(from: 0, to: turned.count, by: columns * 2).flatMap { start in
-            let step = turned[start..<min(start + columns * 2, turned.count)].sorted { ($1.1.light, $0.0.id) < ($0.1.light, $1.0.id) }.map(\.0)
-            return step.indices.filter { $0 % 2 == 0 }.map { step[$0] } + step.indices.filter { $0 % 2 == 1 }.map { step[$0] }
+        return stride(from: 0, to: grid.rows, by: 2).flatMap { row in
+            let upper = grid.drops(inRow: row), lower = row + 1 < grid.rows ? grid.drops(inRow: row + 1) : upper.upperBound..<upper.upperBound
+            let step = turned[upper.lowerBound..<lower.upperBound].sorted { ($1.1.light, $0.0.id) < ($0.1.light, $1.0.id) }.map(\.0)
+            guard !lower.isEmpty else { return step }
+            // By turns into the two rows, the longer one first.
+            let first = upper.count < lower.count ? 1 : 0
+            return step.indices.filter { $0 % 2 == first }.map { step[$0] } + step.indices.filter { $0 % 2 != first }.map { step[$0] }
         }
     }
 
@@ -42,8 +46,11 @@ public struct ColourDrop: Identifiable, Hashable, Sendable {
     }
 }
 
-/// How a card of drops fills a page: as many columns as make them largest while all still fit.
+/// How a card of drops fills a page: as many columns as make them largest while all still fit. Any number makes a whole sheet: what
+/// the last row would lack is shared out, a row here and there holding one drop less and spacing the rest a little wider.
 public struct ColourGrid: Equatable, Sendable {
+    public let count: Int
+    /// In the longest rows.
     public let columns: Int
     public let rows: Int
     public let cell: CGFloat
@@ -56,10 +63,9 @@ public struct ColourGrid: Equatable, Sendable {
             let cell = min(area.width / CGFloat(columns), area.height / CGFloat(max(rows, 1)))
             if cell > best.cell { best = (columns, cell) }
         }
-        columns = best.columns
-        rows = (count + best.columns - 1) / max(best.columns, 1)
-        cell = best.cell
-        origin = CGPoint(x: area.midX - CGFloat(best.columns) * best.cell / 2, y: area.minY + max(0, area.height - CGFloat(rows) * best.cell) / 2)
+        // On a wide page the last row can lack so much that every row is shorter.
+        let rows = max(1, (count + best.columns - 1) / best.columns)
+        self.init(count: count, in: area, columns: (count + rows - 1) / rows)
     }
 
     /// The same arrangement in another area: every drop keeps its row and its column, and the sheet comes nearer or steps back
@@ -67,12 +73,12 @@ public struct ColourGrid: Equatable, Sendable {
     public init(count: Int, in area: CGRect, columns: Int) {
         let columns = max(1, columns), rows = (count + columns - 1) / columns
         let cell = min(area.width / CGFloat(columns), area.height / CGFloat(max(rows, 1)))
-        (self.columns, self.rows, self.cell) = (columns, rows, cell)
+        (self.count, self.columns, self.rows, self.cell) = (count, columns, rows, cell)
         origin = CGPoint(x: area.midX - CGFloat(columns) * cell / 2, y: area.minY + max(0, area.height - CGFloat(rows) * cell) / 2)
     }
 
     private init(_ other: ColourGrid, cell: CGFloat? = nil, origin: CGPoint) {
-        (columns, rows, self.cell) = (other.columns, other.rows, cell ?? other.cell)
+        (count, columns, rows, self.cell) = (other.count, other.columns, other.rows, cell ?? other.cell)
         self.origin = origin
     }
 
@@ -89,8 +95,15 @@ public struct ColourGrid: Equatable, Sendable {
     /// The same card on a sheet that starts further up and left.
     public func moved(by shift: CGPoint) -> ColourGrid { ColourGrid(self, origin: CGPoint(x: origin.x + shift.x, y: origin.y + shift.y)) }
 
+    /// Metal counterpart: `paintColours`.
+    public func drops(inRow row: Int) -> Range<Int> { rows > 0 ? row * count / rows..<(row + 1) * count / rows : 0..<0 }
+
+    public func row(of index: Int) -> Int { count > 0 ? ((index + 1) * rows - 1) / count : 0 }
+
     public func center(of index: Int) -> CGPoint {
-        CGPoint(x: origin.x + (CGFloat(index % columns) + 0.5) * cell, y: origin.y + (CGFloat(index / columns) + 0.5) * cell)
+        let row = row(of: index), drops = drops(inRow: row)
+        let wide = cell * CGFloat(columns) / CGFloat(max(drops.count, 1))
+        return CGPoint(x: origin.x + (CGFloat(index - drops.lowerBound) + 0.5) * wide, y: origin.y + (CGFloat(row) + 0.5) * cell)
     }
 
     /// The drop a finger means: the nearest one that can be chosen. Past the edge it is still the outermost one, until the

@@ -74,6 +74,17 @@ final class GuestMenuFlowTests: XCTestCase {
         XCTAssertTrue(glasses.firstMatch.waitForExistence(timeout: 8))
         XCTAssertEqual(glasses.count, 2)
         capture(app, "请客_这个月的画")
+        // A glass opens what was written about it, and from there its recipe.
+        glasses.firstMatch.tap()
+        let recipe = app.buttons["entry.recipe"]
+        XCTAssertTrue(recipe.waitForExistence(timeout: 8))
+        recipe.tap()
+        XCTAssertTrue(app.buttons["recipe.mix"].firstMatch.waitForExistence(timeout: 8))
+        capture(app, "请客_那一杯的配方")
+        app.buttons["detail.close"].firstMatch.tap()
+        XCTAssertTrue(recipe.waitForExistence(timeout: 8))
+        app.buttons["detail.close"].firstMatch.tap()
+        XCTAssertTrue(glasses.firstMatch.wait(for: \.isHittable, toEqual: true, timeout: 8))
         app.buttons["返回"].firstMatch.tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.cover.' AND label CONTAINS 'Lin'")).firstMatch.waitForExistence(timeout: 8))
         XCTAssertEqual(app.buttons["menus.party"].label, "请朋友来")

@@ -17,14 +17,18 @@ public struct ColourPantry {
     let liked: [String: Recipe]
     let owned: Set<IngredientID>
     let next: BottleSuggestion?
+    /// How many more drinks the everyday things would make; nil until that is known.
+    let everyday: Int?
 
-    public init(ready: [DrinkSummary] = [], favorites: [Recipe] = [], pantry: Pantry = .init(), next: BottleSuggestion? = nil) {
+    public init(ready: [DrinkSummary] = [], favorites: [Recipe] = [], pantry: Pantry = .init(), next: BottleSuggestion? = nil,
+                everyday: Int? = nil) {
         self.ready = Dictionary(ready.map { ($0.recipe.swatchID, $0.recipe) }, uniquingKeysWith: { a, _ in a })
         let pale = Set(ready.filter(\.losesColour).map(\.id))
         faded = Set(self.ready.filter { pale.contains($0.value.id) }.keys)
         liked = Dictionary(favorites.map { ($0.swatchID, $0) }, uniquingKeysWith: { a, _ in a })
         owned = pantry.owned
         self.next = next
+        self.everyday = everyday
     }
 }
 
@@ -32,7 +36,7 @@ public struct ColourPantry {
 public enum ColourLight: String, CaseIterable, Sendable {
     case all, ready, mine, liked, creations, zero
 
-    /// Shared by the card and by the search page, which turns the rarer ones on.
+    /// The card is found in the light it was left in.
     static let key = "studio.colourLight"
 
     /// The drinks each light keeps. `had` holds the cocktails in the journal.
@@ -52,7 +56,7 @@ public enum ColourLight: String, CaseIterable, Sendable {
         case .mine: L10n.tr("喝过")
         case .liked: L10n.tr("喜欢")
         case .creations: L10n.tr("我调的")
-        case .zero: L10n.tr("没有酒精")
+        case .zero: L10n.tr("无酒精")
         }
     }
 }

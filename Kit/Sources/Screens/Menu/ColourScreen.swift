@@ -11,6 +11,8 @@ public struct ColourScreen: View {
         public var find: () -> Void = {}
         public var counter: () -> Void = {}
         public var journal: () -> Void = {}
+        /// A recipe of the reader's own, written down.
+        public var write: () -> Void = {}
         public var replaceDetail: ((Recipe) -> Void)?
         public var printSelection: ([Recipe], Bool) -> Bool = { _, _ in false }
         public var full: () -> Void = {}
@@ -37,6 +39,15 @@ public struct ColourScreen: View {
     /// Drops are being picked for a menu.
     @Binding private var picking: Bool
     @State private var pickedIDs: [String] = []
+    /// What one tap put on the shelf together, until the shelf is closed.
+    @State private var stocked: [IngredientID] = []
+    /// One's own drinks with a ring round them just now, and those that have had theirs.
+    @State private var circled: Set<String> = []
+    @AppStorage("colours.circled", store: L10n.defaults) private var circledBefore = ""
+    /// The drop that is open was opened by nobody's finger.
+    @State private var isShowing = false
+    @AppStorage("colours.openedByItself", store: L10n.defaults) private var hasSeenADropOpen = false
+    @AppStorage(EverydayOffer.answeredKey, store: L10n.defaults) private var answeredEveryday = false
     private var included: Set<String>? { matches[light] }
     /// Whose paint shows. A drink that can be made, but not in its own colour, is only a ring; it is there to be held like the rest.
     private var lit: Set<String>? {
@@ -64,10 +75,11 @@ public struct ColourScreen: View {
     @Environment(\.layoutDirection) private var direction
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// `had` holds the cocktails in the journal.
-    public init(model: MenuScreen.Model, had: Set<String>, supply: ColourPantry = .init(), photo: ShelfPhoto? = nil,
+    /// `had` holds the cocktails in the journal, `opening` is the light the very first visit finds.
+    public init(model: MenuScreen.Model, had: Set<String>, opening: ColourLight = .all, supply: ColourPantry = .init(), photo: ShelfPhoto? = nil,
                 shelving: Binding<Bool> = .constant(false), picking: Binding<Bool> = .constant(false), actions: Actions) {
         self.model = model
+        _light = SceneStorage(wrappedValue: opening, ColourLight.key)
         self.supply = supply
         self.photo = photo
         _shelving = shelving
@@ -85,14 +97,14 @@ public struct ColourScreen: View {
         .onAppear {
             leaving = false
             bloom = 0
-            if light == .creations && model.personal.isEmpty { light = .all }
         }
         .onChange(of: shelving, initial: true) { _, open in
-            guard open else { searching = false; return }
+            guard open else { searching = false; stocked = []; return }
             calm()
             light = .ready
         }
         .onDisappear { hand = nil; calm() }
+        .onChange(of: light) { stocked = [] }
         .onChange(of: included) { _, visible in
             calm()
             pickedIDs.removeAll { visible?.contains($0) == false || model.catalog.recipe($0) == nil }
@@ -114,7 +126,7 @@ public struct ColourScreen: View {
             let area = shelving ? Self.area(page.size.width, from: Self.head, to: min(page.size.height - Self.foot, shelfTop + slid) - 6)
                 : Self.area(page.size.width, from: flat, to: page.size.height - ledgeHeight + slid)
             let grid = ColourGrid(count: count, in: area, columns: columns)
-            let drops = order.drops(model, had: lit, columns: columns)
+            let drops = order.drops(model, had: lit, on: grid)
             let chosen = touch.chosen.flatMap { drops.indices.contains($0) ? selectedRecipe(drops[$0]) : nil }
             VStack(alignment: .leading, spacing: 0) {
                 if !filling {
@@ -172,7 +184,9 @@ public struct ColourScreen: View {
                 }
             }
             .overlay { bands(in: area) }
-            .sensoryFeedback(.selection, trigger: touch.chosen) { _, new in new != nil }
+            .overlay { marks(grid, drops: drops) }
+            .task(id: Arrival(light: light, count: included?.count ?? -1, shelving: shelving)) { await arrive(grid, drops: drops) }
+            .sensoryFeedback(.selection, trigger: touch.chosen) { _, new in new != nil && hand != nil }
             .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: letGo)
         }
     }
@@ -195,6 +209,12 @@ public struct ColourScreen: View {
         }
     }
 
+    /// Where hardly more than rings shows, the everyday things are one tap away; and for as long as they can go back again.
+    private var offersEveryday: Bool {
+        guard light == .ready, !picking else { return false }
+        return !EverydayOffer.added(stocked, supply).isEmpty || (included?.count ?? 0) <= DropNames.few && !answeredEveryday && EverydayOffer.stands(supply)
+    }
+
     /// What the card stands on in this light: the shelf, the journal, or the counter.
     private var ledgeHeight: CGFloat {
         guard !picking else { return Self.foot }
@@ -203,7 +223,7 @@ public struct ColourScreen: View {
         case .mine, .creations: 54
         default: Self.foot
         }
-        return height + (emptyNote == nil ? 0 : 44)
+        return height + (offersEveryday ? EverydayOffer.height : emptyNote == nil ? 0 : 44)
     }
 
     @ViewBuilder private var ledge: some View {
@@ -213,10 +233,17 @@ public struct ColourScreen: View {
                     Text(verbatim: emptyNote).font(InkFont.body(15)).foregroundStyle(theme.inkSoft).minimumScaleFactor(0.7)
                         .padding(.horizontal, 19).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
+                if offersEveryday {
+                    EverydayOffer(supply: supply, actions: actions.shelf, stocked: $stocked, isOneLine: true) { answeredEveryday = true }
+                }
                 switch light {
                 case .ready: ShelfLedge(ingredients: shelved, supply: supply, slide: slideShelf) { withAnimation(spring) { shelving = true } }
                 case .mine: way(L10n.tr("翻翻每一杯的记录"), "journal", actions.journal)
-                case .creations: way(L10n.tr("从空杯调一杯"), "counter", actions.counter)
+                case .creations:
+                    HStack(spacing: 0) {
+                        way(L10n.tr("从空杯调一杯"), "counter", actions.counter)
+                        way(L10n.tr("写配方"), "write", actions.write).fixedSize(horizontal: true, vertical: false)
+                    }
                 default: Color.clear
                 }
             }
@@ -225,7 +252,7 @@ public struct ColourScreen: View {
 
     private func way(_ title: String, _ id: String, _ go: @escaping () -> Void) -> some View {
         Button(action: go) {
-            Text(verbatim: title).font(InkFont.body(17)).foregroundStyle(theme.accent)
+            Text(verbatim: title).font(InkFont.body(17)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(theme.accent)
                 .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(.rect)
         }
         .buttonStyle(.plain).padding(.horizontal, 19).accessibilityIdentifier("colours." + id)
@@ -239,7 +266,8 @@ public struct ColourScreen: View {
 
     private var shelf: some View {
         PaintShelf(ingredients: shelved, supply: supply, suggested: supply.next.flatMap { model.catalog[$0.ingredient] }, photo: photo,
-                   searching: $searching.animation(spring), slide: slideShelf, actions: actions.shelf) { withAnimation(spring) { shelving = false } }
+                   searching: $searching.animation(spring), stocked: $stocked, answeredEveryday: $answeredEveryday, slide: slideShelf,
+                   actions: actions.shelf) { withAnimation(spring) { shelving = false } }
     }
 
     /// Whether the finger has set off from where it came down.
@@ -270,6 +298,7 @@ public struct ColourScreen: View {
                     found = drop(at: point, slack: 14, over: 14)
                     guard found != nil else { return }
                     hand = .still
+                    isShowing = false
                     aim = ColourAim()
                 } else {
                     guard hand == .moving || hypot(value.translation.width, value.translation.height) > 6 else { return }
@@ -339,6 +368,7 @@ public struct ColourScreen: View {
     }
 
     private func calm() {
+        isShowing = false
         touch.chosen = nil
         withAnimation(spring) { lift = 0 }
     }
@@ -355,6 +385,79 @@ public struct ColourScreen: View {
             if standing != nil { try? await Task.sleep(for: .milliseconds(110)) }
             guard !Task.isCancelled else { return }
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) { standing = id }
+        }
+    }
+
+    // MARK: The first time
+
+    private struct Arrival: Equatable { let light: ColourLight, count: Int, shelving: Bool }
+
+    /// Once ever, on the first chosen set: one drop swells and says its name by itself, as if a finger lay on it, so that everybody
+    /// knows the others can be asked too. A finger takes over at any moment.
+    private func arrive(_ grid: ColourGrid, drops: [ColourDrop]) async {
+        circled = []
+        let own = model.personal.subtracting(circledBefore.split(separator: ",").map(String.init))
+        let isShown = light == .all || light == .creations
+        if !shelving, !picking, isShown, !own.isEmpty {
+            // Where one's own drink went among all the others: a ring round it, once.
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.7)) { circled = own }
+            circledBefore = model.personal.sorted().joined(separator: ",")
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.6)) { circled = [] }
+            return
+        }
+        guard !shelving, !picking, !hasSeenADropOpen, let lit, lit.count > DropNames.few, hand == nil, touch.chosen == nil else { return }
+        // Well known, and with room around it.
+        let sheet = grid.bounds.insetBy(dx: grid.bounds.width * 0.22, dy: grid.bounds.height * 0.18)
+        let candidates = drops.indices.filter { lit.contains(drops[$0].id) }
+        let inside = candidates.filter { sheet.contains(grid.center(of: $0)) }
+        func fame(_ index: Int) -> Int { Catalog.famousRank(of: selectedRecipe(drops[index])?.cocktailID ?? "") ?? .max }
+        guard let index = (inside.isEmpty ? candidates : inside).min(by: { (fame($0), $0) < (fame($1), $1) }) else { return }
+        try? await Task.sleep(for: .milliseconds(900))
+        guard !Task.isCancelled, hand == nil, touch.chosen == nil else { return }
+        hasSeenADropOpen = true
+        isShowing = true
+        touch.point = grid.center(of: index)
+        touch.chosen = index
+        withAnimation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.8)) { lift = 1 }
+        try? await Task.sleep(for: .seconds(1.9))
+        // It is let go of only if no finger has it by now.
+        guard hand == nil, touch.chosen == index else { return }
+        isShowing = false
+        touch.chosen = nil
+        withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.9)) { lift = 0 }
+    }
+
+    /// What is written on the sheet: the names of a few, and the ring round one's own.
+    @ViewBuilder private func marks(_ grid: ColourGrid, drops: [ColourDrop]) -> some View {
+        if let included, !included.isEmpty, included.count <= DropNames.few, !shelving, !picking {
+            let few = drops.indices.compactMap { index in selectedRecipe(drops[index]).map { (index, $0) } }.filter { included.contains(drops[$0.0].id) }
+            DropNames(centers: few.map { grid.center(of: $0.0) }, cell: grid.cell, sheet: grid.bounds) {
+                ForEach(few, id: \.1.id) { index, recipe in
+                    Text(verbatim: recipe.name).font(InkFont.item(15)).foregroundStyle(theme.ink).lineLimit(1)
+                        .padding(.horizontal, 4).padding(.vertical, 1).contentShape(.rect)
+                        // The rings behind it fade out under the words.
+                        .background { theme.paper.padding(-2).blur(radius: 5).opacity(0.92) }
+                        // A finger goes for the word as much as for the drop it belongs to.
+                        .onTapGesture {
+                            guard hand == nil, !leaving else { return }
+                            touch.point = grid.center(of: index)
+                            touch.chosen = index
+                            choose(drops)
+                        }
+                }
+            }
+            .opacity(1 - lift).environment(\.layoutDirection, .leftToRight)
+            .allowsHitTesting(lift == 0 && !leaving).accessibilityHidden(true).transition(.opacity)
+        }
+        ForEach(drops.indices.filter { circled.contains(drops[$0].id) }, id: \.self) { index in
+            HandCircle(color: theme.ink.opacity(0.75), seed: UInt64(index + 1)).frame(width: grid.cell + 15, height: grid.cell + 13)
+                .position(grid.center(of: index)).opacity(1 - lift)
+                .allowsHitTesting(false).accessibilityHidden(true)
+                .transition(reduceMotion ? .opacity : .scale(scale: 1.5).combined(with: .opacity))
         }
     }
 
@@ -375,11 +478,7 @@ public struct ColourScreen: View {
 
     private func heading(_ recipe: Recipe?, glimpse: Bool = false) -> some View {
         HStack(spacing: 4) {
-            if let recipe {
-                name(of: recipe).lineLimit(1).minimumScaleFactor(0.6).frame(minHeight: 44).allowsHitTesting(false)
-                Spacer(minLength: 0)
-                if glimpse { ColourGlimpse(recipe: recipe) }
-            } else if picking {
+            if picking, recipe == nil {
                 InkCloseButton { picking = false; pickedIDs = [] }
                     .frame(width: 44, height: 44).accessibilityIdentifier("colours.cancel-print")
                 Spacer(minLength: 0)
@@ -389,14 +488,20 @@ public struct ColourScreen: View {
                 }
                 .disabled(pickedIDs.isEmpty).accessibilityIdentifier("colours.print-selection")
             } else {
-                // Two lights to switch between; a rarer one, turned on from 找酒, takes the second place while it is on.
-                HStack(alignment: .firstTextBaseline, spacing: 18) {
-                    word(.all)
-                    word(light == .all ? .ready : light)
+                ZStack(alignment: .leading) {
+                    // Out of sight under a name, so that it is where it was when the finger lifts.
+                    lights.opacity(recipe == nil ? 1 : 0).allowsHitTesting(recipe == nil).accessibilityHidden(recipe != nil)
+                    if let recipe {
+                        // Shown to somebody who was on their way to these words, it gives them back at once.
+                        name(of: recipe).lineLimit(1).minimumScaleFactor(0.6).frame(minHeight: 44).contentShape(.rect)
+                            .onTapGesture(perform: calm).allowsHitTesting(isShowing)
+                    }
                 }
-                Spacer(minLength: 0)
-                // The open shelf has a magnifier and a count of its own.
-                if !shelving {
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let recipe, !isShowing {
+                    if glimpse { ColourGlimpse(recipe: recipe) }
+                } else if !shelving {
+                    // The open shelf has a magnifier and a count of its own.
                     Button(action: actions.find) { Image(systemName: "magnifyingglass").frame(width: 44, height: 44).contentShape(.rect) }
                         .accessibilityLabel(L10n.tr("找酒")).accessibilityIdentifier("colours.search")
                     Button(action: actions.settings) { Image(systemName: "gearshape").frame(width: 44, height: 44).contentShape(.rect) }
@@ -405,6 +510,29 @@ public struct ColourScreen: View {
             }
         }
         .buttonStyle(.plain).font(.system(size: 19)).padding(.top, 4)
+    }
+
+    /// Every light the card can be read in, on one line that runs on under the finger. The one that is on is always in sight.
+    private var lights: some View {
+        ScrollViewReader { line in
+            ScrollView(.horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 18) {
+                    ForEach(ColourLight.allCases, id: \.self) { word($0).id($0) }
+                }
+                .padding(.trailing, 22)
+            }
+            .scrollIndicators(.hidden)
+            // Runs out on the paper instead of being cut.
+            .mask {
+                HStack(spacing: 0) {
+                    Color.black
+                    LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 26)
+                }
+            }
+            .onChange(of: light, initial: true) { before, now in
+                withAnimation(before == now || reduceMotion ? nil : .easeInOut(duration: 0.38)) { line.scrollTo(now, anchor: .center) }
+            }
+        }
     }
 
     /// One line of text, so both names change in the same frame while a finger runs over the card.
@@ -431,7 +559,7 @@ public struct ColourScreen: View {
                 Text(verbatim: String(matches[item]?.count ?? model.swatches.count)).font(InkFont.body(15)).opacity(shelving ? 0 : 1)
             }
             .foregroundStyle(on ? theme.ink : theme.inkSoft)
-            .lineLimit(1).minimumScaleFactor(0.55).frame(minHeight: 44).contentShape(.rect)
+            .lineLimit(1).fixedSize().frame(minHeight: 44).contentShape(.rect)
         }
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier("colours." + item.rawValue)
@@ -509,13 +637,13 @@ public struct ColourScreen: View {
         private var edition: UUID?, had: Set<String> = [], columns = 0, drops: [ColourDrop] = []
 
         /// Without a light to say what is `had`, the last one still holds: its drops keep their paint while the others get theirs back.
-        func drops(_ model: MenuScreen.Model, had lit: Set<String>?, columns: Int) -> [ColourDrop] {
-            let had = lit ?? self.had
+        func drops(_ model: MenuScreen.Model, had lit: Set<String>?, on grid: ColourGrid) -> [ColourDrop] {
+            let had = lit ?? self.had, columns = grid.columns
             if model.edition != edition || had != self.had || columns != self.columns {
                 (edition, self.had, self.columns) = (model.edition, had, columns)
                 drops = ColourDrop.arranged(model.swatches.map {
                     ColourDrop(id: $0.id, colors: $0.look.colors.map(RGB.init(hex:)), had: had.contains($0.id))
-                }, columns: columns)
+                }, on: grid)
             }
             return drops
         }
