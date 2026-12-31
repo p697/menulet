@@ -50,6 +50,7 @@ import Observation
         marks = []
         seen = []
         replies = [:]
+        freestyle = nil
         defaults.removeObject(forKey: Self.key)
     }
 

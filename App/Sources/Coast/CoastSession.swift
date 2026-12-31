@@ -123,7 +123,7 @@ import Observation
         self.state = journal
         self.isNight = journal.place == .letter || journal.place == .guest && (CoastOrder.all.firstIndex { $0.id == journal.orderID } ?? 0) >= CoastOrder.guests.count
         self.sound = defaults.object(forKey: MixingSoundPlayer.preferenceKey) as? Bool ?? true
-        if !writing, let kept = self.book.freestyle, kept.draft == journal.own { undoStacks[.own] = kept.history }
+        if !writing, let kept = self.book.freestyle, kept.draft == journal.own { undoStacks[.own] = kept.history.filter { $0.cup.isValid(in: catalog) } }
         if recipe != nil && pendingTrial == nil { introducePractice() }
         refreshDiscovery()
         showNextItem()
