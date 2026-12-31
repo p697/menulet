@@ -11,7 +11,7 @@ import kotlin.math.*
  */
 internal class PrintLayout(private val measure: MenuTextMeasure, private val menu: DrinkMenu, private val words: L10n, private val cut: (Recipe) -> PaintCut?) {
     private val design = menu.designOptions
-    private val style = menu.selectedPosterStyle
+    private val style = menu.shownPosterStyle
     private val width = 440.0
     private val margin = 26.0
     /** The reading side: the type itself runs right to left where the language does, boxes are placed by hand. */

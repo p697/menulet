@@ -106,7 +106,6 @@ import androidx.compose.foundation.rememberScrollState
             }
         }
     }
-    PlusSaveGate(model, saveKey, catalog, ::save)
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
             IconButton(onClick = { if (!busy) leave() }, Modifier.align(Alignment.CenterStart)) { Icon(Icons.Outlined.Close, tr("返回"), tint = ink.ink) }

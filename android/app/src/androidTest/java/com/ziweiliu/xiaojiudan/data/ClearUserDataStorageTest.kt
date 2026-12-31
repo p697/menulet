@@ -1,5 +1,6 @@
 package com.ziweiliu.xiaojiudan.data
 
+import com.ziweiliu.xiaojiudan.core.*
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.room.Room
@@ -45,7 +46,7 @@ class ClearUserDataStorageTest {
                 if (armed.get() && sql.startsWith("INSERT", true) && "state_chunks" in sql) inserted.set(true)
                 if (sql == "END TRANSACTION" && inserted.get() && armed.compareAndSet(true, false)) cancellation.get()?.cancel()
             }, { command -> command.run() }).build()
-        repository = LocalRepository(context, database) { false }
+        repository = LocalRepository(context, database)
     }
 
     @After fun tearDown() {
@@ -66,6 +67,9 @@ class ClearUserDataStorageTest {
         File(context.filesDir, "photos/orphan.jpg").writeText("unreferenced old revision")
         context.getSharedPreferences("recipe-search-history", Context.MODE_PRIVATE).edit().putString("queries", "[\"negroni\"]").commit()
         context.getSharedPreferences("party_planning", Context.MODE_PRIVATE).edit().putString("draft", "private plan").commit()
+        repository.notes.setPick(DailyPick(Day(2026, 12, 30), "negroni", DailyReason.Known))
+        repository.notes.repaint(MonthPage(2026, 12), MenuPosterStyle.lily)
+        repository.notes.setNight(PartyNight(DrinkMenu.create("Tonight")))
         context.getSharedPreferences("unrelated-prefs", Context.MODE_PRIVATE).edit().putString("keep", "yes").commit()
         return repository.load()
     }
@@ -80,6 +84,8 @@ class ClearUserDataStorageTest {
         assertEquals("previously exported file", File(context.filesDir, "exported.zip").readText())
         assertTrue(context.getSharedPreferences("recipe-search-history", Context.MODE_PRIVATE).all.isEmpty())
         assertTrue(context.getSharedPreferences("party_planning", Context.MODE_PRIVATE).all.isEmpty())
+        assertTrue(context.getSharedPreferences(LocalNotes.FILE, Context.MODE_PRIVATE).all.isEmpty())
+        assertTrue(repository.notes.night.value == null && repository.notes.pick.value == null && repository.notes.monthStyles.value.isEmpty())
         assertEquals("yes", context.getSharedPreferences("unrelated-prefs", Context.MODE_PRIVATE).getString("keep", null))
     }
 

@@ -35,8 +35,6 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ziweiliu.xiaojiudan.billing.PlusStore
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.AppState
 import com.ziweiliu.xiaojiudan.ui.LocalWords
@@ -50,17 +48,16 @@ import kotlin.random.Random
 
 /** Loading is tied to this route. The home page creates no atlas, bitmaps, preference reads or pagers. */
 @Composable internal fun AlbumScreen(
-    official: Catalog, state: AppState, plus: PlusStore, onBack: () -> Unit, onRecipe: (String) -> Unit, onVolume: () -> Unit,
+    official: Catalog, state: AppState, onBack: () -> Unit, onRecipe: (String) -> Unit, onVolume: () -> Unit,
 ) {
-    val entitled by plus.state.collectAsStateWithLifecycle()
     val context = LocalContext.current.applicationContext
     val zero = state.settings.showNonAlcoholic
-    key(official, zero, entitled.hasPlus) {
+    key(official, zero) {
         val atlas by produceState<CocktailAtlas?>(null, state.favorites) {
             value = withContext(Dispatchers.IO) {
                 val trials = context.getSharedPreferences("coast_bar", Context.MODE_PRIVATE)
                     .getStringSet(BarSession.TRIALS, null).orEmpty()
-                CocktailAtlas(official, zero, entitled.hasPlus, trials, state.favoriteRecipeIDs)
+                CocktailAtlas(official, zero, trials, state.favoriteRecipeIDs)
             }
         }
         val book = atlas

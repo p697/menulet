@@ -8,5 +8,6 @@
     <include domain="file" path="photos/" />
     <include domain="sharedpref" path="recipe-search-history.xml" />
     <include domain="sharedpref" path="party_planning.xml" />
+    <include domain="sharedpref" path="local_notes.xml" />
     <include domain="sharedpref" path="mixing_playback.xml" />
 </full-backup-content>
