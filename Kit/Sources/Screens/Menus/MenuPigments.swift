@@ -406,14 +406,16 @@ enum MenuPigments {
         return MenuPrint(sheet: PigmentPress.shared?.shadows(shadows, width: shape.width, height: H), marks: marks, plates: plates)
     }
 
-    /// The same light over a whole month: every row throws its colours as far as the feet of the next one.
+    /// The same light over a whole month. From four rows on the glasses give way and not their shadows: those run on through the
+    /// row below, between its glasses and through them, and mix where they cross.
     private static func lanes(_ drinks: [PrintDrink], _ shape: Shape) -> MenuPrint {
         let H = shape.height, rows = Crowd.shape(drinks.count), boxes = drinks.map { PlateBox.of($0.plate) }, angle = 11 * Double.pi / 180, lean = tan(angle) as Double
         let sizes = zip(drinks, boxes).map { drink, box in stature(drink.glass) / (box.foot - box.top) }
-        let top = 0.035, bottom = 0.965 * H, step = (bottom - top) / (Double(rows.count) + 0.12), left = 0.04, span = 0.95 - lean * step - left
+        let long = rows.count > 3, top = 0.035, bottom = 0.965 * H, step = (bottom - top) / (Double(rows.count) + (long ? 0.5 : 0.12)), reaching = step * (long ? 1.55 : 1)
+        let left = 0.04, span = 0.95 - lean * reaching - left
         var start = 0
         let sets = rows.map { count -> Range<Int> in defer { start += count }; return start..<(start + count) }
-        var tall = step * 0.62
+        var tall = step * (long ? 0.54 : 0.62)
         for row in sets { tall = min(tall, span * 0.94 / row.reduce(0) { $0 + sizes[$1] * (boxes[$1].right - boxes[$1].left) }) }
         var marks: [MenuPrint.Mark] = [], plates: [CGRect] = [], shadows: [PigmentPress.Shadow] = []
         for (r, row) in sets.enumerated() {
@@ -424,7 +426,7 @@ enum MenuPigments {
                 let drink = drinks[i], box = boxes[i], s = sizes[i] * tall, cx = x + (box.cx - box.left) * s
                 let foot = top + step * Double(r) + tall * 1.08 + Double(drink.seed % 5 - 2) * step * 0.012
                 x += (box.right - box.left) * s + air
-                let glass = box.foot - box.top, run = step * (r == rows.count - 1 ? 0.52 : 0.6), K = run / (glass * s)
+                let glass = box.foot - box.top, run = long ? min(reaching, bottom - foot) : step * (r == rows.count - 1 ? 0.52 : 0.6), K = run / (glass * s)
                 let ems = drink.upright ? Double(drink.name.count) * 1.12 : drink.ems, length = run * 0.86, type = max(0.026, min(0.036, length / max(1, ems)))
                 let reach = min(length, ems * type), down = reach * cos(angle), from = run * 0.10
                 if !shape.nameless {

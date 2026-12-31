@@ -45,9 +45,6 @@ public struct NightRoom {
 
     // MARK: The room
 
-    /// How far each wash around the lamp reaches, in radii of the arc, and how much light it lays on.
-    private static let washes: [(Double, Double)] = [(0.42, 0.085), (0.66, 0.075), (0.88, 0.06), (1.12, 0.035)]
-
     /// Wall, lamp light, arc and counter, pixel by pixel: so much dark needs a grain, or it falls into bands.
     private func room(_ easel: PigmentEasel) -> CGImage? {
         let w = easel.width, h = easel.height, unit = 1 / easel.scale, tall = easel.tall
@@ -68,15 +65,15 @@ public struct NightRoom {
                     if under < 1 {
                         let coarse: Double = PigmentEasel.grain(x / 210, y / 150) * 0.6, medium: Double = PigmentEasel.grain(x / 64 + 40, y / 47) * 0.27
                         let plaster: Double = coarse + medium + PigmentEasel.grain(x / 21, y / 17 + 90) * 0.13 - 0.5
-                        // The lamp is laid on in washes, each drying to an edge of its own.
-                        let bendX: Double = (PigmentEasel.grain(x / 130 + 7, y / 130) - 0.5) * 64, bendY: Double = (PigmentEasel.grain(x / 130, y / 130 + 31) - 0.5) * 64
-                        let fringe: Double = (PigmentEasel.grain(x / 19 + 3, y / 19) - 0.5) * 16
-                        let reach: Double = ((across + bendX) * (across + bendX) + (down + bendY) * (down + bendY)).squareRoot() + fringe
-                        var light = 0.035
-                        for (size, strength) in Self.washes {
-                            let off: Double = reach / radius - size
-                            light += strength * (1 - PigmentEasel.smooth(-0.022, 0.014, off)) * (0.86 + 0.5 * bell((off + 0.03) / 0.035))
+                        // The lamp is swept on around itself with a broad dry brush: soft as light, and every hair of the brush to be seen.
+                        let reach: Double = (across * across + down * down).squareRoot() + (PigmentEasel.grain(x / 150 + 7, y / 150) - 0.5) * 46, turned: Double = atan2(across, -down), level: Double = 0.5 + 0.5 * cos(turned)
+                        func sweep(_ long: Double, _ wide: Double, _ at: Double) -> Double {
+                            // Two sets of strokes, each with its seam where the other covers it.
+                            let above: Double = PigmentEasel.grain(turned * long + at, reach / wide), below: Double = PigmentEasel.grain((turned < 0 ? turned + 2 * .pi : turned) * long + at + 40, reach / wide)
+                            return below + (above - below) * PigmentEasel.smooth(0.25, 0.75, level)
                         }
+                        let hairs: Double = sweep(2.2, 7, 20) * 0.5 + sweep(1.3, 34, 50) * 0.5
+                        let light: Double = 0.035 + 0.30 * bell(reach / (radius * 0.80)) * max(0, 0.25 + 1.5 * hairs)
                         let away: Double = (across * across / 672_400 + down * down / 1_102_500).squareRoot()
                         let brush: Double = PigmentEasel.grain(x / 330 + PigmentEasel.grain(y / 70, 5) * 3, y / 8.5) * 0.62 + PigmentEasel.grain(x / 140, y / 27 + 60) * 0.38 - 0.5
                         let shade: Double = (1.28 - 0.86 * PigmentEasel.smooth(0, 1.15, away)) * (1 + plaster * 0.55 + brush * 0.62)

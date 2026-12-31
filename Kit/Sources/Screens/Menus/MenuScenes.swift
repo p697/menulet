@@ -71,13 +71,13 @@ extension MenuCompositionScene {
                 .padding(.horizontal, 24)
             } else {
                 VStack(alignment: .leading, spacing: 10) {
-                    title(entries[0], size: 34, lines: 1)
+                    title(entries[0], size: 34, lines: 1).frame(height: 42).layoutPriority(1)
                     let columns = rest.count > 12 ? 3 : 2, lines = (rest.count + columns - 1) / columns
                     HStack(alignment: .top, spacing: 14) {
                         ForEach(0..<columns, id: \.self) { c in
                             VStack(alignment: .leading, spacing: 0) {
                                 ForEach(Array(rest.enumerated()).filter { $0.offset / lines == c }, id: \.offset) { _, entry in
-                                    title(entry, size: columns == 3 ? 15 : 19, lines: 1).frame(height: 286 / CGFloat(max(lines, 8)), alignment: .leading)
+                                    title(entry, size: columns == 3 ? 15 : 19, lines: 1).frame(height: 276 / CGFloat(max(lines, 8)), alignment: .leading)
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)

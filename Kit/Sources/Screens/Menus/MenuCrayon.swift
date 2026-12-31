@@ -51,8 +51,18 @@ enum CrayonSheet: PictureSheet {
         crayon.keep(studies.compactMap(\.self), air: 5)
 
         var left = Array(patches.indices), room = CrayonRoom(tall: shape.height * 1080, from: shape.head * 1080 + 24)
+        // Behind four rows and more a scribble for every glass would be a tangle: a few large ones stand still behind them all.
+        let shared = shape.crowd && MenuPigments.Crowd.rows(drinks.count) > 3, sky = (from: shape.head * 1080 + 24, to: (shape.height - shape.tail) * 1080 - 40)
+        if shared {
+            for (k, at) in [(0.22, 0.17), (0.75, 0.15), (0.49, 0.50), (0.19, 0.83), (0.80, 0.81)].enumerated() {
+                let half = CGSize(width: k == 2 ? 236 : 204, height: (sky.to - sky.from) * (k == 2 ? 0.17 : 0.155))
+                let scribble = CrayonScribble(middle: .init(at.0 * 1080, sky.from + (sky.to - sky.from) * at.1), half: half)
+                scribble.lay([1, 5, 0, 4, 1][k], patches[(shape.seed + k * 3) % patches.count], thick: 30, on: &crayon)
+            }
+        }
         for i in turns {
             let place = places[i]
+            if shared { room.take(place.body.insetBy(dx: -8, dy: -8), round: false); continue }
             // The colour furthest from the drink's own, and every one of them once before any comes back.
             let chief = studies[i]?.chief ?? [], own = (chief.isEmpty ? [MenuPigments.voice(drinks[place.drink])] : chief).map(\.lab)
             func apart(_ k: Int) -> Double { own.map { far(patches[k].lab, $0) }.min() ?? 0 }
@@ -60,8 +70,8 @@ enum CrayonSheet: PictureSheet {
             left.removeAll { $0 == pick }
             if left.isEmpty { left = Array(patches.indices) }
             let tallest = places.filter { $0.row == place.row }.map(\.height).max() ?? place.height
-            let high = max(place.height, tallest * 0.9) + 10 + table.air * 0.8
-            // Whole on the page, and off the name under it.
+            // Whole on the page, off the name under it and, in a month's crowd, off the title too.
+            let high = min(max(place.height, tallest * 0.9) + 10 + table.air * 0.8, shape.crowd ? place.foot - 26 - shape.head * 1080 : .infinity)
             let half = CGSize(width: min(place.cell * 0.49, high * 0.7, place.x - 34, 1046 - place.x), height: high / 2)
             let scribble = CrayonScribble(middle: .init(place.x, place.foot - 16 - high / 2), half: half)
             scribble.lay(lot(i), patches[pick], thick: shape.crowd ? max(13, min(24, half.height * 0.17)) : 27, on: &crayon)

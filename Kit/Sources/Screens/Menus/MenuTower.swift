@@ -127,8 +127,9 @@ enum TowerSheet: PictureSheet {
         }
         let bodies = drinks.map { MenuPigments.stature($0.glass) }, tray = 13.0, wide = stage.right - stage.left - 24, middle = (stage.left + stage.right) / 2
         let spans = sets.indices.map { wide * (0.66 + 0.34 * Double($0) / Double(max(1, last))) }
-        // What hangs on a rim may stand up past the tray over it; a tray lies on the glass itself.
-        let highs = sets.map { row in row.map { bodies[$0] }.max() ?? 1 }, crown = sets[0].map { sizes[$0].height }.max() ?? 1
+        // Only the tip of what hangs on a rim stands up past the tray over it, and not into the foot of the next glass.
+        let reaches: [Double] = drinks.indices.map { bodies[$0] * 0.25 + Double(sizes[$0].height) * 0.75 }
+        let highs: [Double] = sets.map { row in row.map { reaches[$0] }.max() ?? 1 }, crown: Double = sets[0].map { sizes[$0].height }.max() ?? 1
         var scale = (stage.horizon - stage.top - 34 - tray * Double(last)) / (highs.dropFirst().reduce(0, +) + crown)
         for (r, row) in sets.enumerated() { scale = min(scale, spans[r] * 0.97 / row.reduce(0) { $0 + sizes[$1].width }) }
         // Where the glasses are low the trays stand further apart than their glasses are high: none of them, then, but the ground comes up.
