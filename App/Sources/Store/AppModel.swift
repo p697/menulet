@@ -580,8 +580,6 @@ final class AppModel {
     /// The optional writer lets the failure path be exercised without filling the device's disk.
     func saveLog(_ recipe: Recipe?, title: String, draft: LogDraft, editing id: UUID? = nil, keeping version: Recipe? = nil,
                  persist: (() throws -> Void)? = nil) -> LogSaveResult {
-        // Opened and saved, it is the reader's own entry, whatever they wrote.
-        if id != nil, id == justDrunk?.id { justDrunk = nil }
         let stored: StoredLog
         let previous: LogWrite?
         if let id, let existing = storedLogs(id).first {
@@ -592,8 +590,10 @@ final class AppModel {
             stored = StoredLog(recipeID: recipe?.id, title: title, date: draft.date)
             context.insert(stored)
         }
-        // Old entries without snapshots remain explicitly historical; editing notes never invents a recipe.
-        if id == nil {
+        // Old entries without snapshots remain explicitly historical; editing notes never invents a recipe. What one tap put
+        // down has only the recipe as printed, and takes the drink as it was really made.
+        let isTap = id != nil && id == tapped
+        if id == nil || isTap {
             stored.recipeSnapshot = draft.snapshot.flatMap { try? JSONEncoder().encode($0) }
         }
         stored.recipeID = recipe?.id
@@ -619,6 +619,8 @@ final class AppModel {
                 readJournalEntry(identifier)
             }
             if previous == nil { ProductAnalytics.capture(.journal) }
+            // Opened and saved, it is the reader's own entry, whatever they wrote.
+            if isTap { (tapped, justDrunk) = (nil, nil) }
             return LogSaveResult(id: identifier, saved: true)
         } catch {
             versionWrite?.restore(in: context)
@@ -705,10 +707,26 @@ final class AppModel {
         publishWidgetSnapshot()
     }
 
-    /// Today's entry for a drink, if the reader already said they had it.
+    /// Today's entry for a drink, if the reader already said they had it, in whichever version they made it.
     func drunkToday(_ recipe: Recipe) -> LogEntry? {
         let today = Day()
-        return logs.first { Day($0.date) == today && !served.contains($0.id) && $0.recordedRecipe(in: catalog)?.id == recipe.id }
+        return logs.first { Day($0.date) == today && !served.contains($0.id) && $0.recordedRecipe(in: catalog)?.cocktailID == recipe.cocktailID }
+    }
+
+    /// The entry one tap made for the glass that is now being written about: the same drink, at about the same time, with
+    /// nothing in it yet. Every other entry is a glass of its own, and is left as it is.
+    func awaitsWords(_ recipe: Recipe, at date: Date) -> LogEntry? {
+        guard let tapped, let entry = logs.first(where: { $0.id == tapped }), !served.contains(tapped),
+              entry.recordedRecipe(in: catalog)?.cocktailID == recipe.cocktailID, abs(entry.date.timeIntervalSince(date)) < 3 * 3600,
+              entry.rating == 0, entry.note.isEmpty, entry.tags.isEmpty, entry.photo == nil else { return nil }
+        return entry
+    }
+
+    static let tapKey = "today.tap.v1"
+    /// Which entry was made by one tap, and nobody has written in since. The next launch still knows.
+    private(set) var tapped: UUID? {
+        get { L10n.defaults.string(forKey: Self.tapKey).flatMap(UUID.init) }
+        set { L10n.defaults.set(newValue?.uuidString, forKey: Self.tapKey) }
     }
 
     /// "真喝了一杯": one entry, to which a photo or a line can be added later.
@@ -716,6 +734,7 @@ final class AppModel {
         guard drunkToday(recipe) == nil else { return true }
         let result = saveLog(recipe, title: recipe.name, draft: LogDraft(snapshot: snapshot(of: recipe)))
         justDrunk = result.saved ? logs.first { $0.id == result.id } : nil
+        tapped = justDrunk?.id
         return result.saved
     }
 
@@ -730,7 +749,7 @@ final class AppModel {
 
     func takeBack(_ recipe: Recipe) {
         guard canTakeBack(recipe), let id = justDrunk?.id else { return }
-        justDrunk = nil
+        (tapped, justDrunk) = (nil, nil)
         deleteLog(id)
     }
 

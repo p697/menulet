@@ -42,6 +42,7 @@ import Testing
                 report += "\(job.id),\(job.glass.rawValue),\(poured),\(fit.row)\n"
                 #expect(fit.isTight, "\(job.id) at \(poured): \(fit.row)")
             }
+            #expect(print.rim.isWhole, "\(job.id): the mouth of the empty glass stands \(print.rim.gap) off its wall, \(print.rim.off) beside it")
             tiles += print.pictures
         }
         guard let folder else { return }
@@ -123,6 +124,32 @@ struct PourFit: Sendable {
     var isTight: Bool { spill <= 4 && left < 3 && right < 3 && uneven < 1.6 && tilt <= 4 }
 }
 
+/// Whether the mouth of an empty glass sits on its walls. A mouth hidden by mint or crushed ice is easily measured in the wrong
+/// place, and then it is drawn floating over the glass, or beside it.
+struct RimFit: Sendable {
+    /// The longest stretch below either end of the mouth without a wall, and how far beside that end the wall begins.
+    private(set) var gap = 0, off = 0.0
+
+    init(_ empty: [Float], cut: PaintCut, rest: PaintRest) {
+        let side = PourPress.side, size = Double(side), reach = 8
+        let paper = empty.prefix(side * 20).sorted()[side * 10], rim = rest.rim
+        let end = max((cut.profile.first?[0] ?? 20) / 100 + 0.02, rim[1] + 0.05), half = (cut.halfWidth(at: end * 100) + 1.2) / 100, middle = cut.middle(at: end * 100) / 100
+        for way in [-1.0, 1] {
+            var run = 0, beside: [Double] = []
+            for y in Int(rim[1] * size) + 2..<Int(end * size) {
+                let t = (Double(y) / size - rim[1]) / (end - rim[1]), x = Int(((rim[0] + way * rim[2]) * (1 - t) + (middle + way * half) * t) * size)
+                let line = (max(0, x - reach)...min(side - 1, x + reach)).map { (dark: Double(paper - empty[y * side + $0]), far: Double(abs($0 - x))) }
+                if let wall = line.max(by: { $0.dark * (1 - 0.03 * $0.far) < $1.dark * (1 - 0.03 * $1.far) }), wall.dark > 0.05 { run = 0; beside.append(wall.far) } else { run += 1 }
+                gap = max(gap, run)
+            }
+            let first = beside.prefix(6).sorted()
+            off = max(off, first.isEmpty ? 99 : first[first.count / 2])
+        }
+    }
+
+    var isWhole: Bool { gap <= 6 && off <= 7.5 }
+}
+
 /// Runs the app's own shader outside the app.
 final class PourPress: @unchecked Sendable {
     static let side = 360
@@ -148,11 +175,11 @@ final class PourPress: @unchecked Sendable {
     }
     /// One frame as the shader gets it: its numbers, and the colour in the water.
     struct Frame: Sendable { var a: [Float], dye: Data }
-    struct Print: @unchecked Sendable { let fits: [PourFit], pictures: [CGImage] }
+    struct Print: @unchecked Sendable { let fits: [PourFit], rim: RimFit, pictures: [CGImage] }
 
     func print(_ job: Job) async throws -> Print {
         let image = await PaintSheet.load(job.id), sheet = try texture(#require(image)), wall = try #require(Self.wall(job.id)), empty = try draw(job.empty, sheet)
-        return Print(fits: try zip(job.plain, job.levels).map { PourFit(wall, empty: empty, full: try draw($0, sheet), level: $1, cut: job.cut, rest: job.rest) },
+        return Print(fits: try zip(job.plain, job.levels).map { PourFit(wall, empty: empty, full: try draw($0, sheet), level: $1, cut: job.cut, rest: job.rest) }, rim: RimFit(empty, cut: job.cut, rest: job.rest),
                      pictures: try job.pictures.map { try picture($0, sheet) })
     }
 
@@ -306,6 +333,7 @@ final class PourPress: @unchecked Sendable {
         frame.a[13] = Float(poured)
         frame.a[39] = poured > 0 ? 1 : 0
         frame.a[53] = 0
+        frame.a[78] = 0
         for at in 24..<27 { frame.a[at] = 1 }
         return frame
     }
