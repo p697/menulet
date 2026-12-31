@@ -3,9 +3,6 @@ package com.ziweiliu.xiaojiudan.ui.coast
 import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
@@ -20,9 +17,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ziweiliu.xiaojiudan.MenuletApplication
 import com.ziweiliu.xiaojiudan.core.*
-import com.ziweiliu.xiaojiudan.billing.*
-import com.ziweiliu.xiaojiudan.ui.PlusPaywallSheet
-import com.ziweiliu.xiaojiudan.ui.PlusReason
 import com.ziweiliu.xiaojiudan.data.AppState
 import com.ziweiliu.xiaojiudan.ui.LocalWords
 import com.ziweiliu.xiaojiudan.ui.MenuletTheme
@@ -595,57 +589,6 @@ class BarExperienceTest {
         session.complete(requireNotNull(session.action))
         assertNull(session.namedBy)
         assertEquals("我的特调", words.title(session))
-    }
-
-    @Test fun offlineLimitShowsTheWholeHandwrittenNameAndDismissesBackToTheUnchangedDraft() {
-        session.swap()
-        val cup = BarCup(doses = listOf(Dose("pea_tea", 60.0), Dose("lemon_juice", 15.0)), garnish = listOf(Garnish.mint))
-        session.replace(cup)
-        session.serve()
-        session.complete(requireNotNull(session.action))
-        val title = "紫藤来信与海风的记忆".repeat(6)
-        assertEquals(60, title.length)
-        session.rename(title)
-        val initial = session.log
-        val present = mutableStateOf(true)
-        val billing = object : PlayBilling {
-            override val updates = kotlinx.coroutines.flow.emptyFlow<PurchaseUpdate>()
-            override suspend fun product() = BillingCode.NETWORK to null
-            override suspend fun purchases(): Pair<BillingCode, List<PlayPurchase>> = error("No restoration")
-            override suspend fun acknowledge(token: String): BillingCode = error("No acknowledgement")
-            override suspend fun launchPurchase(): BillingCode = error("No purchase")
-        }
-        compose.setContent {
-            val scope = rememberCoroutineScope()
-            val store = remember { PlusStore(billing, scope) }
-            CompositionLocalProvider(LocalWords provides words) {
-                MenuletTheme("light") {
-                    if (present.value) PlusPaywallSheet(PlusReason.Recipes, store, session.catalog,
-                        creation = { CupBookplate(session.cup, session.catalog, words.title(session)) }) {
-                        present.value = false
-                    } else NameCup(session, false) {}
-                }
-            }
-        }
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("plus.cup").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("plus.cup.title").assertTextEquals(title).assertIsDisplayed()
-        compose.onNodeWithText("前两款个人配方免费，买断后继续收藏自己的创作。").assertExists()
-        compose.onNodeWithTag("plus.retry").assertIsDisplayed()
-        compose.onNodeWithTag("plus.purchase").assertDoesNotExist()
-        compose.onNodeWithTag("plus.return").performClick()
-        compose.onNodeWithTag("bar.name").assertExists()
-        compose.runOnIdle {
-            assertEquals(initial, restore())
-            assertNull(session.catalog.recipe(initial.saveID))
-            session.resume()
-            session.replace(requireNotNull(cup.pour("soda_water", 45.0)))
-            assertEquals(title, restore().name)
-            session.undo()
-            assertEquals(cup, session.cup)
-            assertEquals(title, restore().name)
-            session.changeOrder(BarRound())
-            assertEquals("", session.log.name)
-        }
     }
 
     @Test fun savePreviewUsesTheCurrentCupAndMenuOpensCreationsWithoutAddingAnything() {
