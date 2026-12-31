@@ -11,6 +11,7 @@ struct RecipeContainer: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.inkTheme) private var theme
     @Environment(\.openRecipe) private var openRecipe
+    @Environment(\.isRehearsal) private var isRehearsal
     @State private var selectedID: String?
     @State private var detail: IngredientRoute?
     @State private var pendingRecipe: String?
@@ -58,7 +59,7 @@ struct RecipeContainer: View {
                     replay: { snapshot in router.follow(recipeID: snapshot.recipe.id, servings: snapshot.servings, snapshot: snapshot) }
                 )
             )
-            .onAppear { ProductAnalytics.capture(.recipe) }
+            .onAppear { if !isRehearsal { ProductAnalytics.capture(.recipe) } }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .inkToolbar {

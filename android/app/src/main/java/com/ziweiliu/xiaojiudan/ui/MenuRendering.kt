@@ -150,9 +150,9 @@ private suspend fun pagePlates(context: Context, page: PreparedMenuPage, exporti
 }
 
 /** The page as it stands until its paint is dry: the same places and colours, made in a moment. */
-private suspend fun draftPlates(context: Context, page: PreparedMenuPage, edge: PrintEdge): PagePlates? {
+private suspend fun draftPlates(context: Context, page: PreparedMenuPage, edge: PrintEdge, width: Int): PagePlates? {
     val layout = page.layout
-    val sheets = layout.paintings.map { PigmentPress.draft(context, it.order, edge) ?: return null }
+    val sheets = layout.paintings.map { PigmentPress.draft(context, it.order, edge, width) ?: return null }
     if (sheets.isEmpty()) return null
     val standing = layout.template == MenuPosterStyle.group || layout.template == MenuPosterStyle.light
     val glasses = if (!standing) emptyMap() else withContext(CoastArt.worker) {
@@ -169,6 +169,14 @@ private suspend fun standingPlates(context: Context, page: PreparedMenuPage): Pa
     PagePlates(page.layout.paintings.flatMap { painting -> val job = MenuPigments.plan(painting.order).job as? PrintJob.Standing; painting.order.drinks.mapIndexedNotNull { i, drink ->
         (if (painting.order.style == MenuPosterStyle.night) PigmentPlates.lamplit(context, drink) else if (drink.plate == null) (if (job == null) ShapeEasel.cup(drink, 256) else ShapeEasel.cup(drink, 256, job.behind(i))).asImageBitmap() else PigmentPlates.sketch(context, drink))?.let { page.layout.entries[painting.first + i].entry.id to it }
     } }.toMap())
+}
+
+/** The colours of a cover, made on the spot. A page its glasses can stand on has none to lay: its ground is drawn with the blank print. */
+private fun flatPlates(page: PreparedMenuPage, edge: PrintEdge): PagePlates? {
+    val layout = page.layout
+    if (page.stands) return PagePlates()
+    val sheets = layout.paintings.map { PigmentPress.flat(it.order, edge) ?: return null }
+    return if (sheets.isEmpty()) null else PagePlates(sheets = sheets)
 }
 
 /** What is already dry, so leafing back to a page never waits. Without a `width` any size will do, until the right one is there. */
@@ -245,8 +253,8 @@ private fun keepDraft(sheet: PreparedMenuPage, edge: PrintEdge, plates: PagePlat
 
 /**
  * A page as printed. `onto` is the paper it lies on when that is its own; `edge` is how far its paint then stops short of it.
- * Without its `ground` nothing is drawn before the glasses stand, so what is behind shows until then. `onDry` is told once
- * the sheet has all its paint.
+ * Without its `ground` it is a cover: its first frame has its colours already, and a table stays plain paper until its
+ * glasses stand on it. `onDry` is told once the sheet has all its paint.
  */
 @Composable internal fun MenuArtwork(sheet: PreparedMenuPage, modifier: Modifier, onto: InkColors? = null, edge: PrintEdge = PrintEdge.page, width: Int = MenuPigments.WIDTH,
     ground: Boolean = true, onDry: () -> Unit = {}) {
@@ -259,6 +267,7 @@ private fun keepDraft(sheet: PreparedMenuPage, edge: PrintEdge, plates: PagePlat
     val drying = remember { Animatable(if (prepared == null) 0f else 1f) }
     var draft by remember { mutableStateOf(if (prepared == null) (dryPlates(context, sheet, edge, null) ?: keptDraft(sheet, edge))?.let { sheet to it } else null) }
     val coming = remember { Animatable(if (draft == null) 0f else 1f) }
+    val flat = remember(sheet, edge) { if (ground || prepared != null || draft != null) null else flatPlates(sheet, edge) }
     var under by remember { mutableStateOf<Pair<PreparedMenuPage, PagePlates>?>(null) }
     var absences by remember { mutableIntStateOf(0) }
     LifecycleStartEffect(Unit) { onStopOrDispose { absences++ } }
@@ -268,13 +277,14 @@ private fun keepDraft(sheet: PreparedMenuPage, edge: PrintEdge, plates: PagePlat
             val standing = standingPlates(context, sheet)
             if (prepared == null) { draft = sheet to standing; coming.snapTo(1f) }
         }
-        val quick = if (prepared == null) draftPlates(context, sheet, edge) else null
+        val quick = if (prepared == null) draftPlates(context, sheet, edge, width) else null
         if (quick == null || prepared != null) return@LaunchedEffect
         under = draft
         coming.snapTo(0f)
         draft = sheet to quick
         keepDraft(sheet, edge, quick)
-        if (motion) coming.animateTo(1f, tween(220)) else coming.snapTo(1f)
+        // Over nothing at all it comes quickly.
+        if (motion) coming.animateTo(1f, tween(if (under == null) 90 else 220)) else coming.snapTo(1f)
     }
     LaunchedEffect(sheet, edge, width, absences) {
         val wanted = Triple(sheet, edge, width)
@@ -299,7 +309,7 @@ private fun keepDraft(sheet: PreparedMenuPage, edge: PrintEdge, plates: PagePlat
     Canvas(modifier.testTag("menus.artwork.$state")) {
         // The paint dries onto a sheet that already carries its title, so a slow first print is never an empty screen.
         val dry = drying.value
-        if (dry < 1f && sheet.layout.template.isPrint && (ground || draft != null)) withTransform({ scale(size.width / sheet.layout.width.toFloat(), size.height / sheet.layout.height.toFloat(), Offset.Zero) }) {
+        if (dry < 1f && sheet.layout.template.isPrint && (ground || draft != null || flat != null)) withTransform({ scale(size.width / sheet.layout.width.toFloat(), size.height / sheet.layout.height.toFloat(), Offset.Zero) }) {
             paintBlankPrint(sheet, onto.takeIf { !sheet.layout.template.isPicture })
         }
         fun lay(ready: PreparedMenuPage, plates: PagePlates, cover: Float) {
@@ -311,6 +321,7 @@ private fun keepDraft(sheet: PreparedMenuPage, edge: PrintEdge, plates: PagePlat
                 canvas.restore()
             }
         }
+        if (dry < 1f && (draft == null || under == null && coming.value < 1f) && flat != null && flat.sheets.isNotEmpty()) lay(sheet, flat, 1f)
         if (dry < 1f) under?.let { (ready, plates) -> lay(ready, plates, 1f) }
         if (dry < 1f) draft?.let { (ready, plates) -> lay(ready, plates, coming.value) }
         prepared?.let { (ready, plates) -> lay(ready, plates, dry) }

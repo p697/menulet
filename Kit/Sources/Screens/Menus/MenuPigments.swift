@@ -663,6 +663,8 @@ enum MenuPigments {
     private actor Line {
         private struct Job {
             let order: Order, file: String?, place: Int
+            /// Among sheets needed alike, where this one hangs: a wall is painted from its middle, not in the order its pages wake up.
+            var spot: Int
             var need: Need
             var waiting: [UUID: CheckedContinuation<MenuPrint?, Never>] = [:]
             var work: Task<Void, Never>?
@@ -671,18 +673,19 @@ enum MenuPigments {
         private var jobs: [String: Job] = [:]
         private var place = 0
 
-        func print(_ order: Order, _ need: Need, as file: String?) async -> MenuPrint? {
+        func print(_ order: Order, _ need: Need, at spot: Int, as file: String?) async -> MenuPrint? {
             let id = UUID()
             return await withTaskCancellationHandler {
-                await withCheckedContinuation { join(order, need, file, id, $0) }
+                await withCheckedContinuation { join(order, need, spot, file, id, $0) }
             } onCancel: { Task { await self.leave(order.key, id) } }
         }
 
-        private func join(_ order: Order, _ need: Need, _ file: String?, _ id: UUID, _ waiter: CheckedContinuation<MenuPrint?, Never>) {
+        private func join(_ order: Order, _ need: Need, _ spot: Int, _ file: String?, _ id: UUID, _ waiter: CheckedContinuation<MenuPrint?, Never>) {
             guard !Task.isCancelled else { return waiter.resume(returning: nil) }
             place += 1
-            var job = jobs[order.key] ?? Job(order: order, file: file, place: place, need: need)
+            var job = jobs[order.key] ?? Job(order: order, file: file, place: place, spot: spot, need: need)
             job.need = min(job.need, need)
+            job.spot = min(job.spot, spot)
             job.waiting[id] = waiter
             jobs[order.key] = job
             advance()
@@ -697,7 +700,7 @@ enum MenuPigments {
         }
 
         private func advance() {
-            let waiting = jobs.values.filter { $0.work == nil }.sorted { ($0.need, $0.place) < ($1.need, $1.place) }
+            let waiting = jobs.values.filter { $0.work == nil }.sorted { ($0.need, $0.spot, $0.place) < ($1.need, $1.spot, $1.place) }
             var aside = jobs.values.count { $0.work != nil && $0.aside }
             for job in waiting where aside < 2 && (job.order.quick || MenuPigments.alike(job.order)?.fine == true) {
                 jobs[job.order.key]?.aside = true
@@ -724,7 +727,7 @@ enum MenuPigments {
             guard let job = jobs.removeValue(forKey: order.key) else { return }
             // Someone asked for it again after everyone had left.
             if print == nil, !job.waiting.isEmpty {
-                jobs[order.key] = Job(order: order, file: job.file, place: job.place, need: job.need, waiting: job.waiting)
+                jobs[order.key] = Job(order: order, file: job.file, place: job.place, spot: job.spot, need: job.need, waiting: job.waiting)
             } else {
                 for waiter in job.waiting.values { waiter.resume(returning: print) }
                 if let print, let file = job.file, print.whole, print.sheet != nil { PaintingStore.shared?.keep(print, as: file) }
@@ -734,7 +737,7 @@ enum MenuPigments {
     }
     private static let line = Line()
 
-    static func printed(_ order: Order, for need: Need = .page) async -> MenuPrint? {
+    static func printed(_ order: Order, for need: Need = .page, at spot: Int = 0) async -> MenuPrint? {
         if let done = ready(order) { return done }
         // One painted before, perhaps last week, only has to be fetched, and waits for nobody.
         let store = PaintingStore.shared, file = store.map { _ in order.file }
@@ -751,7 +754,7 @@ enum MenuPigments {
                 return print
             }
         }
-        return await line.print(order, need, as: file)
+        return await line.print(order, need, at: spot, as: file)
     }
 }
 
@@ -811,6 +814,8 @@ extension EnvironmentValues {
     @Entry var menuPress = MenuPress()
     /// This page is only laid out for later, beside the one being looked at.
     @Entry var paintsAhead = false
+    /// Its place on a wall of others, counted from the one to paint first.
+    @Entry var paintsPlace = 0
     /// The page before still covers this one, so its paint need not fade in as well.
     @Entry var paintsUnseen = false
 }
@@ -834,6 +839,7 @@ struct PigmentPage<Over: View>: View {
     @Environment(\.menuPress) private var press
     @Environment(\.scenePhase) private var phase
     @Environment(\.paintsAhead) private var ahead
+    @Environment(\.paintsPlace) private var place
     @Environment(\.paintsUnseen) private var unseen
     /// The page holds on to its own print, even when the rack has made room for others.
     @State private var arrived: (key: String, print: MenuPrint)?
@@ -918,7 +924,7 @@ struct PigmentPage<Over: View>: View {
             }
             if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
             let need: MenuPigments.Need = ahead ? .ahead : press.width < MenuPress.page.width ? .cover : .page
-            guard let print = await MenuPigments.printed(order, for: need), !Task.isCancelled else { return }
+            guard let print = await MenuPigments.printed(order, for: need, at: place), !Task.isCancelled else { return }
             if under == nil, let small = MenuPigments.alike(order), !small.fine { under = small.print }
             withAnimation(unseen ? nil : .easeOut(duration: 0.35)) { arrived = (order.key, print) }
             if print.sheet != nil || PigmentPress.shared == nil { return }

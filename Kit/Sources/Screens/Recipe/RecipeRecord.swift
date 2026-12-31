@@ -266,23 +266,24 @@ public struct RecipeRecord: View {
             }
             if draft.pastedLines.contains(where: { $0.parts != nil }) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(verbatim: L10n.tr("一份等于多少 ml？"))
+                    Text(verbatim: partQuestion)
                         .font(InkFont.body(16)).foregroundStyle(theme.ink)
                     HStack {
-                        TextField("ml", text: $partSize)
+                        TextField(VolumeUnit.showsOunces ? "oz" : "ml", text: $partSize)
                         #if os(iOS)
                             .keyboardType(.decimalPad)
                         #endif
                             .font(InkFont.hand(26))
                             .textFieldStyle(.plain)
                             .frame(maxWidth: 100)
-                            .accessibilityLabel(L10n.tr("一份等于多少 ml？"))
+                            .accessibilityLabel(partQuestion)
                         InkConfirmButton {
                             if let ml = validPartSize { draft.resolveParts(millilitres: ml) }
                         }
                         .frame(minWidth: 44, minHeight: 44)
                         .buttonStyle(.inkQuiet)
                         .disabled(validPartSize == nil)
+                        .accessibilityIdentifier("recipe.part.done")
                     }
                 }
                 .padding(.vertical, 8)
@@ -290,8 +291,13 @@ public struct RecipeRecord: View {
         }
     }
 
+    private var partQuestion: String { VolumeUnit.showsOunces ? L10n.tr("一份等于多少 oz？") : L10n.tr("一份等于多少 ml？") }
+
+    /// What one part comes to in millilitres, typed in the unit the other amounts on the page are written in.
     private var validPartSize: Double? {
-        guard let ml = L10n.decimal(partSize), ml.isFinite, ml > 0,
+        guard let typed = L10n.decimal(partSize) else { return nil }
+        let ml = RecipeDraft.partSize(typed, ounces: VolumeUnit.showsOunces)
+        guard ml.isFinite, ml > 0,
               draft.pastedLines.allSatisfy({ $0.parts == nil || $0.resolvedAmount(partMillilitres: ml) != nil }) else { return nil }
         return ml
     }

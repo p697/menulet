@@ -128,3 +128,31 @@ struct FlowPresentations: ViewModifier {
 extension EnvironmentValues {
     @Entry var closeEmbeddedDetail: (() -> Void)? = nil
 }
+
+/// The first recipe page of a launch takes several times as long as the next one: everything on it is looked up and drawn for the
+/// first time. So one stands behind the first page for a moment, where nobody sees it, once today's glass is still and no finger moves.
+@MainActor enum RecipeRehearsal {
+    private static var isDone = false
+
+    static func run(model: AppModel, plus: PlusStore, router: Router, theme: InkTheme) async {
+        repeat {
+            guard !isDone, (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+            // Someone was quicker: that page was the first one.
+            if router.detailTarget != nil { isDone = true }
+        } while PaintStage.shared.isBusy || PaintStage.shared.drink == nil || router.tab != .menu || RunLoop.main.currentMode == .tracking
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard !isDone, let recipe = PaintStage.shared.drink?.id, let window = scenes.first(where: { $0.activationState == .foregroundActive })?.keyWindow else { return }
+        isDone = true
+        let page = UIHostingController(rootView: DetailPresentation(target: .init(route: .recipe(recipe)))
+            .environment(\.isRehearsal, true).environment(\.inkTheme, theme).environment(model).environment(Router()).environment(plus)
+            .environment(\.locale, L10n.locale).modelContainer(model.container))
+        page.view.frame = window.bounds
+        page.view.isUserInteractionEnabled = false
+        page.view.accessibilityElementsHidden = true
+        window.insertSubview(page.view, at: 0)
+        page.view.layoutIfNeeded()
+        // Its first picture is drawn at the end of this turn.
+        try? await Task.sleep(for: .milliseconds(100))
+        page.view.removeFromSuperview()
+    }
+}

@@ -173,20 +173,16 @@ public struct PlusPaywallScreen: View {
     }
 }
 
-/// The paintings Plus adds, hung close together. Each goes up when it is dry and never before; the first hangs in the middle
-/// and the others around it, so there is no gap among them at any moment.
+/// The paintings Plus adds, hung close together, all of them from the start: a page finished earlier is simply there, and one still
+/// to be painted shows its glasses until it is dry. The one it was asked for hangs in the middle, and they are painted outwards from it.
 struct PlusPaintings: View {
     let menu: DrinkMenu
     let catalog: Catalog
     let room: CGFloat
-    @State private var dry: [DrinkMenu.PosterStyle] = []
-    /// Nothing could be painted here; the names have to do.
-    @State private var failed = false
     @State private var width: CGFloat = 0
     @Environment(\.inkTheme) private var theme
     @Environment(\.layoutDirection) private var direction
     @Environment(\.isStaticRender) private var isStatic
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let gap: CGFloat = 9
 
@@ -197,7 +193,7 @@ struct PlusPaintings: View {
     }
 
     var body: some View {
-        let rows = Self.rows(of: PlusAccess.paintings.count), styles = isStatic ? printed : dry
+        let rows = Self.rows(of: PlusAccess.paintings.count), styles = isStatic ? printed : styles
         // Pages are about three quarters as wide as they are high.
         let widest = CGFloat(rows.map(\.count).max() ?? 1), across = max(width, 280)
         let height = min((room - Self.gap * CGFloat(rows.count - 1)) / CGFloat(rows.count), (across - Self.gap * (widest - 1)) / widest / 0.75, 132)
@@ -207,7 +203,7 @@ struct PlusPaintings: View {
                     ForEach(rows[row], id: \.self) { place in
                         if place < styles.count {
                             MenuPicture(menu: painted(styles[place]), catalog: catalog, small: true).frame(height: height)
-                                .transition(.opacity.combined(with: .scale(scale: reduceMotion ? 1 : 0.94)))
+                                .environment(\.paintsPlace, place)
                         }
                     }
                 }
@@ -215,13 +211,12 @@ struct PlusPaintings: View {
             }
         }
         .overlay {
-            if failed || (isStatic && styles.isEmpty) { Text(verbatim: names).font(InkFont.body(17)).foregroundStyle(theme.inkSoft).multilineTextAlignment(.center) }
+            if isStatic, styles.isEmpty { Text(verbatim: names).font(InkFont.body(17)).foregroundStyle(theme.inkSoft).multilineTextAlignment(.center) }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(names)
         .accessibilityIdentifier("plus.paintings")
-        .task(id: direction) { await paint() }
     }
 
     private var names: String { PlusAccess.paintings.map(\.name).joined(separator: L10n.listSeparator) }
@@ -237,22 +232,6 @@ struct PlusPaintings: View {
         var rows = sizes.map { [Int](repeating: 0, count: $0) }
         for (number, spot) in order.enumerated() { rows[spots[spot].row][spots[spot].column] = number }
         return rows
-    }
-
-    private func paint() async {
-        dry = []
-        failed = false
-        // One the system refused, while the app was on its way out, is asked for once more.
-        for _ in 0..<2 {
-            for style in styles where !dry.contains(style) {
-                let page = painted(style)
-                await MenuPainting.dry(page, page.artworkPages(in: catalog).first ?? [], catalog: catalog, mirrored: direction == .rightToLeft, press: .cover)
-                guard !Task.isCancelled else { return }
-                guard let order = order(of: page), MenuPigments.ready(order) != nil else { continue }
-                withAnimation(.easeOut(duration: 0.35)) { dry.append(style) }
-            }
-        }
-        failed = dry.isEmpty
     }
 
     /// A proof has no time to wait in: what does not come out whole at once is left out of it.

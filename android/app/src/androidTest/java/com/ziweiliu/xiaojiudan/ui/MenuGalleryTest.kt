@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
@@ -48,11 +50,11 @@ class MenuGalleryTest {
 
     @Test fun aSwipeBetweenPaintingsIsKeptOnceItSettles() {
         open(PaintedStyles.deck.first())
-        // Waiting for the page to rest would let the clock run as long as paint is still drying.
+        // By hand: waiting for the paint to come to rest would run the clock past the pause that keeps it.
         compose.mainClock.autoAdvance = false
         compose.onNodeWithTag("menus.print").performTouchInput { swipeLeft() }
         compose.mainClock.advanceTimeBy(500)
-        compose.runOnIdle { assertTrue("still on its way past", saved.isEmpty()) }
+        compose.runOnUiThread { assertTrue("still on its way past", saved.isEmpty()) }
         compose.mainClock.advanceTimeBy(500)
         compose.mainClock.autoAdvance = true
         compose.onNodeWithContentDescription("保存").assertDoesNotExist()
@@ -71,6 +73,29 @@ class MenuGalleryTest {
         compose.onNodeWithTag("menus.print").performTouchInput { swipeLeft() }
         compose.onNodeWithContentDescription("保存").performClick()
         compose.runOnIdle { assertEquals(1, saved.size) }
+    }
+
+    /** The way back is there to be seen, over the page and never on it, and the list behind the dots names no shelf. */
+    @Test fun theWayBackStandsClearOfThePrint() {
+        val menu = DrinkMenu.create("海边").adding(requireNotNull(bundle.catalog.recipe("negroni")), bundle.catalog)
+        var style by mutableStateOf(MenuPosterStyle.window); var left = 0
+        compose.setContent {
+            CompositionLocalProvider(LocalWords provides L10n("zh-Hans", bundle.translations)) {
+                key(style) { MenuletTheme("light") { MenuGallery(listOf(menu.withPosterStyle(style)), bundle.catalog, emptyMap(), menu.id, {}, { left++ }, {}, {}, {}, {}, {}) { _, _ -> } } }
+            }
+        }
+        for (next in listOf(MenuPosterStyle.window, MenuPosterStyle.group, MenuPosterStyle.poem, MenuPosterStyle.dusk)) {
+            compose.runOnIdle { style = next }
+            compose.onNodeWithTag("menus.back").assertIsDisplayed().assertContentDescriptionEquals("返回").performClick()
+            if (next == MenuPosterStyle.dusk) continue
+            val back = compose.onNodeWithTag("menus.back").fetchSemanticsNode().boundsInRoot
+            val print = compose.onNode(SemanticsMatcher("artwork") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("menus.artwork.") == true }, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            assertTrue("$next lies under the way back: $back $print", !back.overlaps(print))
+        }
+        compose.runOnIdle { assertEquals(4, left) }
+        compose.onNodeWithTag("menus.more").performClick()
+        compose.onNodeWithText("编辑酒单").assertIsDisplayed(); compose.onNodeWithText("酒单架").assertDoesNotExist()
+        compose.onNodeWithTag("menus.share", useUnmergedTree = true).assertExists()
     }
 
     private val evidence by lazy { File(requireNotNull(ApplicationProvider.getApplicationContext<MenuletApplication>().getExternalFilesDir(null)), "press").apply { mkdirs() } }

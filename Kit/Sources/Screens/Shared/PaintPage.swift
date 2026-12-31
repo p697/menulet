@@ -77,6 +77,11 @@ struct PaintBackdrop: View {
     }
 }
 
+extension EnvironmentValues {
+    /// This page is laid out where nobody sees it, only to have been laid out once. It leaves everything it shares alone.
+    @Entry public var isRehearsal = false
+}
+
 /// How a recipe page frames its glass. The first page works out the same frame before it hands the glass over, so the
 /// drink moves once and the page turns around it.
 public enum RecipeStand {
