@@ -224,8 +224,14 @@ internal fun DrawScope.paintMenuPage(
     }
 }
 
-/** A page as printed. `onto` is the paper it lies on when that is its own; `edge` is how far its paint then stops short of it. */
-@Composable internal fun MenuArtwork(sheet: PreparedMenuPage, modifier: Modifier, onto: InkColors? = null, edge: PrintEdge = PrintEdge.page, width: Int = MenuPigments.WIDTH) {
+/**
+ * A page as printed. `onto` is the paper it lies on when that is its own; `edge` is how far its paint then stops short of it.
+ * Without its `ground` nothing is drawn before the glasses stand, so what is behind shows until then. `onDry` is told once
+ * the sheet has all its paint.
+ */
+@Composable internal fun MenuArtwork(sheet: PreparedMenuPage, modifier: Modifier, onto: InkColors? = null, edge: PrintEdge = PrintEdge.page, width: Int = MenuPigments.WIDTH,
+    ground: Boolean = true, onDry: () -> Unit = {}) {
+    val told by rememberUpdatedState(onDry)
     val context = LocalContext.current.applicationContext
     val motion = rememberMotionAllowed()
     // Keep the previous complete sheet until all pigment and glasses for the new one have arrived.
@@ -265,7 +271,7 @@ internal fun DrawScope.paintMenuPage(
             if (prepared == null) continue
             if (motion) drying.animateTo(1f, tween(350)) else drying.snapTo(1f)
             draft = null; under = null
-            if (laid == wanted) break
+            if (laid == wanted) { told(); break }
         }
     }
     val dried by remember { derivedStateOf { drying.value == 1f } }
@@ -273,7 +279,7 @@ internal fun DrawScope.paintMenuPage(
     Canvas(modifier.testTag("menus.artwork.$state")) {
         // The paint dries onto a sheet that already carries its title, so a slow first print is never an empty screen.
         val dry = drying.value
-        if (dry < 1f && sheet.layout.template.isPrint) withTransform({ scale(size.width / sheet.layout.width.toFloat(), size.height / sheet.layout.height.toFloat(), Offset.Zero) }) {
+        if (dry < 1f && sheet.layout.template.isPrint && (ground || draft != null)) withTransform({ scale(size.width / sheet.layout.width.toFloat(), size.height / sheet.layout.height.toFloat(), Offset.Zero) }) {
             paintBlankPrint(sheet, onto.takeIf { !sheet.layout.template.isPicture })
         }
         fun lay(ready: PreparedMenuPage, plates: PagePlates, cover: Float) {

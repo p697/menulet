@@ -1,0 +1,101 @@
+package com.ziweiliu.xiaojiudan.ui.wall
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ziweiliu.xiaojiudan.CatalogBundle
+import com.ziweiliu.xiaojiudan.MenuletApplication
+import com.ziweiliu.xiaojiudan.core.*
+import com.ziweiliu.xiaojiudan.ui.LocalWords
+import com.ziweiliu.xiaojiudan.ui.MenuletTheme
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The pages alone, with made-up months. Nothing here reads or writes what the reader keeps. */
+@RunWith(AndroidJUnit4::class)
+class MenuWallTest {
+    @get:Rule val compose = createComposeRule()
+    private val bundle: CatalogBundle by lazy { runBlocking { ApplicationProvider.getApplicationContext<MenuletApplication>().catalog.await() } }
+    private val catalog get() = bundle.catalog
+    private val today = Day(2026, 12, 30)
+
+    private fun month(month: Int, vararg ids: String, year: Int = 2026) = MonthPage(year, month, ids.mapIndexed { i, id ->
+        catalog.recipe(id)!!.let { DayMark(Day(year, month, i + 2), it.name, it, it.look.colors, isDrunk = i % 2 == 0) }
+    })
+    private fun menu(title: String, vararg ids: String) = ids.fold(DrinkMenu.create(title, today.noon())) { menu, id -> menu.adding(catalog.recipe(id)!!, catalog) }
+
+    private fun show(language: String = "zh-Hans", type: Float = 1f, page: @Composable () -> Unit) {
+        val words = L10n(language, bundle.translations)
+        compose.setContent {
+            CompositionLocalProvider(LocalWords provides words, LocalLayoutDirection provides if (words.isRTL) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                LocalDensity provides Density(LocalDensity.current.density, type)) { MenuletTheme("light") { page() } }
+        }
+        compose.waitForIdle()
+    }
+
+    @Test fun theFirstDayIsABlankSheetAndAWayToHaveFriendsOver() {
+        val taps = mutableListOf<String>()
+        show { Column { MenuWall(MonthPage(2026, 12), emptyList(), catalog, bundle.programs, null, WallActions(party = { taps += "party" }, create = { taps += "create" }, year = { taps += "year" }, month = { taps += "month" })) } }
+        compose.onNodeWithText("倒第一杯，就开始画").assertIsDisplayed()
+        compose.onNodeWithText("以前的酒单").assertDoesNotExist(); compose.onNodeWithTag("menus.archive").assertDoesNotExist()
+        for (tag in listOf("menus.month", "menus.year", "menus.create", "menus.party")) compose.onNodeWithTag(tag).assertIsDisplayed().assertHeightIsAtLeast(44.dpOf()).performClick()
+        assertEquals(listOf("month", "year", "create", "party"), taps)
+    }
+
+    @Test fun everyMenuCanBeReachedHoweverManyThereAre() {
+        val menus = (1..30).map { menu("酒单 $it", "negroni", "mojito") } + menu("收起的", "gimlet").copy(isArchived = true)
+        val opened = mutableListOf<String>(); var archive = 0
+        show("ar", 1.9f) { Column { MenuWall(month(12, "negroni", "mojito"), menus, catalog, bundle.programs, 2, WallActions(open = { opened += it.id }, archive = { archive++ })) } }
+        for (menu in listOf(DrinkMenu.sorted(menus).first(), DrinkMenu.sorted(menus).last())) {
+            compose.onNodeWithTag("menus.wall").performScrollToNode(hasTestTag("menus.cover.${menu.id}"))
+            compose.onNodeWithTag("menus.cover.${menu.id}").performClick()
+            assertEquals(menu.id, opened.last())
+        }
+        compose.onNodeWithTag("menus.wall").performScrollToNode(hasTestTag("menus.archive"))
+        compose.onNodeWithTag("menus.archive").performClick()
+        assertEquals(1, archive)
+    }
+
+    @Test fun aMonthIsPaintedAnotherWayAndOpensItsDrinks() {
+        var page by mutableStateOf(month(12, "negroni", "mojito", "gimlet")); var opened: String? = null
+        show { MonthScreen(page, rememberMonthSheet(page, catalog, bundle.programs), true, false, { page = page.copy(style = it) }, {}, { opened = it.id }, {}) }
+        compose.onNodeWithTag("month.share").assertIsEnabled()
+        compose.onNodeWithTag("month.page").performScrollToNode(hasTestTag("menu.appearance"))
+        compose.onNodeWithTag("menu.style.window").assertIsSelected()
+        compose.onNodeWithTag("menu.style.dusk").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(MenuPosterStyle.dusk, page.style) }
+        compose.onNodeWithTag("menu.styles.plain").performClick()
+        compose.onNodeWithTag("menu.style.poem").performClick()
+        compose.runOnIdle { assertEquals(MenuPosterStyle.poem, page.style) }
+        compose.onNodeWithTag("month.page").performScrollToNode(hasTestTag("month.mojito"))
+        compose.onNodeWithTag("month.mojito").performClick()
+        assertEquals("mojito", opened)
+    }
+
+    @Test fun anEmptyMonthHasNothingToPaintOrShare() {
+        show { MonthScreen(MonthPage(2026, 10), null, false, false, {}, {}, {}, {}) }
+        compose.onNodeWithText("这个月没有倒过酒。").assertIsDisplayed()
+        compose.onNodeWithTag("month.share").assertIsNotEnabled(); compose.onNodeWithTag("menu.appearance").assertDoesNotExist()
+    }
+
+    @Test fun aYearOpensAtItsLatestPictureAndOnlyThoseOpen() {
+        val pages = listOf(month(3, "negroni"), month(8, "mojito"), month(10, "gimlet")).associateBy { it.month }
+        val opened = mutableListOf<Int>()
+        show(type = 1.9f) { YearScreen(2026, listOf(2025, 2026), pages, today, catalog, bundle.programs, {}, { opened += it.month }, {}) }
+        compose.onNodeWithTag("year.month.10").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("year.month.9").assertIsNotEnabled()
+        assertEquals(listOf(10), opened)
+    }
+
+    private fun Int.dpOf() = androidx.compose.ui.unit.Dp(toFloat())
+}

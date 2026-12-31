@@ -29,6 +29,15 @@ class MonthAndPartyTest {
         assertEquals(MenuPosterStyle.lily, repainted.selectedPosterStyle); assertEquals(painting.drinks, repainted.drinks)
     }
 
+    @Test fun aMonthSaysNoMoreThanIsKnown() {
+        val served = mark(20, "gimlet").copy(isServed = true)
+        fun counted(vararg marks: DayMark, words: L10n = L10n()) = MonthPage.pages(marks.toList()).single().counted(words)
+        assertEquals("倒过 2 种", counted(mark(3, "mojito"), mark(5, "negroni")))
+        assertEquals("喝过 1 种", counted(mark(3, "mojito"), mark(5, "negroni", true)))
+        assertEquals("调过 2 种", counted(mark(3, "mojito"), mark(5, "negroni", true), served), "Friends had one of them")
+        assertEquals("喝过 1 种", counted(mark(21, "gimlet", true), served), "One the reader had too is one the reader had")
+    }
+
     /** Identities printed by iOS `MonthPage`: the same month is the same document on both. */
     @Test fun aMonthIsTheSameDocumentAsOnIOS() {
         val page = MonthPage.pages(listOf(mark(3, "mojito"), mark(9, "mojito", true), mark(5, "negroni"), mark(6, "我的水"))).single()

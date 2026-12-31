@@ -40,6 +40,7 @@ import com.ziweiliu.xiaojiudan.MenuletViewModel
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.*
 import java.util.Locale
+import kotlinx.serialization.json.JsonObject
 import java.util.UUID
 import com.ziweiliu.xiaojiudan.SaveStatus
 import com.ziweiliu.xiaojiudan.ui.art.resolveMixingPlan
@@ -55,7 +56,9 @@ import com.ziweiliu.xiaojiudan.ui.shelf.ColourWays
 import com.ziweiliu.xiaojiudan.ui.shelf.ShelfRoute
 import com.ziweiliu.xiaojiudan.ui.today.PourKeeper
 import com.ziweiliu.xiaojiudan.ui.today.TodayRoute
+import com.ziweiliu.xiaojiudan.ui.wall.ArchiveRoute
 import com.ziweiliu.xiaojiudan.ui.wall.MonthRoute
+import com.ziweiliu.xiaojiudan.ui.wall.PrintsRoute
 import com.ziweiliu.xiaojiudan.ui.wall.WallRoute
 import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
 
@@ -150,10 +153,13 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
             var partySeedID by rememberSaveable { mutableStateOf<String?>(null) }
             var partyServings by rememberSaveable { mutableStateOf<Int?>(null) }
             var selectedMonth by rememberSaveable { mutableIntStateOf(0) }
-            var monthOrigin by rememberSaveable { mutableStateOf("wall") }
+            var monthOrigin by rememberSaveable { mutableStateOf("") }
             /** The round of the evening being made, ticked off when its last step is done. */
             var servingRound by rememberSaveable { mutableStateOf<String?>(null) }
             var pendingMenuID by rememberSaveable { mutableStateOf<String?>(null) }
+            /** The menu whose page is open, and the panel a new one's editor starts on. */
+            var selectedPrint by rememberSaveable { mutableStateOf("") }
+            var menuPanel by rememberSaveable { mutableStateOf("") }
             if (!snapshots.ready || snapshots.error) {
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -204,10 +210,10 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
                 guestOrigin = ""
                 route = if (state.drinkMenus.firstOrNull { menuId(it) == id }?.let(::menuRecipes).isNullOrEmpty()) "menuEditor" else "guest"
             }
-            /** The shelf opens a menu's poster; guests' order survives a trip back to the same menu, as on iOS. */
-            fun openPoster(id: String) {
+            /** Guests' order survives a trip back to the same menu, as on iOS. */
+            fun openPoster(id: String, origin: String = "") {
                 selectedMenu = id
-                menuOrigin = ""
+                menuOrigin = origin
                 route = "menuEditor"
             }
             fun orderMenu(id: String, origin: String) {
@@ -244,6 +250,12 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
             fun log(value: RecipeSnapshot?, origin: String, allowsChoice: Boolean, before: RecipeSnapshot? = null) {
                 snapshots["log"] = value; snapshots["beforeTasting"] = before
                 logSession = UUID.randomUUID().toString(); logOrigin = origin; logAllowsChoice = allowsChoice; route = "log"
+            }
+            /** Writes a new menu down; its editor opens as soon as it is saved. */
+            fun startMenu(fresh: JsonObject, panel: String = "") {
+                if (pendingMenuID != null) return
+                pendingMenuID = menuId(fresh); menuPanel = panel
+                model.save("cabinet-menu-${menuId(fresh)}") { upsertDrinkMenu(fresh) }
             }
             fun openMonth(id: Int, origin: String) { selectedMonth = id; monthOrigin = origin; route = "month" }
             val saves by model.saves.collectAsStateWithLifecycle()
@@ -300,7 +312,6 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
                 "editJournal" -> "journalDetail"
                 "privacy", "licenses", "plus" -> "settings"
                 "month" -> monthOrigin
-                "year", "evening" -> "wall"
                 else -> ""
             } }
             // The utilities behind the colour sheet return to it. The primary pages return home.
@@ -324,7 +335,7 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
                 val counter = route == "coast"
                 // A menu lies on more of its own paper, tabs and all, unless it was printed for the other half of the day.
                 var menuPaper by remember { mutableStateOf<DrinkMenu.Paper?>(null) }
-                val leaf = menuPaper?.colors?.takeIf { route.isEmpty() && tab == "drinkMenus" && it.night == ink.night } ?: ink
+                val leaf = menuPaper?.colors?.takeIf { route == "prints" && it.night == ink.night } ?: ink
                 val window = LocalActivity.current?.window
                 SideEffect { if (window != null) WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = counter || !ink.night; isAppearanceLightNavigationBars = counter || !ink.night
@@ -410,22 +421,15 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
                             "batch" -> recipe?.let { workflowState.SaveableStateProvider("batch-$batchSession") { BatchScreen(it, readingCatalog, onBack = { route = "recipe" }, onFollow = ::prepareChosen, onParty = { seed, count -> workflowState.removeState("party-$partySession"); partySession = UUID.randomUUID().toString(); partyOrigin = "batch"; partySeedID = seed.id; partyServings = count; route = "party" }) } }
                             "party" -> workflowState.SaveableStateProvider("party-$partySession") { PartyScreen(if (partySeedID != null) listOfNotNull(planningCatalog.recipe(partySeedID!!)) else state.drinkMenus.firstOrNull { menuId(it) == selectedMenu }?.let(::menuRecipes).orEmpty(), if (partySeedID != null) planningCatalog else catalog, state, model, onBack = { route = partyOrigin }, onFollow = ::prepareChosen, seedServings = partyServings) }
                             "editRecipe" -> RecipeWorkspace(recipe, catalog, bundle, state, model, onDone = { id -> snapshots["history"] = null; selectedRecipe = id; route = "recipe" }, onBack = { route = if (recipe == null) "" else "recipe" })
-                            // The glass a day, the shelf, the wall and evenings with friends. Nothing sets these routes yet: the
-                            // pages they replace stay on until each new one is drawn.
                             "paintShelf" -> ShelfRoute(catalog, state, menu, model, ::openRecipe, onScan = { route = "scan" }, onBack = { route = "" })
-                            "wall" -> WallRoute(catalog, state, model, onMonth = { openMonth(it.id, "wall") }, onYear = { route = "year" }, onEvening = { route = "evening" },
-                                onOpen = { openPoster(it); menuOrigin = "wall" },
-                                onCreate = {
-                                    if (pendingMenuID == null) DrinkMenu.create(words.tr("新建酒单")).let { draft ->
-                                        pendingMenuID = draft.id
-                                        model.save("cabinet-menu-${draft.id}") { upsertDrinkMenu(MenuDocument.create(draft).encode()) }
-                                    }
-                                }, onArchive = { route = ""; tab = "drinkMenus" })
+                            "prints" -> PrintsRoute(selectedPrint, catalog, state, model, onSelect = { selectedPrint = it }, onEdit = { openPoster(it, "prints") }, onOrder = { orderMenu(it, "prints") },
+                                onDrink = ::showMenuRecipe, onPaper = { menuPaper = it }, onCabinet = { route = ""; switchTab("cabinet") }, create = { draft, panel -> startMenu(MenuDocument.create(draft).encode(), panel) }, onWall = { route = "" })
+                            "archive" -> ArchiveRoute(catalog, state, model, onEdit = { openPoster(it, "archive") }, copied = ::startMenu, onBack = { route = "" })
                             "month" -> MonthRoute(selectedMonth, catalog, state, model, ::openRecipe, onBack = { route = monthOrigin })
-                            "year" -> YearRoute(catalog, state, model, onMonth = { openMonth(it.id, "year") }, onBack = { route = "wall" })
+                            "year" -> workflowState.SaveableStateProvider("year") { YearRoute(catalog, state, model, onMonth = { openMonth(it.id, "year") }, onBack = { route = "" }) }
                             "evening" -> EveningRoute(catalog, state, model,
                                 onFollow = { round -> servingRound = round.id; recipeOrigin = "evening"; snapshots["history"] = null; prepare(round.snapshot, "evening") },
-                                onShelf = { route = "paintShelf" }, onKept = { Day.today().let { openMonth(MonthPage.idOf(it.year, it.month), "wall") } }, onBack = { route = "wall" })
+                                onShelf = { route = "paintShelf" }, onKept = { Day.today().let { openMonth(MonthPage.idOf(it.year, it.month), "") } }, onBack = { route = "" })
                             "guest" -> workflowState.SaveableStateProvider("house-orders") {
                                 val menu = state.drinkMenus.firstOrNull { menuId(it) == selectedMenu }
                                 if (menu == null) LaunchedEffect(Unit) { route = "" }
@@ -439,14 +443,17 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
                             }
                             "menuEditor" -> state.drinkMenus.firstOrNull { menuId(it) == selectedMenu }?.let { menu ->
                                 MenuEditor(menu, catalog, model, onBack = { route = menuOrigin }, onRecipe = ::showMenuRecipe,
-                                    onGuests = { orderMenu(menuId(menu), "menuEditor") }, onParty = { workflowState.removeState("party-$partySession"); partySession = UUID.randomUUID().toString(); partyOrigin = "menuEditor"; partySeedID = null; partyServings = null; route = "party" })
+                                    onGuests = { orderMenu(menuId(menu), "menuEditor") }, onParty = { workflowState.removeState("party-$partySession"); partySession = UUID.randomUUID().toString(); partyOrigin = "menuEditor"; partySeedID = null; partyServings = null; route = "party" },
+                                    start = menuPanel, onStarted = { menuPanel = "" }, onWall = { route = if (menuOrigin == "archive") "archive" else "" })
                             }
                             else -> tabState.SaveableStateProvider(tab) { when (tab) {
                                 "cabinet" -> CabinetScreen(catalog, state, model, onAdd = { route = "ingredients" }, onRecipe = ::openRecipe, onKitchen = { route = "kitchen" }, onNextBottle = { route = "nextBottle" }, onScan = { route = "scan" }, onCreateMenu = { ids ->
                                     val menu = DrinkMenu.create("").copy(usesIngredients = true, ingredients = (ids + Catalog.stapleIDs).sorted().mapNotNull(catalog::ingredient))
                                     pendingMenuID = menu.id; model.save("cabinet-menu-${menu.id}") { update { it.copy(drinkMenus = it.drinkMenus + MenuDocument.create(menu).encode()) } }
                                 })
-                                "drinkMenus" -> MenusScreen(catalog, state, model, selectedMenu, onCabinet = { switchTab("cabinet") }, onOpen = ::openPoster, onOrder = { orderMenu(it, "") }, onDrink = ::showMenuRecipe, onPaper = { menuPaper = it })
+                                "drinkMenus" -> WallRoute(catalog, state, model, onMonth = { openMonth(it.id, "") }, onYear = { workflowState.removeState("year"); route = "year" }, onEvening = { route = "evening" },
+                                    onPrint = { selectedPrint = it; route = "prints" }, onEdit = { openPoster(it) }, onCabinet = { switchTab("cabinet") },
+                                    create = { draft, panel -> startMenu(MenuDocument.create(draft).encode(), panel) }, onArchive = { route = "archive" })
                                 "journal" -> JournalScreen(catalog, state, model, onEntry = ::showJournal, onNew = { log(null, "", true) })
                                 "shelf" -> key(shelf) { ShelfPage(shelf, menu, catalog, state, ::openRecipe, onBack = ::leaveChapter,
                                     onCabinet = { tab = "cabinet"; route = "ingredients" }, onNextBottle = { route = "nextBottle" }, onSearch = { route = "search" },
@@ -454,12 +461,7 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
                                 "colours" -> ColourScreen(menu, catalog, state, model, remember(state.journal, catalog) { hadCocktails(state, catalog) }, padding, ColourWays(
                                     recipe = ::openRecipe, counter = { enterBar(mode = BarMode.Free) }, search = { route = "search" }, journal = { switchTab("journal") },
                                     volume = ::openVolume, album = { route = "album" }, settings = { route = "settings" }, bringList = { route = "scan" },
-                                    menu = { draft ->
-                                        if (pendingMenuID == null) {
-                                            pendingMenuID = draft.id
-                                            model.save("cabinet-menu-${draft.id}") { upsertDrinkMenu(MenuDocument.create(draft).encode()) }
-                                        }
-                                    }))
+                                    menu = { draft -> startMenu(MenuDocument.create(draft).encode()) }))
                                 else -> TodayRoute(catalog, state, menu, model, padding, ::openRecipe, onCounter = { enterBar(mode = BarMode.Free) }, onEntry = ::showJournal, onMonth = { Day.today().let { openMonth(MonthPage.idOf(it.year, it.month), "") } })
                             } }
                         }

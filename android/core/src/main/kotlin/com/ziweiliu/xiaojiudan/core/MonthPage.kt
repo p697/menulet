@@ -20,6 +20,15 @@ data class MonthPage(
     val id: Int get() = idOf(year, month)
     val first: Day get() = Day(year, month, 1)
     val drunk: Int get() = glasses.count { it.isDrunk }
+    /** Those that were really made, whoever drank them. */
+    val made: Int get() = glasses.count { it.isDrunk || it.isServed }
+
+    /** How many drinks there were, and what is known of them: friends had some of those made for an evening. */
+    fun counted(words: L10n): String = when {
+        made == 0 -> words.count("倒过 {0} 种", glasses.size)
+        glasses.any { it.isServed } -> words.count("调过 {0} 种", made)
+        else -> words.count("喝过 {0} 种", drunk)
+    }
 
     /**
      * The glasses in the picture: those drunk, then those poured, then those served to friends, the latest first when there
