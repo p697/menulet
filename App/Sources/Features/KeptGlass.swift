@@ -25,8 +25,8 @@ struct KeptGlass: ViewModifier {
                     }
                 }
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.28), value: router.kept?.id)
-                // Over the two buttons at the foot of the page.
-                .padding(.bottom, 78)
+                // Between the two words at the foot of the page, where it covers nothing one reads.
+                .padding(.bottom, 4)
                 .allowsHitTesting(false).accessibilityHidden(true)
             }
     }
@@ -39,7 +39,7 @@ struct KeptGlass: ViewModifier {
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
-            SmallMonth(page: isIn ? kept.after : kept.before, catalog: catalog, nods: nods).frame(height: 78)
+            SmallMonth(page: isIn ? kept.after : kept.before, catalog: catalog, nods: nods).frame(height: 54)
                 .task {
                     try? await Task.sleep(for: .milliseconds(420))
                     isIn = true

@@ -71,6 +71,13 @@ internal data class PreparedMenuPage(val layout: MenuPageLayout, val text: List<
                 in InkType.latinLanguages -> serif
                 else -> FontFamily.Default
             },
+            MenuFont.broad to if (words.language == "zh-Hans") FontFamily(Font("Fonts/NotoSerifSC-Bold.ttf", assets, FontWeight.Bold)) else FontFamily.Serif,
+            MenuFont.marker to when (words.language) {
+                // Among its Latin letters there is no ã, ä or ı, which English names have too.
+                "zh-Hans" -> FontFamily(Font("Fonts/LXGWMarkerGothic-Regular.ttf", assets))
+                in InkType.latinLanguages -> FontFamily(Font("Fonts/InstrumentSans-Bold.ttf", assets))
+                else -> FontFamily.Default
+            },
             MenuFont.poster to if (words.language in InkType.latinLanguages) FontFamily(Font("Fonts/InstrumentSans-Bold.ttf", assets, FontWeight.Black)) else FontFamily.Default,
             MenuFont.posterLight to if (words.language in InkType.latinLanguages) FontFamily(Font("Fonts/InstrumentSans-Regular.ttf", assets, FontWeight.Medium)) else FontFamily.Default)
     }
@@ -79,7 +86,7 @@ internal data class PreparedMenuPage(val layout: MenuPageLayout, val text: List<
     val measurer = remember(resolver, direction) { TextMeasurer(resolver, Density(1f, 1f), direction, cacheSize = 512) }
     return remember(menu, catalog, words, measurer, fonts, programs) {
         fun measure(request: MenuTextRequest, constrained: Boolean = true): TextLayoutResult = measurer.measure(
-            text = AnnotatedString(request.text), style = TextStyle(fontFamily = fonts[request.font], fontWeight = when (request.font) { MenuFont.poster -> FontWeight.Black; MenuFont.posterLight -> FontWeight.Medium; else -> null }, fontSize = request.fontSize.sp,
+            text = AnnotatedString(request.text), style = TextStyle(fontFamily = fonts[request.font], fontWeight = when (request.font) { MenuFont.poster -> FontWeight.Black; MenuFont.broad -> FontWeight.Bold; MenuFont.posterLight -> FontWeight.Medium; MenuFont.marker -> if (words.language == "zh-Hans" || words.language in InkType.latinLanguages) null else FontWeight.Bold; else -> null }, fontSize = request.fontSize.sp,
                 lineHeight = (request.fontSize * 1.25 + request.lineSpacing).sp, letterSpacing = request.tracking.sp,
                 // Balance short centered notes, especially in the narrow column beside a glass.
                 lineBreak = if (request.fontSize >= 27 ||
@@ -154,17 +161,20 @@ private suspend fun draftPlates(context: Context, page: PreparedMenuPage, edge: 
     return PagePlates(glasses, sheets)
 }
 
-/** A window before its glass: the drinks alone, to stand in their own light. */
+/** A page its glasses can stand on before it is painted. */
+private val PreparedMenuPage.stands get() = layout.paintings.any { MenuPigments.plan(it.order).job is PrintJob.Standing }
+
+/** A window before its glass, or paper before its dye: the drinks alone. */
 private suspend fun standingPlates(context: Context, page: PreparedMenuPage): PagePlates = withContext(CoastArt.worker) {
-    PagePlates(page.layout.paintings.flatMap { painting -> painting.order.drinks.mapIndexedNotNull { i, drink ->
-        (if (drink.plate == null) ShapeEasel.cup(drink, 256).asImageBitmap() else PigmentPlates.sketch(context, drink))?.let { page.layout.entries[painting.first + i].entry.id to it }
+    PagePlates(page.layout.paintings.flatMap { painting -> val job = MenuPigments.plan(painting.order).job as? PrintJob.Standing; painting.order.drinks.mapIndexedNotNull { i, drink ->
+        (if (painting.order.style == MenuPosterStyle.night) PigmentPlates.lamplit(context, drink) else if (drink.plate == null) (if (job == null) ShapeEasel.cup(drink, 256) else ShapeEasel.cup(drink, 256, job.behind(i))).asImageBitmap() else PigmentPlates.sketch(context, drink))?.let { page.layout.entries[painting.first + i].entry.id to it }
     } }.toMap())
 }
 
-/** The colours of a cover, made on the spot. A window has none to lay: its light and its lead are drawn with the blank print. */
+/** The colours of a cover, made on the spot. A page its glasses can stand on has none to lay: its ground is drawn with the blank print. */
 private fun flatPlates(page: PreparedMenuPage, edge: PrintEdge): PagePlates? {
     val layout = page.layout
-    if (layout.template == MenuPosterStyle.window) return PagePlates()
+    if (page.stands) return PagePlates()
     val sheets = layout.paintings.map { PigmentPress.flat(it.order, edge) ?: return null }
     return if (sheets.isEmpty()) null else PagePlates(sheets = sheets)
 }
@@ -263,7 +273,7 @@ private fun keepDraft(sheet: PreparedMenuPage, edge: PrintEdge, plates: PagePlat
     LifecycleStartEffect(Unit) { onStopOrDispose { absences++ } }
     LaunchedEffect(sheet, edge) {
         if (prepared != null || draft?.first === sheet || !sheet.layout.template.isPrint) return@LaunchedEffect
-        if (sheet.layout.template == MenuPosterStyle.window) {
+        if (sheet.stands) {
             val standing = standingPlates(context, sheet)
             if (prepared == null) { draft = sheet to standing; coming.snapTo(1f) }
         }

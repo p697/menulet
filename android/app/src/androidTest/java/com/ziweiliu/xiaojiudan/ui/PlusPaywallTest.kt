@@ -94,6 +94,36 @@ class PlusPaywallTest {
         compose.waitUntil(5_000) { done.size == 2 }
     }
 
+    /** The gallery itself, with the styles that are really for sale: saving asks and sharing asks, and what was wanted is done once it is bought. */
+    @Test fun aPaintingForSaleAsksWhereItLeavesTheGallery() {
+        var style by mutableStateOf(PlusAccess.paintings.first())
+        compose.setContent { Look { key(style) {
+            MenuGallery(listOf(menu.withPosterStyle(style)), bundle.catalog, bundle.programs, menu.id, {}, {}, {}, {}, {}, {}, {}, plus = store) { _, _ -> }
+        } } }
+        compose.runOnUiThread { store.onForeground() }
+        for (next in PlusAccess.paintings) {
+            compose.runOnIdle { style = next }
+            compose.waitUntil(20_000) { compose.onAllNodesWithTag("plus.mark", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("menus.share").performClick()
+            // Closed without buying, the sheet still lies there ready to go.
+            for (way in listOf("保存到相册", "分享高清图片")) {
+                compose.onNodeWithText(way).performClick()
+                waitFor("plus.purchase")
+                compose.onNodeWithText("酒单已保存到相册").assertDoesNotExist()
+                if (way == "保存到相册") { dry(); shoot("asks-${next.name}") }
+                compose.onNodeWithTag("plus.close").performClick()
+                waitFor("plus.paintings", there = false)
+            }
+        }
+        compose.onNodeWithText("保存到相册").performClick()
+        waitFor("plus.purchase")
+        compose.waitUntil(5_000) { store.state.value.price != null }
+        compose.onNodeWithTag("plus.purchase").performClick()
+        compose.waitUntil(5_000) { play.launches == 1 }
+        play.answer(BillingCode.OK, PurchaseState.PURCHASED)
+        compose.waitUntil(60_000) { compose.onAllNodesWithText("酒单已保存到相册").fetchSemanticsNodes().isNotEmpty() }
+    }
+
     @Test fun itStillGoesOnAfterTheActivityWasTakenDown() {
         val tester = StateRestorationTester(compose)
         tester.setContent { Shop() }
