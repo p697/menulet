@@ -1,4 +1,6 @@
 {
+  "自己调": "Mixa tu",
+  "倒满这杯": "Riempi il bicchiere",
   "Android 版本无需注册账号。酒柜、自定义配方、酒单、照片和调酒记录保存在本机，应用没有广告或付费追踪。": "La versione Android non richiede un account. Dispensa, ricette personali, menu, foto e diario dei cocktail sono salvati sul dispositivo. L’app non contiene pubblicità né tracciamento a pagamento.",
   "Google ML Kit 会处理设备与应用信息、每次安装的标识符、性能和错误等诊断数据，用于维护和改进识别服务。这些数据通过 HTTPS 传输，和照片内容、识别结果不同。": "Google ML Kit elabora dati diagnostici, tra cui informazioni sul dispositivo e sull’app, identificativi per installazione, prestazioni ed errori, per mantenere e migliorare il riconoscimento. Questi dati vengono trasmessi tramite HTTPS e sono distinti dal contenuto delle foto e dai risultati del riconoscimento.",
   "Google ML Kit 隐私说明": "Privacy di Google ML Kit",
@@ -287,5 +289,8 @@
   "付款正在处理中，完成后会自动解锁。": "Il pagamento è ancora in elaborazione. Si sbloccherà automaticamente al termine.",
   "这个 Google 账户下还没有这项购买。": "Questo Account Google non ha ancora acquisti da ripristinare.",
   "无法连接 Google Play。请确认已安装并登录 Play 商店后重试。": "Impossibile connettersi a Google Play. Verifica che il Play Store sia installato e di aver eseguito l’accesso, poi riprova.",
-  "Menulet Plus 的购买由 Google Play 处理，我们收不到你的付款信息。应用只向 Google Play 查询这项购买，不在本机另存购买记录。": "Gli acquisti di Menulet Plus sono gestiti da Google Play, quindi non riceviamo mai i tuoi dati di pagamento. L’app chiede a Google Play solo di questo acquisto e non ne conserva una copia separata sul dispositivo."
+  "Menulet Plus 的购买由 Google Play 处理，我们收不到你的付款信息。应用只向 Google Play 查询这项购买，不在本机另存购买记录。": "Gli acquisti di Menulet Plus sono gestiti da Google Play, quindi non riceviamo mai i tuoi dati di pagamento. L’app chiede a Google Play solo di questo acquisto e non ne conserva una copia separata sul dispositivo.",
+  "常见的都放上": "Aggiungi le basi",
+  "撤销": "Annulla",
+  "鸡尾酒画册": "Album dei cocktail"
 }
