@@ -185,8 +185,7 @@ public struct PersonalFolio: View {
             Button { chapter = section } label: {
                 HStack(spacing: 5) {
                     Text(verbatim: section.name).font(InkFont.item(16))
-                    // Digits run from the left everywhere; mirrored, the renderer would draw them over the name.
-                    Text(String(count)).font(InkFont.hand(17)).handRoom().environment(\.layoutDirection, .leftToRight)
+                    Text(String(count)).font(InkFont.hand(17)).handRoom()
                 }.fixedSize().frame(maxWidth: .infinity, minHeight: 48).contentShape(.rect)
                     .foregroundStyle(chapter == section ? theme.accent : theme.ink)
                     .overlay(alignment: .bottom) { if chapter == section { theme.accent.frame(height: 2) } }

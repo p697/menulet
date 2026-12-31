@@ -55,6 +55,8 @@ public struct PlusPaywallScreen: View {
                     Text("PLUS").foregroundStyle(theme.accent)
                 }
                 .font(InkFont.caption(12))
+                // A name reads the same way in every language.
+                .environment(\.layoutDirection, .leftToRight)
                 .padding(.top, 14)
                 .accessibilityLabel("Menulet Plus")
                 if !typeSize.isAccessibilitySize { pictures.padding(.top, 18) }
@@ -213,7 +215,7 @@ struct PlusPaintings: View {
             }
         }
         .overlay {
-            if failed { Text(verbatim: names).font(InkFont.body(17)).foregroundStyle(theme.inkSoft).multilineTextAlignment(.center) }
+            if failed || (isStatic && styles.isEmpty) { Text(verbatim: names).font(InkFont.body(17)).foregroundStyle(theme.inkSoft).multilineTextAlignment(.center) }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .accessibilityElement(children: .ignore)
@@ -253,9 +255,12 @@ struct PlusPaintings: View {
         failed = dry.isEmpty
     }
 
-    /// A proof has no time to wait in.
+    /// A proof has no time to wait in: what does not come out whole at once is left out of it.
     private var printed: [DrinkMenu.PosterStyle] {
-        styles.filter { order(of: painted($0)).map { MenuPigments.print($0).sheet != nil } == true }
+        styles.filter { style in
+            guard let order = order(of: painted(style)) else { return false }
+            return MenuPigments.print(order).whole && MenuPigments.ready(order) != nil
+        }
     }
 
     /// What the page's first sheet is known by once it has been painted.
