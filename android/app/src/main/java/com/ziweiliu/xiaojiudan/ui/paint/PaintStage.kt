@@ -95,7 +95,6 @@ internal class PaintStage(private val context: Context) {
 
     /** Loads the drinks a swipe away. */
     fun warm(ids: List<String>) = ids.forEach(::want)
-    fun pourItself() { motion.pourItself(); awake() }
 
     fun turn(next: PaintDrink, direction: Double, entrance: Entrance = Entrance.Wet) {
         want(next.id); motion.turn(next, direction, entrance); awake()

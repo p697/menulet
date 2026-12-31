@@ -92,7 +92,6 @@ class PaintMotion(private val senses: PaintSenses = PaintSenses.None, private va
     private var auto = false
     private var until = 1.0
     private var runs = false
-    private var opened = false
     private var dragging = false
     private var grip = 0.0
     private var slide = 0.0
@@ -119,12 +118,6 @@ class PaintMotion(private val senses: PaintSenses = PaintSenses.None, private va
         begin(entrance)
     }
 
-    /** The first drink of the day pours itself, once. */
-    fun pourItself() {
-        if (still || opened || poured >= 1 || held) return
-        opened = true; auto = true; until = 1.0
-    }
-
     /**
      * Slides the next glass in from `direction` (1 is from the right). A glass that was thrown leaves as fast as the finger let
      * it go. The next one comes full, unless it is one that still waits to be poured.
@@ -148,7 +141,7 @@ class PaintMotion(private val senses: PaintSenses = PaintSenses.None, private va
     fun hold(x: Double? = null) {
         val drink = drink ?: return
         if (turn != null || !isReady(drink.id)) return
-        opened = true; held = true; byHand = true; auto = false
+        held = true; byHand = true; auto = false
         glass?.hold(if (printSide > 0) x?.let(::across) else null)
     }
 
@@ -235,7 +228,6 @@ class PaintMotion(private val senses: PaintSenses = PaintSenses.None, private va
         val glass = glass ?: return
         if (turn != null || !isReady(glass.drink.id)) return
         byHand = true
-        opened = true
         if (!glass.tap() && !auto) { auto = true; until = .05 }
         if (poured > .001 && !still) sway += .35
     }

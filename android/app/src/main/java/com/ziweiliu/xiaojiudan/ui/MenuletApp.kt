@@ -51,6 +51,7 @@ import com.ziweiliu.xiaojiudan.ui.coast.PersonalBook
 import com.ziweiliu.xiaojiudan.ui.coast.HouseOrders
 import com.ziweiliu.xiaojiudan.ui.party.EveningRoute
 import com.ziweiliu.xiaojiudan.ui.shelf.ShelfRoute
+import com.ziweiliu.xiaojiudan.ui.today.PourKeeper
 import com.ziweiliu.xiaojiudan.ui.today.TodayRoute
 import com.ziweiliu.xiaojiudan.ui.wall.MonthRoute
 import com.ziweiliu.xiaojiudan.ui.wall.WallRoute
@@ -88,6 +89,7 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
     CompositionLocalProvider(LocalWords provides words, LocalJournalTags provides tags,
         LocalLayoutDirection provides if (words.isRTL) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         MenuletTheme(state.settings.theme) {
+            PourKeeper(catalog = bundle.catalog, model)
             var tab by rememberSaveable { mutableStateOf("menu") }
             var route by rememberSaveable { mutableStateOf("") }
             var recipeOrigin by rememberSaveable { mutableStateOf("") }
@@ -408,7 +410,6 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
                             "editRecipe" -> RecipeWorkspace(recipe, catalog, bundle, state, model, onDone = { id -> snapshots["history"] = null; selectedRecipe = id; route = "recipe" }, onBack = { route = if (recipe == null) "" else "recipe" })
                             // The glass a day, the shelf, the wall and evenings with friends. Nothing sets these routes yet: the
                             // pages they replace stay on until each new one is drawn.
-                            "today" -> TodayRoute(catalog, state, menu, model, padding, ::openRecipe, onCounter = { enterBar(mode = BarMode.Free) }, onEntry = ::showJournal, onMonth = { Day.today().let { openMonth(MonthPage.idOf(it.year, it.month), "today") } })
                             "paintShelf" -> ShelfRoute(catalog, state, menu, model, ::openRecipe, onScan = { route = "scan" }, onBack = { route = "" })
                             "wall" -> WallRoute(catalog, state, model, onMonth = { openMonth(it.id, "wall") }, onYear = { route = "year" }, onEvening = { route = "evening" },
                                 onOpen = { openPoster(it); menuOrigin = "wall" },
@@ -464,7 +465,7 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
                                             model.save("cabinet-menu-${draft.id}") { upsertDrinkMenu(MenuDocument.create(draft).encode()) }
                                         }
                                     })
-                                else -> HomePage(menu, catalog, padding, ::openRecipe, onCounter = { enterBar(mode = BarMode.Free) })
+                                else -> TodayRoute(catalog, state, menu, model, padding, ::openRecipe, onCounter = { enterBar(mode = BarMode.Free) }, onEntry = ::showJournal, onMonth = { Day.today().let { openMonth(MonthPage.idOf(it.year, it.month), "") } })
                             } }
                         }
                     }

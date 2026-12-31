@@ -1,6 +1,9 @@
 package com.ziweiliu.xiaojiudan.ui.paint
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -12,8 +15,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -130,4 +135,13 @@ internal object RecipeStand {
         sizes.firstOrNull { measurer.measure(text, style(it), softWrap = false, maxLines = 1, constraints = Constraints()).size.width <= width } ?: sizes.last()
     }
     Text(text, modifier, style = style(fitting), color = LocalInk.current.ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+}
+
+/** The drink's own words, which give way to what is going into the glass while it pours. */
+@Composable internal fun PouringWords(stage: PaintStage, catalog: Catalog, resting: @Composable (Modifier) -> Unit) {
+    val rest = animateFloatAsState(if (stage.isBusy) 0f else 1f, tween(200), label = "pouring")
+    Box(contentAlignment = Alignment.BottomStart) {
+        resting(Modifier.graphicsLayer { alpha = rest.value })
+        PourLabel(stage, catalog)
+    }
 }
