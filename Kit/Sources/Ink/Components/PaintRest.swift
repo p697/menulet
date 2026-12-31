@@ -54,6 +54,20 @@ struct PaintRest: Decodable, Sendable {
     /// How far from above the glass is seen: 0 is from the side.
     var tilt: Double { min(0.30, max(0.06, rim[3] / max(rim[2], 0.01))) }
 
+    /// The height of the surface as the glass fills. One that hides its drink is as good as full of ice to begin with: the
+    /// surface comes into its mouth with the first drops and rises there.
+    func levels(_ cut: PaintCut) -> [Double] {
+        let levels = cut.levels()
+        guard isOpaque else { return levels }
+        let low = rim[1] + rim[3] * 1.7, high = min(levels.last ?? low, rim[1] + rim[3] * 0.45), last = Double(levels.count - 1)
+        return levels.indices.map { low + (high - low) * Double($0) / last }
+    }
+    /// The lowest a lump sinks: past the edge of a mouth it would be out of sight.
+    func floor(_ cut: PaintCut) -> Double {
+        let end = cut.profile[cut.profile.count - 1]
+        return isOpaque ? rim[1] + rim[3] * 2.6 : end[0] / 100 + end[3] * end[1] / 100 * 0.25
+    }
+
     /// The lumps of this drink, each at its place in the finished picture.
     func ice(_ kind: Ice, cut: PaintCut, levels: [Double]) -> [PourIce] {
         let top = levels.last ?? 0.3, floor = levels.first ?? 0.8
@@ -77,6 +91,13 @@ struct PaintRest: Decodable, Sendable {
             guard ice.isEmpty else { break }
             // Metal and china do not show how it lies.
             for k in 0..<3 { add(cut.cx / 100 + (Double(k) - 1) * wide * 0.5, top + wide * 0.10 * Double(k % 2), wide * 0.30, any()) }
+        case .crushed where isOpaque:
+            // Heaped in the mouth, highest in the middle.
+            let half = min(0.042, rim[2] * 0.17)
+            for k in 0..<16 {
+                let ring = k < 9 ? 1.0 : k < 15 ? 0.55 : 0, angle = Double(k) * 2.4
+                add(rim[0] + cos(angle) * rim[2] * 0.72 * ring, rim[1] + rim[3] * (0.75 + 0.5 * sin(angle)) * ring - half * (1 - ring) * 1.6, half * (0.86 + 0.28 * random()), any(), round: 0.42, rough: 1)
+            }
         case .crushed:
             let deep = min(floor - top, wide * 2.3), half = min(0.042, max(0.018, (2 * wide * deep * 0.66 / (16 * 4)).squareRoot()))
             var y = top - half * 0.15, line = 0

@@ -221,6 +221,11 @@ import UIKit
         wake()
     }
 
+    /// A hand on the glass, or on the page to turn it.
+    public var isTouched: Bool { held || dragging || turn != nil || stirred != nil }
+    /// The glass as it came: nothing in it, nothing on its way there, and no hand on it.
+    public var isUntouched: Bool { poured <= 0 && !isBusy && !isTouched && glass?.ice.contains { $0.isIn } != true }
+
     /// A finger has come down and may be about to pour.
     func ready() {
         #if os(iOS)
