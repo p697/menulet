@@ -1,5 +1,6 @@
 package com.ziweiliu.xiaojiudan.ui.wall
 
+import android.util.LruCache
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -38,7 +39,17 @@ internal val DrinkMenu.cover: String get() = "menu.$id"
 @Composable internal fun rememberMonthSheet(page: MonthPage, catalog: Catalog, programs: Map<String, PreparationProgram>): PreparedMenuPage? {
     val words = LocalWords.current
     val menu = remember(page, catalog, words) { page.takeIf { it.painted.isNotEmpty() }?.painting(catalog, words) }
-    return if (menu == null) null else rememberMenuPages(menu, catalog, programs).firstOrNull()
+    return if (menu == null) null else rememberLaidOut(menu, catalog, programs)
+}
+
+private data class LaidOut(val menu: DrinkMenu, val catalog: Catalog, val words: L10n, val programs: Int)
+/** Setting a sheet's words takes longer than a frame has. The latest ones stay for the way back and for a picture in flight. */
+private val laidOut = LruCache<LaidOut, PreparedMenuPage>(48)
+
+@Composable private fun rememberLaidOut(menu: DrinkMenu, catalog: Catalog, programs: Map<String, PreparationProgram>): PreparedMenuPage? {
+    val key = LaidOut(menu, catalog, LocalWords.current, programs.size)
+    val known = remember(key) { laidOut[key] }
+    return known ?: rememberMenuPages(menu, catalog, programs).firstOrNull()?.also { page -> SideEffect { laidOut.put(key, page) } }
 }
 
 /** How tall a picture is for its width. An unpainted sheet has the shape most of them have. */
@@ -97,7 +108,7 @@ internal fun coverMenu(menu: DrinkMenu, catalog: Catalog, words: L10n): DrinkMen
     val words = LocalWords.current
     val ink = LocalInk.current
     val cover = remember(menu, catalog, words) { coverMenu(menu, catalog, words) }
-    val page = rememberMenuPages(cover, catalog, programs).firstOrNull()
+    val page = rememberLaidOut(cover, catalog, programs)
     val card = if (menu.selectedPaper == DrinkMenu.Paper.chalkboard) InkColors.night else InkColors.day
     // A painted sheet is plain paper until its glasses stand on it; the bare ground alone would look like a hole.
     val paper = page?.takeUnless { it.layout.template.isPrint }?.let { artColor(it.layout.palette.paper) } ?: if (page == null) card.paper else InkColors.day.paperShade

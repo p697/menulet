@@ -46,6 +46,7 @@ internal object PictureZoom {
     var flying by mutableStateOf(true)
     val way = Animatable(0f)
     val page = Animatable(0f)
+    val there = Animatable(1f)
 }
 
 private val LocalFlight = compositionLocalOf<PictureFlight?> { null }
@@ -75,7 +76,7 @@ private val settle = CubicBezierEasing(.22f, .8f, .24f, 1f)
         // The place it goes to is known once the page has been laid out. One that is out of sight has none.
         var frames = 0
         while (flight.to == null && frames++ < 6) withFrameNanos { }
-        if (flight.to != null) flight.way.animateTo(1f, tween(440, easing = settle))
+        if (flight.to != null) flight.way.animateTo(1f, tween(440, easing = settle)) else flight.there.animateTo(0f, tween(200))
         flight.flying = false
     }
     CompositionLocalProvider(LocalFlight provides flight) {
@@ -89,7 +90,7 @@ private val settle = CubicBezierEasing(.22f, .8f, .24f, 1f)
                         transformOrigin = TransformOrigin(0f, 0f)
                         scaleX = now.width / drawn.width; scaleY = scaleX
                         translationX = now.left - origin.x; translationY = now.top - origin.y
-                        alpha = if (melts) ((1f - flight.way.value) / .45f).coerceIn(0f, 1f) else 1f
+                        alpha = if (melts) ((1f - flight.way.value) / .45f).coerceIn(0f, 1f) * flight.there.value else flight.there.value
                     }
                 }
             }) { picture(flight.key) }

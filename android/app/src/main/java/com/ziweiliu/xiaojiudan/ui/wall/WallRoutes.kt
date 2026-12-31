@@ -11,12 +11,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ziweiliu.xiaojiudan.MenuletViewModel
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.data.AppState
 import com.ziweiliu.xiaojiudan.data.nowISO
 import com.ziweiliu.xiaojiudan.ui.*
+import com.ziweiliu.xiaojiudan.ui.ink.LocalInk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
@@ -74,8 +77,10 @@ internal fun prints(menus: List<DrinkMenu>): List<DrinkMenu> = DrinkMenu.sorted(
     fun back() { PictureZoom.leave(menu.cover); onWall() }
     BackHandler(onBack = ::back)
     PictureStage({ MenuCover(menu, catalog, programs) }, melts = true) {
-        // Where a cover lands: the page itself reaches the top of the screen and is as wide.
-        Box(Modifier.align(Alignment.TopCenter).aspectRatio(1f / COVER_TALL).pictureStands(menu.cover))
+        // Where a cover lands: a sky or a drop on its own paper starts behind the clock, anything else under it.
+        val bar = WindowInsets.statusBars.getTop(LocalDensity.current)
+        val runsUp = menu.selectedPaper.colors.night == LocalInk.current.night && menu.selectedPosterStyle.let { it == MenuPosterStyle.dusk || it == MenuPosterStyle.swatch }
+        Box(Modifier.align(Alignment.TopCenter).offset { IntOffset(0, if (runsUp) -bar else 0) }.aspectRatio(1f / COVER_TALL).pictureStands(menu.cover))
         MenuGallery(prints, catalog, programs, selected, onSelect, ::back, { creating = true }, onEdit, onOrder, onDrink, onPaper) { id, style -> model.repaintMenu(id, style) }
     }
     if (creating) MenuCreation(catalog, state, onCabinet, create) { creating = false }

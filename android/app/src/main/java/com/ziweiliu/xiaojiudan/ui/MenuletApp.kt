@@ -272,7 +272,7 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
                         openPoster(id)
                     }
                 }
-                else if (saves[key] == null) pendingMenuID = null
+                else if (saves[key] == null) { pendingMenuID = null; menuPanel = "" }
             }
             LaunchedEffect(incomingVersion) {
                 if (handledRouteVersion != incomingVersion) initialRoute?.let(AppRoute::parse)?.let { target ->

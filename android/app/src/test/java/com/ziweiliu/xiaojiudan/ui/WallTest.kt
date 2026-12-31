@@ -50,7 +50,7 @@ class WallTest {
     @Test fun theMonthGivesWayToTheFirstNames() {
         assertEquals("There is room", 200f, monthWidth(200f, 900f, 1.44f, 280f))
         val given = monthWidth(200f, 650f, 1.44f, 280f)
-        assertTrue(given in 156f..199f)
+        assertTrue(given in 140f..199f)
         assertEquals("The first row ends just above the button", 650f, 14 + given * 1.44f + 34 + 48 + 14 + 280 + 10, .5f)
         assertEquals("Too low a window for both", 200f, monthWidth(200f, 520f, 1.44f, 280f))
         assertEquals("No menus to make room for", 200f, monthWidth(200f, 600f, 1.44f, 0f))

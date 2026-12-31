@@ -95,7 +95,7 @@ internal fun coverColumns(across: Float, large: Boolean): Int = ((across + 18) /
 /** The month a little smaller, when that is all it takes for the first menus to stand above the button with their names whole. */
 internal fun monthWidth(width: Float, room: Float, tall: Float, row: Float): Float {
     val left = (room - 14 - 34 - HEADING - 14 - row - 10) / tall
-    return if (row > 0 && left < width && left > width * .78f) left else width
+    return if (row > 0 && left < width && left > width * .7f) left else width
 }
 private const val HEADING = 48
 
@@ -140,11 +140,15 @@ private fun MonthPage.soFar(words: L10n) = if (glasses.isEmpty()) words.tr("å€’ç
     }
 }
 
-/** An open page has the month to itself on the other half. */
+/** An open page has the month to itself on the other half, its name under it, or beside it where the page is low. */
 @Composable private fun Facing(month: MonthPage, sheet: PreparedMenuPage?, actions: WallActions) {
-    Column(Modifier.widthIn(max = 420.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { MonthDoor(month, sheet, actions.month, Modifier) }
-        MonthCaption(month, actions.year)
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val low = maxHeight < 420.dp
+        val scale = LocalDensity.current.fontScale
+        val width = min(if (low) maxWidth * .55f else min(maxWidth, 420.dp), (maxHeight - (if (low) 12.dp else 150.dp * scale)) / sheet.tall).coerceAtLeast(96.dp)
+        val print = @Composable { MonthDoor(month, sheet, actions.month, Modifier.width(width)) }
+        if (low) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) { print(); MonthCaption(month, actions.year) }
+        else Column(Modifier.width(width.coerceAtLeast(220.dp)), verticalArrangement = Arrangement.spacedBy(18.dp)) { print(); MonthCaption(month, actions.year) }
     }
 }
 
