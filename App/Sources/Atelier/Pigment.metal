@@ -27,7 +27,7 @@ struct Swatch {
     /// `spare` is how much more paper is painted on either side of the page, so a drop near the edge stays whole.
     float count, spare, blob[160], form[80], hi[120], lo[120], bloom[24], stain[16], tint[12];
 };
-struct Shade { float box[4], foot[2], name[3], soft, s, K, tn, cx, fy, seed, rough, px, hgt, H; };
+struct Shade { float box[4], foot[2], name[3], soft, s, K, tn, cx, fy, seed, rough, px, hgt, H, base, neck; };
 struct Room {
     float H, hz, seed, dir, night, x0, w, gap, bars, y0, y1, sl;
     float pig[3], paper[3], lamp[3];
@@ -327,7 +327,10 @@ vertex Cast pigmentCast(uint i [[vertex_id]], constant Shade &a [[buffer(0)]]) {
 fragment float4 pigmentShade(Cast in [[stage_in]], constant Shade &a [[buffer(0)]], Tex T [[texture(0)]], Tex Q [[texture(1)]], Tex P [[texture(2)]]) {
     const float s = a.s, seed = a.seed;
     float2 r = in.q - float2(a.foot[0], a.foot[1]);
-    float z = r.y / (a.K * s), v = a.fy - z, b = (r.x - a.tn * r.y) / (s * (1 + .28f * max(z, 0.f)));
+    float z = r.y / (a.K * s), stem = step(1e-4f, a.base), up = z;
+    // The foot of a stem lies flat on the paper, so its shadow is no longer than the foot is; what that leaves goes to the stem.
+    if (stem > 0 && z < a.neck) { float q = a.base * .34f; up = z < q ? z / .34f : a.base + (z - q) / (a.neck - q) * (a.neck - a.base); }
+    float v = a.fy - up, b = (r.x - a.tn * r.y) / (s * (1 + .28f * max(z, 0.f) + stem * .12f * smoothstep(a.neck, a.neck + .22f, z)));
     if (z < -.05f || v < -.10f || abs(b) > .48f) { return 1; }
     float D = max(z, 0.f), t = clamp(z / a.hgt, 0.f, 1.f);
     // Rays through the drink bend and gather; where more light lands, less pigment stays.
@@ -344,15 +347,20 @@ fragment float4 pigmentShade(Cast in [[stage_in]], constant Shade &a [[buffer(0)
         }
     } else { I = 1; }
     float2 g = float2(b * 8, z * 4.5f) + seed; float a1 = vn(g) - .5f, a2 = vn(g * 3.1f + 7) - .5f, a3 = vn(g * 7.3f + 3) - .5f;
-    float2 u = float2(a.cx + b + a1 * .020f + a2 * .008f + a3 * .003f, max(0.f, v + a2 * .014f + a1 * .010f));
+    float still = 1 - .75f * stem * (1 - S);
+    float2 u = float2(a.cx + b + (a1 * .020f + a2 * .008f + a3 * .003f) * still, max(0.f, v + (a2 * .014f + a1 * .010f) * still));
     float4 pig = T.sample(held, u); float3 e = Q.sample(held, u).rgb;
-    float lost = smoothstep(-.12f, .30f, vn(g * .55f + 11) - .42f), k = .035f + a.px + .16f * D * .6f + .20f * lost * t;
+    float lost = smoothstep(-.12f, .30f, vn(g * .55f + 11) - .42f) * still, k = .035f + a.px + .16f * D * .6f + .20f * lost * t;
     float in_ = smoothstep(.5f - k, .5f + k, e.r) * smoothstep(-.10f, -.005f, v) * smoothstep(-.045f, .004f, z);
     float pool = (1 - smoothstep(.52f, .90f, e.g + a3 * .10f)) * (1 - .75f * lost) * smoothstep(.5f - k, .62f + k, e.r);
     float line = smoothstep(.40f, .58f, e.r) * (1 - smoothstep(.66f, .98f, e.r)) * (1 - .8f * lost), body = .44f + .16f * a1 + .10f * a2;
     float open = mix(1.f, mix(1.08f, .44f, smoothstep(.45f, 2.f, I)), S), flow = mix(.80f, 1.16f, smoothstep(.15f, 1.f, t));
     float back = smoothstep(.02f, 0.f, abs(vn(g * .8f + 21) - .56f)) * .16f * S;
     float dn = pig.a * (body * open + .58f * pool + .70f * line + back) * flow + .10f * line * in_;
+    // Empty glass is hardly a shadow, but its edges are: two lines up the stem, a line round the foot and a ring for the rim.
+    dn += stem * (1 - S) * .30f * smoothstep(.36f, .52f, e.r) * (1 - smoothstep(.62f, .95f, e.r)) * in_;
+    float mouth = max(pr.a * .45f, .02f), ring = length(float2(b / mouth, (up - a.fy + pr.b) / (mouth * .26f))) - 1;
+    dn += stem * .26f * exp(-ring * ring / .006f) * in_;
     float nm = smoothstep(a.name[0] - .05f, a.name[0] + .02f, z) * smoothstep(a.name[1] + .05f, a.name[1] - .02f, z) * exp(-pow(abs(b) / (a.name[2] * 1.25f + .03f), 3.f));
     dn *= 1 - .50f * nm; dn = dn * in_ + pig.a * .10f * e.b * (1 - in_) * lost;
     return float4(pow(max(pig.rgb, .002f), dn * 1.42f), 1);
@@ -393,15 +401,15 @@ fragment float4 pigmentRoom(Point in [[stage_in]], constant Room &a [[buffer(0)]
 // MARK: 彩窗. Two loose grids of points: large pieces for the wall, small ones inside a glass, and lead wherever two meet.
 
 struct Pieces { float gap; int2 size; Tex at, ink; };
-/// The nearest piece to `p` and how much further the next one is.
-static float3 piece(Pieces g, float2 p, thread float2 &gap) {
+/// The nearest piece to `p`, how much further the next one is, and a number of its own.
+static float3 piece(Pieces g, float2 p, thread float2 &gap, thread float &own) {
     int2 here = int2(floor(p / g.gap)) + 1, best = 0; float a = 1e9f, b = 1e9f;
     for (int v = -1; v <= 1; v++) { for (int u = -1; u <= 1; u++) {
         int2 cell = clamp(here + int2(u, v), int2(0), g.size - 1);
         float e = distance(p, g.at.read(uint2(cell)).xy);
         if (e < a) { b = a; a = e; best = cell; } else if (e < b) { b = e; }
     } }
-    gap = float2(b - a, g.gap);
+    gap = float2(b - a, g.gap); own = h1(float2(best) + .5f);
     return g.ink.read(uint2(best)).rgb;
 }
 fragment float4 pigmentLead(Point in [[stage_in]], constant float *a [[buffer(0)]], Tex cups [[texture(0)]],
@@ -412,10 +420,13 @@ fragment float4 pigmentLead(Point in [[stage_in]], constant float *a [[buffer(0)
         float2 p = float2(in.v.x, in.v.y * a[0]) + (float2(k & 1, k >> 1) - .5f) * .5f * a[1];
         auto cup = [&](float2 d) { return cups.sample(held, (p + d) / float2(1, a[0])).a > .16f; };
         bool inside = cup(0), edge = cup(float2(rim, 0)) != cup(float2(-rim, 0)) || cup(float2(0, rim)) != cup(float2(0, -rim));
-        float2 gap; float3 c = piece(inside ? small : big, p, gap);
+        float2 gap; float own; float3 c = piece(inside ? small : big, p, gap, own);
         float bar = edge ? 0.f : smoothstep(inside ? 2 * unit : 4 * unit, inside ? 4 * unit : 7 * unit, gap.x);
         float2 q = p * 1080;
-        c = c * (.82f + .3f * vn(q / 34) + .1f * vn(q / 5)) + clamp(gap.x / gap.y, 0.f, 1.f) * .077f;
+        // Blown and then rolled flat, every piece keeps the pull of it: long bent streaks, in each its own way.
+        float turn = own * 2.4f - 1.9f; float2 r = float2(cos(turn) * q.x + sin(turn) * q.y, cos(turn) * q.y - sin(turn) * q.x) + own * 400;
+        r.y += 9 * vn(r / 70); float pull = vn(float2(r.x / 110, r.y / 15)) * .6f + vn(float2(r.x / 60, r.y / 5) + 31) * .4f;
+        c = c * (.78f + .22f * vn(r / 46) + .28f * pull) + clamp(gap.x / gap.y, 0.f, 1.f) * .077f;
         sum += mix(float3(24, 22, 26) / 255, clamp(c, 0.f, 1.f), bar);
     }
     return float4(sum / 4, 1);

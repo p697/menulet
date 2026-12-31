@@ -283,7 +283,7 @@ public final class PigmentPress: @unchecked Sendable {
         return upload(bytes, n, n)
     }
 
-    /// Object, drink and garnish as three masks, and the half width of the drink row by row. A glass nobody painted gets a plain tumbler's.
+    /// Object, drink and garnish as three masks; and the half width of the drink row by row, with the rim beside it. A glass nobody painted gets a plain tumbler's.
     private static func cutout(_ key: String?) -> (mask: [UInt8], lens: [UInt8])? {
         let n = side, box = PlateBox.of(key), cut = key.flatMap { PaintCut.all[$0] }
         var mask = [UInt8](repeating: 0, count: n * n * 4)
@@ -317,7 +317,9 @@ public final class PigmentPress: @unchecked Sendable {
         }
         let on = even(liquid.map { $0 > 0.02 ? 1 : 0 }, 4, 3)
         let half = even(zip(liquid, object).map { max($0, min($1, widest * 1.06)) }, 3, 2)
-        let lens = (0..<n).flatMap { [UInt8(min(1, half[$0] / 0.45) * 255), UInt8(on[$0] * 255), 0, 255] }
+        // Where the rim is, which is as wide as the drink ever gets, and how wide that is.
+        let rim = object.firstIndex { $0 > widest * 0.93 } ?? 0
+        let lens = (0..<n).flatMap { [UInt8(min(1, half[$0] / 0.45) * 255), UInt8(on[$0] * 255), UInt8(rim * 255 / n), UInt8(min(1, widest / 0.45) * 255)] }
         return (mask, lens)
     }
 
@@ -420,6 +422,14 @@ extension RGB {
     public var lab: SIMD3<Double> {
         let (r, g, b) = (Self.linear(r), Self.linear(g), Self.linear(b))
         let l = cbrt(0.4122 * r + 0.5363 * g + 0.0815 * b), m = cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = cbrt(0.0883 * r + 0.2817 * g + 0.63 * b)
+        return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]
+    }
+
+    /// OKLab with its own weight for blue, 0.0515. `lab` has 0.0815 there on purpose, which moves the hue of a pale drink by up to
+    /// sixty degrees and turns pale greens to gold after a few steps. `init(lab:)` goes back from this one.
+    public var oklab: SIMD3<Double> {
+        let (r, g, b) = (Self.linear(r), Self.linear(g), Self.linear(b))
+        let l = cbrt(0.4122 * r + 0.5363 * g + 0.0515 * b), m = cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = cbrt(0.0883 * r + 0.2817 * g + 0.63 * b)
         return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]
     }
 

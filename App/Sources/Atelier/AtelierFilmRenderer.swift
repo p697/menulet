@@ -8,8 +8,8 @@ extension View {
     func atelierFilms() -> some View {
         environment(\.atelierFilm) { board in
             guard let sequence = AtelierSequence(board) else { return nil }
-            return AtelierFilm { seconds in
-                AnyView(AtelierSurface(scene: sequence.frame(at: seconds)))
+            return AtelierFilm { seconds, end in
+                AnyView(AtelierSurface(scene: sequence.frame(at: seconds, until: end)))
             }
         }
         .environment(\.drinkProof, DrinkProof { await AtelierGlass.proof($0) })

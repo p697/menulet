@@ -35,6 +35,19 @@ final class AtelierTests: XCTestCase {
         }
     }
 
+    /// A step rests on its glass or its shaker, never on a page that one has just left.
+    func testAStepEndsWithItsVesselOnThePage() throws {
+        for recipe in Catalog.shared.recipes {
+            let board = try storyboard(recipe.id), film = try XCTUnwrap(AtelierSequence(board), recipe.id)
+            for step in Set(board.beats.compactMap(\.step)) {
+                let excerpt = try XCTUnwrap(board.interval(forStep: step)), end = excerpt.upperBound
+                XCTAssertEqual(film.frame(at: end, until: end).dock, 0, accuracy: 0.001, "\(recipe.id) step \(step)")
+                // What is poured by then is poured all the same.
+                XCTAssertEqual(film.frame(at: end, until: end).volume, film.frame(at: end).volume, accuracy: 0.01, recipe.id)
+            }
+        }
+    }
+
     func testLayeredFilmKeepsTheCreamAboveTheFruitAndSidecarsHaveTheirOwnGlass() throws {
         let lava = try storyboard("lava_flow")
         let end = try XCTUnwrap(AtelierSequence(lava)).frame(at: lava.duration)

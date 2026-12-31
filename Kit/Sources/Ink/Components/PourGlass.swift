@@ -52,6 +52,8 @@ final class PourGlass {
     private(set) var wash = 0.0, damp = 0.0
     /// 1 while anything in the glass moves on its own account; the picture waits for 0.
     private(set) var loose = 0.0, foam = 0.0, fizz = 0.0
+    /// How much of what moves is seen. A finger in the finished picture blurs it over; it does not cut to another one.
+    private(set) var stirred = 0.0
     private(set) var ice: [PourIce]
     private(set) var fruit: [Fruit]
     private(set) var drops: [Drop] = []
@@ -66,7 +68,8 @@ final class PourGlass {
     private(set) var isLanding = false
     /// The ice is on its way into the glass, and no bottle is.
     var isIcing: Bool { begun && poured < 0.001 && !ice.isEmpty && (!queue.isEmpty || rest > 0) }
-    private(set) var isGarnishing = false
+    /// Full, and what goes on top is still on its way, from the last drop of the last bottle on: the words wait for all of it.
+    var isGarnishing: Bool { poured >= 0.999 && dressing != .done && !isDrinking }
 
     struct Stream {
         var isOn = false, isEnding = false
@@ -81,6 +84,8 @@ final class PourGlass {
     private var time = 0.0, begun = false, pressed = 0.0, idle = 0.0, rest = 0.0, nextIce = 0.0, chained = false
     private var dressing = Dressing.waiting, dash = 0.0, dashes = 0, give = 0.0, want: Double?
     private(set) var isDrinking = false
+    /// A hand went into the drink after it was full.
+    private var isTouched = false
     private var drunk = 0.0
     private var seed: UInt64
     /// Out of sight above the page, where things are dropped from.
@@ -149,10 +154,10 @@ final class PourGlass {
 
     /// A pencil drawing, with everything still to come.
     func empty() {
-        poured = 0; gate = 0; wash = 0; damp = 0; loose = 0; foam = 0; fizz = 0; since = 0; time = 2
+        poured = 0; gate = 0; wash = 0; damp = 0; loose = 0; stirred = 0; isTouched = false; foam = 0; fizz = 0; since = 0; time = 2
         wave = .init(repeating: 0, count: 64); rise = wave
         drops = []; stream = Stream(); stream.x = spout; cues = []
-        pouring = nil; begun = false; pressed = 0; idle = 0; rest = 0; chained = false; isLanding = false; isGarnishing = false
+        pouring = nil; begun = false; pressed = 0; idle = 0; rest = 0; chained = false; isLanding = false
         dressing = .waiting; give = 0; want = nil; isDrinking = false; drunk = 0; dash = 0; dashes = 0
         for i in ice.indices { ice[i].isIn = false; ice[i].shown = 1 }
         // The first one in lies at the bottom.
@@ -194,7 +199,7 @@ final class PourGlass {
             ice[i].speed.x += (random() - 0.5) * 0.16
             ice[i].spin.z += (random() - 0.5) * 2.4
         }
-        if poured > 0.001 { loose = 1 }
+        if poured > 0.001 { loose = 1; isTouched = isFull }
         for i in 0..<64 { rise[i] += sin(Double(i) / 63 * .pi * 2) * 0.05 }
         if !ice.isEmpty { cues.append(.ice(0.35, size: ice[0].half)) }
         return true
@@ -206,6 +211,7 @@ final class PourGlass {
         idle = 0
         give = 0
         loose = 1
+        isTouched = isFull
         let level = level, vx = min(1.6, max(-1.6, dx)), vy = min(1.6, max(-1.6, dy))
         water.push(x, max(y, level + 0.02), vx * 0.9, vy * 0.9, 0.035, 0.8)
         for i in ice.indices where ice[i].isIn {
@@ -275,6 +281,10 @@ final class PourGlass {
         }
         // The picture comes back over what moved, once it lies still again.
         if loose > 0, done, gate > 0.3, idle > 3.5 || water.energy < 0.06 && ice.allSatisfy({ $0.astray < (gate >= 0.99 ? 0.007 : 0.012) }) { loose = max(0, loose - dt * 0.9) }
+        // A glass that was only poured does not wait for its ice: drink, ice and paper turn into the picture together.
+        if done, dressing == .done, !isTouched { loose = min(loose, 1 - Self.ease(0.08, 1, gate)) }
+        if loose <= 0 { isTouched = false }
+        stirred = min(loose, stirred + dt * 5)
         let surface = wave.reduce(0) { max($0, abs($1)) } > 0.0004 || rise.reduce(0) { max($0, abs($1)) } > 0.006
         if done, gate >= 1, dressing == .done { return held || loose > 0 || surface && idle < 3 || damp > 0.002 || abs(foam - (drink.foams ? foamHeight : 0)) > 0.0005 }
         let moves = surface || water.energy > 0.010 && poured > 0 || ice.contains { $0.isIn && (simd_length($0.speed) > 0.004 || simd_length($0.spin) > 0.06) }
@@ -500,7 +510,6 @@ final class PourGlass {
     private func dress(_ dt: Double) {
         if isFull, dressing == .waiting, !stream.isOn, drops.allSatisfy({ !$0.dash }) {
             dressing = .falling
-            isGarnishing = !fruit.isEmpty
             since = 0
             pouring = nil
             begun = false
@@ -519,10 +528,9 @@ final class PourGlass {
         fadeFruit(dt)
         if dressing == .falling, fruit.allSatisfy({ $0.isOn && $0.up >= -0.004 && $0.there >= 1 }), since > (fruit.isEmpty ? 0.10 : 0) {
             dressing = .done
-            isGarnishing = false
             if fruit.isEmpty { cues.append(.chime) }
         }
-        if dressing == .done, !isDrinking, gate < 1 { gate = min(1, gate + dt / (isStill ? 0.4 : 1.7)) }
+        if dressing == .done, !isDrinking, gate < 1 { gate = min(1, gate + dt / (isStill ? 0.4 : 2)) }
     }
 
     /// 0–1: how far each piece still has to fall, for its turn and its drift.
@@ -558,11 +566,12 @@ final class PourGlass {
     /// The angle a piece is held at, in radians.
     func angle(of piece: Fruit) -> Double { piece.up < 0 ? piece.turn * height(of: piece) : sin(time * 26) * piece.bounce * 0.35 }
 
-    /// The marks round the glass spread with what has gone in, and dry with the picture.
+    /// The marks round the glass spread with what has gone in. They dry toward the picture's own while the glass fills, so the
+    /// paper has little left to change when it is full.
     private func colour(_ dt: Double) {
         let want = isDrinking ? wash : dressing == .done ? 1 : poured
         wash += (want - wash) * min(1, dt * 2.2)
-        let wet = gate > 0.15 || poured < 0.002 ? 0.0 : 1
+        let wet = gate > 0 || poured < 0.002 ? 0 : 1 - 0.65 * Self.ease(0.45, 1, poured)
         damp += (wet - damp) * min(1, dt * (wet > 0 ? 3 : 1.6))
         if damp < 0.002 { damp = 0 }
     }

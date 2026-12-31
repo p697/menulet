@@ -108,6 +108,10 @@ import XCTest
         XCTAssertTrue(everyday.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["pan.lemon"].isSelected)
         capture("酒架_家里都有")
+        // One tap put them there, one tap takes them back.
+        app.buttons["shelf.everyday.undo"].tap()
+        XCTAssertTrue(everyday.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["pan.lemon"].isSelected)
         app.buttons["shelf.camera"].tap()
         let list = app.buttons["shelf.import"]
         XCTAssertTrue(list.waitForExistence(timeout: 5))

@@ -287,12 +287,12 @@ public struct MenuScreen: View {
         PaintPage { page in
             let deck = DrinkDeck.shared.recipes(model, on: date, leading: today?.pick)
             let large = typeSize.isAccessibilitySize
-            DrinkFront(deck: deck, catalog: model.catalog, stage: stage, today: today, leaving: leaving || DrinkDeck.shared.isArriving, pushed: pushed,
+            DrinkFront(deck: deck, catalog: model.catalog, stage: stage, page: page, scroll: scroll, today: today, leaving: leaving || DrinkDeck.shared.isArriving, pushed: pushed,
                        lift: { push($0, $1) }, open: { enter($0) }, counter: counter)
                 .padding(.horizontal, 19)
                 .frame(maxWidth: 900).frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(alignment: .top) {
-                    PaintBackdrop(stage: stage, drink: deck.first.flatMap { PaintDrink.of($0, catalog: model.catalog) }, page: page, area: area(on: page),
+                    PaintBackdrop(stage: stage, drink: deck.first.flatMap { PaintDrink.of($0, catalog: model.catalog) }, page: page, area: area(on: page, stage.drink.flatMap { model.catalog.recipe($0.id) } ?? deck.first),
                                   fade: page.size.height + (96 - page.size.height) * pushed, aside: DrinkFront.aside(large: large) * (1 - pushed), scroll: scroll)
                         .animation(reduceMotion ? nil : .smooth(duration: 0.4), value: page.bend)
                 }
@@ -313,13 +313,13 @@ public struct MenuScreen: View {
         }
     }
 
-    private func area(on page: PaintFrame) -> CGRect {
-        let here = DrinkFront.area(on: page, large: typeSize.isAccessibilitySize, day: today != nil)
+    private func area(on page: PaintFrame, _ recipe: Recipe?) -> CGRect {
+        let here = scroll.room ?? DrinkFront.area(on: page, type: typeSize, today: today, recipe: recipe)
         guard pushed > 0 else { return here }
         // The recipe page's own frame, seen from here.
         let bar: CGFloat = 54
         let next = RecipeStand.last ?? (page.origin.y + bar, page.size.height - bar)
-        let there = RecipeStand.area(width: page.size.width, page: next.height).offsetBy(dx: 0, dy: next.top - page.origin.y)
+        let there = RecipeStand.area(width: page.size.width, page: next.height).offsetBy(dx: 0, dy: next.top - page.origin.y + scroll.y)
         func way(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * pushed }
         return CGRect(x: way(here.minX, there.minX), y: way(here.minY, there.minY),
                       width: way(here.width, there.width), height: way(here.height, there.height))
@@ -329,7 +329,13 @@ public struct MenuScreen: View {
     private func enter(_ recipe: Recipe) {
         guard let hand, !reduceMotion, !leaving else { open(recipe); return }
         leaving = true
-        withAnimation(.smooth(duration: 0.3)) { pushed = 1 } completion: { hand(recipe) }
+        // It leaves at once and glides the last few points. Those are where the recipe takes over, so that its words come in as the
+        // glass lands: a spring only counts as done long after it looks it, and until then the page under the glass stood empty.
+        withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.36)) { pushed = 1 }
+        Task {
+            try? await Task.sleep(for: .milliseconds(240))
+            hand(recipe)
+        }
     }
 
     /// Pushed far or fast enough the page goes on to the recipe; let go sooner, it comes back down.

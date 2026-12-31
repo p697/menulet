@@ -1,15 +1,14 @@
-import Catalog
 import SwiftUI
 
-/// Lays words out left to right and wraps them, like writing across a page.
+/// Lays words out along the line and wraps them, like writing across a page. Everything here runs from the left: SwiftUI
+/// turns a layout round by itself where the language reads from the right.
 /// A word wider than the line is offered the full width, so it wraps inside itself instead of running off the page.
 public struct WordFlow: Layout {
     var spacing: CGFloat = 0
     var lineSpacing: CGFloat = 0
-    var rightToLeft = L10n.isRTL
 
-    public init(spacing: CGFloat = 0, lineSpacing: CGFloat = 0, rightToLeft: Bool = L10n.isRTL) {
-        self.spacing = spacing; self.lineSpacing = lineSpacing; self.rightToLeft = rightToLeft
+    public init(spacing: CGFloat = 0, lineSpacing: CGFloat = 0) {
+        self.spacing = spacing; self.lineSpacing = lineSpacing
     }
 
     public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -22,11 +21,10 @@ public struct WordFlow: Layout {
     public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var y = bounds.minY
         for row in arrange(subviews, width: bounds.width) {
-            var x = rightToLeft ? bounds.maxX : bounds.minX
+            var x = bounds.minX
             for (index, size) in row.items {
-                let origin = rightToLeft ? x - size.width : x
-                subviews[index].place(at: CGPoint(x: origin, y: y + (row.height - size.height) / 2), proposal: ProposedViewSize(size))
-                x += (rightToLeft ? -1 : 1) * (size.width + spacing)
+                subviews[index].place(at: CGPoint(x: x, y: y + (row.height - size.height) / 2), proposal: ProposedViewSize(size))
+                x += size.width + spacing
             }
             y += row.height + lineSpacing
         }

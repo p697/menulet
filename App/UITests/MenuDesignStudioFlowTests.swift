@@ -70,7 +70,7 @@ final class MenuDesignStudioFlowTests: XCTestCase {
         app.terminate(); app.launch(); app.openSettings()
         XCTAssertTrue(app.buttons["settings.appearance"].label.contains("深色"))
         // Leave shared test preferences at the defaults for unrelated UI suites.
-        app.buttons["settings.appearance"].tap(); app.buttons["跟随系统"].tap()
+        app.buttons["settings.appearance"].tap(); app.buttons["自动"].tap()
     }
 
     @MainActor func testPaperPanelCanBeCollapsed() {

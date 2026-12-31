@@ -227,8 +227,14 @@ final class CoastFlowTests: XCTestCase {
         XCTAssertTrue(change.label.contains("画家") && change.label.contains("照这杯调"), change.label)
         let visitor = XCTAttachment(screenshot: app.screenshot())
         visitor.name = "另一杯_画家的请求"; visitor.lifetime = .keepAlways; add(visitor)
+        XCTAssertFalse(app.buttons["bar.offer"].exists, "One way over to the guest, not two")
         change.tap()
         let mint = app.buttons["bar.wish.mint"]
+        XCTAssertTrue(mint.waitForExistence(timeout: 6))
+        // Back leads to the finished drink, not out of the counter.
+        tap(app, "close")
+        XCTAssertTrue(app.buttons["bar.save"].waitForExistence(timeout: 6))
+        change.tap()
         XCTAssertTrue(mint.waitForExistence(timeout: 6))
         XCTAssertTrue(app.buttons["bar.wish.purple"].isSelected)
         XCTAssertTrue(app.buttons["bar.wish.zero"].isSelected)
