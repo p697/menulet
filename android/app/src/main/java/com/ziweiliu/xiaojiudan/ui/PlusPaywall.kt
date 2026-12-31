@@ -78,16 +78,16 @@ import kotlinx.coroutines.ensureActive
                 }
             }
         } else Column(Modifier.widthIn(max = 560.dp).fillMaxSize().align(Alignment.TopCenter)) {
+            PlusBrand(onClose, Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp))
             BoxWithConstraints(Modifier.weight(1f)) {
                 val tall = maxHeight
                 val density = LocalDensity.current
                 /** The words under the pictures; the pictures take what is left. */
                 var written by remember { mutableStateOf(0.dp) }
-                val room = (if (written > 0.dp) tall - written - 78.dp else 270.dp).coerceAtLeast(190.dp)
+                val room = (if (written > 0.dp) tall - written - 8.dp else 270.dp).coerceAtLeast(190.dp)
                 Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = tall).fillMaxWidth().padding(horizontal = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    PlusBrand(onClose)
-                    if (!large) PlusPaintings(shown, styles, catalog, programs, room, Modifier.padding(top = 12.dp))
+                    if (!large) PlusPaintings(shown, styles, catalog, programs, room)
                     PlusWords(state.hasPlus, styles, offered, large, Modifier.onSizeChanged { written = with(density) { it.height.toDp() } }.padding(top = 22.dp, bottom = 20.dp))
                 }
             }
@@ -96,10 +96,10 @@ import kotlinx.coroutines.ensureActive
     }
 }
 
-@Composable private fun PlusBrand(onClose: (() -> Unit)?) {
+@Composable private fun PlusBrand(onClose: (() -> Unit)?, modifier: Modifier = Modifier) {
     val ink = LocalInk.current
     val type = LocalInkType.current
-    Box(Modifier.fillMaxWidth().heightIn(min = if (onClose == null) 24.dp else 48.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxWidth().heightIn(min = if (onClose == null) 24.dp else 48.dp), contentAlignment = Alignment.Center) {
         // A name reads the same way in every language.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(Modifier.clearAndSetSemantics { contentDescription = "Menulet Plus" }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -121,9 +121,11 @@ import kotlinx.coroutines.ensureActive
         BalancedText(tr(if (owned) "谢谢你，添上这一页。" else if (offered) "再添几种画法" else "现在的画法都免费。"),
             type.title(32f).copy(textAlign = TextAlign.Center), ink.ink, Modifier.semantics { heading() })
         // In large type there is no room for pictures that could still be made out.
-        if (large) Text(styles.joinToString(words.listSeparator) { words.tr(it.sourceName) }, style = type.body(17f), color = ink.inkSoft, textAlign = TextAlign.Center)
+        if (large) BalancedText(styles.joinToString(words.listSeparator) { words.tr(it.sourceName) }, type.body(17f).copy(textAlign = TextAlign.Center), ink.inkSoft)
         val note = if (owned) "全部画法都能用了。" else "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。"
-        if (owned || offered) BalancedText(tr(note), type.body(16f).copy(textAlign = TextAlign.Center), ink.inkSoft, Modifier.widthIn(max = 360.dp))
+        if (owned || offered) BalancedText(tr(note), type.body(16f).copy(textAlign = TextAlign.Center), ink.inkSoft,
+            // In Chinese each of its two sentences keeps a line of its own.
+            Modifier.widthIn(max = if (words.isChinese) 300.dp else 360.dp))
     }
 }
 

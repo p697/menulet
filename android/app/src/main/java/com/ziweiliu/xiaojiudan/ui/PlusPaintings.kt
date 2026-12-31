@@ -35,19 +35,23 @@ import kotlin.math.hypot
     val motion = rememberMotionAllowed()
     // The one it was asked for first, in the middle.
     val order = remember(styles, menu.selectedPosterStyle) { styles.sortedBy { it != menu.selectedPosterStyle } }
-    val rows = remember(order.size) { paintingRows(order.size) }
     var hung by remember(order) { mutableIntStateOf(0) }
     LaunchedEffect(order) { while (hung < order.size) { delay(if (motion) 90 else 16); hung++ } }
     val names = styles.joinToString(words.listSeparator) { words.tr(it.sourceName) }
     BoxWithConstraints(modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = names; testTag = "plus.paintings" }, contentAlignment = Alignment.Center) {
-        val widest = rows.maxOf { it.size }
-        val tallest = when (rows.size) { 1 -> 236.dp; 2 -> 188.dp; else -> 132.dp }
-        val height = min(min((room - GAP * (rows.size - 1)) / rows.size, (maxWidth - GAP * (widest - 1)) / widest / SHAPE), tallest)
+        // As many rows as let the pictures hang largest.
+        val (rows, height) = remember(order, room, maxWidth) {
+            (1..3).filter { order.size >= it * 2 - 1 }.map { lines ->
+                val rows = paintingRows(order.size, lines)
+                val across = rows.minOf { row -> (maxWidth - GAP * (row.size - 1)) / row.sumOf { order[it].breadth.toDouble() }.toFloat() }
+                rows to minOf((room - GAP * (lines - 1)) / lines, across, 236.dp)
+            }.maxByOrNull { it.second } ?: (emptyList<List<Int>>() to 0.dp)
+        }
         Column(verticalArrangement = Arrangement.spacedBy(GAP), horizontalAlignment = Alignment.CenterHorizontally) {
             rows.forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
                     row.forEach { place ->
-                        Box(Modifier.size(height * SHAPE, height), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(height * order[place].breadth, height), contentAlignment = Alignment.Center) {
                             if (place < hung) key(order[place]) { Hung(menu, order[place], catalog, programs, height, motion) }
                         }
                     }
@@ -64,16 +68,14 @@ import kotlin.math.hypot
     val shown = remember { Animatable(if (motion) 0f else 1f) }
     LaunchedEffect(Unit) { shown.animateTo(1f, tween(350)) }
     val ratio = (page.layout.width / page.layout.height).toFloat()
-    val width = min(height * ratio, height * SHAPE)
+    val width = min(height * ratio, height * style.breadth)
     MenuArtwork(page, Modifier.graphicsLayer { alpha = shown.value; scaleX = .94f + .06f * shown.value; scaleY = scaleX }
         .size(width, width / ratio).shadow(3.dp, RectangleShape).background(artColor(page.layout.palette.paper))
         .border(.5.dp, LocalInk.current.ink.copy(alpha = .16f)), width = 480)
 }
 
-/** Places in rows, numbered from the middle of the wall outwards: one row for up to three, two for up to eight, then three. */
-internal fun paintingRows(count: Int): List<List<Int>> {
-    if (count <= 0) return listOf(emptyList())
-    val lines = if (count <= 3) 1 else if (count <= 8) 2 else 3
+/** Places in `lines` rows, numbered from the middle of the wall outwards. */
+internal fun paintingRows(count: Int, lines: Int): List<List<Int>> {
     val short = count / lines
     val sizes = when {
         lines == 1 -> listOf(count)
@@ -95,8 +97,8 @@ internal fun paintingRows(count: Int): List<List<Int>> {
 }
 
 private val GAP = 9.dp
-/** Pages are about three quarters as wide as they are high. */
-private const val SHAPE = .75f
+/** How wide a page is for its height: a picture is broader than a sheet with its writing under the paint. */
+private val MenuPosterStyle.breadth: Float get() = if (isPicture) .7f else .54f
 
 /** For the marks only: until Play has answered once nothing is marked, so an owner never sees the word flash by. */
 @Composable internal fun ownsPlus(plus: PlusStore?): Boolean {

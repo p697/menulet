@@ -101,10 +101,10 @@ class PlusGateTest {
     }
 
     @Test fun paintingsHangFromTheMiddleOutwards() {
-        assertEquals(listOf(4, 5, 4), paintingRows(13).map { it.size })
-        assertEquals(0, paintingRows(13)[1][2])
-        for (count in 1..20) {
-            val rows = paintingRows(count)
+        assertEquals(listOf(4, 5, 4), paintingRows(13, 3).map { it.size })
+        assertEquals(0, paintingRows(13, 3)[1][2])
+        for (count in 1..20) for (lines in 1..3) if (count >= lines * 2 - 1) {
+            val rows = paintingRows(count, lines)
             assertEquals((0 until count).toList(), rows.flatten().sorted())
             assertTrue("no empty row for $count", rows.all { it.isNotEmpty() })
             assertTrue("no lonely row for $count", rows.maxOf { it.size } - rows.minOf { it.size } <= 1)
