@@ -1,4 +1,6 @@
 {
+  "自己调": "Tự pha",
+  "倒满这杯": "Rót đầy ly",
   "Android 版本无需注册账号。酒柜、自定义配方、酒单、照片和调酒记录保存在本机，应用没有广告或付费追踪。": "Phiên bản Android không yêu cầu tài khoản. Tủ rượu, công thức riêng, thực đơn, ảnh và nhật ký pha chế được lưu trên thiết bị. Ứng dụng không có quảng cáo hay theo dõi trả phí.",
   "Google ML Kit 会处理设备与应用信息、每次安装的标识符、性能和错误等诊断数据，用于维护和改进识别服务。这些数据通过 HTTPS 传输，和照片内容、识别结果不同。": "Google ML Kit xử lý dữ liệu chẩn đoán như thông tin thiết bị và ứng dụng, mã định danh cho mỗi lần cài đặt, hiệu suất và lỗi để duy trì và cải thiện dịch vụ nhận dạng. Dữ liệu này được truyền qua HTTPS, tách biệt với nội dung ảnh và kết quả nhận dạng.",
   "Google ML Kit 隐私说明": "Quyền riêng tư của Google ML Kit",

@@ -8,6 +8,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.hardware.display.DisplayManager
 import android.os.Build
+import android.os.SystemClock
 import android.view.Display
 import android.view.HapticFeedbackConstants
 import android.view.Surface
@@ -43,16 +44,22 @@ internal class PaintStage(private val context: Context) {
     private val loading = HashMap<String, Job>()
     private var view: View? = null
     private val sound = PourSound(context, scope)
-    private val motion = PaintMotion(object : PaintSenses {
+    private val motion: PaintMotion = PaintMotion(object : PaintSenses {
         override fun start(height: Double) = sound.start(height)
-        override fun fill(height: Double) = sound.fill(height)
+        override fun fill(height: Double) { sound.fill(height); run(height) }
         override fun stop() = sound.stop()
         override fun change() = feel(HapticFeedbackConstants.CLOCK_TICK)
         override fun ice(strength: Double, size: Double) = sound.ice(strength, size)
         override fun drop() = sound.drop()
         override fun finish() { sound.chime(); feel(HapticFeedbackConstants.LONG_PRESS) }
         override fun arrive() = feel(HapticFeedbackConstants.KEYBOARD_TAP)
-    }) { sheets.containsKey(it) }
+        override fun filled() { motion.drink?.let { onFilled?.invoke(it) }; fills++ }
+    }) { !paints || sheets.containsKey(it) }
+
+    /** Told at once when a hand has filled a glass, on whichever page it stands. What is kept of it never waits for a picture. */
+    var onFilled: ((PaintDrink) -> Unit)? = null
+    /** Counts the glasses a hand has filled. One that arrives already full is not among them. */
+    var fills by mutableIntStateOf(0); private set
 
     /** Changes with every frame drawn; read it where the drawing is. */
     var frame by mutableIntStateOf(0); private set
@@ -67,7 +74,9 @@ internal class PaintStage(private val context: Context) {
     /** None of the ice is in the glass yet. */
     var hasIceWaiting by mutableStateOf(false); private set
     /** Something is on its way into the glass, and the page says what. */
-    val isBusy get() = pouring != null || isIcing || isGarnishing || isEmptying
+    val isBusy get() = pouring != null || isIcing || isGarnishing || isEmptying || isUnderWay
+    /** Also between two bottles, and while the last drops fall: no words come up for a moment there and go again. */
+    private var isUnderWay by mutableStateOf(false)
     var isTurning by mutableStateOf(false); private set
     var isPractised by mutableStateOf(false); private set
     var sheet by mutableStateOf<Bitmap?>(null); private set
@@ -88,7 +97,11 @@ internal class PaintStage(private val context: Context) {
     fun warm(ids: List<String>) = ids.forEach(::want)
     fun pourItself() { motion.pourItself(); awake() }
 
-    fun turn(next: PaintDrink, direction: Double, speed: Double = 0.0) { want(next.id); motion.turn(next, direction, speed); awake() }
+    fun turn(next: PaintDrink, direction: Double, entrance: Entrance = Entrance.Wet) {
+        want(next.id); motion.turn(next, direction, entrance); awake()
+    }
+    /** A finger down on a glass in flight stops it. False where nothing is under way. */
+    fun grab(): Boolean = motion.grab().also { if (it) awake() }
     /** A finger down, at `x` of the window where that is known. */
     fun hold(x: Float? = null) { motion.hold(x?.toDouble()); awake() }
     /** The bottle goes along with the finger. */
@@ -102,7 +115,10 @@ internal class PaintStage(private val context: Context) {
     fun release() { motion.release(); awake() }
     fun finish() { motion.finish(); awake() }
     fun drag(offset: Double) { motion.drag(offset); awake() }
-    fun endDrag() { motion.endDrag(); awake() }
+    /** The way to turn, where the glass was thrown out of its place. */
+    fun endDrag(offset: Double = 0.0, speed: Double = 0.0): Double? = motion.endDrag(offset, speed).also { awake() }
+    /** The day's drop has reached its place. */
+    fun land() = feel(HapticFeedbackConstants.CLOCK_TICK)
     fun nudge() { motion.nudge(); awake() }
 
     fun light(night: Boolean) {
@@ -152,6 +168,7 @@ internal class PaintStage(private val context: Context) {
             isIcing = glass.isIcing; isGarnishing = glass.isGarnishing; isEmptying = glass.isDrinking
             hasIceWaiting = glass.ice.isNotEmpty() && glass.ice.none { it.isIn }
         }
+        isUnderWay = motion.isUnderWay
         isTurning = motion.isTurning
         isPractised = motion.isPractised
         val picture = motion.drink?.let { sheets[it.id] }
@@ -174,6 +191,16 @@ internal class PaintStage(private val context: Context) {
             while (sheets.size > 4) sheets.remove(sheets.keys.firstOrNull { it !in kept } ?: break)
             awake()
         }
+    }
+
+    private var ran = 0L
+    /** A pour runs under the finger in fine ticks that close up as the glass fills. Only where the phone has ticks this fine. */
+    private fun run(height: Double) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+        val now = SystemClock.uptimeMillis()
+        if (now - ran < 105 - 45 * height.coerceIn(0.0, 1.0)) return
+        ran = now
+        feel(HapticFeedbackConstants.SEGMENT_FREQUENT_TICK)
     }
 
     private fun feel(constant: Int) { view?.performHapticFeedback(constant) }
@@ -201,7 +228,7 @@ internal class PaintStage(private val context: Context) {
     }
 
     companion object {
-        /** The painting needs AGSL. Earlier systems show the finished plate, and nothing there invites a hand to pour. */
+        /** The painting needs AGSL. Earlier systems colour the print in from the bottom up as it fills. */
         val paints = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
         @Volatile private var only: PaintStage? = null
         /** The drink of the first page, and of its recipe. */

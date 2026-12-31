@@ -1,4 +1,6 @@
 {
+  "自己调": "Kendim karıştırayım",
+  "倒满这杯": "Kadehi doldur",
   "Android 版本无需注册账号。酒柜、自定义配方、酒单、照片和调酒记录保存在本机，应用没有广告或付费追踪。": "Android sürümü hesap gerektirmez. İçki dolabı, kişisel tarifler, menüler, fotoğraflar ve kokteyl günlüğü cihazda saklanır. Uygulamada reklam veya ücretli takip yoktur.",
   "Google ML Kit 会处理设备与应用信息、每次安装的标识符、性能和错误等诊断数据，用于维护和改进识别服务。这些数据通过 HTTPS 传输，和照片内容、识别结果不同。": "Google ML Kit, tanıma hizmetini sürdürmek ve iyileştirmek için cihaz ve uygulama bilgileri, kurulum başına tanımlayıcılar, performans ve hatalar gibi tanılama verilerini işler. Bu veriler HTTPS üzerinden gönderilir; fotoğraf içeriğinden ve tanıma sonuçlarından ayrıdır.",
   "Google ML Kit 隐私说明": "Google ML Kit gizlilik bilgileri",

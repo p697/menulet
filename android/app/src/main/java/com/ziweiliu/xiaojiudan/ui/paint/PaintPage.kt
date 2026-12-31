@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.ziweiliu.xiaojiudan.core.Amount
 import com.ziweiliu.xiaojiudan.core.AmountUnit
 import com.ziweiliu.xiaojiudan.core.Catalog
+import com.ziweiliu.xiaojiudan.core.Day
 import com.ziweiliu.xiaojiudan.core.Recipe
 import com.ziweiliu.xiaojiudan.core.Serving
 import com.ziweiliu.xiaojiudan.ui.LocalWords
@@ -36,7 +37,14 @@ import kotlin.math.roundToInt
 /** The drinks a swipe goes through on the first page: the day's own, or the colours either side of one picked on the card. */
 internal object DrinkDeck {
     /** Empty until a drink was picked on the card; then the card's own order. */
-    var picked by mutableStateOf<List<Recipe>>(emptyList())
+    var picked: List<Recipe>
+        get() = found
+        set(value) { found = value; viewing = null }
+    private var found by mutableStateOf<List<Recipe>>(emptyList())
+    /** A day looked back at from the month's row; its glass is not today's. */
+    var viewing by mutableStateOf<Day?>(null)
+    /** The day the first page was last set for. */
+    var opened: Day? = null
     /** A drop has just run over the page; the words come in once the first page is there. */
     var isArriving = false
 }
@@ -69,6 +77,8 @@ internal object RecipeStand {
     const val FADE = 96f
     /** The recipe the first page handed its glass to. */
     var handed: String? = null
+    /** Where that glass was when it was handed over, which is shortly before it lands. The recipe takes it the rest of the way. */
+    var from: PaintStand? = null
     /** The glass is in sight, so the page it came from can take it back. */
     var isInSight = true
 

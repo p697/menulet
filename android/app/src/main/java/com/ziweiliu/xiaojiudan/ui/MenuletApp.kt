@@ -408,7 +408,7 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
                             "editRecipe" -> RecipeWorkspace(recipe, catalog, bundle, state, model, onDone = { id -> snapshots["history"] = null; selectedRecipe = id; route = "recipe" }, onBack = { route = if (recipe == null) "" else "recipe" })
                             // The glass a day, the shelf, the wall and evenings with friends. Nothing sets these routes yet: the
                             // pages they replace stay on until each new one is drawn.
-                            "today" -> TodayRoute(catalog, state, model, onEntry = ::showJournal, onMonth = { Day.today().let { openMonth(MonthPage.idOf(it.year, it.month), "today") } })
+                            "today" -> TodayRoute(catalog, state, menu, model, padding, ::openRecipe, onCounter = { enterBar(mode = BarMode.Free) }, onEntry = ::showJournal, onMonth = { Day.today().let { openMonth(MonthPage.idOf(it.year, it.month), "today") } })
                             "paintShelf" -> ShelfRoute(catalog, state, menu, model, ::openRecipe, onScan = { route = "scan" }, onBack = { route = "" })
                             "wall" -> WallRoute(catalog, state, model, onMonth = { openMonth(it.id, "wall") }, onYear = { route = "year" }, onEvening = { route = "evening" },
                                 onOpen = { openPoster(it); menuOrigin = "wall" },

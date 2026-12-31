@@ -79,12 +79,12 @@ import kotlin.math.max
     }
     LaunchedEffect(Unit) { delay(700); stage.pourItself() }
 
-    fun step(by: Int, speed: Double = 0.0) {
+    fun step(by: Int) {
         if (deck.size < 2) return
         val from = deck.indexOfFirst { it.id == stage.heading?.id }.let { if (it < 0) (if (by > 0) -1 else 0) else it }
         val next = Math.floorMod(from + by, deck.size)
         val drink = PaintShelf.of(deck[next], catalog) ?: return
-        stage.turn(drink, by.toDouble(), speed)
+        stage.turn(drink, by.toDouble())
         stage.warm(listOf(deck[Math.floorMod(next + by, deck.size)].id))
     }
     /** The glass goes first, and its recipe opens around it. */
@@ -128,7 +128,7 @@ import kotlin.math.max
         // The sheet itself, for a finger or for TalkBack.
         val hint = words.tr("按住倒酒，左右滑换一杯"); val another = words.tr("换一杯")
         Box(Modifier.fillMaxSize().padding(insets).testTag("home.glass")
-            .paintTouches(stage, if (deck.size > 1) { way, speed -> step(way.toInt(), speed) } else null, { push(it, recipe) }, key = deck to recipe.id)
+            .paintTouches(stage, if (deck.size > 1) { way -> step(way.toInt()) } else null, { push(it, recipe) }, key = deck to recipe.id)
             .semantics {
                 contentDescription = words.recipeName(recipe)
                 onClick(hint) { stage.finish(); true }
