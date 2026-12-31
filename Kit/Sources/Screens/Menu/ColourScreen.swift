@@ -269,6 +269,8 @@ public struct ColourScreen: View {
                 }
                 if offersEveryday {
                     EverydayOffer(supply: supply, actions: actions.shelf, stocked: $stocked) { answeredEveryday = true }
+                        // The open shelf lies over it and makes the same offer.
+                        .accessibilityHidden(shelving)
                 }
                 switch light {
                 case .ready:
