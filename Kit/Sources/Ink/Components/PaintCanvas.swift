@@ -114,9 +114,10 @@ private struct PaintFilm: View, Animatable {
 }
 
 #if os(iOS)
-/// Hold to pour, swipe for the next glass, tap to touch it, and draw a finger slowly through the drink to stir it. Built on UIKit so a page underneath still scrolls: the hold
-/// gives up as soon as the finger travels, the swipe only begins sideways, and pushing the sheet up is there only for a page
-/// that has nothing to scroll.
+/// Hold to pour, swipe for the next glass, tap to touch it, and draw a finger slowly through the drink to stir it. Built on UIKit so a page underneath still scrolls: the
+/// swipe only begins sideways, and pushing the sheet up is there only for a page that has nothing to scroll. A finger that rested
+/// first and then travels before its first drop has landed did not mean to pour: the hold lets go of the glass and does what the
+/// swipe, the push or the page would have done.
 public struct PaintTouch: UIGestureRecognizerRepresentable {
     public enum Kind { case hold, swipe, tap, lift }
     let kind: Kind
@@ -137,6 +138,45 @@ public struct PaintTouch: UIGestureRecognizerRepresentable {
         var isStirring = false
         /// A finger is down, though not yet for long enough to pour.
         var touched: (() -> Void)?
+        /// Whether this hold has poured already.
+        var hasLanded: (() -> Bool)?
+
+        /// What became of a hold that travelled off.
+        enum Way { case turn, lift, page }
+        var way: Way?
+        var start = CGPoint.zero
+        /// The page's own drags, which wait to see what the hold turns out to be.
+        private var pages: [Weak] = []
+        private struct Weak { weak var pan: UIPanGestureRecognizer? }
+        private var last = (at: CGPoint.zero, time: 0.0), speed = CGPoint.zero
+
+        func began(at point: CGPoint) { way = nil; start = point; last = (point, CACurrentMediaTime()); speed = .zero }
+
+        /// How fast the finger goes, in points a second.
+        @discardableResult func moved(to point: CGPoint) -> CGPoint {
+            let now = CACurrentMediaTime(), dt = now - last.time
+            guard dt > 0.001 else { return speed }
+            let k = min(1, dt / 0.04)
+            speed.x += ((point.x - last.at.x) / dt - speed.x) * k
+            speed.y += ((point.y - last.at.y) / dt - speed.y) * k
+            last = (point, now)
+            return speed
+        }
+
+        var isPageMoving: Bool { pages.contains { $0.pan?.state == .began || $0.pan?.state == .changed } }
+
+        /// It pours now, so the page stays where it is until the finger is lifted.
+        func stopPages() {
+            for page in pages where page.pan?.isEnabled == true { page.pan?.isEnabled = false; page.pan?.isEnabled = true }
+            pages = []
+        }
+        func forgetPages() { pages = [] }
+
+        public func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            guard kind == .hold, let pan = other as? UIPanGestureRecognizer, pan.view is UIScrollView, hasLanded?() == false else { return false }
+            if !pages.contains(where: { $0.pan === pan }) { pages.append(Weak(pan: pan)) }
+            return true
+        }
 
         public func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             touched?()
@@ -163,12 +203,15 @@ public struct PaintTouch: UIGestureRecognizerRepresentable {
         case .tap:
             recognizer = UITapGestureRecognizer()
         case .swipe, .lift:
-            let pan = UIPanGestureRecognizer()
+            let pan = RestingPan()
             pan.maximumNumberOfTouches = 1
             recognizer = pan
         }
         context.coordinator.kind = kind
-        if kind == .hold { context.coordinator.touched = { [weak stage] in stage?.ready() } }
+        if kind == .hold {
+            context.coordinator.touched = { [weak stage] in stage?.ready() }
+            context.coordinator.hasLanded = { [weak stage] in stage?.hasLanded == true }
+        }
         recognizer.delegate = context.coordinator
         return recognizer
     }
@@ -203,12 +246,50 @@ public struct PaintTouch: UIGestureRecognizerRepresentable {
         } else if kind == .tap {
             if recognizer.state == .ended { stage.nudge() }
         } else {
-            switch recognizer.state {
-            case .began: stage.hold(at: recognizer.location(in: nil))
-            case .changed: stage.aim(at: recognizer.location(in: nil))
-            case .ended, .cancelled, .failed: stage.release()
-            default: break
+            hold(recognizer, context.coordinator)
+        }
+    }
+
+    /// So far a finger may go before its first drop, in points, and still mean to pour.
+    private static let slack = 24.0
+
+    private func hold(_ recognizer: UIGestureRecognizer, _ hand: Coordinator) {
+        let at = recognizer.location(in: nil), width = max(recognizer.view?.bounds.width ?? 1, 1)
+        switch recognizer.state {
+        case .began:
+            hand.began(at: at)
+            stage.landed = { [weak hand] in hand?.stopPages() }
+            stage.hold(at: at)
+        case .changed:
+            hand.moved(to: at)
+            let way = CGPoint(x: at.x - hand.start.x, y: at.y - hand.start.y)
+            switch hand.way {
+            case .turn: stage.drag(way.x / width)
+            case .lift: lift?(.moved(-way.y))
+            case .page: break
+            case nil:
+                let isPage = hand.isPageMoving
+                guard !stage.hasLanded, isPage || hypot(way.x, way.y) > Self.slack else { stage.aim(at: at); break }
+                stage.release()
+                let isSideways = abs(way.x) > abs(way.y)
+                hand.way = isPage ? .page : isSideways && turn != nil ? .turn : !isSideways && way.y < 0 && lift != nil ? .lift : .page
+                // It goes on from here, without a jump over what it has come so far.
+                hand.start = at
+                if hand.way == .turn { stage.drag(0) } else if hand.way == .lift { lift?(.moved(0)) }
             }
+        case .ended, .cancelled, .failed:
+            let speed = recognizer.state == .ended ? hand.moved(to: at) : .zero, way = CGPoint(x: at.x - hand.start.x, y: at.y - hand.start.y)
+            switch hand.way {
+            case .turn:
+                if recognizer.state != .ended { stage.endDrag() } else if let to = stage.endDrag(way.x / width, speed: speed.x / width) { turn?(to) }
+            case .lift: lift?(recognizer.state == .ended ? .let(-way.y, speed: -speed.y) : .let(0, speed: 0))
+            case .page: break
+            case nil: stage.release()
+            }
+            hand.way = nil
+            hand.forgetPages()
+            stage.landed = nil
+        default: break
         }
     }
 
@@ -229,7 +310,7 @@ extension View {
         #if os(iOS)
         contentShape(.rect)
             .gesture(PaintTouch(.tap, stage: stage))
-            .gesture(PaintTouch(.hold, stage: stage))
+            .gesture(PaintTouch(.hold, stage: stage, turn: turn, lift: lift))
             .gesture(PaintTouch(.swipe, stage: stage, turn: turn))
             .gesture(PaintTouch(.lift, stage: stage, lift: lift))
         #else

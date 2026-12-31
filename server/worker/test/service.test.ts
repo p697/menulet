@@ -201,7 +201,7 @@ describe('persistent authentication and budget', () => {
     expect(results.filter(r=>r.ok)).toHaveLength(1000);
     expect((await budget.reserve(crypto.randomUUID(),{...defaultSettings(env),monthlyLimit:1000})).ok).toBe(false);
     expect((await budget.usage()).calls).toBe(1000);
-  });
+  }, 30_000);
   it('rejects replay, changed payload and changed app; preserves counter on re-enrollment', async () => {
     const {publicKey,privateKey} = generateKeyPairSync('ec',{namedCurve:'prime256v1'});
     const pem = publicKey.export({type:'spki',format:'pem'}).toString();

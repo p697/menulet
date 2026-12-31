@@ -61,6 +61,19 @@ import Testing
         }
     }
 
+    @Test(arguments: ["zh-Hans", "en", "fr-FR", "ar", "de", "ja"])
+    func withoutAlcoholFindsEveryOne(language: String) {
+        L10n.$override.withValue(language) {
+            let all = Set(catalog.drinks.filter(\.isNonAlcoholic).map(\.cocktailID))
+            for words in [L10n.tr("无酒精"), "没有酒精", "mocktail"] {
+                let found = search.search(words, in: catalog.drinks).recipes
+                let ids = Set(found.map(\.cocktailID)), strong = found.filter { !$0.isNonAlcoholic }.map(\.id)
+                #expect(all.isSubset(of: ids), "\(words) in \(language) finds \(found.count)")
+                #expect(strong.isEmpty, "\(words) in \(language)")
+            }
+        }
+    }
+
     @Test func everyWordMustMatch() {
         L10n.$override.withValue("zh-Hans") {
             let found = search.search("金酒 青柠", in: catalog.drinks)

@@ -16,7 +16,10 @@ struct PaintRest: Decodable, Sendable {
     /// Salt or sugar round the rim, which was there before the drink.
     let hasCrust: Bool
 
-    private enum CodingKeys: String, CodingKey { case rim, rows, lid, lumps = "ice", fruit, opaque, crust }
+    /// Two small glasses side by side, each with a drink of its own: the middle of either, half the width of one, and how round it is.
+    let apart: [Double]?
+
+    private enum CodingKeys: String, CodingKey { case rim, rows, lid, lumps = "ice", fruit, opaque, crust, apart }
 
     init(from decoder: Decoder) throws {
         let box = try decoder.container(keyedBy: CodingKeys.self)
@@ -27,6 +30,7 @@ struct PaintRest: Decodable, Sendable {
         fruit = try box.decodeIfPresent([[Double]].self, forKey: .fruit) ?? []
         isOpaque = try box.decodeIfPresent(Int.self, forKey: .opaque) == 1
         hasCrust = try box.decodeIfPresent(Int.self, forKey: .crust) == 1
+        apart = try box.decodeIfPresent([Double].self, forKey: .apart)
     }
 
     /// A glass nobody has measured.
@@ -39,6 +43,7 @@ struct PaintRest: Decodable, Sendable {
         fruit = []
         isOpaque = false
         hasCrust = false
+        apart = nil
     }
 
     static let all: [String: PaintRest] = {
@@ -99,7 +104,8 @@ struct PaintRest: Decodable, Sendable {
                 add(rim[0] + cos(angle) * rim[2] * 0.72 * ring, rim[1] + rim[3] * (0.75 + 0.5 * sin(angle)) * ring - half * (1 - ring) * 1.6, half * (0.86 + 0.28 * random()), any(), round: 0.42, rough: 1)
             }
         case .crushed:
-            let deep = min(floor - top, wide * 2.3), half = min(0.042, max(0.018, (2 * wide * deep * 0.66 / (16 * 4)).squareRoot()))
+            // It fills the glass from the bottom to the top.
+            let deep = floor - top, half = min(0.058, max(0.018, (2 * wide * deep * 0.80 / (16 * 4)).squareRoot()))
             var y = top - half * 0.15, line = 0
             while ice.count < 16, y < floor - half {
                 let room = max(half, cut.halfWidth(at: y * 100) / 100 - half * 1.15), count = max(1, Int(2 * room / (half * 2.15)) + 1), shift = line % 2 == 0 ? 0 : 0.5

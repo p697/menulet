@@ -1,6 +1,7 @@
 import Catalog
 import Foundation
 import SwiftUI
+import Synchronization
 #if os(iOS)
 import CoreMotion
 import UIKit
@@ -115,6 +116,8 @@ import UIKit
     @ObservationIgnored private var landing = false
     @ObservationIgnored private var sheets: [(id: String, image: CGImage)] = []
     @ObservationIgnored private var loading: Task<Void, Never>?
+    /// The print of the drink the page is about to open with.
+    @ObservationIgnored private var expected: (id: String, sheet: Task<CGImage?, Never>, done: Early)?
     @ObservationIgnored private var viewers = 0
     @ObservationIgnored private var still = false
     @ObservationIgnored private var sound: PourSound?
@@ -124,6 +127,8 @@ import UIKit
     @ObservationIgnored private var motion: CMMotionManager?
     @ObservationIgnored private let touch = PourTouch()
     #endif
+
+    private final class Early: Sendable { let image = Mutex<CGImage?>(nil) }
 
     private struct Turn {
         var next: PaintDrink
@@ -144,6 +149,17 @@ import UIKit
 
     // MARK: What the pages ask for
 
+    /// Begins to load the drink the page will open with, before there is a page: laying that out takes as long as the print.
+    public func expect(_ id: String) {
+        guard drink == nil, expected == nil else { return }
+        let done = Early()
+        expected = (id, Task.detached(priority: .userInitiated) {
+            let image = await PaintSheet.load(id)
+            done.image.withLock { $0 = image }
+            return image
+        }, done)
+    }
+
     /// Puts a drink on the page. The one already there keeps its paint.
     public func show(_ next: PaintDrink, entrance: Entrance) {
         guard drink?.id != next.id || sheet == nil else { return }
@@ -154,11 +170,15 @@ import UIKit
         isTurning = false
         drink = next
         begin(entrance)
+        // Ready before the page was, the print is there in its first frame. A task would only come to it once the page is laid out.
+        if expected?.id == next.id, let image = expected?.done.image.withLock({ $0 }) { keep(image, for: next.id) }
         sheet = sheets.first { $0.id == next.id }?.image
         cutFruit()
+        let early = expected?.id == next.id ? expected?.sheet : nil
+        expected = nil
         guard sheet == nil else { wake(); return }
         loading = Task {
-            let image = await PaintSheet.load(next.id)
+            let image = if let early { await early.value } else { await PaintSheet.load(next.id) }
             guard !Task.isCancelled, drink?.id == next.id, let image else { return }
             keep(image, for: next.id)
             sheet = image
@@ -254,7 +274,13 @@ import UIKit
         held = false
         glass?.release()
         hush()
+        wake()
     }
+
+    /// The finger that is down has poured something. Until then it may still be on its way to turn the page.
+    var hasLanded: Bool { glass?.hasLanded == true }
+    /// Called with the first drop of a hold.
+    @ObservationIgnored var landed: (() -> Void)?
 
     /// Where a point of the screen lies on the print, in sides of it.
     private func place(_ point: CGPoint) -> CGPoint? {
@@ -272,7 +298,7 @@ import UIKit
     /// A finger that starts slowly in the drink stirs it. False where it is a swipe.
     func stir(from point: CGPoint, speed: CGFloat) -> Bool {
         // One that is still sliding is caught, not stirred.
-        guard turn == nil, abs(pose.x) < 0.02, !still, let glass, let at = place(point), glass.holds(at.x, at.y), let print, abs(speed) / print.side < 1.1 else { return false }
+        guard turn == nil, abs(pose.x) < 0.02, !still, let glass, glass.isOwn, let at = place(point), glass.holds(at.x, at.y), let print, abs(speed) / print.side < 1.1 else { return false }
         stirred = at
         byHand = true
         return true
@@ -437,13 +463,14 @@ import UIKit
         if poured != glass.poured { poured = glass.poured }
         if pouring != glass.pouring { pouring = glass.pouring }
         if isIcing != glass.isIcing { isIcing = glass.isIcing }
-        if isEmptying != glass.isDrinking { isEmptying = glass.isDrinking }
+        if isEmptying != (glass.isDrinking || glass.isReturning) { isEmptying = glass.isDrinking || glass.isReturning }
         if isGarnishing != glass.isGarnishing { isGarnishing = glass.isGarnishing }
         let ice = !glass.ice.isEmpty && !glass.ice.contains { $0.isIn }
         if hasIceWaiting != ice { hasIceWaiting = ice }
         let full = glass.poured >= 0.999 && glass.pouring == nil && !glass.isGarnishing && !glass.isDrinking
         if full, !wasFull, byHand { fills += 1 }
-        wasFull = full
+        // A glass that only fills again as it was is not one more that a hand has filled.
+        wasFull = full || glass.isReturning
     }
 
     private func silence() {
@@ -509,6 +536,7 @@ import UIKit
 
     /// Heard and felt, as long as it was a hand that did it.
     private func answer(_ glass: PourGlass) {
+        if held, glass.hasLanded, let landed { self.landed = nil; landed() }
         let cues = glass.drain(), height = glass.drink.height(glass.poured)
         if glass.isLanding { run(at: height) } else if runs, !held || glass.pouring == nil || !glass.stream.isOn { hush() }
         if runs {

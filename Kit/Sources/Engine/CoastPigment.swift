@@ -159,7 +159,9 @@ extension CoastCup {
         }
     }
 
-    public func recipe(id: String, name: String, catalog: Catalog) -> Recipe? {
+    /// `served` is what the drink is meant to be served in, where the counter has only something like it to pour into.
+    public func recipe(id: String, name: String, catalog: Catalog, served: (glass: Glassware, ice: Ice)? = nil) -> Recipe? {
+        let (glass, ice) = served ?? (glass, ice)
         let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, id.hasPrefix("personal_"), !measures.isEmpty, isValid(in: catalog) else { return nil }
         let tint = CoastPigment(self, catalog: catalog)
@@ -181,7 +183,7 @@ extension CoastCup {
         }
         if mint?.pressed == true { steps.append(CoastOrder.tr("轻压杯底的薄荷叶。")) }
         else if sugar?.pressed == true { steps.append(CoastOrder.tr("轻压杯底的糖。")) }
-        if hasIce && technique != .shake { steps.append([glass.name, ice.name].joined(separator: " · ")) }
+        if ice != .none, ice != .hot, technique != .shake { steps.append([glass.name, ice.name].joined(separator: " · ")) }
         var poured = [String]()
         for (i, item) in items.enumerated() where i >= wetCount {
             if item.ingredient == layer, !poured.isEmpty {

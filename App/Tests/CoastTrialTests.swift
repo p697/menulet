@@ -223,6 +223,47 @@ import Testing
         }
     }
 
+    /// The counter pours a hurricane into a wine glass. That is its own affair: the recipe keeps its glass, and so does
+    /// a version of it saved here, until somebody takes another.
+    @Test func theGlassOfARecipeSurvivesTheCounter() throws {
+        for (glass, ice) in [(Glassware.hurricane, Ice.crushed), (.snifter, .none), (.teacup, .hot), (.copperMug, .cubes), (.coupe, .none)] {
+            // The shelf holds only so many trials; each glass begins with an empty one.
+            try withStorage { defaults in
+                var source = try #require(base.recipe("negroni"))
+                source.id = "personal_\(glass.rawValue)"
+                source.glass = glass
+                source.ice = ice
+                let catalog = including(source)
+
+                let look = CoastSession(catalog: catalog, owned: [], recipe: source, defaults: defaults)
+                look.leave()
+                #expect(catalog.recipe(source.id) == source)
+
+                let game = CoastSession(catalog: catalog, owned: [], recipe: source, defaults: defaults)
+                game.togglePractice()
+                #expect(game.personalRecipe(id: "personal_same", name: "Same", in: catalog) == nil, "the book has it already")
+                game.receive(.measure("gin", 22))
+                game.settle()
+                let saved = try #require(game.personalRecipe(id: "personal_mine", name: "Mine", in: catalog))
+                #expect(saved.glass == glass && saved.ice == ice && saved.sourceRecipeID == source.id)
+                #expect(catalog.recipe(source.id) == source)
+
+                let shelf = Catalog(ingredients: Array(base.ingredients.values), products: base.products, recipes: base.recipes + [source, saved])
+                let again = CoastSession(catalog: shelf, owned: [], recipe: saved, defaults: defaults)
+                again.togglePractice()
+                again.receive(.measure("gin", 18))
+                again.settle()
+                #expect(again.personalRecipe(id: "personal_more", name: "More", in: shelf)?.glass == glass)
+                again.leave()
+
+                game.receive(.glass(.highball))
+                game.settle()
+                #expect(game.personalRecipe(id: "personal_tall", name: "Tall", in: catalog)?.glass == .highball)
+                game.leave()
+            }
+        }
+    }
+
     @Test func aMissingSourceLeavesAnEditableTrialAndTheFreestyleCupIntact() throws {
         try withStorage { defaults in
             var source = try #require(base.recipe("negroni"))

@@ -15,8 +15,8 @@ public struct SettingsScreen: View {
         public var recipeCount: Int
         /// The unit picked for amounts; automatic follows the region.
         public var volume: VolumeUnit
-        /// Alcohol-free drinks are on the main menu, not only in their collection and in search.
-        public var includesNonAlcoholic: Bool
+        /// The day's drink is one without alcohol.
+        public var dailyIsAlcoholFree: Bool
         /// How far "导出我的数据" has got (0…1); nil when no export is running.
         public var exportProgress: Double?
         public var importing: Bool
@@ -24,14 +24,14 @@ public struct SettingsScreen: View {
         /// The hour the day's drink is announced at; nil when it never is.
         public var reminder: Int?
 
-        public init(sync: Sync, version: String, recipeCount: Int, volume: VolumeUnit = .automatic, includesNonAlcoholic: Bool = false,
+        public init(sync: Sync, version: String, recipeCount: Int, volume: VolumeUnit = .automatic, dailyIsAlcoholFree: Bool = false,
                     exportProgress: Double? = nil, importing: Bool = false, hasPlus: Bool = false,
                     reminder: Int? = nil) {
             self.sync = sync
             self.version = version
             self.recipeCount = recipeCount
             self.volume = volume
-            self.includesNonAlcoholic = includesNonAlcoholic
+            self.dailyIsAlcoholFree = dailyIsAlcoholFree
             self.exportProgress = exportProgress
             self.importing = importing
             self.hasPlus = hasPlus
@@ -97,7 +97,7 @@ public struct SettingsScreen: View {
         public var contact: () -> Void
         public var openLanguage: () -> Void
         public var setVolume: (VolumeUnit) -> Void
-        public var setIncludesNonAlcoholic: (Bool) -> Void
+        public var setDailyIsAlcoholFree: (Bool) -> Void
         /// Packs everything the user made into a zip and hands it over; the app reports progress in `exportProgress`.
         public var exportData: () -> Void
         public var importData: () -> Void
@@ -108,7 +108,7 @@ public struct SettingsScreen: View {
 
         public init(openPrivacy: @escaping () -> Void, resetData: @escaping () -> Void, contact: @escaping () -> Void,
                     openLanguage: @escaping () -> Void = {}, setVolume: @escaping (VolumeUnit) -> Void = { _ in },
-                    setIncludesNonAlcoholic: @escaping (Bool) -> Void = { _ in }, exportData: @escaping () -> Void = {},
+                    setDailyIsAlcoholFree: @escaping (Bool) -> Void = { _ in }, exportData: @escaping () -> Void = {},
                     rate: (() -> Void)? = nil, importData: @escaping () -> Void = {}, openPlus: @escaping () -> Void = {},
                     setReminder: @escaping (Int?) -> Void = { _ in }) {
             self.openPrivacy = openPrivacy
@@ -116,7 +116,7 @@ public struct SettingsScreen: View {
             self.contact = contact
             self.openLanguage = openLanguage
             self.setVolume = setVolume
-            self.setIncludesNonAlcoholic = setIncludesNonAlcoholic
+            self.setDailyIsAlcoholFree = setDailyIsAlcoholFree
             self.exportData = exportData
             self.importData = importData
             self.rate = rate
@@ -213,6 +213,11 @@ public struct SettingsScreen: View {
                     SettingsChoiceRow(title: L10n.tr("每天那杯提醒我"), value: Self.hour(model.reminder), symbol: "bell")
                 }
                 .accessibilityIdentifier("settings.reminder")
+                settingDivider
+                InkToggle(L10n.tr("每天那杯不含酒精"), isOn: Binding(
+                    get: { model.dailyIsAlcoholFree }, set: { actions.setDailyIsAlcoholFree($0) }))
+                    .frame(minHeight: 56)
+                    .accessibilityIdentifier("settings.dailyAlcoholFree")
             }
             // Language and appearance recreate the app root; don't interrupt a transfer.
             .disabled(isTransferring)
@@ -233,11 +238,6 @@ public struct SettingsScreen: View {
                     SettingsChoiceRow(title: L10n.tr("用量单位"), value: volumeName, symbol: "scalemass")
                 }
                 .accessibilityIdentifier("settings.volume")
-                settingDivider
-                InkToggle(L10n.tr("配方里显示无酒精"), isOn: Binding(
-                    get: { model.includesNonAlcoholic }, set: { actions.setIncludesNonAlcoholic($0) }))
-                    .frame(minHeight: 56)
-                    .accessibilityIdentifier("settings.nonAlcoholic")
             }
             .disabled(isTransferring)
         }

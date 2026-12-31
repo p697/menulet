@@ -19,9 +19,25 @@ struct ColourCardTests {
         }
     }
 
+    /// One more drink never leaves a drop alone in a row of its own.
+    @Test func anyNumberMakesAWholeSheet() {
+        for area in areas {
+            for count in Array(1...40) + Array(385...470) {
+                let grid = ColourGrid(count: count, in: area), rows = (0..<grid.rows).map(grid.drops(inRow:))
+                #expect(rows.first?.lowerBound == 0 && rows.last?.upperBound == count && zip(rows, rows.dropFirst()).allSatisfy { $0.upperBound == $1.lowerBound })
+                #expect((rows.map(\.count).max() ?? 0) - (rows.map(\.count).min() ?? 0) <= 1, "\(count) in \(area)")
+                #expect(rows.enumerated().allSatisfy { row, drops in drops.allSatisfy { grid.row(of: $0) == row } })
+                #expect(area.insetBy(dx: -0.01, dy: -0.01).contains(grid.bounds))
+                #expect(ColourGrid(count: count, in: area, rows: grid.rows) == grid)
+                let drops = (0..<count).map { ColourDrop(id: "\($0)", colors: [RGB(r: Double($0 % 7) / 7, g: Double($0 % 11) / 11, b: 0.4)], had: true) }
+                #expect(Set(ColourDrop.arranged(drops, on: grid)) == Set(drops))
+            }
+        }
+    }
+
     @Test func cornersAreHeldPastTheEdgeUntilTheFingerLeaves() {
         for area in areas {
-            let grid = ColourGrid(count: 393, in: area), card = grid.bounds, last = grid.columns - 1
+            let grid = ColourGrid(count: 393, in: area), card = grid.bounds, last = grid.drops(inRow: 0).upperBound - 1
             #expect(grid.drop(at: CGPoint(x: card.maxX + 30, y: card.minY - 20), slack: 44, over: 24, count: 393) == last)
             #expect(grid.drop(at: CGPoint(x: card.minX - 30, y: card.minY - 20), slack: 44, over: 24, count: 393) == 0)
             #expect(grid.drop(at: CGPoint(x: card.midX, y: card.minY - 30), slack: 44, over: 24, count: 393) == nil)
@@ -35,20 +51,47 @@ struct ColourCardTests {
     @Test func theSheetStepsBackAsOne() {
         for area in areas {
             let full = ColourGrid(count: 393, in: area)
-            #expect(ColourGrid(count: 393, in: area, columns: full.columns) == full)
+            #expect(ColourGrid(count: 393, in: area, rows: full.rows) == full)
             for room in [0.85, 0.5, 0.35] {
                 let less = CGRect(x: area.minX, y: area.minY, width: area.width, height: area.height * room)
-                let grid = ColourGrid(count: 393, in: less, columns: full.columns)
-                #expect(grid.columns == full.columns && grid.rows == full.rows && grid.cell <= full.cell)
+                let grid = ColourGrid(count: 393, in: less, rows: full.rows)
+                #expect(grid.rows == full.rows && grid.cell <= full.cell)
                 #expect(less.insetBy(dx: -0.01, dy: -0.01).contains(grid.bounds))
                 #expect(abs(grid.bounds.midX - full.bounds.midX) < 0.01)
             }
         }
     }
 
+    /// Folded, two rows are one: as wide as the page, half as tall, no drop crossing another, light to dark along every row.
+    @Test func theSheetFoldsTwoRowsIntoOne() {
+        let phone = CGRect(x: 14, y: 64, width: 374, height: 560)
+        for count in [1, 7, 26, 393, 416, 417, 418, 431, 448] {
+            let flat = ColourGrid(count: count, in: phone), folded = ColourGrid(count: count, in: phone, rows: flat.rows, folded: true)
+            #expect(phone.insetBy(dx: -0.01, dy: -0.01).contains(folded.bounds))
+            if count > 300 {
+                #expect(abs(folded.bounds.width - 374) < 0.01 && flat.rows % 2 == 0)
+                #expect(folded.bounds.height < flat.bounds.height * 0.56)
+                // Every drop goes a short way sideways, and none stands on another when it is there.
+                for index in 0..<count { #expect(abs((flat.center(of: index).x - flat.bounds.minX) / flat.bounds.width - (folded.center(of: index).x - 14) / 374) < 0.03) }
+            }
+            for part in [0.0, 0.3, 0.7, 1] {
+                let grid = flat.moved(to: folded, by: part), bounds = grid.bounds.insetBy(dx: -0.01, dy: -0.01)
+                #expect((0..<count).allSatisfy { bounds.contains(grid.center(of: $0)) })
+                #expect((0..<count).allSatisfy { grid.drop(at: grid.center(of: $0), slack: 14, count: count) == $0 })
+            }
+            #expect(flat.moved(to: folded, by: 0) == flat)
+            for line in 0..<(flat.rows / 2) {
+                let drops = Array(flat.drops(inRow: line * 2)) + Array(flat.drops(inRow: line * 2 + 1)), places = drops.map { folded.center(of: $0) }
+                #expect(Set(places.map { ($0.y * 100).rounded() }).count == 1)
+                let across = places.map(\.x).sorted()
+                #expect(zip(across, across.dropFirst()).allSatisfy { $1 - $0 >= folded.cell * 0.99 })
+            }
+        }
+    }
+
     @Test func onlyLitDropsAreHeld() {
         let grid = ColourGrid(count: 26, in: CGRect(x: 0, y: 0, width: 120, height: 100))
-        #expect(grid.columns == 6)
+        #expect(grid.rows == 5 && grid.drops(inRow: 4).count == 6)
         func drop(_ index: Int, lit: Set<Int>) -> Int? { grid.drop(at: grid.center(of: index), slack: 6, count: 26) { lit.contains($0) } }
         #expect((0..<26).allSatisfy { drop($0, lit: []) == nil })
         #expect(drop(1, lit: [0, 25]) == 0)

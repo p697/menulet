@@ -41,7 +41,7 @@ enum WoodcutSheet: PictureSheet {
     }
 
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
-        let n = drinks.count, type: Double = n == 1 ? 72 : n == 2 ? 62 : n < 5 ? 52 : 46, gap = clearance * 1080 / 440
+        let n = drinks.count, type: Double = shape.crowd ? 42 : n == 1 ? 72 : n == 2 ? 62 : n < 5 ? 52 : 46, gap = clearance * 1080 / 440
         var rows = MenuPigments.Rows(top: shape.head * 1080 + 26, bottom: (shape.height - shape.tail) * 1080 - 26, caption: 0)
         rows.sides = n == 5 ? [(70, 1010), (14, 1066)] : n == 2 ? [(26, 1066)] : [(16, 1064)]
         rows.fill = n == 1 ? 0.74 : n == 2 ? 0.9 : 0.93
@@ -50,9 +50,11 @@ enum WoodcutSheet: PictureSheet {
         let lift = n == 2 ? 80.0 : 0
         rows.top += lift
         rows.step = { _, place, count in count == 3 ? [2, 20, -4][place] : n == 2 ? [-lift, lift][place] : count == 2 ? [-4, 12][place] : 0 }
+        if shape.crowd { (rows.crowd, rows.loose, rows.step) = (true, true, { _, _, _ in 0 }) }
         // Other alphabets can run wider than the estimate; Chinese does not.
         var slip = type * (rows.wraps(drinks, type: type * 0.84, margin: drinks.contains(where: \.latin) ? 84 : 56) ? 2.35 : 1.25) + 20
-        rows.caption = gap + slip + 26 + lift
+        if shape.nameless { slip = 0 }
+        rows.caption = shape.nameless ? 8 : gap + slip + 26 + lift
         var places = rows.stand(drinks, cups, mirrored: shape.mirrored), rooms = places.map { $0.cell - 14 }
         if n == 3 {
             let tight = type * 2.35 + 20
@@ -64,16 +66,19 @@ enum WoodcutSheet: PictureSheet {
             }
         }
         let easel = shape.easel
+        func lot(_ i: Int) -> Int { shape.crowd ? drinks[i].seed : i }
         if let easel {
             PigmentEasel.burst(block, on: easel.page, tall: easel.tall)
             for place in places {
                 let cup = cups[place.drink]
                 // A tall glass needs less of a lean to look as if it leaned.
-                let lean = [-2, 2.4, -1.6, 1.8, -2.2, 1.4][place.drink % 6] * min(1, 460 / place.height)
-                easel.carve(.init(image: cup.image, picture: place.picture(cup), body: place.body, color: paper, degrees: lean), block, seed: place.drink)
+                var lean = [-2, 2.4, -1.6, 1.8, -2.2, 1.4][lot(place.drink) % 6] * min(1, 460 / place.height)
+                // A crowd without names leans with the rays, away from their middle.
+                if shape.nameless { lean += 9 * (place.x - 540) / 540 * max(-0.6, min(1, (easel.tall - 612 - place.foot + place.height / 2) / 500)) }
+                easel.carve(.init(image: cup.image, picture: place.picture(cup), body: place.body, color: drinks[place.drink].tint, degrees: lean, plate: drinks[place.drink].plate), block, seed: lot(place.drink))
             }
         }
-        return MenuPrint(sheet: easel?.finish(), marks: places.map {
+        return MenuPrint(sheet: easel?.finish(), marks: shape.nameless ? [] : places.map {
             MenuPigments.mark($0.drink, x: $0.x, y: $0.foot + gap + slip / 2, width: rooms[$0.drink], height: slip, type: type, angle: [-2, 1.6, 1.2, -1.5, 1.8, -1.2][$0.drink % 6], color: paper)
         }, plates: places.map { $0.plate(cups[$0.drink]) })
     }

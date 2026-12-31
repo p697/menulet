@@ -9,21 +9,28 @@ public struct MonthScreen: View {
     let catalog: Catalog
     let isCurrent: Bool
     let repaint: (DrinkMenu.PosterStyle) -> Void
-    let open: (Recipe) -> Void
+    let open: (DayMark) -> Void
     @Environment(\.inkTheme) private var theme
     @Environment(\.isOpenSpread) private var isOpenSpread
+    /// How many glasses hung here the last time, if they have been arranged anew since.
+    @State private var before: Int?
 
+    /// `open` is asked for a glass with a note or a recipe.
     public init(page: MonthPage, catalog: Catalog, isCurrent: Bool, repaint: @escaping (DrinkMenu.PosterStyle) -> Void,
-                open: @escaping (Recipe) -> Void) {
+                open: @escaping (DayMark) -> Void) {
         (self.page, self.catalog, self.isCurrent, self.repaint, self.open) = (page, catalog, isCurrent, repaint, open)
+        let seen = L10n.defaults.integer(forKey: Self.key(page)), now = page.painted.count
+        _before = State(initialValue: seen > 0 && seen < now && MenuPigments.Crowd.rows(seen) != MenuPigments.Crowd.rows(now) ? seen : nil)
     }
+
+    private static func key(_ page: MonthPage) -> String { "month.seen.\(page.id)" }
 
     public var body: some View {
         PaperSpread {
             InkScroll {
                 VStack(alignment: .leading, spacing: 0) {
                     if !isOpenSpread {
-                        MonthPicture(page: page, catalog: catalog).frame(maxWidth: 460).frame(maxWidth: .infinity).padding(.bottom, 20)
+                        MonthPicture(page: page, catalog: catalog, before: before).frame(maxWidth: 460).frame(maxWidth: .infinity).padding(.bottom, 20)
                     }
                     if !page.painted.isEmpty {
                         DrinkMenuStylePicker(menu: Binding { page.painting(in: catalog) } set: { repaint($0.selectedPosterStyle) }, compact: true)
@@ -36,10 +43,12 @@ public struct MonthScreen: View {
                 .frame(maxWidth: 640).frame(maxWidth: .infinity)
                 .padding(.horizontal, 21).padding(.top, 8).padding(.bottom, 40)
             }
+            .modifier(EndsAboveIndicator())
         } facing: {
-            MonthPicture(page: page, catalog: catalog).padding(28).frame(maxWidth: .infinity, maxHeight: .infinity)
+            MonthPicture(page: page, catalog: catalog, before: before).padding(28).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .foregroundStyle(theme.ink)
+        .onAppear { L10n.defaults.set(page.painted.count, forKey: Self.key(page)) }
     }
 
     private var words: String {
@@ -48,7 +57,7 @@ public struct MonthScreen: View {
     }
 
     private func row(_ glass: DayMark) -> some View {
-        Button { if let recipe = glass.recipe { open(recipe) } } label: {
+        Button { open(glass) } label: {
             HStack(spacing: 16) {
                 Group {
                     if let recipe = glass.recipe { FolioDrink(recipe: recipe, wash: false) } else { Color.clear }
@@ -64,7 +73,7 @@ public struct MonthScreen: View {
             .padding(.vertical, 7).contentShape(.rect)
             .overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.1)).frame(height: 0.5) }
         }
-        .buttonStyle(.plain).disabled(glass.recipe == nil)
+        .buttonStyle(.plain).disabled(glass.recipe == nil && glass.note == nil)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("month.\(glass.recipe?.id ?? "other")")
     }
@@ -81,7 +90,8 @@ extension MonthPage {
     }
 }
 
-/// The year in the pictures it has so far. A month without one is only a name, and takes no more room than that.
+/// The year in the pictures it has so far, hung so that they fill the page however many there are. A month without one is no
+/// more than a letter over them.
 public struct YearScreen: View {
     let year: Int
     let years: [Int]
@@ -101,25 +111,25 @@ public struct YearScreen: View {
     }
 
     public var body: some View {
-        // Open, half the year lies on each page and no window is folded.
+        // Open, the earlier pictures hang on one page and the later ones on the other, and none is folded.
         PaperSpread {
             ScrollViewReader { scroll in
                 InkScroll {
                     VStack(alignment: .leading, spacing: 18) {
                         heading
-                        windows(isOpenSpread ? 1...6 : 1...12)
+                        wall(isOpenSpread ? Array(hung.prefix(hung.count / 2)) : hung)
                     }
                     // Beside the system's column of controls the far page is narrower; both halves are drawn to its measure.
                     .frame(maxWidth: isOpenSpread ? 330 : 1080).frame(maxWidth: .infinity)
                     .padding(.horizontal, 21).padding(.top, 8).padding(.bottom, 40)
                 }
-                .onChange(of: year, initial: true) { if let latest { scroll.scrollTo(latest, anchor: .bottom) } }
+                .onChange(of: year, initial: true) { if let latest = hung.last { scroll.scrollTo(latest, anchor: .bottom) } }
             }
         } facing: {
             InkScroll {
                 VStack(alignment: .leading, spacing: 18) {
                     heading.hidden()
-                    windows(7...12)
+                    wall(Array(hung.suffix(hung.count - hung.count / 2)))
                 }
                 .frame(maxWidth: 330).frame(maxWidth: .infinity)
                 .padding(.horizontal, 21).padding(.top, 8).padding(.bottom, 40)
@@ -130,46 +140,120 @@ public struct YearScreen: View {
     }
 
     private var heading: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 18) {
-            ForEach(years, id: \.self) { other in
-                Button { turn(other) } label: {
-                    Text(verbatim: L10n.date(Day(year: other, month: 1, day: 1).date, template: "y"))
-                        .font(other == year ? InkFont.display(29) : InkFont.body(19)).foregroundStyle(other == year ? theme.ink : theme.inkSoft)
-                        .frame(minHeight: 44).contentShape(.rect)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 18) {
+                ForEach(years, id: \.self) { other in
+                    Button { turn(other) } label: {
+                        Text(verbatim: L10n.date(Day(year: other, month: 1, day: 1).date, template: "y"))
+                            .font(other == year ? InkFont.display(29) : InkFont.body(19)).foregroundStyle(other == year ? theme.ink : theme.inkSoft)
+                            .frame(minHeight: 44).contentShape(.rect)
+                    }
+                    .buttonStyle(.plain).allowsHitTesting(other != year).accessibilityAddTraits(other == year ? .isSelected : []).accessibilityIdentifier("year.\(other)")
                 }
-                .buttonStyle(.plain).allowsHitTesting(other != year).accessibilityAddTraits(other == year ? .isSelected : []).accessibilityIdentifier("year.\(other)")
+            }
+            // Once every month hangs there, there is nothing left to say.
+            if hung.count < 12 {
+                HStack(spacing: 0) {
+                    ForEach(1...12, id: \.self) { month in
+                        Text(verbatim: L10n.date(Day(year: year, month: month, day: 1).date, template: "LLLLL"))
+                            .font(InkFont.caption(12)).foregroundStyle(hung.contains(month) ? theme.ink : theme.inkFaint).lineLimit(1).minimumScaleFactor(0.5)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                .frame(maxWidth: 460).padding(.horizontal, -6)
+                .accessibilityHidden(true)
             }
         }
     }
 
-    /// Wide enough and the whole year is seen at once.
-    private var columns: Int {
-        if typeSize.isAccessibilitySize { return 2 }
-        return isOpenSpread || size.width < 640 ? 3 : size.width < size.height ? 4 : 6
+    /// The months with a picture. The first sheet of all waits for its paint; no other empty one is laid out.
+    private var hung: [Int] {
+        let painted = pages.filter { !$0.value.glasses.isEmpty }.keys.sorted()
+        return painted.isEmpty && year == Day().year ? [Day().month] : painted
     }
 
-    private func windows(_ months: ClosedRange<Int>) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .bottom), count: columns), spacing: 18) {
-            ForEach(months, id: \.self) { month in cell(month).id(month) }
+    private func wall(_ months: [Int]) -> some View {
+        let wide = min(isOpenSpread ? 330 : 1080, max(1, (isOpenSpread ? size.width / 2 : size.width) - 42))
+        let most = typeSize.isAccessibilitySize ? 2 : isOpenSpread || size.width < 640 ? 3 : size.width < size.height ? 4 : 6
+        let plan = YearWall(months.count, wide: wide, high: max(300, size.height - (hung.count < 12 ? 128 : 100)), most: most)
+        var start = 0
+        let rows = plan.rows.map { count -> [Int] in defer { start += count }; return Array(months[start..<(start + count)]) }
+        return VStack(spacing: YearWall.lead) {
+            ForEach(rows.indices, id: \.self) { r in
+                HStack(alignment: .bottom, spacing: YearWall.gap) {
+                    ForEach(rows[r], id: \.self) { month in cell(month).frame(width: plan.width(in: r)).id(month) }
+                }
+                // Pictures alone in their rows hang to either side in turn.
+                .frame(maxWidth: .infinity, alignment: plan.isStaggered ? (r.isMultiple(of: 2) ? .leading : .trailing) : .center)
+            }
         }
     }
-
-    private var latest: Int? { pages.filter { !$0.value.glasses.isEmpty }.keys.max() }
 
     private func cell(_ month: Int) -> some View {
         let page = pages[month] ?? MonthPage(year: year, month: month)
         return Button { zoom.from(page.cover) { open(page) } } label: {
             VStack(spacing: 5) {
-                // The first sheet of all waits for its paint; no other empty one is laid out.
-                if !page.glasses.isEmpty || latest == nil && page.year == Day().year && month == Day().month {
-                    MonthPicture(page: page, catalog: catalog, small: true).inkZoomSource(page.cover)
-                }
-                Text(verbatim: L10n.date(page.first.date, template: "LLL")).font(InkFont.body(14)).foregroundStyle(theme.inkSoft.opacity(page.glasses.isEmpty ? 0.6 : 1)).lineLimit(1).minimumScaleFactor(0.6)
+                MonthPicture(page: page, catalog: catalog, small: true).inkZoomSource(page.cover)
+                Text(verbatim: L10n.date(page.first.date, template: "LLL")).font(InkFont.body(14)).foregroundStyle(theme.inkSoft).lineLimit(1).minimumScaleFactor(0.6)
             }
             .frame(maxWidth: .infinity).contentShape(.rect)
         }
         .buttonStyle(.plain).disabled(page.glasses.isEmpty)
         .accessibilityLabel(L10n.date(page.first.date, template: "LLLL"))
         .accessibilityIdentifier("year.month.\(month)")
+    }
+}
+
+/// How a year's pictures hang: in the rows that let them be largest and still be seen at once. Where a row has fewer than the
+/// others it is the last, so the latest months are the largest.
+struct YearWall: Equatable {
+    static let gap: CGFloat = 14, lead: CGFloat = 20
+    /// A picture's height for its width, and its name under it.
+    private static let tall: CGFloat = 634.0 / 440, name: CGFloat = 24
+
+    let rows: [Int]
+    private let wide: CGFloat, scale: CGFloat
+    /// Whether every picture has a row of its own, and there are more than one.
+    var isStaggered: Bool { rows.count > 1 && rows.allSatisfy { $0 == 1 } }
+
+    init(_ count: Int, wide: CGFloat, high: CGFloat, most: Int) {
+        func share(_ rows: Int) -> [Int] { (0..<rows).map { count / rows + ($0 < count % rows ? 1 : 0) } }
+        self.wide = wide
+        var best: (rows: [Int], scale: CGFloat, size: CGFloat)?
+        for n in 1...max(1, count) {
+            let rows = share(n)
+            guard count > 0, rows[0] <= most else { continue }
+            let heights = rows.reduce(0) { $0 + Self.width(of: $1, wide) * Self.tall }, room = high - Self.name * CGFloat(n) - Self.lead * CGFloat(n - 1)
+            let scale = min(1, room / heights), smallest = Self.width(of: rows[0], wide) * scale
+            // Too small to be made out, they are better leafed through at a good size.
+            guard smallest >= 84 else { continue }
+            let size = rows.reduce(0) { $0 + CGFloat($1) * pow(Self.width(of: $1, wide) * scale, 2) }
+            if size > best?.size ?? 0 { best = (rows, scale, size) }
+        }
+        rows = best?.rows ?? (count == 0 ? [] : share((count + most - 1) / most))
+        scale = best?.scale ?? 1
+    }
+
+    private static func width(of row: Int, _ wide: CGFloat) -> CGFloat {
+        row == 1 ? min(460, wide * 0.8) : (wide - gap * CGFloat(row - 1)) / CGFloat(row)
+    }
+
+    func width(in row: Int) -> CGFloat { Self.width(of: rows[row], wide) * scale }
+}
+
+/// Lines fade out above the home indicator instead of running under it.
+private struct EndsAboveIndicator: ViewModifier {
+    @Environment(\.isStaticRender) private var isStatic
+
+    func body(content: Content) -> some View {
+        if isStatic { content } else {
+            content.mask {
+                VStack(spacing: 0) {
+                    Rectangle()
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 14)
+                }
+                .ignoresSafeArea(.container, edges: [.top, .horizontal])
+            }
+        }
     }
 }

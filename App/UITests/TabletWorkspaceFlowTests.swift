@@ -76,30 +76,19 @@ final class TabletWorkspaceFlowTests: XCTestCase {
         capture(app, "iPad_05_日历横屏")
     }
 
-    @MainActor func testMenuInspectorPersistsAcrossRotation() throws {
+    @MainActor func testWritingOnAMenuSurvivesRotation() throws {
         let app = try launch(route: "xiaojiudan://tab/drinkMenus")
         app.openPrint()
-        let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open.")).firstMatch
-        XCTAssertTrue(menu.waitForExistence(timeout: 10)); menu.tap()
-        app.buttons["menu.design"].tap()
-        XCTAssertTrue(app.buttons["menu.panel.copy"].waitForExistence(timeout: 10)); app.buttons["menu.panel.copy"].tap()
-        let field = app.textFields["menu.copy-name.gin_tonic"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5)); field.tap()
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20) + "iPad Garden")
-        app.buttons["menu.inspector-close"].tap()
-        // The tools ride on the keyboard, so they are in place once it has gone.
-        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
-        app.buttons["menu.panel.copy"].tap()
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        capture(app, "iPad_06_酒单工作台")
+        app.writeTitle("iPad Garden")
+        let field = app.textFields["menu.title"]
+        capture(app, "iPad_06_酒单改字")
         XCUIDevice.shared.orientation = .portrait
         assertValue(field, "iPad Garden")
         capture(app, "iPad_07_酒单竖屏")
         XCUIDevice.shared.orientation = .landscapeLeft
         assertValue(field, "iPad Garden")
-        app.buttons["menu.design-done"].tap()
-        XCTAssertTrue(app.buttons["menu.export-actions"].isEnabled)
+        app.finishWriting()
+        XCTAssertTrue(app.buttons["menus.share"].isEnabled)
     }
 
     @MainActor func testComposerDraftSurvivesRotation() throws {

@@ -80,13 +80,16 @@ enum ImpastoSheet: PictureSheet {
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
         guard !drinks.isEmpty else { return MenuPrint() }
         let n = drinks.count, top = shape.head * 1080 + 8, bottom = (shape.height - shape.tail) * 1080 - 26
-        let outlines = cups.map(CupOutline.init), group = Group(drinks, cups, outlines, top: top, bottom: bottom)
+        let group = shape.crowd ? Group(month: drinks, cups, top: top, bottom: bottom) : Group(drinks, cups, cups.map(CupOutline.init), top: top, bottom: bottom)
         let glasses = shape.mirrored ? group.glasses.map(\.turned) : group.glasses, slips = shape.mirrored ? group.slips.map(\.turned) : group.slips
         let easel = shape.easel
         if let easel {
             let paint = ThickPaint(on: easel), colors = drinks.map(colors)
             // In two full rows the strokes meet, so the middle ones go down last and are not lost under both neighbours.
-            for i in n == 6 ? [0, 2, 1, 3, 5, 4] : Array(0..<n) { sweep(paint, i, n, glasses[i], colors[i], top: top, bottom: bottom, mirrored: shape.mirrored) }
+            let seats = shape.crowd ? MenuPigments.Crowd.seats(n) : []
+            for i in n == 6 ? [0, 2, 1, 3, 5, 4] : shape.crowd ? (0..<n).sorted(by: { seats[$0] < seats[$1] }) : Array(0..<n) {
+                sweep(paint, shape.crowd ? drinks[i].seed % 997 : i, n, glasses[i], colors[i], top: top, bottom: bottom, mirrored: shape.mirrored)
+            }
             paint.dry(on: easel, paper: ground)
             for (i, glass) in glasses.enumerated() {
                 let picture = glass.picture(of: cups[i])
@@ -109,13 +112,13 @@ enum ImpastoSheet: PictureSheet {
         }
         // Two or three strokes cross the whole page, more of them stay around their own glass.
         let few = n < 4, half = few ? min(190, glass.height * 0.25) : min(185, glass.height * 0.32)
-        let wide = few ? 510 : min(350, glass.width * 0.5 + (n == 6 ? 118 : 140)), high = glass.height * (few ? 0.3 : 0.42), x = few ? 540 : side(glass.midX)
-        let y = max(top + half + high * 0.6, glass.minY + glass.height * (n == 2 ? 0.45 : few ? 0.4 : 0.42)), sweep = sweeps[(i + n) % 6]
-        paint.lay(.init(path: sweep.map { CGPoint(x: side(x + $0 * wide), y: y + $1 * high) }, half: half, thick: half * 0.075 + 1, colors: colors, seed: i * 7 + n * 3 + 1))
-        var dice = PigmentDice(i * 13 + n * 5 + 2)
+        let wide = few ? 510 : n > 6 ? glass.width * 0.5 + glass.height * 0.34 : min(350, glass.width * 0.5 + (n == 6 ? 118 : 140)), high = glass.height * (few ? 0.3 : 0.42), x = few ? 540 : side(glass.midX)
+        let y = max(top + half + high * 0.6, glass.minY + glass.height * (n == 2 ? 0.45 : few ? 0.4 : 0.42)), sweep = sweeps[(n > 6 ? i : i + n) % 6]
+        paint.lay(.init(path: sweep.map { CGPoint(x: side(x + $0 * wide), y: y + $1 * high) }, half: half, thick: half * 0.075 + 1, colors: colors, seed: i * 7 + min(n, 7) * 3 + 1))
+        var dice = PigmentDice(i * 13 + min(n, 7) * 5 + 2)
         let end = sweep[4], before = sweep[3]
-        for k in 0..<9 {
-            let away = 20 + dice.next() * 90, radius = 2 + pow(dice.next(), 3) * 11
+        for k in 0..<(n > 6 ? 4 : 9) {
+            let away = 20 + dice.next() * 90, radius = 2 + pow(dice.next(), 3) * (n > 6 ? 7 : 11)
             let spot = CGPoint(x: side(x + end.0 * wide + (end.0 - before.0) * away * 0.9 + (dice.next() - 0.5) * half * 1.7), y: y + end.1 * high + (end.1 - before.1) * away + (dice.next() - 0.5) * half * 1.7)
             // One that the edge of the page would cut in half fell beside it.
             guard (radius * 1.5 + 6...1074 - radius * 1.5).contains(spot.x) else { continue }
@@ -152,17 +155,35 @@ enum ImpastoSheet: PictureSheet {
                 return CGSize(width: tall * cup.aspect, height: tall)
             }
             // The largest glasses the names leave room for; names so long that glasses would get small are set smaller.
-            for (shrink, least) in [(1.0, 380.0), (0.9, 360), (0.8, 110)] {
+            for (shrink, least) in [(1.0, 380.0), (0.9, 360), (0.8, 220), (0.66, 110)] {
                 type = [84, 68, 58, 54, 46, 46][min(n, 6) - 1] * shrink
                 let sizes = Self.sizes(drinks, type: type)
-                var scale = 1100.0
-                while scale > least {
-                    scale *= 0.985
-                    let cups = statures.map { CGSize(width: $0.width * scale, height: $0.height * scale) }
-                    // Names wider than their glasses may need the columns further apart.
-                    if stand(columns, cups, sizes, outlines, spread: false, top: top, bottom: bottom) || n > 4 && stand(columns, cups, sizes, outlines, spread: true, top: top, bottom: bottom) { return }
+                // Names wider than their glasses may need the columns further apart; with four that is only so where nothing else fits.
+                for ways in n < 4 ? [[false]] : n == 4 ? [[false], [true]] : [[false, true]] {
+                    var scale = 1100.0
+                    while scale > least {
+                        scale *= 0.985
+                        let cups = statures.map { CGSize(width: $0.width * scale, height: $0.height * scale) }
+                        if ways.contains(where: { stand(columns, cups, sizes, outlines, spread: $0, top: top, bottom: bottom) }) { return }
+                    }
                 }
             }
+            // Rather a slip over the edge of a glass than glasses too small to see.
+            let cups = statures.map { CGSize(width: $0.width * 220, height: $0.height * 220) }
+            _ = stand(columns, cups, Self.sizes(drinks, type: type), outlines, spread: n > 3, loose: true, top: top, bottom: bottom)
+        }
+
+        /// A month with more than a page of drinks: in rows, and once the names stay away, where there is room.
+        init(month drinks: [PrintDrink], _ cups: [CupCutout], top: Double, bottom: Double) {
+            let named = drinks.count <= MenuPigments.Crowd.named
+            type = 38
+            var rows = MenuPigments.Rows(top: top + 14, bottom: bottom + 8, sides: [(34, 1046)], caption: 0, fill: 0.88, crowd: true)
+            rows.loose = true
+            let tall = type * (rows.wraps(drinks, type: type, margin: 40) ? 2.6 : 1.4) + 10
+            rows.caption = named ? tall + 12 : 10
+            let places = rows.stand(drinks, cups, mirrored: false)
+            glasses = places.map(\.body)
+            slips = named ? places.map { CGRect(x: $0.x - $0.cell / 2 + 4, y: $0.foot + 6, width: $0.cell - 8, height: tall) } : []
         }
 
         private static func sizes(_ drinks: [PrintDrink], type: Double) -> [CGSize] {
@@ -176,17 +197,24 @@ enum ImpastoSheet: PictureSheet {
         }
 
         /// Puts everything in its place, and says whether all of it has room there.
-        private mutating func stand(_ columns: [(drinks: [Int], drop: Double)], _ sizes: [CGSize], _ names: [CGSize], _ outlines: [CupOutline], spread: Bool, top: Double, bottom: Double) -> Bool {
+        private mutating func stand(_ columns: [(drinks: [Int], drop: Double)], _ sizes: [CGSize], _ names: [CGSize], _ outlines: [CupOutline], spread: Bool, loose: Bool = false, top: Double, bottom: Double) -> Bool {
             let n = sizes.count, margin = 24.0, gap = 12.0, beside = n == 2 || n == 3
             let widths = columns.map { $0.drinks.map { spread ? max(sizes[$0].width, names[$0].width) : sizes[$0].width }.max() ?? 0 }, spare = 1080 - margin * 2 - widths.reduce(0, +)
-            guard spare >= 0 || columns.count > 2, columns.count > 1 || widths[0] < 830 else { return false }
+            guard loose || (spare >= 0 || columns.count > 2) && (columns.count > 1 || widths[0] < 830) else { return false }
             glasses = .init(repeating: .zero, count: n)
             slips = glasses
+            let first = margin + widths[0] / 2, last = 1080 - margin - widths[columns.count - 1] / 2
             var x = margin, fits = true
             for (c, column) in columns.enumerated() {
-                // Three wide columns may reach into each other: their glasses do not stand side by side.
-                let middle = spread ? [margin + widths[0] / 2, (1080 + widths[0] - widths[2]) / 2, 1080 - margin - widths[2] / 2][c] : spare > 0 ? x + spare / Double(columns.count + 1) + widths[c] / 2
-                    : margin + widths[0] / 2 + (1080 - margin * 2 - (widths[0] + widths[columns.count - 1]) / 2) * Double(c) / Double(columns.count - 1)
+                let middle: Double
+                if spread {
+                    middle = c == 0 ? first : c == columns.count - 1 ? last : (1080 + widths[0] - widths[c + 1]) / 2
+                } else if spare > 0 {
+                    middle = x + spare / Double(columns.count + 1) + widths[c] / 2
+                } else {
+                    // Three wide columns may reach into each other: their glasses do not stand side by side.
+                    middle = first + (last - first) * Double(c) / Double(max(1, columns.count - 1))
+                }
                 x += spare / Double(columns.count + 1) + widths[c]
                 let taken = column.drinks.reduce(0) { $0 + sizes[$1].height + (beside ? 0 : names[$1].height + gap) }, room = bottom - top - taken
                 let step = n > 3 ? 26.0 : 0, several = Double(column.drinks.count - 1)
@@ -197,7 +225,7 @@ enum ImpastoSheet: PictureSheet {
                     y += sizes[i].height + (beside ? 0 : names[i].height + gap) + (several > 0 ? (room - min(room, step)) / several : 0)
                 }
             }
-            guard fits else { return false }
+            guard fits || loose else { return false }
             for i in 0..<n {
                 let glass = glasses[i], size = names[i]
                 var middle = CGPoint(x: glass.midX, y: glass.maxY + gap + size.height / 2)
@@ -218,8 +246,10 @@ enum ImpastoSheet: PictureSheet {
                     middle.y = max(top + size.height / 2 + 6, middle.y)
                 }
                 middle.x = max(margin + size.width / 2, min(1080 - margin - size.width / 2, middle.x))
+                if loose { middle.y = min(middle.y, bottom + 6 - size.height / 2) }
                 slips[i] = CGRect(x: middle.x - size.width / 2, y: middle.y - size.height / 2, width: size.width, height: size.height)
             }
+            guard !loose else { return true }
             for i in 0..<n {
                 guard slips[i].maxY <= bottom + 6 else { return false }
                 for j in 0..<n {

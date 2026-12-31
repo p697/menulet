@@ -123,8 +123,6 @@ final class PourWater {
         var rows: [SIMD3<Double>] = [], toward = 0.0
         /// A layer keeps to itself: what goes in is not evened out.
         var isLayered = false
-        /// What floats lies above this row, in this colour, and leaves alone what is under it.
-        var float: (row: Double, colour: SIMD3<Double>)?
         var damp = 0.55
         var top = 0.0, floor = 1.0
     }
@@ -232,18 +230,9 @@ final class PourWater {
         }
         let settle = Float(1 - exp(-dt * mood.settle)), even = mood.isLayered ? 0 : Float((1 - exp(-dt * 2.2)) * (1 - mood.toward)), lose = Float(exp(-dt * 0.9))
         let aim = SIMD3<Float>(mood.target), less = count > 0 ? (aim - sum / count) * even : SIMD3()
-        let quick = Float(1 - exp(-dt * 5))
         for j in top..<tall where first[j] <= last[j] {
-            var want = aim, settle = settle
-            let y = y0 + (Double(j) + 0.5) * small
-            if let float = mood.float {
-                let over = Float(min(1, max(0, (float.row + 0.012 - y) / 0.024)))
-                want = SIMD3<Float>(float.colour)
-                settle = quick * over + settle * Float(mood.toward) * (1 - over)
-            }
-            if mood.toward > 0, mood.rows.count > 1 {
-                want += (SIMD3<Float>(Self.row(mood.rows, y, mood)) - want) * (mood.float != nil && y > mood.float!.row + 0.012 ? 1 : Float(mood.toward))
-            }
+            var want = aim
+            if mood.toward > 0, mood.rows.count > 1 { want += (SIMD3<Float>(Self.row(mood.rows, y0 + (Double(j) + 0.5) * small, mood)) - want) * Float(mood.toward) }
             for i in first[j]...last[j] {
                 let d = (j * wide + i) * 4
                 for e in 0..<3 { let c = ink1[d + e]; ink1[d + e] = max(0, c + less[e] + (want[e] - c) * settle) }

@@ -88,6 +88,19 @@ import Testing
         #expect(stage.isPractised)
     }
 
+    @Test func aFingerRestingOnAFullGlassCountsNothing() async throws {
+        let stage = try await stage("negroni")
+        stage.finish()
+        run(stage, seconds: 6)
+        let fills = stage.fills
+        stage.hold()
+        run(stage, seconds: 0.6)
+        #expect(!stage.hasLanded)
+        stage.release()
+        run(stage, seconds: 4)
+        #expect(stage.poured == 1 && stage.fills == fills && !stage.isEmptying)
+    }
+
     @Test func choosingAMenuNamePoursAgainAndHonoursReducedMotion() async throws {
         let stage = try await stage("negroni")
         let selected = try drink("negroni")

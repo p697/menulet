@@ -84,8 +84,11 @@ extension PigmentEasel {
     public func carve(_ cup: Cup, _ block: Block, seed: Int) {
         // A larger glass is cut with a larger knife.
         let size = scale * min(1.6, max(0.92, cup.body.height / 470))
+        let guide = cup.plate.flatMap(PlateGuide.init), liquid = guide?.liquid(), spot = guide.map { Self.spot($0.colours, on: block.paper) } ?? Self.spot([cup.color], on: block.paper)
         each(cup, pad: 30) { film in
             let w = film.width, h = film.height, n = w * h
+            // The second block is cut for the drink alone. What hangs on the rim is for the black one.
+            let wet = liquid.flatMap { cover($0, of: cup, pad: 30, w, h) }
             var solid = [Float](repeating: 0, count: n), light = solid, chroma = solid
             film.bytes.withUnsafeBufferPointer { p in
                 for i in 0..<n {
@@ -95,12 +98,11 @@ extension PigmentEasel {
                     chroma[i] = a * (max(r, g, b) - min(r, g, b)) / 255
                 }
             }
-            let dye = Self.dye(film)
             let fine = Self.box(light, w, h, 1.3 * size), wide = Self.box(light, w, h, 4.4 * size), tone = Self.box(light, w, h, 3.6 * size)
             let body = Self.box(solid, w, h, 2.6 * size), room = Self.box(solid, w, h, 11 * scale)
             chroma = Self.box(chroma, w, h, 2 * size)
             let (line, limit) = Self.lines(fine, wide, body, w, h, size)
-            let dyed = min(0.36, max(0.1, Self.divide(chroma, body)))
+            let dyed = spot == nil ? 2 : min(0.36, max(0.07, Self.divide(chroma, wet ?? body)))
             // Clear glass has a shadow side too: its own darkest places are gouged like the depths of a dark drink.
             let lift = Self.lift(tone, chroma, body, dyed)
 
@@ -118,7 +120,7 @@ extension PigmentEasel {
                     let t = tone[i], edge = b > 0.2 + 0.12 * rough && body[min(n - 1, i + shade)] < 0.74 + 0.2 * rough
                     if edge || (b > 0.5 && (line[i] < limit * (1 + 0.5 * rough) || t < lift + 0.13 + 0.36 * ridge + 0.2 * stroke)) { black[i] = 1 }
                     let from = max(0, i - slip)
-                    if body[from] > 0.4, chroma[from] > dyed, t < 1.08 - 0.3 * ridge + 0.25 * stroke { colour[i] = 1 }
+                    if body[from] > 0.4, wet.map({ $0[from] > 0.5 }) ?? true, chroma[from] > dyed, t < 1.08 - 0.3 * ridge + 0.25 * stroke { colour[i] = 1 }
                 }
             }
             let speck = scale * scale
@@ -129,7 +131,7 @@ extension PigmentEasel {
 
             let key = Self.crisp(black, w, h), tint = Self.crisp(colour, w, h)
             func bytes(_ c: RGB) -> SIMD3<Float> { SIMD3(Float(c.r), Float(c.g), Float(c.b)) * 255 }
-            let ink = bytes(block.ink), paper = bytes(block.paper), flat = bytes(dye)
+            let ink = bytes(block.ink), paper = bytes(block.paper), flat = bytes(spot ?? block.paper)
             film.bytes.withUnsafeMutableBufferPointer { p in
                 for y in 0..<h {
                     for x in 0..<w {
@@ -153,19 +155,29 @@ extension PigmentEasel {
         (360, RGB(hex: "#D22228"))
     ]
 
-    /// The one colour a picture is printed in: the hue of its most colourful parts, at full voice.
-    private static func dye(_ film: Pixels) -> RGB {
-        var x = 0.0, y = 0.0
-        for i in stride(from: 0, to: film.bytes.count, by: 12) where film.bytes[i + 3] > 60 {
-            let r = Double(film.bytes[i]), g = Double(film.bytes[i + 1]), b = Double(film.bytes[i + 2]), high = max(r, g, b), span = high - min(r, g, b)
-            guard span > 25 else { continue }
-            let hue = (high == r ? (g - b) / span : high == g ? 2 + (b - r) / span : 4 + (r - g) / span) * .pi / 3, weight = pow(span / 255, 3)
-            x += cos(hue) * weight
-            y += sin(hue) * weight
+    /// The one colour a drink is printed in: its own hue at full voice, thinner for a pale one, and none at all for water.
+    static func spot(_ colours: [RGB], on paper: RGB) -> RGB? {
+        var x = 0.0, y = 0.0, all = 0.0
+        for c in colours {
+            let high = max(c.r, c.g, c.b), span = high - min(c.r, c.g, c.b)
+            guard span > 0 else { continue }
+            let hue = (high == c.r ? (c.g - c.b) / span : high == c.g ? 2 + (c.b - c.r) / span : 4 + (c.r - c.g) / span) * .pi / 3
+            x += cos(hue) * span
+            y += sin(hue) * span
+            all += span
         }
-        let turn = atan2(y, x) * 180 / .pi, hue = turn < 0 ? turn + 360 : turn
-        for (low, high) in zip(inks, inks.dropFirst()) where hue <= high.hue { return low.color.mix(high.color, (hue - low.hue) / (high.hue - low.hue)) }
-        return inks[0].color
+        let voice = all / Double(max(1, colours.count))
+        guard voice > 0.085 else { return nil }
+        let turn = atan2(y, x) * 180 / .pi, hue = turn < 0 ? turn + 360 : turn, k = inks.indices.dropFirst().first { hue <= inks[$0].hue } ?? inks.count - 1
+        let ink = inks[k - 1].color.mix(inks[k].color, (hue - inks[k - 1].hue) / (inks[k].hue - inks[k - 1].hue))
+        return paper.mix(ink, 0.45 + 0.55 * PigmentEasel.smooth(0.1, 0.32, voice))
+    }
+
+    /// How much of every pixel of a film from `each` a picture of the same drink covers.
+    private func cover(_ image: CGImage, of cup: Cup, pad: Double, _ w: Int, _ h: Int) -> [Float]? {
+        guard let page = Self.canvas(w, h, scale: scale) else { return nil }
+        Self.put(image, in: cup.picture.offsetBy(dx: pad - cup.body.minX, dy: pad - cup.body.minY), on: page)
+        return Self.pixels(page).map { film in (0..<w * h).map { Float(film.bytes[$0 * 4 + 3]) / 255 } }
     }
 
     /// How much darker each spot is than what surrounds it, gathered along the way the drawing runs so that a line stays whole;

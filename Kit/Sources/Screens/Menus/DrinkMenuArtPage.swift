@@ -12,10 +12,9 @@ public struct DrinkMenuArtPage: View {
     let catalog: Catalog
     let page: Int
     let hidesStickers: Bool
-    let selectDrink: ((UUID) -> Void)?
 
-    public init(menu: DrinkMenu, catalog: Catalog, page: Int, hidesStickers: Bool = false, selectDrink: ((UUID) -> Void)? = nil) {
-        self.menu = menu; self.catalog = catalog; self.page = page; self.hidesStickers = hidesStickers; self.selectDrink = selectDrink
+    public init(menu: DrinkMenu, catalog: Catalog, page: Int, hidesStickers: Bool = false) {
+        self.menu = menu; self.catalog = catalog; self.page = page; self.hidesStickers = hidesStickers
     }
 
     /// Paints a page away from the screen, so an export doesn't hold the app while its colours run.
@@ -51,23 +50,26 @@ public struct DrinkMenuArtPage: View {
                 MenuStickerLayer(stickers: menu.artworkStickers(in: catalog).filter { $0.page == page })
             }
         }
+        .overlayPreferenceValue(MenuNameFrames.self) { frames in
+            if menu.orders?.isEmpty == false { MenuOrders(menu: menu, drinks: drinks, frames: frames) }
+        }
         .fixedSize(horizontal: false, vertical: true)
         .environment(\.inkTheme, theme)
         .environment(\.colorScheme, theme.isNight ? .dark : .light)
-        .environment(\.menuTypography, MenuTypography(scale: menu.designOptions.textScale, spacing: menu.designOptions.spacing, strength: menu.designOptions.showsStrength, measures: menu.showsMeasures, select: selectDrink))
+        .environment(\.menuTypography, MenuTypography(scale: menu.designOptions.textScale, spacing: menu.designOptions.spacing, strength: menu.designOptions.showsStrength, measures: menu.showsMeasures))
         .dynamicTypeSize(.large)
         .environment(\.isStaticRender, true)
     }
 
     private func traditional(entries: [MenuEntry], drinks: [DrinkMenu.Drink], pages: Int) -> some View {
         let paper = menu.selectedPaper
-        let landscape = menu.designOptions.showsTitle && menu.selectedPosterStyle == .signature && menu.designOptions.stickers == nil
+        let landscape = menu.printsTitle && menu.selectedPosterStyle == .signature && menu.designOptions.stickers == nil
             ? MenuComposition.landscape(entries.map { $0.caption(scale: 1, measures: false) }, paper: paper) : nil
-        let cellar = menu.designOptions.showsTitle && menu.selectedPosterStyle == .cellar
+        let cellar = menu.printsTitle && menu.selectedPosterStyle == .cellar
         return MenuPrintLayout(width: Self.size.width, coast: landscape != nil, cellar: cellar) {
             VStack(spacing: 0) {
-                if menu.designOptions.showsTitle {
-                    MenuPageTitle(menu: menu, coastal: landscape != nil).padding(.bottom, 12)
+                if menu.printsTitle {
+                    MenuPageTitle(menu: menu, coastal: landscape != nil).menuLine(.title).padding(.bottom, 12)
                 }
                 Group {
                     switch menu.selectedPosterStyle {
@@ -90,10 +92,10 @@ public struct DrinkMenuArtPage: View {
                     }
                 }
                 .padding(.vertical, 4)
-                MenuPageNotes(menu: menu)
+                MenuPageNotes(menu: menu).menuLine(.note)
             }
             MenuImprint(page: page, count: pages)
-            if landscape == nil && !cellar && menu.designOptions.showsTitle && menu.designOptions.stickers == nil {
+            if landscape == nil && !cellar && menu.printsTitle && menu.designOptions.stickers == nil {
                 CoastArt("menu-crest").frame(width: 112, height: 44)
             }
         }
@@ -205,7 +207,7 @@ struct MenuPageTitle: View {
             default:
                 headline(size: coastal ? 35 : 33)
             }
-            if !menu.subtitle.isEmpty && menu.subtitle != menu.displayTitle {
+            if !menu.displaySubtitle.isEmpty && menu.displaySubtitle != menu.displayTitle {
                 if template == .gilded {
                     HStack(spacing: 10) {
                         flourish
@@ -232,8 +234,8 @@ struct MenuPageTitle: View {
     }
 
     private var subtitle: some View {
-        Text(menu.subtitle)
-            .font(menu.subtitle.utf8.allSatisfy { $0 < 128 } ? InkFont.english(19) : InkFont.menuBody(14))
+        Text(menu.displaySubtitle)
+            .font(menu.displaySubtitle.utf8.allSatisfy { $0 < 128 } ? InkFont.english(19) : InkFont.menuBody(14))
             .foregroundStyle(theme.inkSoft)
     }
 
@@ -294,7 +296,7 @@ private struct MenuPageNotes: View {
                 Text(menu.designOptions.caption).font(InkFont.menuBody(14)).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 14)
             }
-            if !menu.designOptions.showsTitle, let date = menu.date {
+            if !menu.printsTitle, let date = menu.date {
                 Text(verbatim: L10n.date(date, template: "yMMMd")).font(InkFont.menuBody(12))
             }
         }
@@ -325,17 +327,13 @@ struct MenuGlass: View {
     let entry: MenuEntry
     let width: CGFloat
     var wash = true
-    @Environment(\.menuTypography) private var typography
 
     var body: some View {
         FolioDrink(recipe: entry.recipe, wash: wash)
             .frame(width: width, height: width)
-            .contentShape(.rect)
-            .onTapGesture { typography.select?(entry.id) }
+            .anchorPreference(key: MenuNameFrames.self, value: .bounds) { .init(spots: [entry.id: .init(frame: $0, glass: true)]) }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(entry.name)
-            .accessibilityAddTraits(typography.select == nil ? [] : .isButton)
-            .accessibilityAction { typography.select?(entry.id) }
     }
 }
 
@@ -359,6 +357,7 @@ public struct MenuStickerLayer: View {
                 MenuStickerImage(asset: sticker.asset)
                     .frame(width: geometry.size.width * sticker.size, height: geometry.size.width * sticker.size)
                     .rotationEffect(.degrees(sticker.rotation))
+                    .anchorPreference(key: MenuNameFrames.self, value: .bounds) { .init(stickers: [sticker.id: $0]) }
                     .position(x: geometry.size.width * sticker.x, y: geometry.size.height * sticker.y)
             }
         }.clipped().allowsHitTesting(false).accessibilityHidden(true)

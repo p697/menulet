@@ -18,12 +18,16 @@ public struct ColourDrop: Identifiable, Hashable, Sendable {
 
     /// Down the card the colours turn: clear, blue, green, yellow, amber, red, pink. Across it they deepen. Two rows share
     /// one step of the turn, so neighbours stay close both ways.
-    public static func arranged(_ drops: [ColourDrop], columns: Int) -> [ColourDrop] {
-        guard columns > 0 else { return drops }
+    public static func arranged(_ drops: [ColourDrop], on grid: ColourGrid) -> [ColourDrop] {
+        guard grid.count == drops.count else { return drops }
         let turned = drops.map { ($0, $0.tone) }.sorted { ($0.1.turn, $0.0.id) < ($1.1.turn, $1.0.id) }
-        return stride(from: 0, to: turned.count, by: columns * 2).flatMap { start in
-            let step = turned[start..<min(start + columns * 2, turned.count)].sorted { ($1.1.light, $0.0.id) < ($0.1.light, $1.0.id) }.map(\.0)
-            return step.indices.filter { $0 % 2 == 0 }.map { step[$0] } + step.indices.filter { $0 % 2 == 1 }.map { step[$0] }
+        return stride(from: 0, to: grid.rows, by: 2).flatMap { row in
+            let upper = grid.drops(inRow: row), lower = row + 1 < grid.rows ? grid.drops(inRow: row + 1) : upper.upperBound..<upper.upperBound
+            let step = turned[upper.lowerBound..<lower.upperBound].sorted { ($1.1.light, $0.0.id) < ($0.1.light, $1.0.id) }.map(\.0)
+            guard !lower.isEmpty else { return step }
+            // By turns into the two rows, the longer one first.
+            let first = upper.count < lower.count ? 1 : 0
+            return step.indices.filter { $0 % 2 == first }.map { step[$0] } + step.indices.filter { $0 % 2 != first }.map { step[$0] }
         }
     }
 
@@ -42,56 +46,86 @@ public struct ColourDrop: Identifiable, Hashable, Sendable {
     }
 }
 
-/// How a card of drops fills a page: as many columns as make them largest while all still fit.
+/// How a card of drops fills a page: as many columns as make them largest while all still fit. Any number makes a whole sheet: what
+/// the last row would lack is shared out, a row here and there holding one drop less and spacing the rest a little wider.
+///
+/// Folded, the same sheet is half as tall and as wide as before: the two rows that share a step of the turn slide into one, each
+/// drop into the gap beside its neighbour, so nothing crosses and the colours still fall from top to bottom.
 public struct ColourGrid: Equatable, Sendable {
-    public let columns: Int
+    public let count: Int
+    /// Of the sheet lying flat.
     public let rows: Int
-    public let cell: CGFloat
-    public let origin: CGPoint
+    /// The room of one drop, and all of them together.
+    public private(set) var cell: CGFloat
+    public private(set) var bounds: CGRect
+    /// How far the sheet is folded, 0–1.
+    public private(set) var fold: CGFloat
 
     public init(count: Int, in area: CGRect) {
-        var best = (columns: 1, cell: CGFloat(0))
-        for columns in 1...max(1, min(64, count)) {
-            let rows = (count + columns - 1) / columns
-            let cell = min(area.width / CGFloat(columns), area.height / CGFloat(max(rows, 1)))
-            if cell > best.cell { best = (columns, cell) }
+        var best = (rows: 1, cell: CGFloat(0))
+        // The rows of a large sheet are even in number, so that each has its partner.
+        for rows in stride(from: count < 100 ? 1 : 2, through: max(1, count), by: count < 100 ? 1 : 2) {
+            let cell = min(area.width / CGFloat((count + rows - 1) / rows), area.height / CGFloat(rows))
+            if cell > best.cell { best = (rows, cell) }
         }
-        columns = best.columns
-        rows = (count + best.columns - 1) / max(best.columns, 1)
-        cell = best.cell
-        origin = CGPoint(x: area.midX - CGFloat(best.columns) * best.cell / 2, y: area.minY + max(0, area.height - CGFloat(rows) * best.cell) / 2)
+        self.init(count: count, in: area, rows: best.rows)
     }
 
-    /// The same arrangement in another area: every drop keeps its row and its column, and the sheet comes nearer or steps back
-    /// as one.
-    public init(count: Int, in area: CGRect, columns: Int) {
-        let columns = max(1, columns), rows = (count + columns - 1) / columns
-        let cell = min(area.width / CGFloat(columns), area.height / CGFloat(max(rows, 1)))
-        (self.columns, self.rows, self.cell) = (columns, rows, cell)
-        origin = CGPoint(x: area.midX - CGFloat(columns) * cell / 2, y: area.minY + max(0, area.height - CGFloat(rows) * cell) / 2)
+    /// The same arrangement in another area: every drop keeps its neighbours, and the sheet comes nearer or steps back as one.
+    public init(count: Int, in area: CGRect, rows: Int, folded: Bool = false) {
+        let rows = max(1, rows), lines = folded ? (rows + 1) / 2 : rows
+        (self.count, self.rows, fold) = (count, rows, folded ? 1 : 0)
+        let columns = max(1, (0..<lines).map { line in
+            let first = folded ? line * 2 : line, last = min(rows, folded ? first + 2 : first + 1)
+            return last * count / rows - first * count / rows
+        }.max() ?? 1)
+        cell = min(area.width / CGFloat(columns), area.height / CGFloat(lines))
+        let size = CGSize(width: CGFloat(columns) * cell, height: CGFloat(lines) * cell)
+        bounds = CGRect(x: area.midX - size.width / 2, y: area.minY + max(0, area.height - size.height) / 2, width: size.width, height: size.height)
     }
 
-    private init(_ other: ColourGrid, cell: CGFloat? = nil, origin: CGPoint) {
-        (columns, rows, self.cell) = (other.columns, other.rows, cell ?? other.cell)
-        self.origin = origin
+    /// On the way from one place to another, 0–1.
+    public func moved(to other: ColourGrid, by part: CGFloat) -> ColourGrid {
+        var grid = self
+        grid.place.scale(by: 1 - part)
+        var rest = other.place
+        rest.scale(by: part)
+        grid.place += rest
+        return grid
     }
 
     /// Where the sheet lies, for moving it from one place to the next.
-    var place: AnimatablePair<CGFloat, CGPoint.AnimatableData> {
-        get { .init(cell, origin.animatableData) }
-        set {
-            var corner = origin
-            corner.animatableData = newValue.second
-            self = ColourGrid(self, cell: newValue.first, origin: corner)
-        }
+    var place: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, CGRect.AnimatableData> {
+        get { .init(.init(cell, fold), bounds.animatableData) }
+        set { (cell, fold, bounds.animatableData) = (newValue.first.first, newValue.first.second, newValue.second) }
     }
 
     /// The same card on a sheet that starts further up and left.
-    public func moved(by shift: CGPoint) -> ColourGrid { ColourGrid(self, origin: CGPoint(x: origin.x + shift.x, y: origin.y + shift.y)) }
+    public func moved(by shift: CGPoint) -> ColourGrid {
+        var grid = self
+        grid.bounds = bounds.offsetBy(dx: shift.x, dy: shift.y)
+        return grid
+    }
+
+    /// Metal counterpart of these three: `paintColours`.
+    public func drops(inRow row: Int) -> Range<Int> { row * count / rows..<(row + 1) * count / rows }
+
+    public func row(of index: Int) -> Int { count > 0 ? ((index + 1) * rows - 1) / count : 0 }
 
     public func center(of index: Int) -> CGPoint {
-        CGPoint(x: origin.x + (CGFloat(index % columns) + 0.5) * cell, y: origin.y + (CGFloat(index / columns) + 0.5) * cell)
+        let row = row(of: index), drops = drops(inRow: row), place = CGFloat(index - drops.lowerBound), own = CGFloat(max(drops.count, 1))
+        let partner = row ^ 1, other = partner < rows ? CGFloat(self.drops(inRow: partner).count) : 0
+        let flat = (place + 0.5) / own
+        // The longer row begins, as in `arranged`.
+        let begins = own > other || own == other && row < partner
+        let folded = other > 0 ? (place * 2 + (begins ? 0.5 : 1.5)) / (own + other) : flat
+        let step = self.step, middle = (CGFloat(row / 2) + 0.5) * step
+        return CGPoint(x: bounds.minX + bounds.width * (flat + (folded - flat) * fold),
+                       y: bounds.minY + middle + (row < partner ? -1 : 1) * (1 - fold) * step / 4)
     }
+
+    /// Two rows together.
+    var step: CGFloat { bounds.height / (CGFloat(rows) / 2 + (rows % 2 == 0 ? 0 : fold / 2)) }
 
     /// The drop a finger means: the nearest one that can be chosen. Past the edge it is still the outermost one, until the
     /// finger is `slack` away and has left the card, or `over` above and below, where the title and the tabs are the
@@ -108,8 +142,6 @@ public struct ColourGrid: Equatable, Sendable {
         }
         return best
     }
-
-    public var bounds: CGRect { CGRect(origin: origin, size: CGSize(width: CGFloat(columns) * cell, height: CGFloat(rows) * cell)) }
 
     /// Where the glass looks while a finger holds a drop: inside that drop, slow around its middle and quick across its rim,
     /// so the sheet goes from one to the next in soft steps without ever trailing the finger.
@@ -224,7 +256,7 @@ public struct ColourCard: View {
         var lift, mine, bloom: Double
 
         nonisolated var animatableData: AnimatablePair<AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, CGPoint.AnimatableData>>,
-                                                       AnimatablePair<CGFloat, CGPoint.AnimatableData>> {
+                                                       AnimatablePair<AnimatablePair<CGFloat, CGFloat>, CGRect.AnimatableData>> {
             get { .init(.init(.init(lift, mine), .init(bloom, gaze.animatableData)), grid.place) }
             set {
                 let paint = newValue.first
@@ -242,9 +274,9 @@ public struct ColourCard: View {
         private func uniforms(_ size: CGSize) -> [Float] {
             let sky = PaintStage.Light.daylight(at: Calendar.current.component(.hour, from: .now)).sky
             let lens = grid.lens(for: gaze)
-            let a: [Double] = [size.width, size.height, grid.origin.x, grid.origin.y, grid.cell, Double(grid.columns), Double(count),
+            let a: [Double] = [size.width, size.height, grid.bounds.minX, grid.bounds.minY, grid.cell, Double(grid.rows), Double(count),
                                gaze.x, gaze.y, lift, mine, night ? 1 : 0, scale, Double(chosen ?? -1), bloom,
-                               sky.r, sky.g, sky.b, lens.x, lens.y, grid.swell]
+                               sky.r, sky.g, sky.b, lens.x, lens.y, grid.swell, grid.fold, grid.bounds.width, grid.step]
             return a.map(Float.init)
         }
     }

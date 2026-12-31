@@ -44,7 +44,7 @@ import XCTest
             XCTAssertEqual(app.tabBars.count, 0)
             back.tap()
             XCTAssertTrue(back.waitForNonExistence(timeout: 8), "\(chapter)")
-            XCTAssertTrue(all.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            XCTAssertTrue(app.buttons["colours.mine"].wait(for: \.isHittable, toEqual: true, timeout: 5))
             XCTAssertTrue(app.buttons["colours.mine"].isSelected)
         }
 
@@ -58,8 +58,9 @@ import XCTest
         capture("phone-after-card")
     }
 
-    func testFavoriteInFolio() {
-        let app = launch()
+    /// What is liked is a light on the card. In the largest type the card is a list, where one drink can be told from another.
+    func testFavoriteOnTheCard() {
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
         XCTAssertTrue(app.buttons["home.recipe"].waitForExistence(timeout: 10))
         app.buttons["home.recipe"].tap()
         let heart = app.buttons["recipe.favorite"]
@@ -68,21 +69,20 @@ import XCTest
         if heart.label == "收藏" { heart.tap() }
         app.buttons["detail.close"].tap()
         XCTAssertTrue(app.buttons["detail.close"].waitForNonExistence(timeout: 5))
-        app.openChapter(.journal)
-        XCTAssertTrue(app.buttons["folio.favorites"].waitForExistence(timeout: 5))
-        app.buttons["folio.favorites"].tap()
-        let kept = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'shelf.recipe.'")).firstMatch
+        app.openColours()
+        app.setLight("liked")
+        let kept = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'colours.recipe.'")).firstMatch
         XCTAssertTrue(kept.waitForExistence(timeout: 5))
-        capture("folio")
+        capture("liked")
         kept.tap()
-        XCTAssertTrue(app.buttons["detail.close"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["home.recipe"].waitForExistence(timeout: 8))
     }
 
     func testCreationKeepsItsRecipeAndMenuDestination() {
-        let app = launch(["-seed-two-recipes"])
-        app.openChapter(.journal)
-        app.buttons["folio.creations"].tap()
-        let creation = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'folio.creation.'")).firstMatch
+        let app = launch(["-seed-two-recipes", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"])
+        app.openColours()
+        app.setLight("creations")
+        let creation = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'colours.recipe.'")).firstMatch
         XCTAssertTrue(creation.waitForExistence(timeout: 5))
         creation.tap()
         XCTAssertTrue(app.buttons["recipe.menu"].waitForExistence(timeout: 8))
@@ -110,7 +110,6 @@ import XCTest
     private func openOrder(_ app: XCUIApplication) {
         app.openChapter(.drinkMenus)
         app.openPrint("DC27A301-6373-4E04-983D-38A8A0B2D101")
-        app.buttons["menus.more"].tap()
         let order = app.buttons["menus.order.DC27A301-6373-4E04-983D-38A8A0B2D101"]
         XCTAssertTrue(order.waitForExistence(timeout: 8))
         order.tap()
@@ -130,5 +129,20 @@ import XCTest
         app.buttons["party.all"].tap()
         XCTAssertTrue(app.buttons["party.round.spritz"].waitForExistence(timeout: 5))
         capture("order")
+    }
+
+    func testAppearancePersists() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-skip-onboarding", "-app-language", "zh-Hans",
+                               "-route", "xiaojiudan://tab/menu"]
+        app.launch(); app.openSettings()
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "settings"; shot.lifetime = .keepAlways; add(shot)
+        app.buttons["settings.appearance"].tap(); app.buttons["深色"].tap()
+        app.buttons["settings.close"].tap()
+        app.terminate(); app.launch(); app.openSettings()
+        XCTAssertTrue(app.buttons["settings.appearance"].label.contains("深色"))
+        // Leave shared test preferences at the defaults for unrelated UI suites.
+        app.buttons["settings.appearance"].tap(); app.buttons["自动"].tap()
     }
 }

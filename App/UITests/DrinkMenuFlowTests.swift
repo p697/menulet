@@ -13,65 +13,86 @@ final class DrinkMenuFlowTests: XCTestCase {
         let attachment = XCTAttachment(screenshot: app.screenshot()); attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
     }
 
-    @MainActor func testCreateFromIngredientsThenNameAndExportCompleteMenu() {
+    /// Picked on the wall of colours, named on the painting, then saved as a picture and shared.
+    @MainActor func testPickDrinksThenNameAndExportTheMenu() {
         let app = app()
-        app.buttons["menus.create"].tap()
-        app.buttons["从原料开始"].tap()
-        XCTAssertTrue(app.buttons["加入酒架原料"].waitForExistence(timeout: 5))
-        app.buttons["加入酒架原料"].tap()
-        capture(app, "酒单_独立原料选择")
-        app.buttons["下一步"].firstMatch.tap()
-        let gin = app.buttons["menu.pick.gin_tonic"]
-        let search = app.textFields["ink.search"]
-        XCTAssertTrue(search.waitForExistence(timeout: 5)); search.tap()
-        capture(app, "酒单_选酒搜索")
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-        search.typeText("gin tonic")
-        XCTAssertTrue(gin.waitForExistence(timeout: 5)); gin.tap()
-        app.buttons["menu.confirm-drinks"].tap()
-        XCTAssertTrue(app.buttons["menu.design"].waitForExistence(timeout: 5))
-        app.buttons["menu.manage"].tap(); app.buttons["编辑酒单"].tap()
-        XCTAssertTrue(app.textFields["menu.title"].waitForExistence(timeout: 5))
-        app.textFields["menu.title"].tap(); app.textFields["menu.title"].typeText("Team Night")
-        app.buttons["menu.metadata-done"].tap()
-        app.buttons["menu.drinks"].tap()
-        XCTAssertTrue(app.buttons["menu.rename"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.buttons["menu.rename"].label, "Team Night")
-        capture(app, "酒单_完成编排")
-        app.buttons["menu.design"].tap()
-        XCTAssertTrue(app.buttons["menu.panel.layout"].waitForExistence(timeout: 15))
-        if app.buttons["menu.design-done"].exists { app.buttons["menu.design-done"].tap() }
-        app.buttons["menu.export-actions"].tap()
-        XCTAssertTrue(app.buttons["menu.save-image"].isEnabled)
-        XCTAssertTrue(app.buttons["menu.share-image"].isEnabled)
+        app.pickThreeDrinks()
+        app.buttons["colours.print-selection"].tap()
+        XCTAssertTrue(app.buttons["menus.more"].waitForExistence(timeout: 10))
+        let drinks = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.drink.'"))
+        XCTAssertTrue(drinks.firstMatch.waitForExistence(timeout: 8))
+        XCTAssertEqual(drinks.count, 3)
+        app.writeTitle("Team Night")
+        capture(app, "酒单_写标题")
+        app.finishWriting()
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.open.'")).firstMatch.label, "Team Night")
+        app.buttons["menus.share"].tap()
+        let save = app.buttons["menu.save-image"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
         capture(app, "酒单_完整图片预览")
-        app.buttons["menu.save-image"].tap()
+        save.tap()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         if springboard.alerts.firstMatch.waitForExistence(timeout: 3) {
             let allow = springboard.alerts.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Allow' OR label BEGINSWITH '允许'")).firstMatch
             XCTAssertTrue(allow.exists); allow.tap()
         }
-        if app.buttons["menu.design-done"].exists { app.buttons["menu.design-done"].tap() }
-        // The first Photos prompt can close while the export is still writing.
-        let export = app.buttons["menu.export-actions"]
-        XCTAssertTrue(export.wait(for: \.isEnabled, toEqual: true, timeout: 10))
-        XCTAssertTrue(app.buttons["menu.guests"].isEnabled)
-        export.tap()
-        let saved = app.buttons["menu.save-image"]
-        XCTAssertTrue(saved.waitForExistence(timeout: 5))
-        XCTAssertEqual(saved.label, "已保存")
-        XCTAssertFalse(saved.isEnabled)
+        // The first Photos prompt can close the sheet while the export is still writing.
+        if !save.waitForExistence(timeout: 3) { app.buttons["menus.share"].tap() }
+        XCTAssertTrue(save.wait(for: \.label, toEqual: "已保存", timeout: 15))
+        XCTAssertFalse(save.isEnabled)
         app.buttons["menu.share-image"].tap()
-        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 20))
         capture(app, "酒单_图片系统分享")
+    }
+
+    /// Everything on a page is changed where it is printed, and the last change can be taken back.
+    @MainActor func testADrinkIsAddedMovedRenamedAndTakenOffOnThePage() {
+        let app = app(seed: true)
+        app.openPrint()
+        let drinks = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.drink.'"))
+        XCTAssertTrue(drinks.firstMatch.waitForExistence(timeout: 8))
+        let count = drinks.count
+        app.buttons["menus.add"].tap()
+        let cup = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menu.swap.'")).firstMatch
+        XCTAssertTrue(cup.waitForExistence(timeout: 8))
+        let added = cup.identifier.replacingOccurrences(of: "menu.swap.", with: "menus.drink.")
+        capture(app, "酒单_加一杯")
+        cup.tap()
+        XCTAssertTrue(app.buttons[added].waitForExistence(timeout: 8))
+        XCTAssertEqual(drinks.count, count + 1)
+        app.buttons[added].tap()
+        XCTAssertTrue(app.buttons["menu.sooner"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["menu.later"].isEnabled, "It is the last one")
+        capture(app, "酒单_拿起一杯")
+        app.buttons["menu.sooner"].tap()
+        XCTAssertTrue(app.buttons["menu.later"].wait(for: \.isEnabled, toEqual: true, timeout: 5))
+        app.buttons["menu.name"].tap()
+        let name = app.textFields["menu.drink-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        app.buttons["清空"].firstMatch.tap()
+        name.typeText("Garden")
+        capture(app, "酒单_改酒名")
+        app.finishWriting()
+        XCTAssertTrue(app.buttons[added].wait(for: \.label, toEqual: "Garden", timeout: 5))
+        app.buttons[added].tap()
+        XCTAssertTrue(app.buttons["menu.drop"].waitForExistence(timeout: 5))
+        app.buttons["menu.drop"].tap()
+        XCTAssertTrue(app.buttons[added].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(drinks.count, count)
+        app.buttons["menus.undo"].tap()
+        XCTAssertTrue(app.buttons[added].wait(for: \.label, toEqual: "Garden", timeout: 5))
     }
 
     @MainActor func testInlineSignatureAndCustomIngredientReturnToMenu() {
         let app = app(seed: true)
         app.openPrint()
-        app.buttons["menus.more"].tap(); app.buttons["menus.edit"].tap()
-        app.buttons["menu.drinks"].tap()
-        app.buttons["menu.add-drinks"].tap()
+        app.buttons["menus.add"].tap()
+        let all = app.buttons["menu.browse"], cups = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menu.swap.'"))
+        XCTAssertTrue(cups.firstMatch.waitForExistence(timeout: 8))
+        // Asked whether it can be hit while only its edge shows, the row's last button fails the test instead of answering no.
+        for _ in 0..<12 where !(all.exists && app.frame.contains(all.frame)) { app.scrollViews.containing(NSPredicate(format: "identifier BEGINSWITH 'menu.swap.'")).firstMatch.swipeLeft() }
+        all.tap()
         XCTAssertTrue(app.buttons["menu.new-special"].waitForExistence(timeout: 5))
         app.buttons["menu.new-special"].tap()
         XCTAssertTrue(app.buttons["recipe.record"].waitForExistence(timeout: 5))
@@ -88,24 +109,30 @@ final class DrinkMenuFlowTests: XCTestCase {
         keep.tap()
         XCTAssertTrue(app.buttons["recipe-save"].waitForExistence(timeout: 5))
         app.buttons["recipe-save"].tap()
-        // On the page being edited a name is a button.
-        XCTAssertTrue(app.buttons["Garden Signature"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.drink.' AND label == 'Garden Signature'")).firstMatch.waitForExistence(timeout: 10))
         capture(app, "酒单_新材料与特调已加入")
-        app.buttons["menu.design"].tap()
-        XCTAssertTrue(app.buttons["menu.panel.layout"].waitForExistence(timeout: 15))
     }
+
     @MainActor func testDuplicateArchiveRestoreAndDeleteMenu() {
         let app = app(seed: true)
         let menus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.cover."))
         let away = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menus.open."))
-        @MainActor func edit() { app.openPrint(); app.buttons["menus.more"].tap(); app.buttons["menus.edit"].tap() }
-        edit()
-        app.buttons["menu.manage"].tap(); app.buttons["复制酒单"].tap()
+        @MainActor func choose(_ id: String) {
+            app.buttons["menus.more"].tap()
+            XCTAssertTrue(app.buttons[id].waitForExistence(timeout: 5))
+            app.buttons[id].tap()
+        }
+        app.openPrint()
+        let original = away.firstMatch.identifier
+        choose("menus.copy")
+        // The copy lies on the table now, and the way back is still the wall.
+        XCTAssertTrue(app.buttons[original].waitForNonExistence(timeout: 5))
+        app.buttons["返回"].firstMatch.tap()
         XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 5))
         XCTAssertEqual(menus.count, 2)
         capture(app, "酒单_管理列表")
         app.openPrint()
-        app.buttons["menus.more"].tap(); app.buttons["menus.put-away"].tap()
+        choose("menus.put-away")
         // Archived menus wait behind the link under the others.
         let archive = app.buttons["menus.archive"]
         XCTAssertTrue(archive.waitForExistence(timeout: 5))
@@ -114,18 +141,19 @@ final class DrinkMenuFlowTests: XCTestCase {
         XCTAssertTrue(away.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(away.count, 1)
         away.firstMatch.tap()
-        app.buttons["menu.manage"].tap(); app.buttons["移出归档"].tap()
+        XCTAssertTrue(app.buttons["menus.painting"].waitForExistence(timeout: 8), "One put away still opens as its own page")
+        choose("menus.put-away")
+        app.openColours(); app.openChapter(.drinkMenus)
         XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["menus.archive"].exists)
         XCTAssertEqual(menus.count, 2)
-        edit()
-        app.buttons["menu.manage"].tap(); app.buttons["置顶"].tap()
-        app.buttons["menu.manage"].tap()
-        XCTAssertTrue(app.buttons["取消置顶"].exists)
-        app.buttons["删除"].tap()
+        app.openPrint()
+        choose("menus.pin")
+        app.buttons["menus.more"].tap()
+        XCTAssertTrue(app.buttons["取消置顶"].waitForExistence(timeout: 5))
+        app.buttons["menus.delete"].tap()
         app.buttons["删除"].firstMatch.tap()
         XCTAssertTrue(app.buttons["menus.create"].waitForExistence(timeout: 5))
         XCTAssertEqual(menus.count, 1)
     }
-
 }

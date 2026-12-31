@@ -7,14 +7,13 @@ extension XCUIApplication {
     /// The colour card, from the glass, a chapter or a page pushed over either. A full-screen recipe is closed first by
     /// the test itself.
     @MainActor func openColours(file: StaticString = #filePath, line: UInt = #line) {
-        let card = buttons.matching(identifier: "colours.all")
         for _ in 0..<40 {
-            if card.shown != nil { return }
+            if lights.shown != nil { return }
             let way = buttons.matching(identifier: "chapter.back").shown
                 ?? buttons.matching(identifier: "home.colours").shown
                 ?? searchClose
                 ?? buttons.matching(identifier: "page.back").shown
-            if let way { way.tap() } else { _ = card.firstMatch.waitForExistence(timeout: 0.5) }
+            if let way { way.tap() } else { _ = lights.firstMatch.waitForExistence(timeout: 0.5) }
         }
         XCTFail("No way to the colour card from here", file: file, line: line)
     }
@@ -38,6 +37,36 @@ extension XCUIApplication {
         bringClear(cover, of: buttons["menus.party"], in: self, file: file, line: line)
         cover.tap()
         XCTAssertTrue(buttons["menus.more"].wait(for: \.isHittable, toEqual: true, timeout: 10), file: file, line: line)
+    }
+
+    /// A new menu starts on the wall of colours: three glasses are picked there, wherever the wall happens to lie.
+    @MainActor func pickThreeDrinks(file: StaticString = #filePath, line: UInt = #line) {
+        buttons["menus.create"].firstMatch.tap()
+        let done = buttons["colours.print-selection"]
+        XCTAssertTrue(done.waitForExistence(timeout: 8), file: file, line: line)
+        for spot in [CGVector(dx: 0.45, dy: 0.68), CGVector(dx: 0.70, dy: 0.50), CGVector(dx: 0.30, dy: 0.35)] {
+            coordinate(withNormalizedOffset: spot).tap()
+        }
+        XCTAssertTrue(done.wait(for: \.isEnabled, toEqual: true, timeout: 5), file: file, line: line)
+    }
+
+    /// The title is written where it is printed.
+    @MainActor func writeTitle(_ words: String, clear: String = "清空", file: StaticString = #filePath, line: UInt = #line) {
+        if !buttons["menu.written"].exists {
+            buttons["menus.more"].tap()
+            XCTAssertTrue(buttons["menus.edit"].waitForExistence(timeout: 5), file: file, line: line)
+            buttons["menus.edit"].tap()
+        }
+        let title = textFields["menu.title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(keyboards.firstMatch.waitForExistence(timeout: 5), file: file, line: line)
+        if buttons[clear].firstMatch.exists { buttons[clear].firstMatch.tap() }
+        title.typeText(words)
+    }
+
+    @MainActor func finishWriting(file: StaticString = #filePath, line: UInt = #line) {
+        buttons["menu.written"].tap()
+        XCTAssertTrue(buttons["menu.written"].waitForNonExistence(timeout: 5), file: file, line: line)
     }
 
     /// 设置, over the colour card.
@@ -87,12 +116,13 @@ extension XCUIApplication {
         XCTAssertTrue(glass.wait(for: \.isHittable, toEqual: true, timeout: 5), file: file, line: line)
     }
 
-    /// 写配方 on the reader's own creations: at the counter, then on its written page with `record`.
+    /// 写配方 under the reader's own drinks: at the counter, then on its written page with `record`.
     @MainActor func writeRecipe(record: Bool = true, file: StaticString = #filePath, line: UInt = #line) {
-        openChapter(.journal, file: file, line: line)
-        buttons["folio.creations"].tap()
-        XCTAssertTrue(buttons["写配方"].waitForExistence(timeout: 10), file: file, line: line)
-        buttons["写配方"].tap()
+        openColours(file: file, line: line)
+        setLight("creations", file: file, line: line)
+        let write = buttons["colours.write"].firstMatch
+        XCTAssertTrue(write.wait(for: \.isHittable, toEqual: true, timeout: 10), file: file, line: line)
+        write.tap()
         XCTAssertTrue(buttons["recipe.record"].waitForExistence(timeout: 8), file: file, line: line)
         if record { buttons["recipe.record"].tap() }
     }
@@ -111,20 +141,28 @@ extension XCUIApplication {
         door.tap()
     }
 
-    /// 全部 and 家里能调 are on the card; the rarer lights are turned on from 找酒.
+    /// Every light is a word over the card, on a line that slides.
     @MainActor func setLight(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
         let word = buttons["colours." + name].firstMatch
-        if !word.exists {
-            if name == "ready" { buttons["colours.all"].firstMatch.tap() } else {
-                openSearch(file: file, line: line)
-                let light = buttons["light." + name].firstMatch
-                XCTAssertTrue(light.wait(for: \.isHittable, toEqual: true, timeout: 5), file: file, line: line)
-                light.tap()
-            }
+        XCTAssertTrue(word.waitForExistence(timeout: 8), file: file, line: line)
+        XCTAssertTrue(lights.firstMatch.exists)
+        // The word that is on stands in the middle; the others are to either side of it, some out of sight.
+        let end = buttons["colours.search"].firstMatch.exists ? buttons["colours.search"].firstMatch.frame.minX : frame.maxX
+        for _ in 0..<5 {
+            guard let seen = lights.shown, !word.isHittable || word.frame.maxX > end || word.frame.minX < frame.minX else { break }
+            let line = coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 0, dy: seen.frame.midY))
+            let near = line.withOffset(CGVector(dx: frame.width * 0.2, dy: 0)), far = line.withOffset(CGVector(dx: frame.width * 0.6, dy: 0))
+            let isBeyond = word.frame.midX > end - 40
+            (isBeyond ? far : near).press(forDuration: 0.05, thenDragTo: isBeyond ? near : far, withVelocity: .slow, thenHoldForDuration: 0.1)
         }
         XCTAssertTrue(word.wait(for: \.isHittable, toEqual: true, timeout: 8), file: file, line: line)
         if !word.isSelected { word.tap() }
         XCTAssertTrue(word.wait(for: \.isSelected, toEqual: true, timeout: 5), file: file, line: line)
+    }
+
+    /// The words over the card. Which of them are in sight depends on the one that is on.
+    @MainActor var lights: XCUIElementQuery {
+        buttons.matching(NSPredicate(format: "identifier IN {'colours.all', 'colours.ready', 'colours.mine', 'colours.liked', 'colours.creations', 'colours.zero'}"))
     }
 
     // Geometry alone can select a keyboard button as the results change.

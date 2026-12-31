@@ -13,8 +13,7 @@ enum Route: Hashable {
     case collection(String, source: String? = nil)
     case colours
     case find
-    case drinkMenu(UUID, ingredients: Bool? = nil, source: String? = nil)
-    /// The printed menus, open at one of them; without one, those that were put away.
+    /// The menus, open at one of them; without one, those that were put away.
     case prints(UUID?, source: String? = nil)
     case month(Int, Int, source: String? = nil)
     case year
@@ -162,8 +161,6 @@ final class Router {
         let destination: Route
         switch route {
         case .collection(let id, let source): destination = .collection(id, source: source ?? navigationSource)
-        case .drinkMenu(let id, let ingredients, let source):
-            destination = .drinkMenu(id, ingredients: ingredients, source: source ?? navigationSource)
         case .prints(let id, let source): destination = .prints(id, source: source ?? navigationSource)
         case .month(let year, let month, let source): destination = .month(year, month, source: source ?? navigationSource)
         default: destination = route
@@ -184,6 +181,11 @@ final class Router {
         } else if !detailOnScreen {
             detailTarget = DetailTarget(route: destination, inline: detailsInline)
         }
+    }
+
+    /// From a list: beside it the next one takes the place of the last, over it it is opened.
+    func browseDetail(_ route: DetailRoute) {
+        if detailsInline { selectDetail(route) } else { openDetail(route) }
     }
 
     /// Browsing a different drink in a wide workspace replaces the inspector, not its history.
@@ -213,12 +215,6 @@ final class Router {
             self.backToColours()
             self.isShelfOpen = true
         }
-    }
-
-    /// The card itself, in a light just chosen for it. An open shelf would turn it back to what is at home.
-    func showCard() {
-        isShelfOpen = false
-        backToColours()
     }
 
     /// The card, to pick the drinks of a new menu from.

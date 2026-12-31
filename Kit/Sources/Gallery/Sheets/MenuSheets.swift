@@ -33,6 +33,15 @@ enum MenuSheets {
             GallerySheet("menu-long-names") { Phone { MenuPreview(drinks: longNames) } },
             GallerySheet("menu-large-text") { Phone(height: 1300) { MenuPreview().dynamicTypeSize(.accessibility3) } },
             GallerySheet("colours") { Phone { ColourPreview() } },
+            // One bottle at home: nothing to make yet, and the everyday things offered.
+            GallerySheet("colours-one-bottle") { Phone { ColourPreview(light: .ready, owned: ["whiskey"]) } },
+            // A few that can be made stand there with their names.
+            GallerySheet("colours-few") { Phone { ColourPreview(light: .ready, owned: ["gin", "campari", "sweet_vermouth", "tonic_water"]) } },
+            // The shelf up, with the card folded over it, and the same on a wide page.
+            GallerySheet("colours-shelf") { Phone { ColourPreview(light: .ready, owned: Sample.pantry.owned, shelving: true) } },
+            GallerySheet("colours-ready") { Phone { ColourPreview(light: .ready, owned: Sample.pantry.owned) } },
+            // One's own makes an odd number.
+            GallerySheet("colours-own") { Phone { ColourPreview(light: .creations, own: 1) } },
         ]
     }
 
@@ -88,8 +97,22 @@ struct TodayPreview: View {
 
 /// The colour card of the sample bar.
 struct ColourPreview: View {
+    var light = ColourLight.all
+    var owned: Set<IngredientID> = []
+    var own = 0
+    var shelving = false
+
     var body: some View {
-        ColourScreen(model: MenuPreview.model(Sample.menu.all), had: MenuPreview.favorites, actions: .init())
+        let mine = (0..<own).compactMap { index -> Recipe? in
+            var recipe = Sample.catalog.recipe("mojito")
+            recipe?.id = "personal_\(index)"
+            return recipe
+        }
+        let catalog = Catalog(ingredients: Array(Sample.catalog.ingredients.values), products: Sample.catalog.products, recipes: Sample.catalog.recipes + mine)
+        let menu = MenuBuilder(catalog: catalog).menu(for: Pantry(owned: owned), includesNonAlcoholic: true)
+        ColourScreen(model: .init(drinks: menu.all, catalog: catalog), had: MenuPreview.favorites, opening: light,
+                     supply: ColourPantry(ready: menu.colourReady, pantry: Pantry(owned: owned), everyday: owned.isEmpty ? nil : 8),
+                     shelving: .constant(shelving), actions: .init())
     }
 }
 

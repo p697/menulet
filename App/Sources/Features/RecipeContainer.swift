@@ -143,6 +143,6 @@ struct RecipeContainer: View {
         guard keeping, !hasKeptAFavorite else { return }
         hasKeptAFavorite = true
         withAnimation(.easeOut(duration: 0.3)) { showsFavoriteHint = true }
-        AccessibilityNotification.Announcement(L10n.tr("我的收藏")).post()
+        AccessibilityNotification.Announcement(L10n.tr("喜欢")).post()
     }
 }

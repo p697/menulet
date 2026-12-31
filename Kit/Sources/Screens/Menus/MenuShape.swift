@@ -70,8 +70,8 @@ enum ShapeSheet: PictureSheet {
         guard !drinks.isEmpty, let easel = PigmentEasel(width: shape.width, tall: shape.height) else { return MenuPrint(sheet: nil) }
         // Without a title the tiles start at the very top.
         let top = shape.head * 440 < 12 ? 0 : shape.head * 1080, glasses = drinks.map(glass)
-        let (size, plain) = tiles(drinks, glasses, CGRect(x: 0, y: top, width: 1080, height: easel.tall - top), grid: easel.scale, mirrored: shape.mirrored)
-        let tiles = colored(cut(plain, size), seed: shape.seed)
+        let (size, plain) = tiles(drinks, glasses, CGRect(x: 0, y: top, width: 1080, height: easel.tall - top), grid: easel.scale, crowd: shape.crowd, mirrored: shape.mirrored)
+        let lots = shape.crowd ? drinks.map(\.seed) : nil, tiles = colored(cut(plain, size, lots), seed: shape.seed, lots)
 
         let page = easel.page
         page.ink(ground)
@@ -99,7 +99,7 @@ enum ShapeSheet: PictureSheet {
                 page.fill(CGRect(x: tile.box.minX, y: tile.foot, width: tile.box.width, height: tile.box.maxY - tile.foot))
             }
         }
-        return MenuPrint(sheet: easel.finish(), marks: tiles.map { tile in
+        return MenuPrint(sheet: easel.finish(), marks: (shape.nameless ? [] : tiles).map { tile in
             let under = tile.box.maxY - tile.foot
             return MenuPigments.mark(tile.drink, x: tile.box.midX, y: tile.foot + under / 2 - 2, width: tile.measure, height: under - 10, type: tile.type,
                                      color: ShapeCup.line(on: tile.stepped ? ink : tile.colors.ground))
@@ -119,15 +119,16 @@ enum ShapeSheet: PictureSheet {
     // MARK: Where the tiles lie
 
     /// Tiles from edge to edge: rows as tall as their glasses need, and in a row a wide glass has a wider tile. All on one scale.
-    private nonisolated static func tiles(_ drinks: [PrintDrink], _ cups: [ShapeCup], _ page: CGRect, grid: Double, mirrored: Bool) -> (Double, [Tile]) {
-        let n = drinks.count, shape = n == 3 ? [3] : MenuPigments.Rows.shape(n)
+    private nonisolated static func tiles(_ drinks: [PrintDrink], _ cups: [ShapeCup], _ page: CGRect, grid: Double, crowd: Bool, mirrored: Bool) -> (Double, [Tile]) {
+        let n = drinks.count, shape = n == 3 ? [3] : MenuPigments.Rows.shape(n, crowd: crowd), nameless = crowd && n > MenuPigments.Crowd.named
         let (type, air, side): (Double, Double, Double) = switch n {
         case 1: (104, 60, 90)
         case 2: (74, 60, 30)
         case 3: (54, 60, 22)
         case 4: (60, 44, 34)
         case 5: (52, 42, 22)
-        default: (46, 36, 18)
+        case 6: (46, 36, 18)
+        default: (36, 26, 9)
         }
         var start = 0
         let rows = shape.map { count -> Range<Int> in defer { start += count }; return start..<(start + count) }
@@ -136,7 +137,7 @@ enum ShapeSheet: PictureSheet {
         func tall(_ i: Int) -> Double { cups[i].tall + cups[i].beyond.top }
         /// Tiles wide enough for their glasses, what is left over shared out, and none too narrow for a name.
         func widths(_ row: Range<Int>, _ size: Double) -> [Double] {
-            let least = row.count == 3 ? 306.0 : 400
+            let least = nameless ? 0.0 : crowd ? 214 : row.count == 3 ? 306 : 400
             var wide = row.map { (left($0) + right($0)) * size + side * 2 }
             for _ in 0..<4 {
                 let spare = (1080 - wide.reduce(0, +)) / Double(row.count)
@@ -148,17 +149,21 @@ enum ShapeSheet: PictureSheet {
         /// One line where the name fits, a little smaller if need be; else two, broken where they come out most alike.
         func set(_ i: Int, _ wide: Double) -> (type: Double, lines: Int, measure: Double) {
             func em(_ text: some StringProtocol) -> Double { max(0.1, Double(face.extent(of: String(text), size: 100).width) / 100) }
-            let name = drinks[i].name, room = wide - 56, one = room / em(name)
-            if one >= type * 0.8 { return (min(type, one), 1, wide - 28) }
+            let name = drinks[i].name, room = wide - (crowd ? 28 : 56), one = room / em(name)
+            if one >= type * 0.8 { return (min(type, one), 1, wide - (crowd ? 14 : 28)) }
             let gaps = name.indices.filter { name[$0] == " " || $0 > name.startIndex && name[name.index(before: $0)] == "・" }, breaks = gaps.isEmpty ? [name.index(name.startIndex, offsetBy: (name.count + 1) / 2)] : gaps
-            let half = breaks.map { max(em(name[..<$0]), em(name[$0...].drop { $0 == " " })) }.min() ?? em(name), size = max(37, min(type, room / half))
+            let half = breaks.map { max(em(name[..<$0]), em(name[$0...].drop { $0 == " " })) }.min() ?? em(name), size = max(crowd ? 26 : 37, min(type, room / half))
             return (size, 2, min(wide - 28, half * size * 1.06 + 12))
         }
         func captions(_ size: Double) -> [Double] {
+            if nameless { return rows.map { _ in 22 } }
+            return named(size)
+        }
+        func named(_ size: Double) -> [Double] {
             rows.map { row in zip(row, widths(row, size)).map { set($0, $1).lines == 1 ? type * 1.2 + 40 : type * 2.3 + 44 }.max() ?? 0 }
         }
         var size = 1120.0
-        while size > 200, rows.contains(where: { row in row.reduce(0) { $0 + (left($1) + right($1)) * size + side * 2 } > 1080 })
+        while size > (crowd ? 90 : 200), rows.contains(where: { row in row.reduce(0) { $0 + (left($1) + right($1)) * size + side * 2 } > 1080 })
                 || zip(rows, captions(size)).reduce(0, { $0 + ($1.0.map(tall).max() ?? 0) * size + $1.1 + air }) > page.height { size -= 4 }
 
         func snap(_ v: Double) -> Double { (v * grid).rounded() / grid }
@@ -184,7 +189,7 @@ enum ShapeSheet: PictureSheet {
 
     private enum Cut { case split, seam, niche, sun, slope, quarter, dome, corner }
 
-    private nonisolated static func cut(_ tiles: [Tile], _ size: Double) -> [Tile] {
+    private nonisolated static func cut(_ tiles: [Tile], _ size: Double, _ lots: [Int]?) -> [Tile] {
         let n = tiles.count, cuts: [Cut] = switch n {
         case 1: [.split]
         case 2: [.seam, .seam]
@@ -196,9 +201,9 @@ enum ShapeSheet: PictureSheet {
         return tiles.enumerated().map { i, tile in
             let wall = tile.wall, path = CGMutablePath(), wide = Double(wall.width), high = Double(wall.height), heart = tile.foot - tile.cup.tall * size * 0.6
             // The outer side of the row, where nothing stops a shape.
-            let left = (tile.box.midX < 540) != (i % 2 == 1 && n > 4)
+            let lot = lots?[tile.drink] ?? i, left = lots == nil ? (tile.box.midX < 540) != (i % 2 == 1 && n > 4) : lot / 6 % 2 == 0
             func disc(_ x: Double, _ y: Double, _ r: Double) { path.addEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)) }
-            switch cuts[i % cuts.count] {
+            switch cuts[lot % cuts.count] {
             case .split:
                 path.addRect(CGRect(x: tile.axis, y: wall.minY, width: wall.maxX - tile.axis, height: high))
                 disc(tile.axis, tile.foot - min(high * 0.5, 490), 455)
@@ -243,13 +248,29 @@ enum ShapeSheet: PictureSheet {
     private nonisolated static func far(_ a: RGB, _ b: RGB) -> Double { let d = a.lab - b.lab; return (d.x * d.x + d.y * d.y + d.z * d.z).squareRoot() }
 
     /// Every drink before the colours that show it best, no ground twice, and neighbours that differ.
-    private nonisolated static func colored(_ tiles: [Tile], seed: Int) -> [Tile] {
+    private nonisolated static func colored(_ tiles: [Tile], seed: Int, _ lots: [Int]?) -> [Tile] {
         let n = tiles.count
         // On a black step nothing else is black, and two show their drinks before each other's colours as well.
         let open = pairs.indices.filter { n > 3 || (pairs[$0].ground != ink && pairs[$0].cut != ink) }
         func worth(_ tile: Tile, _ pair: Pair) -> Double {
             let voices = tile.cup.voices, behind = voices.map { far($0, pair.cut) }.min() ?? 0, around = voices.map { far($0, pair.ground) }.min() ?? 0
             return min(0.3, behind) + min(0.3, around) + min(behind, around, 0.2) + far(pair.ground, pair.cut) * 0.2
+        }
+        if let lots {
+            // Evening by evening: what shows the drink best, unlike the tiles that were there around it.
+            let seats = MenuPigments.Crowd.seats(n), lines = MenuPigments.Crowd.shape(n).count
+            var taken: [Int: Pair] = [:], tiles = tiles
+            for i in tiles.indices.sorted(by: { seats[$0] < seats[$1] }) {
+                let evening = seats[i], near = (1...(lines + 1)).compactMap { taken[evening - $0] }
+                var best = -9.0
+                for (k, pair) in pairs.enumerated() {
+                    let clash = near.reduce(0.0) { $0 + ($1.ground == pair.ground ? 0.3 : 0) + ($1.ground == pair.cut || $1.cut == pair.ground ? 0.06 : 0) }
+                    let worth = worth(tiles[i], pair) - clash + Double((lots[tiles[i].drink] >> (k % 9)) % 4) * 0.03
+                    if worth > best { (best, tiles[i].colors) = (worth, pair) }
+                }
+                taken[evening] = tiles[i].colors
+            }
+            return tiles
         }
         // One or two drinks alone would always get the same few colours, so there chance has a say.
         var dice = PigmentDice(seed % 9973)

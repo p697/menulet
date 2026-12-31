@@ -23,7 +23,7 @@ final class TabHeaderFlowTests: XCTestCase {
         app.openShelf()
         capture(app, "英文_空酒架")
         app.openChapter(.journal)
-        XCTAssertTrue(app.staticTexts["My Folio"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Journal"].waitForExistence(timeout: 5))
         capture(app, "英文_空画册")
         app.openSearch()
         XCTAssertFalse(app.keyboards.firstMatch.exists)

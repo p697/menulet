@@ -53,7 +53,8 @@ enum MobileSheet: PictureSheet {
 
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
         guard !drinks.isEmpty, let easel = PigmentEasel(width: shape.width, tall: shape.height) else { return MenuPrint(sheet: nil) }
-        let mobile = Mobile(drinks, cups, floor: easel.tall - shape.tail * 1080 - 26, mirrored: shape.mirrored).hung()
+        var hanging = Mobile(drinks, cups, floor: easel.tall - shape.tail * 1080 - 26, mirrored: shape.mirrored)
+        let mobile = shape.crowd ? hanging.full() : hanging.hung()
         let page = easel.page
         page.ink(ground)
         page.fill(CGRect(x: 0, y: 0, width: 1080, height: easel.tall))
@@ -63,11 +64,11 @@ enum MobileSheet: PictureSheet {
         let wire = MobileWire(page, ink: ink)
         for piece in mobile.pieces { piece.draw(wire, page) }
         page.restoreGState()
-        for glass in mobile.glasses {
+        for glass in shape.crowd ? mobile.glasses.sorted(by: { $0.box.maxY < $1.box.maxY }) : mobile.glasses {
             let body = glass.body(shape.mirrored)
             PigmentEasel.put(cups[glass.drink].image, in: Self.picture(cups[glass.drink], body), on: page)
         }
-        return MenuPrint(sheet: easel.finish(), marks: mobile.glasses.map { g in
+        return MenuPrint(sheet: easel.finish(), marks: shape.nameless ? [] : mobile.glasses.map { g in
             MenuPigments.mark(g.drink, x: shape.mirrored ? 1080 - g.x : g.x, y: g.name.midY, width: g.name.width, height: g.name.height, type: mobile.type, color: ink)
         }, plates: mobile.glasses.map { Self.picture(cups[$0.drink], $0.body(shape.mirrored)).applying(.init(scaleX: 1 / 1080, y: 1 / 1080)) })
     }
@@ -179,14 +180,26 @@ private struct Mobile {
     struct Plan { var type: Double, glasses: [Hung] = [], pieces: [Piece] = [] }
 
     let glasses: [Glass], floor: Double
+    /// What a column keeps for its names at most.
+    private var berth = 172.0
     init(_ drinks: [PrintDrink], _ cups: [CupCutout], floor: Double, mirrored: Bool) {
         glasses = zip(drinks, cups).enumerated().map { Glass($0, $1.0, $1.1, mirrored: mirrored) }
         self.floor = floor
     }
 
     /// As large as it can hang.
-    func hung() -> Plan {
-        var low = 120.0, high = 1000.0, best = plan(low) ?? Plan(type: 46)
+    mutating func hung() -> Plan {
+        var low = 120.0, high = 1000.0, found: Plan?
+        // Several very long names have to make do with less room, or nothing would hang at all.
+        for width in [172.0, 150, 124, 100] where found == nil {
+            berth = width
+            found = plan(low)
+        }
+        while found == nil, low > 1 {
+            low *= 0.8
+            found = plan(low)
+        }
+        guard var best = found else { return Plan(type: 46) }
         for _ in 0..<22 {
             let middle = (low + high) / 2
             if let plan = plan(middle) { (low, best) = (middle, plan) } else { high = middle }
@@ -197,6 +210,45 @@ private struct Mobile {
             if spare > 0, glass.run * best.type > hung.name.width { best.glasses[i].name = hung.name.insetBy(dx: spare / 2, dy: 0) }
         }
         return best
+    }
+
+    /// A month: one long arm under the other, each held by a thread from the one above, with a whole row of glasses along it.
+    /// No names, and the threads are of different lengths, so a small glass hangs in the gap between two tall ones.
+    func full() -> Plan {
+        let rows = MenuPigments.Crowd.shape(glasses.count), last = rows.count - 1
+        var start = 0
+        let sets = rows.map { count -> Range<Int> in defer { start += count }; return start..<(start + count) }
+        let spans = rows.indices.map { r in r == last ? 1000.0 : 930 }, bow = 30.0, drop = 15.0, play = 24.0
+        var scale = 1000.0
+        for (r, row) in sets.enumerated() { scale = min(scale, spans[r] * 0.98 / row.reduce(0) { $0 + glasses[$1].wide }) }
+        // From an arm to the feet under it. A thread is never shorter than its yoke needs.
+        func deep(_ row: Range<Int>, _ scale: Double) -> Double { bow + drop + play + (row.map { glasses[$0].drop(scale) }.max() ?? 0) }
+        let room = floor - 58
+        while scale > 60, sets.reduce(0, { $0 + deep($1, scale) }) - Double(last) * bow * 0.6 > room { scale *= 0.985 }
+        let spare = max(0, room - sets.reduce(0) { $0 + deep($1, scale) } + Double(last) * bow * 0.6) / Double(rows.count)
+        var plan = Plan(type: 40), y = 58.0, gap = 520.0, before: MobileArm?
+        for (r, row) in sets.enumerated() {
+            let aside = r % 2 == 0 ? -1.0 : 1, middle = 540 + (r == last ? 0 : aside * 28), left = middle - spans[r] / 2, pivot = p(gap, y)
+            let arm = MobileArm(p(left, y + bow + aside * 7), pivot, p(left + spans[r], y + bow - aside * 7))
+            plan.pieces += [.thread(before?.at(pivot.x) ?? p(pivot.x, -10), pivot), .arm(arm, r == 0 ? 7.5 : 6)]
+            if let before { plan.pieces.append(.knot(before.at(pivot.x), 4)) }
+            let air = (spans[r] - row.reduce(0) { $0 + glasses[$1].wide } * scale) / Double(row.count)
+            var x = left + air / 2
+            for (c, i) in row.enumerated() {
+                let axis = x + glasses[i].left * scale, from = arm.at(axis), low = Double((c * 2 + r) % 3) / 2
+                let own = glasses[i].drop(scale), most = y + bow + drop + play + (row.map { glasses[$0].drop(scale) }.max() ?? 0) - own
+                let hung = hang(i, x: axis, from: min(most, from.y + drop + (play + spare * 0.5) * low), scale, room: 0, line: 0)
+                plan.glasses.append(hung)
+                plan.pieces += [.knot(from, 3)] + hold(hung, from: from)
+                x += glasses[i].wide * scale + air
+            }
+            before = arm
+            // The next arm hangs from between two glasses, never in front of one.
+            let hung = plan.glasses.suffix(row.count)
+            gap = zip(hung, hung.dropFirst()).map { ($0.box.maxX + $1.box.minX) / 2 }.min { abs($0 - 540) < abs($1 - 540) } ?? 540
+            y += deep(row, scale) - bow * 0.6 + spare
+        }
+        return plan
     }
 
     private func plan(_ scale: Double) -> Plan? {
@@ -221,7 +273,7 @@ private struct Mobile {
     private func columns(_ sets: [[Int]], _ scale: Double, edge: Double = 34, gap: Double) -> Columns? {
         // No narrower than a name on two lines.
         let sides = sets.map { set in
-            let least = min(172, max(100, set.map { glasses[$0].longest * 41 / 2 + 8 }.max()!))
+            let least = min(berth, max(100, set.map { glasses[$0].longest * 41 / 2 + 8 }.max()!))
             return (max(least, set.map { glasses[$0].left * scale }.max()!), max(least, set.map { glasses[$0].right * scale }.max()!))
         }
         let spare = 1080 - edge * 2 - gap * Double(sets.count - 1) - sides.reduce(0) { $0 + $1.0 + $1.1 }

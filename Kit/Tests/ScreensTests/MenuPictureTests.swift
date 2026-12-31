@@ -109,6 +109,41 @@ import UniformTypeIdentifiers
         }
     }
 
+    /// The longest names in the book, in every language: all glasses are there, and large enough to see.
+    @Test(arguments: [DrinkMenu.PosterStyle.mobile, .impasto, .field]) func longNamesLeaveRoomForTheGlasses(_ style: DrinkMenu.PosterStyle) {
+        InkFonts.register()
+        for language in ["zh-Hans", "en", "de", "es", "it-IT", "ja", "ru-RU", "uk-UA", "vi-VN", "ar"] {
+            L10n.$override.withValue(language) {
+                let long = Catalog.shared.recipes.filter { PaintDrink.of($0, catalog: .shared) != nil }.sorted { ($0.name.count, $0.id) > ($1.name.count, $1.id) }
+                for n in 1...6 {
+                    let menu = menu(long.prefix(n).map(\.id), style, "Tonight"), entries = menu.drinks.map { MenuEntry($0, in: menu, catalog: .shared) }
+                    let scene = MenuCompositionScene(entries: entries, style: style, paper: .ivory, credit: MenuCredit(menu))
+                    let print = MenuPigments.print(scene.order(mirrored: language == "ar", press: MenuPress(width: 120)))
+                    #expect(print.plates.count == n && print.marks.count == n, "\(language) \(n)")
+                    #expect(print.plates.allSatisfy { $0.height > 0.2 }, "\(language) \(n)")
+                }
+            }
+        }
+    }
+
+    /// A garnish leans out to one side only, and on a page that reads from the right that is the other side of its name.
+    @Test(arguments: ["en", "ar"]) func aNameStandsBesideTheGarnish(_ language: String) throws {
+        InkFonts.register()
+        try L10n.$override.withValue(language) {
+            for ids in [["mojito", "blue_hawaii", "espresso_martini", "tequila_sunrise"], ["mojito", "blue_hawaii", "espresso_martini", "tequila_sunrise", "negroni", "pina_colada"]] {
+                let menu = menu(ids, .field, "Tonight"), entries = menu.drinks.map { MenuEntry($0, in: menu, catalog: .shared) }
+                let scene = MenuCompositionScene(entries: entries, style: .field, paper: .ivory, credit: MenuCredit(menu))
+                let print = MenuPigments.print(scene.order(mirrored: language == "ar", press: MenuPress(width: 360)))
+                for (i, id) in ids.enumerated() {
+                    let cup = try #require(CupCutout.print(id, glass: Catalog.shared.recipe(id)!.glass)), plate = print.plates[i], mark = print.marks[i]
+                    let glass = CGRect(x: plate.minX + cup.bounds.minX * plate.width, y: plate.minY + cup.bounds.minY * plate.height, width: cup.bounds.width * plate.width, height: cup.bounds.height * plate.height)
+                    let ends = try #require(CupOutline(cup).reach(in: glass, from: mark.center.y - mark.type * 0.8, to: mark.center.y + mark.type * 0.8))
+                    #expect(mark.center.x > glass.midX ? mark.center.x - mark.size.width / 2 > ends.upperBound : mark.center.x + mark.size.width / 2 < ends.lowerBound, "\(id)")
+                }
+            }
+        }
+    }
+
     /// The same evening always prints the same sheet, soon enough to wait for.
     @Test(arguments: styles) func aPicturePrintsTheSameAndSoon(_ style: DrinkMenu.PosterStyle) throws {
         let menu = menu(Self.evenings[5].1, style), entries = menu.drinks.map { MenuEntry($0, in: menu, catalog: .shared) }

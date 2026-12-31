@@ -500,7 +500,7 @@ private struct PrepPage: View {
     @ViewBuilder private func cart(for measure: Measure) -> some View {
         if measure.status == .missing, let add, let ingredient = model.catalog[measure.ingredient] {
             Button { add(ingredient) } label: {
-                Text(ingredient.kind.isBottle ? L10n.tr("放进酒架") : L10n.tr("我有")).font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
+                Text(L10n.tr("放进酒架")).font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
                     .frame(minHeight: 44).contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -1630,6 +1630,7 @@ struct Pager<Content: View>: View {
     let go: (Int) -> Void
     @ViewBuilder let page: (Int) -> Content
     @GestureState(resetTransaction: Transaction(animation: .pageTurn)) private var drag: CGFloat = 0
+    @State private var moved = Date.distantPast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.layoutDirection) private var layoutDirection
@@ -1681,9 +1682,11 @@ struct Pager<Content: View>: View {
                 let pastEnd = (index == 0 && logicalDX > 0) || (index == count - 1 && logicalDX < 0)
                 state = pastEnd ? dx * 0.25 : dx
             }
+            .onChanged { moved = $0.time }
             .onEnded { value in
                 guard abs(value.translation.width) > abs(value.translation.height) else { return }
-                let projected = value.predictedEndTranslation.width * (rtl ? -1 : 1)
+                let thrown = FingerRest.isRest(value.time.timeIntervalSince(moved)) ? value.translation : value.predictedEndTranslation
+                let projected = thrown.width * (rtl ? -1 : 1)
                 if projected < -width / 3 { go(index + 1) } else if projected > width / 3 { go(index - 1) }
             }
     }

@@ -28,18 +28,16 @@ enum JournalSheets {
             GallerySheet("log-entry-plain") { Phone(height: 874) { LogEntryPreview(entry: JournalSample.entries[2]) } },
             GallerySheet("log-entry-landscape") { Phone(height: 960) { LogEntryPreview(entry: JournalSample.landscape) } },
         ]
-            + GallerySheet.bilingual("folio") { Phone { FolioPreview(favorites: ["negroni", "mojito", "clover_club", "gimlet"]) } }
-            + GallerySheet.bilingual("folio-empty") { Phone { FolioPreview(favorites: []) } }
+            + GallerySheet.bilingual("notes") { Phone { NotesPreview(entries: JournalSample.entries) } }
+            + GallerySheet.bilingual("notes-empty") { Phone { NotesPreview(entries: []) } }
     }
 }
 
-struct FolioPreview: View {
-    let favorites: [String]
+struct NotesPreview: View {
+    let entries: [LogEntry]
 
     var body: some View {
-        PersonalFolio(catalog: Sample.catalog, favorites: favorites.compactMap(Sample.catalog.recipe), creations: [], revisions: [:],
-                      entries: favorites.isEmpty ? [] : JournalSample.entries, open: { _ in }, browse: {}, write: {}, log: {},
-                      read: { _ in }, settings: {})
+        NotesScreen(catalog: Sample.catalog, entries: entries, log: {}, read: { _ in })
     }
 }
 

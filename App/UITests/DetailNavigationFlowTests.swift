@@ -44,8 +44,6 @@ final class DetailNavigationFlowTests: XCTestCase {
 
     @MainActor func testJournalDetailReturnsToTheSameTimelinePosition() {
         let app = launch(route: "xiaojiudan://tab/journal", journal: true)
-        XCTAssertTrue(app.buttons["folio.journal"].waitForExistence(timeout: 10))
-        app.buttons["folio.journal"].tap()
         let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS '金汤力' AND label CONTAINS '颗星'")).firstMatch
         XCTAssertTrue(app.buttons["记一杯"].waitForExistence(timeout: 10))
         for _ in 0..<5 where !entry.isHittable { app.swipeUp() }

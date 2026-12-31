@@ -188,6 +188,7 @@ public struct PigmentCrayon {
             for line in lines { stroke(line, width: thick * (0.9 + dice.next() * 0.2), tip, press: 0.88 + dice.next() * 0.14) }
         }
         for line in study.lines { stroke(Self.shaky(line, 1.1, &dice), width: bold * 0.62, ink, press: 0.80 + dice.next() * 0.1) }
+        for line in study.foam { stroke(Self.shaky(line, 1.2, &dice), width: bold * 0.7, ink, press: 0.86) }
         for line in study.outline {
             stroke(Self.shaky(line, 1.6, &dice), width: bold, ink, press: 0.95)
             stroke(Self.shaky(line, 3.4, &dice), width: bold * 0.6, ink, press: 0.72)
@@ -213,14 +214,16 @@ public struct CrayonStudy: Sendable {
     public typealias Spot = SIMD2<Double>
     /// The crayons in the box, bright ones only.
     static let box = ["#FFE03A", "#FFBE1C", "#FF8C1A", "#F2551E", "#E0252C", "#B0163C", "#FF7FA8", "#C92C7C", "#7D3FA6", "#472A6B", "#2C6BD9", "#4FB4EE", "#12BDBE",
-                      "#3AA648", "#1F7038", "#B2D235", "#E4E33C", "#F0BE7E", "#A65E2A", "#542A1C", "#28232B", "#A9CDEA", "#FFD2B8"].map { RGB(hex: $0) }
-    static let labs = box.map(\.lab), tan = 17, shade = 21
+                      "#3AA648", "#1F7038", "#B2D235", "#E4E33C", "#F0BE7E", "#A65E2A", "#542A1C", "#28232B", "#A9CDEA", "#FFD2B8", "#FCE694"].map { RGB(hex: $0) }
+    static let labs = box.map(\.lab), tan = 17, shade = 21, cream = 23
 
     /// The part of the page it was made from, in cells of `step` units.
     let area: CGRect, step: Double, wide: Int, high: Int
     var solid: [Bool], used: [Int]
     private var crayons: [Int8]
     private(set) var outline: [[Spot]] = [], lines: [[Spot]] = []
+    /// Foam that stands over the rim: the loops of a cloud, drawn thin and quick.
+    private(set) var foam: [[Spot]] = []
 
     /// The crayons it is mostly made of, and whether there is hardly any colour in it.
     public var chief: [RGB] { let all = used.reduce(0, +); return Self.box.indices.filter { used[$0] * 7 > all && $0 != Self.shade }.map { Self.box[$0] } }
@@ -257,6 +260,89 @@ public struct CrayonStudy: Sendable {
         outline = trace()
         Self.blur(&seen, w, h, 1)
         lines = edges(seen)
+        if let guide = cup.plate.flatMap(PlateGuide.init), guide.crowned { crown(cup, guide) }
+    }
+
+    /// The outline of a glass with white foam over it is one smooth tube. Anybody with a crayon draws three things instead: the
+    /// glass up to its rim, a cloud that is wider than it, and a straw in the cloud.
+    private mutating func crown(_ cup: PigmentEasel.Cup, _ guide: PlateGuide) {
+        let turn = cup.degrees * .pi / 180, foot = Spot(cup.body.midX, cup.body.maxY)
+        func page(_ x: Double, _ y: Double) -> Spot {
+            let p = Spot(cup.picture.minX + x * cup.picture.width, cup.picture.minY + y * cup.picture.height) - foot
+            return foot + Spot(p.x * cos(turn) - p.y * sin(turn), p.x * sin(turn) + p.y * cos(turn))
+        }
+        // How wide the picture is in every row over the rim.
+        let unit = step / cup.picture.width, middle = guide.rim.midX, mouth = guide.rim.midY, half = guide.rim.width / 2
+        var straw: (left: Double, right: Double, top: Double)?, top = mouth, widest = half
+        for y in stride(from: (cup.body.minY - cup.picture.minY) / cup.picture.height, to: mouth, by: unit) {
+            let row = stride(from: middle - half * 1.6, through: middle + half * 1.6, by: unit).filter { x in
+                let at = page(x, y), i = Int((at.x - area.minX) / step), j = Int((at.y - area.minY) / step)
+                return i >= 0 && j >= 0 && i < wide && j < high && solid[j * wide + i]
+            }
+            guard let left = row.first, let right = row.last else { continue }
+            if right - left < half * 0.5, top == mouth {
+                if straw == nil { straw = (left, right, y) }
+            } else {
+                top = min(top, y)
+                widest = max(widest, (right - left) / 2)
+            }
+        }
+        // The cloud: puffs along an arch from one side of the rim over the top to the other.
+        let across = max(widest * 1.12, half * 1.3), tall = max(mouth - top, half * 0.7) * 1.04, puffs = 8
+        func arch(_ t: Double) -> Spot { Spot(middle - cos(t) * across * 0.84, mouth - half * 0.1 - max(0, sin(t)) * tall * 0.80 + (sin(t) < 0 ? -sin(t) * half * 0.3 : 0)) }
+        var cloud: [Spot] = []
+        for k in 0..<puffs {
+            let from = -0.32 + (Double.pi + 0.64) * Double(k) / Double(puffs), to = from + (Double.pi + 0.64) / Double(puffs), a = arch(from), b = arch(to)
+            let along = b - a, out = Spot(along.y, -along.x), round = [0.52, 0.60, 0.50, 0.58][k % 4]
+            for s in stride(from: 0.0, to: 1, by: 0.06) { cloud.append(a + along * (0.5 - 0.62 * cos(s * .pi)) + out * (sin(s * .pi) * round)) }
+        }
+        cloud.append(arch(Double.pi + 0.32))
+        // Under the puffs the foam hangs a little over the glass.
+        let hem = (0...8).map { k -> Spot in let s = Double(k) / 8, x = arch(Double.pi + 0.32).x * (1 - s) + arch(-0.32).x * s; return Spot(x, arch(-0.32).y + sin(s * .pi) * half * 0.12 + (k % 2 == 0 ? 0 : half * 0.05)) }
+        let ring = cloud + hem
+        func within(_ p: Spot) -> Bool {
+            var odd = false, j = ring.count - 1
+            for i in ring.indices {
+                let a = ring[i], b = ring[j]
+                if (a.y > p.y) != (b.y > p.y), p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x { odd.toggle() }
+                j = i
+            }
+            return odd
+        }
+        let (c, s) = (cos(-turn), sin(-turn)), low = hem.map(\.y).max() ?? mouth
+        for j in 0..<high {
+            for i in 0..<wide {
+                let k = j * wide + i, d = spot(i, j) - foot
+                let p = Spot((foot.x + d.x * c - d.y * s - cup.picture.minX) / cup.picture.width, (foot.y + d.x * s + d.y * c - cup.picture.minY) / cup.picture.height)
+                // White where the light falls on it, cream below.
+                if within(p) { solid[k] = true; crayons[k] = p.y > mouth - tall * 0.46 + (p.x - middle) * 0.35 ? Int8(Self.cream) : -1; continue }
+                if p.y < mouth { solid[k] = false; crayons[k] = -2 } else if crayons[k] == -1 || crayons[k] == Int8(Self.shade), p.y < mouth + (1 - mouth) * 0.72, solid[k] {
+                    crayons[k] = Int8(Self.cream)
+                }
+            }
+        }
+        used = Array(repeating: 0, count: Self.box.count)
+        for c in crayons where c >= 0 { used[Int(c)] += 1 }
+        // What is left of the old lines is the glass under the hem.
+        func beneath(_ p: Spot) -> Bool { let d = p - foot; return (foot.y + d.x * s + d.y * c - cup.picture.minY) / cup.picture.height > low }
+        lines = lines.filter { $0.allSatisfy(beneath) }
+        outline = outline.flatMap { path -> [[Spot]] in
+            guard let start = path.firstIndex(where: { !beneath($0) }) else { return [path] }
+            return (Array(path[start...]) + path[..<start]).split { !beneath($0) }.map(Array.init).filter { $0.count > 6 }
+        }
+        outline.append((ring + [ring[0]]).map { page($0.x, $0.y) })
+        if let straw {
+            let wide = max(straw.right - straw.left, half * 0.17) / 2, at = (straw.left + straw.right) / 2, lean = half * 0.16, end = top + tall * 0.30
+            for side in [-wide, wide] { foam.append(stride(from: 0.0, through: 1, by: 0.05).map { t in page(at + side + lean * (1 - t), straw.top + (end - straw.top) * t) }) }
+            foam.append([page(at - wide + lean, straw.top), page(at + lean, straw.top - wide * 0.4), page(at + wide + lean, straw.top)])
+        }
+        // Three curls inside it, so that it is foam and not a ball.
+        for (x, y, size) in [(-0.42, 0.34, 0.24), (0.30, 0.26, 0.28), (0.02, 0.62, 0.20)] {
+            foam.append(stride(from: 0.0, through: 1, by: 0.05).map { t in
+                let a = 0.4 + t * 5.0, r = size * half * (1 - 0.62 * t)
+                return page(middle + x * across + cos(a) * r, mouth - y * tall - sin(a) * r)
+            })
+        }
     }
 
     /// The nearest crayon to a colour turned up, or -1 to leave the paper white.
@@ -268,7 +354,7 @@ public struct CrayonStudy: Sendable {
         let loud = min(0.2, c.x > 0.7 ? chroma * 1.5 + 0.01 : chroma * 1.7 + 0.02) / chroma
         (c.y, c.z) = (c.y * loud, c.z * loud)
         var best = 0, least = Double.infinity
-        for (i, lab) in labs.enumerated() where i != shade {
+        for (i, lab) in labs.enumerated() where i != shade && i != cream {
             let d = c - lab, far = d.x * d.x * 0.45 + d.y * d.y + d.z * d.z
             if far < least { (best, least) = (i, far) }
         }

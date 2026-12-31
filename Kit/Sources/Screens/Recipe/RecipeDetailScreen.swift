@@ -13,7 +13,7 @@ public struct RecipeDetailScreen: View {
         public var catalog: Catalog
         public var versions: [Recipe]
         public var isFavorite: Bool
-        /// "我的收藏" under the heart, the first time a drink is kept.
+        /// "喜欢" under the heart, the first time a drink is kept: the name it has on the colour card.
         public var showsFavoriteHint: Bool
         public var tweaks: [RecipeTweak]
 
@@ -604,7 +604,7 @@ public struct RecipeDetailScreen: View {
 
     @ViewBuilder private var favoriteHint: some View {
         if model.showsFavoriteHint {
-            Label(L10n.tr("我的收藏"), systemImage: "heart.fill").labelStyle(InkLabelStyle())
+            Label(L10n.tr("喜欢"), systemImage: "heart.fill").labelStyle(InkLabelStyle())
                 .font(InkFont.caption(14))
                 .foregroundStyle(theme.inkSoft)
                 .padding(.horizontal, 10)
@@ -695,12 +695,13 @@ extension EnvironmentValues {
 /// A finger pulling the page down from its top. The scroll view does the moving; this only watches how far it has come, and
 /// a scroll that began further down never counts.
 @MainActor @Observable final class PagePull {
-    /// 0–1: at 1 the words are gone, and letting go folds the page.
+    /// 0–1: at 1 letting go folds the page.
     private(set) var amount = 0.0
     private(set) var isFar = false
     @ObservationIgnored private var fromTop = false
     @ObservationIgnored private var held = false
-    @ObservationIgnored private var gone = false
+    /// Let go far enough down: the words leave now, and not before, so that a page held halfway can still be read.
+    private(set) var gone = false
     /// The scroll view gives way by about half of what the finger does.
     static let reach = 76.0
 
@@ -725,10 +726,13 @@ extension EnvironmentValues {
     }
 }
 
-/// The words leave with the finger; the glass stays, for the page underneath to take over.
+/// The words grow lighter under the finger and leave when it lets go; the glass stays, for the page underneath to take over.
 private struct PulledAway: ViewModifier {
     let pull: PagePull
-    func body(content: Content) -> some View { content.opacity(1 - pull.amount) }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func body(content: Content) -> some View {
+        content.opacity(1 - pull.amount * 0.4).animation(reduceMotion ? nil : .easeOut(duration: 0.14)) { $0.opacity(pull.gone ? 0 : 1) }
+    }
 }
 
 /// The page's status in words, as a link down to the line it is about.
@@ -941,7 +945,7 @@ struct IngredientLine: View {
                 AccessibilityNotification.Announcement(more > 0 ? L10n.count("多调 {0} 杯", more) : L10n.tr("放进酒架了")).post()
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { gained = more }
             } label: {
-                Text(ingredient.kind.isBottle ? L10n.tr("放进酒架") : L10n.tr("我有")).font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
+                Text(L10n.tr("放进酒架")).font(InkFont.body(15)).foregroundStyle(theme.inkSoft)
                     .frame(minHeight: 44).contentShape(.rect)
             }
             .buttonStyle(.plain)

@@ -49,8 +49,10 @@ import kotlin.math.*
     val catalog = session.catalog
     fun saveRecipe() {
         val creation = session.cup.recipe(id, words.title(session), catalog, words) ?: return
-        val recipe = session.trial?.recipe?.let { original ->
-            creation.copy(cocktailID = original.cocktailID, sourceRecipeID = original.sourceRecipeID ?: original.id)
+        val recipe = session.trial?.let { trial ->
+            val original = trial.recipe
+            val (glass, ice) = trial.served(session.cup)
+            creation.copy(glass = glass, ice = ice, cocktailID = original.cocktailID, sourceRecipeID = original.sourceRecipeID ?: original.id)
         } ?: creation
         model.save(saveKey) {
             update { current ->

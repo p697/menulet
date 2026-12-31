@@ -8,6 +8,8 @@ struct PaperNavigation: View {
     enum Page: Int { case mix, colours, menus }
     let page: Page
     @Environment(Router.self) private var router
+    @Environment(AppModel.self) private var model
+    @Environment(\.isOpenSpread) private var isOpenSpread
     @Environment(\.inkTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -36,7 +38,8 @@ struct PaperNavigation: View {
         .frame(maxWidth: 900)
         .frame(width: fold?.lowerBound)
         .frame(maxWidth: .infinity, alignment: fold == nil ? .center : .leading)
-        .background { if typeSize.isAccessibilitySize { PaperBackground() } }
+        // Words that run on under it fade out instead of being cut in the middle of a line.
+        .background { if typeSize.isAccessibilitySize { PaperFade(edge: .bottom, length: 26).padding(.top, -26) } }
         .readsFold($fold, leaving: 320)
     }
 
@@ -44,6 +47,7 @@ struct PaperNavigation: View {
         let selected = page == target
         return Button {
             guard !selected else { return }
+            if target == .mix, page == .colours, isOpenSpread { router.selectTab(.menu); model.todayPage(router).comeBack(catalog: model.catalog); return }
             PageTurn.fade(over: reduceMotion ? 0 : 0.24) {
                 switch target {
                 case .mix:

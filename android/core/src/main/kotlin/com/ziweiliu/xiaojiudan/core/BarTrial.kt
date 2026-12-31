@@ -14,6 +14,10 @@ class BarTrial private constructor(
         round.cup.garnish.toSet() == prepared.garnish.toSet() && round.cup.ice == prepared.ice &&
         round.cup.mintLeaves == prepared.mintLeaves && round.cup.sugar == prepared.sugar
 
+    /** The counter has no hurricane, snifter or mug. Unless someone took another glass or other ice there, the recipe's own stand. */
+    fun served(cup: BarCup): Pair<Glassware, Ice> =
+        (if (cup.glass == prepared.glass) recipe.glass else cup.glass.glass) to (if (cup.ice == prepared.ice) recipe.ice else cup.ice)
+
     /** A direct pour or exact recreation opens the source recipe and never spends a personal slot. */
     fun unchanged(cup: BarCup): Boolean =
         cup.glass == prepared.glass && cup.ice == prepared.ice && cup.layer == prepared.layer &&

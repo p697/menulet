@@ -18,12 +18,40 @@ public struct PartyNight: Codable, Equatable, Sendable {
     /// Drinks already handed over.
     public var made: Set<UUID> = []
 
-    public init(menu: DrinkMenu) { self.menu = menu }
+    /// When it was last planned, handed round or ordered from. Evenings begun before this was kept know only their menu.
+    public private(set) var held: Date?
+
+    public init(menu: DrinkMenu, now: Date = .now) { (self.menu, held) = (menu, now) }
+
+    /// The day it belongs to: the one its host wrote on the menu, if that is still to come.
+    public var date: Date {
+        let held = held ?? menu.createdAt
+        return menu.date.map { max($0, held) } ?? held
+    }
+
+    /// An evening goes on past midnight. By six nobody is still sitting there, and it is not tonight any more.
+    public func isOver(now: Date = .now, calendar: Calendar = .current) -> Bool {
+        let early = DateComponents(hour: -6)
+        guard let night = calendar.date(byAdding: early, to: date), let present = calendar.date(byAdding: early, to: now) else { return false }
+        return calendar.startOfDay(for: night) < calendar.startOfDay(for: present)
+    }
+
+    /// What it goes by once it is over.
+    public var name: String {
+        menu.isUnnamed ? L10n.date(Calendar.current.date(byAdding: .hour, value: -6, to: date) ?? date, template: "MMMMd") : menu.displayTitle
+    }
+
+    /// Planned again. Once somebody has ordered, looking through it does not make it another evening.
+    public mutating func plan(now: Date = .now) { if orders.isEmpty { held = now } }
 
     /// Hands the menu to the first friend, or goes back to the drinks already asked for.
-    public mutating func invite() { stage = orders.isEmpty ? .ordering : .bar }
+    public mutating func invite(now: Date = .now) {
+        plan(now: now)
+        stage = orders.isEmpty ? .ordering : .bar
+    }
 
-    public mutating func order(_ drink: DrinkMenu.Drink, for guest: String) {
+    public mutating func order(_ drink: DrinkMenu.Drink, for guest: String, now: Date = .now) {
+        held = now
         let name = String(guest.trimmingCharacters(in: .whitespacesAndNewlines).prefix(20))
         orders.append(Order(guest: name.isEmpty ? L10n.tr("{0} 号朋友", orders.count + 1) : name, drink: drink.id))
         // Another round of something already served.
@@ -72,6 +100,14 @@ public struct PartyNight: Codable, Equatable, Sendable {
     public func served(in catalog: Catalog) -> [Round] {
         let rounds = rounds(in: catalog)
         return made.isEmpty ? rounds : rounds.filter { made.contains($0.id) }
+    }
+
+    /// Who had what of it, once each, for the menu that is kept.
+    public func had(in catalog: Catalog) -> [String: [String]] {
+        Dictionary(uniqueKeysWithValues: served(in: catalog).map { round in
+            var seen = Set<String>()
+            return (round.id.uuidString, round.orders.map(\.guest).filter { seen.insert($0).inserted })
+        })
     }
 
     public struct Supply: Identifiable, Sendable {
