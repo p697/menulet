@@ -192,8 +192,8 @@ struct PaintShelf: View {
         .overlay(alignment: .top) { if rise < 1, photo == nil { edge } }
         .buttonStyle(.plain).foregroundStyle(theme.ink)
         .frame(maxWidth: 820).frame(maxWidth: .infinity)
-        // One sheet, lying on the card's.
-        .background { PaperBackground().shadow(color: .black.opacity(theme.isNight ? 0.5 : 0.13), radius: 7, y: -2).mask { Rectangle().padding(.top, -20) } }
+        // One sheet, lying on the card's, that goes on under the page's navigation.
+        .background { PaperBackground().shadow(color: .black.opacity(theme.isNight ? 0.5 : 0.13), radius: 7, y: -2).padding(.bottom, -Self.under).mask { Rectangle().padding(.top, -20).padding(.bottom, -Self.under) } }
         .modifier(KeyboardRoom(covered: $keyboard))
         .onChange(of: searching) { _, on in if !on { query = ""; writing = false } }
         .onChange(of: supply.ready.count) { before, now in gain(now - before) }
@@ -217,9 +217,11 @@ struct PaintShelf: View {
 
     // MARK: Edge
 
+    static let under: CGFloat = 160
     private var isUp: Bool { rise > 0.5 }
-    /// 0–1 as the words of the edge give way to those of the open shelf.
-    private var turned: Double { min(max(rise * 2.6 - 0.3, 0), 1) }
+    /// The words of the edge are gone before those of the open shelf come: two of them in one place cannot be read.
+    private var before: Double { 1 - min(max(rise * 6 - 0.3, 0), 1) }
+    private var turned: Double { min(max(rise * 6 - 1.5, 0), 1) }
     private var own: [Ingredient] { ingredients.filter { supply.owned.contains($0.id) } }
 
     /// What shows of the closed shelf, over the place where the parts will be: a row of what is there.
@@ -245,9 +247,9 @@ struct PaintShelf: View {
             ZStack(alignment: .leadingFirstTextBaseline) {
                 Text(L10n.count("能调 {0} 杯", supply.ready.count))
                     .contentTransition(.numericText()).accessibilityIdentifier("shelf.count").opacity(turned)
-                if turned < 1 {
+                if before > 0 {
                     let count = own.count
-                    Text(count == 0 ? L10n.tr("还空着，拍一张就能填满") : L10n.count("{0} 样材料", count)).opacity(1 - turned).accessibilityHidden(true)
+                    Text(count == 0 ? L10n.tr("还空着，拍一张就能填满") : L10n.count("{0} 样材料", count)).opacity(before).accessibilityHidden(true)
                 }
             }
             .font(InkFont.body(16)).foregroundStyle(theme.inkSoft)
@@ -258,7 +260,7 @@ struct PaintShelf: View {
             Spacer(minLength: 0)
             ZStack(alignment: .trailingFirstTextBaseline) {
                 HStack(alignment: .firstTextBaseline, spacing: 9) { tools }.opacity(turned)
-                if turned < 1 { Text(L10n.tr("打开")).font(InkFont.body(15)).foregroundStyle(theme.accent).opacity(1 - turned).accessibilityHidden(true) }
+                if before > 0 { Text(L10n.tr("打开")).font(InkFont.body(15)).foregroundStyle(theme.accent).opacity(before).accessibilityHidden(true) }
             }
         }
         .lineLimit(1).minimumScaleFactor(0.7)

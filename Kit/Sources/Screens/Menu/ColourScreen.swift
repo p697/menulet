@@ -193,7 +193,9 @@ public struct ColourScreen: View {
     private func shelf(on page: PaintFrame, _ place: Place, rise: Double) -> some View {
         shelf(rise: rise).frame(height: max(1, filling ? page.size.height : page.size.height - place.high))
             .offset(y: filling ? 0 : place.top)
-            .frame(maxHeight: .infinity, alignment: .top).clipped()
+            .frame(maxHeight: .infinity, alignment: .top)
+            // Its paper may run on below the page, and nothing else of it.
+            .mask { Rectangle().padding(.top, -20).padding(.bottom, -PaintShelf.under) }
             .onChange(of: place.low - place.high, initial: true) { _, way in sheet.way = way }
     }
 
@@ -247,7 +249,7 @@ public struct ColourScreen: View {
     private var ledgeHeight: CGFloat {
         guard !picking else { return Self.foot }
         let height: CGFloat = switch light {
-        case .ready: ShelfEdge.height
+        case .ready: ShelfEdge.height + Self.foot
         case .mine, .creations: 54
         default: Self.foot
         }
