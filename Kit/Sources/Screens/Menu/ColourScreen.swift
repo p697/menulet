@@ -173,7 +173,11 @@ public struct ColourScreen: View {
             .environment(\.layoutDirection, .leftToRight)
             .ignoresSafeArea()
         }
-        .onChange(of: grid) { _, _ in if touch.chosen != nil || lift != 0 { calm() } }
+        .onChange(of: grid) { _, _ in
+            // The drops went away under the finger that lay on one: lifted now, it opens nothing.
+            if hand != nil { aim = ColourAim() }
+            if touch.chosen != nil || lift != 0 { calm() }
+        }
         // The system may take the finger for itself, along the edges above all.
         .onChange(of: pressing) { _, down in
             guard !down else { return }
@@ -327,7 +331,7 @@ public struct ColourScreen: View {
         return DragGesture(minimumDistance: 0)
             .updating($pressing) { _, down, _ in down = true }
             .onChanged { value in
-                guard !leaving else { return }
+                guard !leaving, sheet.held == nil, !isGliding else { return }
                 let point: CGPoint, found: Int?
                 if hand == nil {
                     point = value.startLocation
