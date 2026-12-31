@@ -143,9 +143,10 @@ struct MonthStrip: View {
         .opacity(mark?.isDrunk == false ? 0.72 : 1)
         .overlay { if isRinged { Circle().strokeBorder(day == viewing ? theme.ink : red, lineWidth: 1).padding(-2.1) } }
         .anchorPreference(key: TodayDrop.self, value: .center) { isToday ? $0 : nil }
-        .scaleEffect(isPointed ? 2.1 : isToday && landed ? 2.2 : mark?.isDrunk == true && !isRinged ? 1.28 : 1)
-        .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.55), value: isPointed)
-        .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.5), value: landed)
+        // The colour is there the moment the drop is; only its size springs.
+        .animation(reduceMotion ? nil : .spring(response: isPointed ? 0.34 : 0.42, dampingFraction: 0.52)) {
+            $0.scaleEffect(isPointed ? 2.1 : isToday && landed ? 2.2 : mark?.isDrunk == true && !isRinged ? 1.28 : 1)
+        }
     }
 
     /// Above the finger, never past either end of the page.

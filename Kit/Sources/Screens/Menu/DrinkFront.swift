@@ -225,7 +225,9 @@ struct DrinkFront: View {
     @ViewBuilder private func tale(_ today: TodayPage, _ recipe: Recipe) -> some View {
         let full = stage.poured >= 0.999, empty = stage.poured <= 0.001
         let story = TodayPage.tellings(recipe), why = recipe.id == today.pick?.id && viewing == nil ? today.reason ?? recipe.tagline : recipe.tagline
-        let texts = isTelling ? [L10n.tr("今天的颜色，留在{0}里了", L10n.date(today.day.date, template: "LLLL"))] : full ? story : [why]
+        // Settled while the last garnish still falls and the line is hidden, so it never comes up through another.
+        let tells = isTelling || full && stage.isBusy && today.isOpen && !hasColoured
+        let texts = tells ? [L10n.tr("今天的颜色，留在{0}里了", L10n.date(today.day.date, template: "LLLL"))] : full ? story : [why]
         Group {
             if large {
                 // Both are measured, so what stands below does not move when one takes the place of the other.
@@ -239,7 +241,8 @@ struct DrinkFront: View {
                     .frame(maxWidth: .infinity).frame(height: Self.tale(typeSize, Self.says(recipe, today), width: page.size.width - 2 * Self.margin) - 8).padding(.bottom, 8)
             }
         }
-        .id(texts).transition(.opacity.animation(reduceMotion ? nil : .easeOut(duration: 0.35)))
+        // Only this one line gives way in sight. Another drink's words change with the drink, never through each other.
+        .id(tells).transition(.opacity)
         .modifier(Fade(shown: stage.isBusy || !(full || empty) ? 0 : 1, over: 0.35))
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
@@ -283,7 +286,7 @@ struct DrinkFront: View {
         if !hasColoured {
             hasColoured = true
             isTelling = true
-            Task { try? await Task.sleep(for: .seconds(4)); isTelling = false }
+            Task { try? await Task.sleep(for: .seconds(4)); withAnimation(reduceMotion ? nil : .easeOut(duration: 0.35)) { isTelling = false } }
         }
     }
 
@@ -433,8 +436,8 @@ private struct BeadFlight: View {
         var body: some View {
             // Thrown `up` so high, it falls the rest of the way in the time that is left.
             let up = 44.0, down = max(1, to.y - from.y), start = 2 * up + 2 * (up * up + up * down).squareRoot()
-            // Rimmed with paper: it leaves a drink of its own colour.
-            Circle().fill(color).overlay { Circle().strokeBorder(theme.ink.opacity(0.3), lineWidth: 1) }
+            // Rimmed with paper and drawn round in ink: it leaves a drink of its own colour, and a pale one crosses pale paper.
+            Circle().fill(color).overlay { Circle().strokeBorder(theme.ink.opacity(0.5), lineWidth: 1.2) }
                 .frame(width: 22, height: 22).background { Circle().fill(theme.paper).padding(-2.5) }
                 .scaleEffect(1 - 0.66 * time)
                 .position(x: from.x + (to.x - from.x) * time, y: from.y - start * time + (start + to.y - from.y) * time * time)
