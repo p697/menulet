@@ -482,13 +482,13 @@ float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
         const float y = top + (k >> 1);
         if (y < 0 || y >= rows) { continue; }
         // Some rows hold a drop less than others and space them wider, so that any number makes a whole sheet.
-        const int first = int(y) * total / rows, length = (int(y) + 1) * total / rows - first;
-        const float wide = float(columns) / max(length, 1);
-        const float2 c = float2(floor(q.x / wide - .5f) + (k & 1), y);
-        if (c.x < 0 || c.x >= length) { continue; }
+        const int first = int(y) * total / rows, held = (int(y) + 1) * total / rows - first;
+        const float pitch = float(columns) / max(held, 1);
+        const float2 c = float2(floor(q.x / pitch - .5f) + (k & 1), y);
+        if (c.x < 0 || c.x >= held) { continue; }
         const int n = first + int(c.x);
         const float s = hash(c + 3.1f), s2 = hash(c * 1.7f + 11.f), s3 = hash(c.yx * 2.3f + 5.f);
-        const float2 center = float2((c.x + .5f) * wide, y + .5f) + (float2(s, s2) - .5f) * .16f;
+        const float2 center = float2((c.x + .5f) * pitch, y + .5f) + (float2(s, s2) - .5f) * .16f;
         const float2 v = q - center;
         if (dot(v, v) > .50f) { continue; }
         const float angle = atan2(v.y, v.x);
