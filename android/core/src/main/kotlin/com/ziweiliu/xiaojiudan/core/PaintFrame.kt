@@ -54,6 +54,11 @@ class PaintFrame {
         put(68, stream.color)
         put(71, water.x0, water.y0, water.cell * water.across, water.cell * water.down, water.wide.toDouble(), water.tall.toDouble())
         put(77, rest.surface)
+        // How far its colour has climbed a cup nobody can see into, and whether that is the cold.
+        put(80, if (rest.isOpaque) poured else 0.0, if (drink.isCold) 1.0 else 0.0)
+        // Where the wall stands at the height of the full drink, as drawn: a little outside the room in it.
+        val shoulder = cut.profile.first()[0]
+        put(82, cut.halfWidth(shoulder) / 100 + .010, cut.middle(shoulder) / 100)
 
         out = marks
         for (n in 0 until min(MARKS, drink.washes.size)) {
@@ -97,7 +102,7 @@ class PaintFrame {
     }
 
     companion object {
-        const val COUNT = 80
+        const val COUNT = 84
         const val MARKS = 12
         const val DROPS = 16
         const val FRUIT = 4

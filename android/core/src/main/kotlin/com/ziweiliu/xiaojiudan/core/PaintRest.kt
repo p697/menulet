@@ -28,6 +28,20 @@ data class PaintRest(
     /** How far from above the glass is seen: 0 is from the side. */
     val tilt get() = (rim[3] / max(rim[2], .01)).coerceIn(.06, .30)
 
+    /**
+     * The height of the surface as the glass fills. One that hides its drink is as good as full of ice to begin with: the
+     * surface comes into its mouth with the first drops and rises there.
+     */
+    fun levels(cut: PaintCut): List<Double> {
+        val levels = cut.levels()
+        if (!isOpaque) return levels
+        val low = rim[1] + rim[3] * 1.7; val high = min(levels.last(), rim[1] + rim[3] * .45)
+        return levels.indices.map { low + (high - low) * it / (levels.size - 1) }
+    }
+
+    /** The lowest a lump sinks: past the edge of a mouth it would be out of sight. */
+    fun floor(cut: PaintCut): Double = if (isOpaque) rim[1] + rim[3] * 2.6 else cut.profile.last().let { it[0] / 100 + it[3] * it[1] / 100 * .25 }
+
     /** The lumps of this drink, each at its place in the finished picture. */
     fun ice(kind: Ice, cut: PaintCut, levels: List<Double>): List<PourIce> {
         val top = levels.last(); val floor = levels.first(); val ice = ArrayList<PourIce>()
@@ -44,7 +58,14 @@ data class PaintRest(
                 // Metal and china do not show how it lies.
                 if (ice.isEmpty()) for (k in 0 until 3) add(cut.cx / 100 + (k - 1) * wide * .5, top + wide * .10 * (k % 2), wide * .30, any())
             }
-            Ice.crushed -> {
+            Ice.crushed -> if (isOpaque) {
+                // Heaped in the mouth, highest in the middle.
+                val half = min(.042, rim[2] * .17)
+                for (k in 0 until 16) {
+                    val ring = if (k < 9) 1.0 else if (k < 15) .55 else 0.0; val angle = k * 2.4
+                    add(rim[0] + cos(angle) * rim[2] * .72 * ring, rim[1] + rim[3] * (.75 + .5 * sin(angle)) * ring - half * (1 - ring) * 1.6, half * (.86 + .28 * random.next()), any(), round = .42, rough = 1.0)
+                }
+            } else {
                 val deep = min(floor - top, wide * 2.3); val half = sqrt(2 * wide * deep * .66 / (16 * 4)).coerceIn(.018, .042)
                 var y = top - half * .15; var line = 0
                 while (ice.size < 16 && y < floor - half) {

@@ -29,7 +29,7 @@ class PaintShadersTest {
     /** Packed by fours, each number is read from the place it was written to. */
     @Test fun numbersArePackedByFours() {
         val packed = PaintShaders.DRINK
-        assert("uniform float4 a[20]" in packed)
+        assert("uniform float4 a[21]" in packed)
         assert("float level = a[2].x, halfWidth = max(a[2].y, .001)" in packed)
         assert(Regex("""\ba\[\d+](?!\.[xyzw]\b)""").findAll(packed).count() == 1)
         // A phone compares numbers of one kind only, and knows no number called 1f.

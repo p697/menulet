@@ -110,6 +110,8 @@ class PaintDrink private constructor(recipe: Recipe, catalog: Catalog, val cut: 
     data class Band(val row: Double, val side: Double, val color: Pigment)
 
     val id: String = recipe.id
+    val rest: PaintRest = measured ?: PaintRest.of(cut)
+    internal val levels = rest.levels(cut)
     val paints: List<Paint> = recipe.items.filterNot { it.optional }.map {
         val ingredient = catalog[it.ingredient]
         Paint(it, Pigment.of(ingredient?.color ?: "#EBF2F2"), max(1.2, it.amount.millilitres ?: 0.0), PourFlow.of(it, ingredient?.kind))
@@ -119,7 +121,6 @@ class PaintDrink private constructor(recipe: Recipe, catalog: Catalog, val cut: 
     val marks: List<Double>
     /** Seconds each paint takes by hand. A dash is over quickly, but not before its name can be read. */
     val beats: List<Double>
-    internal val levels = cut.levels()
     val washes: List<Wash>
     /** The colour the drink is known by: its shadow, and the light around it at night. */
     val signature: Pigment
@@ -127,15 +128,16 @@ class PaintDrink private constructor(recipe: Recipe, catalog: Catalog, val cut: 
     val drop: Pigment
     private val finished: Pigment
     val band: Band?
-    val rest: PaintRest = measured ?: PaintRest.of(cut)
     /** What lies in the glass before the first bottle, and what goes on after the last. */
     val iceKind: Ice = recipe.ice
     val garnish: List<Garnish> = recipe.garnish.filterNot { it == Garnish.saltRim || it == Garnish.sugarRim }
     /** Whole lumps, where the finished picture has them. */
     internal val ice: List<PourIce> = rest.ice(recipe.ice, cut, levels)
     val hasIce get() = ice.isNotEmpty()
-    /** Metal, wood or china: what is in it is seen only from above. */
+    /** Metal, wood or china: what is in it is seen only from above, and its own colour climbs with the drink instead. */
     val isOpaque get() = rest.isOpaque
+    /** Whether a cup of metal or clay frosts over with it. */
+    val isCold get() = iceKind != Ice.none && iceKind != Ice.hot
     internal val foams = recipe.look.foam && !rest.isOpaque
     internal val bubbles = recipe.look.bubbles && !rest.isOpaque
     /** The picture's own colours from the surface down, as what they take from the light. */

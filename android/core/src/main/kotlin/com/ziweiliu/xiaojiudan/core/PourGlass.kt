@@ -94,6 +94,7 @@ class PourGlass(val drink: PaintDrink, cells: Int = 58) {
     private val spout = drink.cut.cx / 100 - drink.cut.profile.first()[1] / 100 * .35
     private val bottom = drink.levels.first()
     private val rowsTaken = drink.rowsTaken
+    private val floor = drink.rest.floor(drink.cut)
 
     fun middle(y: Double) = drink.cut.middle(y * 100) / 100
     fun halfWidth(y: Double): Double {
@@ -535,9 +536,9 @@ class PourGlass(val drink: PaintDrink, cells: Int = 58) {
         val done = isFull && !isDrinking
         // The finished picture is not disturbed by what lies under it.
         if (done && gate >= 1 && loose <= 0) return
-        val home = if (isDrinking) 0.0 else if (done) (if (dressing == Dressing.Done) 1.0 else .8) else ease(.62, 1.0, poured) * .45; val end = drink.cut.profile.last()
+        val home = if (isDrinking) 0.0 else if (done) (if (dressing == Dressing.Done) 1.0 else .8) else ease(.62, 1.0, poured) * .45
         give = if (done && dressing == Dressing.Done && !held && water.energy < .06) min(1.0, give + dt * .7) else 0.0
-        room.rim = rimY; room.floor = end[0] / 100 + end[3] * end[1] / 100 * .25; room.level = level
+        room.rim = rimY; room.floor = floor; room.level = level
         room.isWet = poured > .001; room.isDone = done
         room.home = if (done && held) home * .5 else home; room.give = give; room.calm = calm
         PourIce.step(ice, dt, room)

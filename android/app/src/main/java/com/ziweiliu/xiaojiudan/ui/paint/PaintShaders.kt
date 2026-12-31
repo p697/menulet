@@ -27,7 +27,7 @@ internal object PaintShaders {
      * writes it, but a phone gives each of those the room of four.
      */
     const val DRINK_SOURCE = """
-        uniform float a[80];
+        uniform float a[84];
         uniform float4 marked[24];  // per mark: from, to, strength; rgb
         uniform float4 flying[32];  // per drop: x, y, radius, flat; rgb
         uniform float4 fruit[8];    // per piece: its box; across, up, turn, there
@@ -96,6 +96,8 @@ internal object PaintShaders {
             float tip = a[56], bowl = a[57];     // from how far above it is seen; the widest half of the glass
             // The stream is 58 to 70: x, top, head, how open; width, thick; side x, y0, y1, on; rgb. The water's grid is 71 to 76.
             float3 lid = float3(a[77], a[78], a[79]);
+            float climbed = a[80], cold = a[81]; // how far its own colour has come up a cup nobody can see into, and whether it frosts
+            float2 shoulder = float2(a[82], a[83]); // the wall at the height of the full drink: half its width, and its middle
 
             // Past its own end there is no canvas, only the page.
             if (position.y >= fade) { return half4(0); }
@@ -127,7 +129,8 @@ internal object PaintShaders {
                 laid = max(laid, step(f.x, i.x) * step(i.x, f.z) * step(f.y, i.y) * step(i.y, f.w));
             }
             float crusted = crust ? 1 - smoothstep(.016, .024, abs(lip)) * 1. : 0.;
-            float gar = cut.b * laid * (1 - crusted);
+            // Salt is part of the glass, a slice of fruit that hangs over it is not.
+            float gar = cut.b * laid * (1 - crusted * (1 - smoothstep(.35, .65, cut.b)));
             float2 other = float2(2 * axis - i.x, i.y);
             bool mirrored = gar > .02 && inside(other) > .5;
             float2 bare = mirrored ? other : i;
@@ -135,7 +138,11 @@ internal object PaintShaders {
             // Heaped ice and leaves over the mouth are no part of the glass.
             float heap = step(i.y, rim.y) * smoothstep(.004, .010, lip) * (1 - crusted);
             float obj = kept.r * (1 - heap);
-            if (mirrored) { obj *= 1 - smoothstep(.02, .10, kept.b * laid); }
+            if (mirrored) { obj *= (1 - smoothstep(.02, .10, kept.b * laid)) * (1 - crusted); }
+            // From the mouth down to where the drink will stand the wall is known only by its two ends.
+            float neck = clamp((i.y - rim.y) / max(brim - rim.y, .001), 0., 1.);
+            float flank = opaque ? 1. : abs(abs(i.x - mix(rim.x, shoulder.y, neck)) - mix(rim.z, shoulder.x, neck));
+            float necked = step(rim.y, i.y) * step(i.y, brim + .006);
 
             // Once the drink is whole the print comes up entire, its own hand-laid washes included.
             // Colour takes where the last thing landed and spreads from there.
@@ -209,13 +216,16 @@ internal object PaintShaders {
                 float room = smoothstep(.0035, .0095, mirrored ? wall(bare) : inner);
                 float base = smoothstep(-.007, -.002, ring(i - bottom.xy, bottom.zw)) * step(bottom.y, i.y);
                 float over = step(i.y, rim.y + rim.w * arc) * step(abs(mouth.x), rim.z);
-                float lines = max(max(1 - max(room, opaque ? over * smoothstep(-.006, -.010, lip) : 0.), 1 - smoothstep(.0035, .0075, abs(lip))), max(base, crusted));
+                float lines = max(max(1 - max(room, opaque ? over * smoothstep(-.006, -.010, lip) : 0.), 1 - smoothstep(.0035, .0075, abs(lip))), max(max(base, crusted), necked * (1 - smoothstep(.007, .013, flank))));
                 float3 plain = art(bare);
                 float lum = dot(plain, float3(.3, .59, .11)), soften = max(blurAt(bare), .02), vivid = max(plain.r, max(plain.g, plain.b)) - min(plain.r, min(plain.g, plain.b));
-                float line = clamp((soften - lum) * 6, 0., 1.) * smoothstep(.04, .13, 1 - lum) * (1 - .72 * smoothstep(.15, .40, vivid)) * lines;
+                // What is heaped over a cup hides the far side of its mouth.
+                float veiled = opaque && cold > .5 ? 1 - smoothstep(-.35, -.15, mouth.y / rim.w) : 0.;
+                float line = (1 - veiled) * clamp((soften - lum) * 6, 0., 1.) * smoothstep(.04, .13, 1 - lum) * (1 - .72 * smoothstep(.15, .40, vivid)) * lines;
                 // Where fruit hides both sides of the mouth it is drawn on from what is known of it.
-                float drawn = max(line, (mirrored && kept.b > .1 ? .5 : .16) * exp(-sq(lip / .0016)) * (.55 + .9 * g1) * within);
-                float3 pencil = mix(float3(1), float3(.17, .21, .20), drawn * .80 * max(obj, step(abs(lip), .006)));
+                float unseen = necked * (1 - smoothstep(.2, .6, obj)), hand = (.55 + .9 * g1) * within;
+                float drawn = max(line, max((mirrored && (kept.b > .1 || crusted > .5) ? .5 : mix(.16, .5, veiled)) * exp(-sq(lip / .0016)), unseen * .5 * exp(-sq(flank / .0016))) * hand);
+                float3 pencil = mix(float3(1), float3(.17, .21, .20), drawn * .80 * max(obj, max(step(abs(lip), .006), unseen * step(flank, .006))));
 
                 // The surface is the mouth seen again lower down: an ellipse from wall to wall, level once the glass is still.
                 float shy = .0030 * smoothstep(.42, .74, cloud(i * 7 + 60)) + .0010 * g2;
@@ -353,6 +363,20 @@ internal object PaintShaders {
                 col *= mix(g, g * pencil, .55 * here + 1 - here);
                 col *= mix(float3(1), dryIce, (1 - under) * (1 - lost));
 
+                // Copper, silver and clay hide the drink and take on its cold instead: their colour comes up with the level behind an
+                // edge of frost, with the drops that stand on them.
+                if (opaque && climbed > .001) {
+                    float around = (i.x - axis) / max(bowl * 1.12, .001), sag = rim.w * sqrt(max(0., 1 - around * around));
+                    float tideline = mix(foot + .015, rim.y - rim.w * 1.2, climbed) + sag + (g1 - .5) * .050 + (g2 - .5) * .022;
+                    float metal = max(obj, crusted) * (1 - gar) * smoothstep(-.0050, .0015, lip), beneath = i.y - tideline;
+                    float3 itself = min(art(bare) * 1.012, 1.);
+                    // Frost is thickest where it has just formed, and fine as salt at its edge.
+                    float rime = cold * exp(-max(beneath, 0.) / .045) * smoothstep(-.030, .004, beneath + (grain(i * 210) - .5) * .030);
+                    float3 frosted = mix(itself, 1 - (1 - itself) * float3(.34, .26, .22), rime * (.62 + .5 * (g2 - .4)));
+                    col = mix(col, ground * frosted, metal * smoothstep(-.004, .014, beneath + (grain(i * 150) - .5) * .012));
+                    col *= 1 - rime * metal * float3(.10, .055, .030) * (1 - smoothstep(0., .014, beneath));
+                }
+
                 // The pour, one loaded brush stroke. It leaves the bottle broad and thins as it falls.
                 if (a[61] > .001) {
                     float sx = a[58], t0 = a[59], hd = a[60], thick = a[63];
@@ -403,7 +427,7 @@ internal object PaintShaders {
                     float3 piece = cutAt(u);
                     // Metal and clay hide the drink but not what stands over the rim, which there belongs to the fruit.
                     float2 above = u - rim.xy;
-                    float solid = smoothstep(.30, .62, max(piece.b, opaque ? piece.r * step(above.y, -rim.w * sqrt(max(0., 1 - sq(above.x / rim.z)))) : 0.)) * g.w * (crust ? smoothstep(.016, .024, abs(ring(u - rim.xy, rim.zw))) : 1.)
+                    float solid = smoothstep(.30, .62, max(piece.b, opaque ? piece.r * step(above.y, -rim.w * sqrt(max(0., 1 - sq(above.x / rim.z)))) : 0.)) * g.w * (crust ? max(smoothstep(.016, .024, abs(ring(u - rim.xy, rim.zw))), smoothstep(.35, .65, piece.b)) : 1.)
                         // What hangs into the drink is not clean enough to fall with the rest.
                         * (1 - smoothstep(.002, .006, wall(u)) * smoothstep(-.006, 0., u.y - level + oval * halfWidth));
                     col = mix(col, clean * min(art(u) * 1.012, 1.), solid);
