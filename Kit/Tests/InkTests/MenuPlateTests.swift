@@ -65,6 +65,17 @@ struct MenuPlateTests {
         #expect(edges.filter { $0 < 0.7 }.count * 10 > edges.count * 9)
     }
 
+    /// Between the pineapple, the ice and the umbrella there is nothing, and so no paper either.
+    @Test func theAirAmongTheGarnishIsClear() throws {
+        let film = try film("blue_hawaii"), unit = Double(film.side) / 100
+        func alpha(_ x: ClosedRange<Double>, _ y: ClosedRange<Double>) -> [UInt8] {
+            (Int(y.lowerBound * unit)...Int(y.upperBound * unit)).flatMap { row in (Int(x.lowerBound * unit)...Int(x.upperBound * unit)).map { film.alpha[row * film.side + $0] } }
+        }
+        #expect(alpha(51.5...53, 8...11).allSatisfy { $0 == 0 })
+        #expect(alpha(64.4...65.4, 14.6...15.6).allSatisfy { $0 == 0 })
+        #expect(alpha(50...53, 14...17).allSatisfy { $0 > 200 }, "The ice stays")
+    }
+
     /// Cream and slush heaped over the rim are as solid as the drink under them, lights and all; the empty rim beside them is glass.
     @Test(arguments: [("pina_colada", 0.0...0.1), ("missionarys_downfall", 0.0...0.02), ("gin_tonic", 0.9...1.0)]) func heapedCreamIsSolid(_ key: String, _ clear: ClosedRange<Double>) throws {
         let film = try film(key), cut = try #require(PaintCut.all[key]), surface = try #require(cut.profile.first), unit = Double(film.side) / 100
