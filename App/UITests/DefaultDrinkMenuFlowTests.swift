@@ -154,7 +154,6 @@ final class DefaultDrinkMenuFlowTests: XCTestCase {
     /// A finger that has moved the print has not tapped it.
     @MainActor func testASlowPullOnTheFirstPrintIsNoTap() {
         let app = launch()
-        app.openPrint("DC27A301-6373-4E04-983D-38A8A0B2D101")
         let print = app.buttons["menus.open.DC27A301-6373-4E04-983D-38A8A0B2D101"]
         XCTAssertTrue(print.waitForExistence(timeout: 8))
         let start = print.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
