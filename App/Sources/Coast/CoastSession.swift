@@ -961,9 +961,10 @@ import Observation
     }
 
     func personalRecipe(id: String, name: String, in catalog: Catalog) -> Recipe? {
-        guard linkedRecipe == nil, var item = cup.recipe(id: id, name: name, catalog: catalog) else { return nil }
-        if isTrial, let template = draft.template, let source = catalog.recipe(template),
-           draft.trialSource == nil || draft.trialSource == exercise?.target {
+        guard linkedRecipe == nil else { return nil }
+        let source = isTrial && (draft.trialSource == nil || draft.trialSource == exercise?.target) ? draft.template.flatMap(catalog.recipe) : nil
+        guard var item = cup.recipe(id: id, name: name, catalog: catalog, served: source == nil ? nil : exercise?.served(cup)) else { return nil }
+        if let source {
             item.cocktailID = source.cocktailID
             item.sourceRecipeID = source.sourceRecipeID ?? source.id
         }
