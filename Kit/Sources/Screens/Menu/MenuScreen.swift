@@ -360,11 +360,16 @@ struct PaintOpening: ViewModifier {
     func body(content: Content) -> some View {
         content
             .task(id: [today?.day.key, today?.pick?.id ?? deck.first?.id]) {
-                let isNewDay = DrinkDeck.shared.opened != today?.day
-                guard stage.drink == nil || isNewDay, let first = (today?.pick ?? deck.first).flatMap({ PaintDrink.of($0, catalog: catalog) }) else { return }
+                guard let first = (today?.pick ?? deck.first).flatMap({ PaintDrink.of($0, catalog: catalog) }) else { return }
+                let shelf = DrinkDeck.shared
+                // Another drink for the same day waits until the finger has let go.
+                while stage.drink != nil, shelf.opened == today?.day, stage.isTouched {
+                    if (try? await Task.sleep(for: .milliseconds(200))) == nil { return }
+                }
+                guard shelf.awaits(first, today: today, on: stage) else { return }
                 // Last night's glass goes back on the shelf.
-                if isNewDay { DrinkDeck.shared.follow([]) }
-                DrinkDeck.shared.opened = today?.day
+                if shelf.opened != today?.day { shelf.follow([]) }
+                (shelf.opened, shelf.placed) = (today?.day, first.id)
                 stage.show(first, entrance: today?.isOpen == false ? .painted : .waiting)
                 if deck.count > 1 { stage.warm([deck[1].id, deck[deck.count - 1].id]) }
             }
