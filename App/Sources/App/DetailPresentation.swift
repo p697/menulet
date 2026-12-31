@@ -55,6 +55,7 @@ struct DetailPresentation: View {
                     DetailDestination(route: route).environment(\.foldBack, nil).paperBack().inkZoomDestination(route.source)
                 }
         }
+        .modifier(KeptGlass())
         .environment(\.closeEmbeddedDetail, close)
         .modifier(FlowPresentations(owner: .detail, zoom: zoom))
         .environment(\.inkZoom, zoom)

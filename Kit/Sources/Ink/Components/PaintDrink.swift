@@ -90,12 +90,14 @@ public struct PaintDrink: Identifiable, Sendable {
         self.id = recipe.id
         self.paints = paints
         self.cut = cut
+        let rest = PaintRest.all[recipe.id] ?? PaintRest(cut)
+        self.rest = rest
+        levels = rest.levels(cut)
         let total = paints.reduce(0) { $0 + $1.volume }
         var filled = 0.0
         marks = paints.map { filled += $0.volume; return min(1, filled / total) }
         let whole = min(8, max(5, 3.5 + 0.8 * Double(paints.count)))
         beats = paints.map { max(0.55, whole * $0.volume / total) }
-        levels = cut.levels()
         // Water leaves little more than its edge.
         washes = zip(paints, marks).map { Wash(mark: $1, color: Self.stain($0), strength: $0.isClear ? 0.26 : 1) }
         let look = recipe.look.colors.map(RGB.init(hex:))
@@ -114,8 +116,6 @@ public struct PaintDrink: Identifiable, Sendable {
         } else { band = nil }
         let part = paints[paints.count - 1].volume / total
         isLayered = band != nil || paints[paints.count - 1].flow == .syrup && part > 0.08 && paints.count > 1
-        let rest = PaintRest.all[recipe.id] ?? PaintRest(cut)
-        self.rest = rest
         iceKind = recipe.ice
         garnish = recipe.garnish.filter { $0 != .saltRim && $0 != .sugarRim }
         foams = recipe.look.foam && !rest.isOpaque
@@ -131,8 +131,10 @@ public struct PaintDrink: Identifiable, Sendable {
     }
 
     var rim: (x: Double, y: Double, rx: Double, ry: Double) { (rest.rim[0], rest.rim[1], rest.rim[2], rest.rim[3]) }
-    /// Metal, wood or china: what is in it is seen only from above.
+    /// Metal, wood or china: what is in it is seen only from above, and its own colour climbs with the drink instead.
     var isOpaque: Bool { rest.isOpaque }
+    /// It frosts over as it fills.
+    var isCold: Bool { iceKind != .none && iceKind != .hot }
     /// What is laid on top is let down gently.
     func flow(of index: Int) -> PourFlow { floats[index] ? .float : paints[index].flow }
     /// The layer going in at this point, or the last one, and the row it lies on.
