@@ -205,7 +205,7 @@ import kotlinx.coroutines.withContext
         AlertDialog(onDismissRequest = { if (!busy) { preview.close(); prepared = null } }, title = { Text(tr("导入预览")) }, text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val counts = preview.counts
-                Text("${words.tr("酒柜")} ${counts.cabinet} · ${words.tr("收藏")} ${counts.favorites}\n${words.tr("配方")} ${counts.recipes} · ${words.tr("记录")} ${counts.journal} · ${words.tr("酒单")} ${counts.menus}")
+                Text("${words.tr("酒柜")} ${counts.cabinet} · ${words.tr("收藏")} ${counts.favorites}\n${words.tr("配方")} ${counts.recipes} · ${words.tr("记录")} ${counts.journal} · ${words.tr("酒单")} ${counts.menus}" + if (counts.pours > 0) " · ${words.tr("倒过")} ${counts.pours}" else "")
                 Text(tr("现有内容会保留，重复项目不会再次添加。"))
                 if (preview.missingPhotos > 0) Text(words.tr("缺少照片：{0}", preview.missingPhotos))
                 Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(updateNewer, { updateNewer = it }); Text(tr("用备份中较新的版本更新配方和酒单"), style = MaterialTheme.typography.bodySmall) }

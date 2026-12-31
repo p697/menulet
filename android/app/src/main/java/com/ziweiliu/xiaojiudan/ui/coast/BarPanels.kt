@@ -125,9 +125,6 @@ import kotlin.math.*
             }
         }
     }
-    PlusSaveGate(model, saveKey, catalog, creation = {
-        CupBookplate(session.cup, catalog, words.title(session), session.finished)
-    }, retry = ::saveRecipe)
 }
 
 @Composable internal fun NameCup(session: BarSession, busy: Boolean, onSave: (String) -> Unit) {

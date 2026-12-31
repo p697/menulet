@@ -7,7 +7,7 @@ enum class AtlasTopic(val label: String) {
 }
 
 class CocktailAtlas(
-    catalog: Catalog, showNonAlcoholic: Boolean, hasPlus: Boolean, tried: Set<String>, favorites: Set<String>,
+    catalog: Catalog, showNonAlcoholic: Boolean, tried: Set<String>, favorites: Set<String>,
 ) {
     data class Plate(val recipe: Recipe, val figure: Int, val versioned: Boolean, val stamped: Boolean)
     private val chapters: Map<AtlasTopic, List<Plate>>
@@ -31,7 +31,7 @@ class CocktailAtlas(
                 val entries = when (topic) {
                     AtlasTopic.all -> plates
                     AtlasTopic.variants -> variants
-                    AtlasTopic.zero -> if (hasPlus) plates.filter { it.recipe.isNonAlcoholic } else emptyList()
+                    AtlasTopic.zero -> plates.filter { it.recipe.isNonAlcoholic }
                     AtlasTopic.tried -> plates.filter { it.stamped }
                     AtlasTopic.favorites -> plates.filter { it.recipe.id in favorites }
                     else -> plates.filter {

@@ -81,7 +81,7 @@ class MenuLayoutTest {
 
     @Test fun measuredPagesProtectCopyFromViewerControls() {
         // The painted sheets have their own approved margins (PrintLayoutTest).
-        for (style in MenuPosterStyle.entries - MenuPosterStyle.prints) for (count in listOf(1, 3, 5, 9)) for (title in listOf(true, false)) {
+        for (style in PaintedStyles.choices - PaintedStyles.ready) for (count in listOf(1, 3, 5, 9)) for (title in listOf(true, false)) {
             val source = menu(count).withPosterStyle(style).copy(subtitle = "今晚五杯",
                 design = MenuDesign(showsTitle = title, caption = "留给朋友的落款"))
             for (page in MenuLayoutPlanner().plan(source, catalog)) {

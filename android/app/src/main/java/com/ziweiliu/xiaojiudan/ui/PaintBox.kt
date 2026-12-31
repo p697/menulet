@@ -64,6 +64,31 @@ internal fun AppState.togglePaint(id: String): AppState {
     return copy(cabinet = cabinet - plain)
 }
 
+/** Puts these on the shelf beside what already stands there. */
+internal fun AppState.stocking(ids: Collection<String>): AppState {
+    val fresh = ids.toSet() - cabinetIngredientIDs - Catalog.stapleIDs
+    return if (fresh.isEmpty()) this else copy(cabinet = cabinet + fresh.map { CabinetItem(it) })
+}
+
+/** Every ingredient that can have a pan, the ones most drinks ask for first. */
+internal fun Catalog.pans(): List<Ingredient> {
+    val uses = drinks.flatMap { it.items }.groupingBy { it.ingredient }.eachCount()
+    return ingredients.values.filterNot { it.id in Catalog.stapleIDs }
+        .sortedWith(compareByDescending<Ingredient> { uses.getOrDefault(it.id, 0) }.thenBy { it.id })
+}
+
+/** The one bottle worth buying next, worked out off the page. */
+@Composable internal fun rememberNextBottle(catalog: Catalog, state: AppState): BottleSuggestion? {
+    val owned = remember(state.cabinet) { state.cabinetIngredientIDs }
+    return produceState<BottleSuggestion?>(null, catalog, owned, state.settings.showNonAlcoholic) {
+        value = null
+        value = withContext(Dispatchers.Default) {
+            NextBottleAdvisor(catalog).suggestions(Pantry(owned), limit = 3, includesNonAlcoholic = state.settings.showNonAlcoholic)
+                .firstOrNull { it.unlocks.isNotEmpty() && it.ingredient !in owned }
+        }
+    }.value
+}
+
 @Composable internal fun rememberPaintToggle(state: AppState, model: MenuletViewModel, catalog: Catalog, onRecipe: (String) -> Unit): (String) -> Unit {
     var inspect by remember { mutableStateOf<Ingredient?>(null) }
     var edit by remember { mutableStateOf<CustomIngredientRecord?>(null) }
@@ -85,18 +110,8 @@ internal fun AppState.togglePaint(id: String): AppState {
     val type = LocalInkType.current
     val words = LocalWords.current
     val owned = remember(state.cabinet) { state.cabinetIngredientIDs }
-    val pans = remember(catalog) {
-        val uses = catalog.drinks.flatMap { it.items }.groupingBy { it.ingredient }.eachCount()
-        catalog.ingredients.values.filterNot { it.id in Catalog.stapleIDs }
-            .sortedWith(compareByDescending<Ingredient> { uses.getOrDefault(it.id, 0) }.thenBy { it.id })
-    }
-    val advice by produceState<BottleSuggestion?>(null, catalog, owned, state.settings.showNonAlcoholic) {
-        value = null
-        value = withContext(Dispatchers.Default) {
-            NextBottleAdvisor(catalog).suggestions(Pantry(owned), limit = 3, includesNonAlcoholic = state.settings.showNonAlcoholic)
-                .firstOrNull { it.unlocks.isNotEmpty() && it.ingredient !in owned }
-        }
-    }
+    val pans = remember(catalog) { catalog.pans() }
+    val advice = rememberNextBottle(catalog, state)
     val grid = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     var suggested by remember(advice) { mutableStateOf<String?>(null) }

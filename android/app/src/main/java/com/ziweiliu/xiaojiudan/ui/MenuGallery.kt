@@ -60,10 +60,10 @@ import kotlin.math.*
     DisposableEffect(Unit) { onDispose { report(null) } }
     LaunchedEffect(menu.id) { if (selected != menu.id) onSelect(menu.id) }
     var preview by key(menu.id, menu.modifiedAt) { rememberSaveable { mutableStateOf<MenuPosterStyle?>(null) } }
-    val style = preview ?: menu.selectedPosterStyle
-    val painted = menu.selectedPosterStyle.isPrint
-    val changed = !painted && style != menu.selectedPosterStyle
-    val rendered = if (style != menu.selectedPosterStyle) menu.withPosterStyle(style) else menu
+    val style = preview ?: menu.shownPosterStyle
+    val painted = menu.shownPosterStyle.isPrint
+    val changed = !painted && style != menu.shownPosterStyle
+    val rendered = if (style != menu.shownPosterStyle) menu.withPosterStyle(style) else menu
     val pages = rememberMenuPages(rendered, catalog, programs)
     var page by key(menu.id, style) { rememberSaveable { mutableIntStateOf(0) } }
     /** How far down a sheet too long for the screen it has been read. */
@@ -75,8 +75,8 @@ import kotlin.math.*
     var sending by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    val range = if (painted) MenuPosterStyle.prints else MenuPosterStyle.prints + menu.selectedPosterStyle
-    val keep by rememberUpdatedState { preview?.takeIf { painted && it != menu.selectedPosterStyle }?.let { onSave(menu.id, it) } }
+    val range = if (painted) PaintedStyles.ready else PaintedStyles.ready + menu.shownPosterStyle
+    val keep by rememberUpdatedState { preview?.takeIf { painted && it != menu.shownPosterStyle }?.let { onSave(menu.id, it) } }
     LaunchedEffect(menu.id, preview) { if (preview != null && painted) { delay(700); keep() } }
     DisposableEffect(Unit) { onDispose { keep() } }
     fun paint(next: MenuPosterStyle) { if (next != style) preview = next }
@@ -132,9 +132,9 @@ import kotlin.math.*
             val edge = if (sending || !own) PrintEdge.page else PrintEdge.onPaper(max(0.0, (across / (wide(current.layout) * current.layout.width) - 1) / 2))
             LaunchedEffect(menu.id, menu.modifiedAt, style, page, edge) {
                 delay(350)
-                val at = MenuPosterStyle.prints.indexOf(style)
+                val at = PaintedStyles.ready.indexOf(style)
                 if (at >= 0) dryAhead(context.applicationContext, menu, catalog, words, programs, page,
-                    listOf(1, -1).map { MenuPosterStyle.prints[(at + it).mod(MenuPosterStyle.prints.size)] }, edge)
+                    listOf(1, -1).map { PaintedStyles.ready[(at + it).mod(PaintedStyles.ready.size)] }, edge)
             }
             val drop by animateFloatAsState(-min(portion * step, hidden(current.layout)), tween(if (motion) 300 else 0), label = "further down")
             Box(Modifier.fillMaxSize().pointerInput(current, sending, busy, menus, portion, overflow) {
