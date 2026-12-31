@@ -31,7 +31,11 @@ data class AppSettings(
     val language: String = "system",
     val theme: String = "system",
     val volumeUnit: String = "auto",
-    val showNonAlcoholic: Boolean = false,
+    /**
+     * On for a new install, as on iOS, so both name the same drink for a day. Every state ever stored spells this out, so
+     * whoever already has the app keeps what it says there.
+     */
+    val showNonAlcoholic: Boolean = true,
     val onboardingCompleted: Boolean = false,
     val defaultMenusSeeded: Boolean = false,
 )

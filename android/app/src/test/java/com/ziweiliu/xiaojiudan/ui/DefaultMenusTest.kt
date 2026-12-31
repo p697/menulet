@@ -6,6 +6,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.ziweiliu.xiaojiudan.ui.shelf.ColourLight
+import com.ziweiliu.xiaojiudan.ui.shelf.ColourLights
 import java.io.File
 import java.time.Instant
 
@@ -65,17 +67,15 @@ class DefaultMenusTest {
         val pantry = Pantry(setOf("gin", "campari", "sweet_vermouth"))
         val menu = HomeMenu(MenuBuilder(library).menu(pantry, preferred = mapOf(classic.id to second.id),
             separatePersonal = true), library)
-        val filters = colourFilters(menu, library, setOf(first.id), setOf(first.id, second.id))
-        val family = filters.getValue("全部").filter { it.cocktailID == classic.id }
-        assertEquals(setOf(classic, first, second, third), family.toSet())
-        fun lit(name: String) = colourSheet(filters.getValue("全部"), filters.getValue(name))
-            .filter { (recipe, wet) -> wet && recipe.cocktailID == classic.id }.map { it.first }.toSet()
-        assertEquals(setOf(classic, first, second), lit("家里能调"))
-        assertEquals(setOf(first, second), lit("喜欢"))
-        assertEquals(setOf(first), lit("喝过"))
-        assertEquals(personal.toSet(), lit("我调的"))
+        val lights = ColourLights(menu.ready, menu.drinks.map { it.recipe }, listOf(first, second), setOf(first.id))
+        assertEquals(setOf(classic, first, second, third), lights.drinks.filter { it.cocktailID == classic.id }.toSet())
+        fun lit(light: ColourLight) = lights.shown(light).filter { it.cocktailID == classic.id }.toSet()
+        assertEquals(setOf(classic, first, second), lit(ColourLight.Ready))
+        assertEquals(setOf(first, second), lit(ColourLight.Liked))
+        assertEquals(setOf(first), lit(ColourLight.Mine))
+        assertEquals(personal.toSet(), lit(ColourLight.Creations))
 
-        val choices = filters.getValue("家里能调")
+        val choices = lights.shown(ColourLight.Ready)
         assertEquals(null, readyMenu(choices, emptyList(), library, pantry.owned, english))
         val draft = requireNotNull(readyMenu(choices, listOf(second.id, classic.id, second.id, third.id), library, pantry.owned, english))
         assertEquals(listOf(second, classic), draft.drinks.map { it.snapshot.recipe })
@@ -86,7 +86,9 @@ class DefaultMenusTest {
     @Test fun builtInAlternatesShareTheirDropButOpenTheVersionOnHand() {
         val classic = requireNotNull(catalog.recipe("virgin_mojito"))
         val ginger = requireNotNull(catalog.recipe("virgin_mojito_ginger"))
-        assertEquals(listOf(ginger to true), colourSheet(listOf(classic), listOf(ginger)))
+        val lights = ColourLights(emptyList(), listOf(classic), listOf(ginger), emptySet())
+        assertEquals(listOf(classic), lights.drinks)
+        assertEquals(listOf(ginger), lights.shown(ColourLight.Liked))
     }
 
     companion object {

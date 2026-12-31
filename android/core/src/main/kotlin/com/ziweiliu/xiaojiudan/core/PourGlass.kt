@@ -68,6 +68,8 @@ class PourGlass(val drink: PaintDrink, cells: Int = 58) {
     var isLanding = false; private set
     var isGarnishing = false; private set
     var isDrinking = false; private set
+    /** Full, with the last of the fruit in its place. */
+    val isDressed get() = dressing == Dressing.Done
     /** The ice is on its way into the glass, and no bottle is. */
     val isIcing get() = begun && poured < .001 && ice.isNotEmpty() && (queue.isNotEmpty() || rest > 0)
 

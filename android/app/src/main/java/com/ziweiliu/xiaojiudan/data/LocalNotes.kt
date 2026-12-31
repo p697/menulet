@@ -50,6 +50,9 @@ class LocalNotes internal constructor(private val store: NoteStore) {
         store.write(STYLES, StorageJson.format.encodeToString(styleNames, _monthStyles.value))
     }
 
+    /** True once: today's page says where a day's colour went only under the first one. */
+    fun isFirstColour(): Boolean = (store.read(COLOURED) == null).also { if (it) store.write(COLOURED, "1") }
+
     /** After the store was emptied underneath. */
     internal fun reload() {
         _night.value = read(NIGHT, PartyNight.serializer())
@@ -70,6 +73,7 @@ class LocalNotes internal constructor(private val store: NoteStore) {
         internal const val NIGHT = "party.night.v1"
         internal const val STYLES = "month.styles.v1"
         internal const val PICK = "today.pick.v1"
+        internal const val COLOURED = "today.coloured.v1"
         private val styleNames = MapSerializer(String.serializer(), String.serializer())
     }
 }
