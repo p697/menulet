@@ -55,12 +55,10 @@ extension AppModel {
             guard let entry = self?.drunkToday(recipe) else { return }
             router.log(recipeID: entry.recipeID, editing: entry.id)
         }
-        actions.month = {
-            let today = Day()
-            router.show(.drinkMenus, at: .month(today.year, today.month))
-        }
-        let drunk = logs.prefix { Day($0.date) >= day }.filter { Day($0.date) == day && !served.contains($0.id) }.compactMap { $0.recordedRecipe(in: catalog)?.id }
-        return TodayPage(day: day, pick: pick.flatMap { catalog.recipe($0.recipe) }, reason: pick?.reason.text(in: catalog), marks: days, drunk: Set(drunk),
+        // Over this page, so that the way back leads to it.
+        actions.month = { router.push(.month($0.year, $0.month), in: .menu) }
+        let drunk = logs.prefix { Day($0.date) >= day }.filter { Day($0.date) == day && !served.contains($0.id) }.compactMap { $0.recordedRecipe(in: catalog) }.flatMap { [$0.id, $0.cocktailID] }
+        return TodayPage(day: day, pick: pick.flatMap { catalog.recipe($0.recipe) }, reason: pick?.reason.text(in: catalog), marks: days, months: months, drunk: Set(drunk),
                          isFresh: { [weak self] in self?.canTakeBack($0) == true }, actions: actions)
     }
 }

@@ -1,4 +1,5 @@
 import Catalog
+import Engine
 import Ink
 import PhotosUI
 import Screens
@@ -10,6 +11,7 @@ import SwiftUI
 struct LogContainer: View {
     let target: Router.LogTarget
     @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
     @Environment(\.dismiss) private var dismiss
     @Environment(\.requestReview) private var requestReview
     @State private var recipeID: String?
@@ -50,7 +52,7 @@ struct LogContainer: View {
         NavigationStack {
             if loaded {
                 LogSheet(
-                    model: .init(recipe: recipe, recent: recent, isEditing: target.editing != nil, isLoadingPhoto: loadingPhoto, tweaks: tweaks),
+                    model: .init(recipe: recipe, recent: recent, suggestedTags: LogDraft.suggestedTags(adjusted: !tweaks.isEmpty), isEditing: target.editing != nil, isLoadingPhoto: loadingPhoto, tweaks: tweaks),
                     name: $name,
                     draft: $draft,
                     actions: .init(
@@ -118,7 +120,12 @@ struct LogContainer: View {
             recipeID = entry.recipeID.flatMap { model.catalog.recipe($0) != nil ? $0 : nil }
             if recipeID == nil { name = entry.title }
         }
-        if target.editing == nil { draft.snapshot = target.snapshot }
+        if target.editing == nil {
+            draft.snapshot = target.snapshot
+            // Already answered over the glass, and not asked again.
+            draft.tags = [target.verdict?.tag.stored].compactMap { $0 }
+            if let entry = recipe.flatMap({ model.awaitsWords($0, at: draft.date) }) { draft.date = entry.date }
+        }
         loaded = true
     }
 
@@ -142,9 +149,13 @@ struct LogContainer: View {
         if draft.keepsTweaks, !tweaks.isEmpty, let base = target.beforeTasting, let made = draft.snapshot {
             version = made.recipe.personalVersion(basedOn: base.recipe.versionName)
         } else { version = nil }
-        let result = model.saveLog(recipe, title: title, draft: draft, editing: target.editing, keeping: version)
+        // One tap may have written this glass down already. It is noted there, not a second time.
+        let entry = target.editing ?? recipe.flatMap { model.awaitsWords($0, at: draft.date) }?.id
+        let day = Day(draft.date), before = model.month(day.year, day.month)
+        let result = model.saveLog(recipe, title: title, draft: draft, editing: entry, keeping: version)
         guard result.saved else { saveFailed = true; return }
         InkFeedback.saved()
+        if target.editing == nil { router.keep(.init(title: title, before: before, after: model.month(day.year, day.month))) }
         dismiss()
         if target.editing == nil, ReviewPrompt.shouldAsk(rating: draft.rating, entries: model.logs.count) {
             UserDefaults.standard.set(true, forKey: ReviewPrompt.askedKey)

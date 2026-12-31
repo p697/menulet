@@ -127,7 +127,7 @@ struct FollowPreview: View {
         FollowAlongScreen(
             model: .init(recipe: recipe, strength: StrengthEstimator(catalog: Sample.catalog).estimate(recipe), servings: servings,
                          lines: match.lines, catalog: Sample.catalog),
-            actions: .init(close: {}, finish: { _ in }, shelve: { _ in }, adjust: {}),
+            actions: .init(close: {}, finish: { _, _ in }, shelve: { _ in }, adjust: {}),
             page: page,
             clock: clock,
             verdict: verdict

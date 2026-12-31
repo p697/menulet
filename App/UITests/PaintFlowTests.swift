@@ -57,6 +57,25 @@ import XCTest
         XCTAssertEqual(recipe.label, first)
     }
 
+    /// The month opens over the first page and closes back onto it; the words at the foot are its own again at once.
+    func testTheSmallMonthOpensAndComesBackToToday() {
+        continueAfterFailure = false
+        let app = launch(["-seed-journal"])
+        let month = app.buttons["home.month"], recipe = app.buttons["home.recipe"]
+        XCTAssertTrue(month.waitForExistence(timeout: 20))
+        XCTAssertGreaterThanOrEqual(month.frame.height, 44)
+        let glasses = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'month.' AND identifier != 'month.share'"))
+        month.tap()
+        XCTAssertTrue(glasses.firstMatch.waitForExistence(timeout: 20))
+        capture("month")
+        app.buttons["返回"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["month.share"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(month.isHittable)
+        XCTAssertFalse(app.buttons["menus.month"].exists, "It came from today, not from the menus")
+        recipe.tap()
+        XCTAssertTrue(app.buttons["detail.close"].waitForExistence(timeout: 10))
+    }
+
     func testSwipingTurnsToAnotherDrinkAndPushingItUpOpensTheRecipe() {
         continueAfterFailure = false
         let app = launch()
