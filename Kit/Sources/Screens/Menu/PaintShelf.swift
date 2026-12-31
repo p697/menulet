@@ -190,6 +190,7 @@ struct PaintShelf: View {
             }
         }
         .overlay(alignment: .top) { if rise < 1, photo == nil { edge } }
+        .overlayPreferenceValue(PanPlaces.self) { places in if !moving.isEmpty { travellers(places) } }
         .buttonStyle(.plain).foregroundStyle(theme.ink)
         .frame(maxWidth: 820).frame(maxWidth: .infinity)
         // One sheet, lying on the card's, that goes on under the page's navigation.
@@ -223,12 +224,35 @@ struct PaintShelf: View {
     private var before: Double { 1 - min(max(rise * 6 - 0.3, 0), 1) }
     private var turned: Double { min(max(rise * 6 - 1.5, 0), 1) }
     private var own: [Ingredient] { ingredients.filter { supply.owned.contains($0.id) } }
+    /// Pans that lie on the edge and have their place in the open part too. While the sheet is on its way they go from one to the other.
+    private var moving: Set<IngredientID> {
+        guard rise > 0, rise < 1, isLaid, photo == nil, !searching, !reduced, !typeSize.isAccessibilitySize else { return [] }
+        return Set(own.prefix(ShelfRow.count).map(\.id)).intersection(shown.map(\.id))
+    }
+
+    private func travellers(_ places: [PanPlaces.Spot: Anchor<CGRect>]) -> some View {
+        let moving = moving
+        return GeometryReader { sheet in
+            ForEach(own.filter { moving.contains($0.id) }) { ingredient in
+                if let from = places[.init(id: ingredient.id, isOnEdge: true)].map({ sheet[$0] }) {
+                    // Scrolled out of sight or not laid out, there is no place to go to, and it fades like the rest of the row.
+                    let to = places[.init(id: ingredient.id, isOnEdge: false)].map { sheet[$0] }.flatMap { $0.minY > ShelfEdge.height ? $0 : nil }
+                    let end = to ?? from
+                    PaintPan(ingredient, wet: true).frame(width: end.width, height: end.height)
+                        .scaleEffect((from.width + (end.width - from.width) * rise) / max(end.width, 1))
+                        .position(x: from.midX + (end.midX - from.midX) * rise, y: from.midY + (end.midY - from.midY) * rise)
+                        .opacity(to == nil ? 1 - min(rise * 3, 1) : 1)
+                }
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight).allowsHitTesting(false).accessibilityHidden(true)
+    }
 
     /// What shows of the closed shelf, over the place where the parts will be: a row of what is there.
     private var edge: some View {
         let own = own
         return Button(action: open) {
-            ShelfRow(ingredients: ingredients, own: own).padding(.top, 50).frame(height: ShelfEdge.height, alignment: .top).contentShape(.rect)
+            ShelfRow(ingredients: ingredients, own: own, hidden: moving).padding(.top, 50).frame(height: ShelfEdge.height, alignment: .top).contentShape(.rect)
         }
         .opacity(1 - min(max(rise * 3, 0), 1))
         .slidesShelf(slide, isGliding: isGliding)
@@ -355,7 +379,7 @@ struct PaintShelf: View {
                         .lineLimit(2).multilineTextAlignment(.center)
                         .padding(.horizontal, 19).padding(.top, 22).accessibilityIdentifier("shelf.nothing")
                 }
-                PanGrid(ingredients: list, pointed: pointed, isWet: { supply.owned.contains($0.id) }) { ingredient in
+                PanGrid(ingredients: list, pointed: pointed, hidden: moving, isWet: { supply.owned.contains($0.id) }) { ingredient in
                     pointed = nil
                     stocked.removeAll { $0 == ingredient.id }
                     actions.toggle(ingredient)
@@ -479,13 +503,10 @@ public struct EverydayOffer: View {
     let supply: ColourPantry
     let actions: ShelfActions
     @Binding var stocked: [IngredientID]
-    /// Under the card there is one line for the names.
-    var isOneLine = false
     /// Called when they are taken or not wanted. Without it there is nothing to say no to.
     var answered: (() -> Void)?
     @Environment(\.inkTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduced
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     public static let answeredKey = "shelf.everyday.answered"
     static let height: CGFloat = 56
@@ -518,8 +539,8 @@ public struct EverydayOffer: View {
                         .lineLimit(1).minimumScaleFactor(0.5)
                         Text(verbatim: missing.compactMap { Catalog.shared[$0]?.panName }.joined(separator: L10n.listSeparator))
                             .font(InkFont.body(13)).foregroundStyle(theme.inkSoft).multilineTextAlignment(.leading)
-                            // In large type the names would fill the page they are offered on.
-                            .lineLimit(isOneLine || typeSize.isAccessibilitySize ? 1 : nil).fixedSize(horizontal: false, vertical: true)
+                            // Enough to know what is meant; all of them are seen once they are there.
+                            .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(.rect)
                 }
@@ -570,6 +591,19 @@ private struct ShelfPan: View {
     }
 }
 
+/// Where the pans lie, on the edge of the shelf and in its open part.
+private struct PanPlaces: PreferenceKey {
+    struct Spot: Hashable { let id: IngredientID, isOnEdge: Bool }
+    static var defaultValue: [Spot: Anchor<CGRect>] { [:] }
+    static func reduce(value: inout [Spot: Anchor<CGRect>], nextValue: () -> [Spot: Anchor<CGRect>]) { value.merge(nextValue()) { $1 } }
+}
+
+private extension View {
+    func placesPan(_ id: IngredientID, onEdge: Bool) -> some View {
+        anchorPreference(key: PanPlaces.self, value: .bounds) { [.init(id: id, isOnEdge: onEdge): $0] }
+    }
+}
+
 private struct EmptyPan: View {
     let seed: String
     @Environment(\.inkTheme) private var theme
@@ -600,6 +634,8 @@ private struct PanPress: ButtonStyle {
 struct PanGrid: View {
     let ingredients: [Ingredient]
     let pointed: IngredientID?
+    /// Pans somebody else is drawing for the moment.
+    var hidden: Set<IngredientID> = []
     let isWet: (Ingredient) -> Bool
     let tap: (Ingredient) -> Void
     @State private var width: CGFloat = 0
@@ -626,6 +662,7 @@ struct PanGrid: View {
                         } else {
                             VStack(spacing: 2) {
                                 ShelfPan(ingredient: ingredient, wet: wet).frame(width: roomy ? 76 : 54, height: roomy ? 72 : 51)
+                                    .opacity(hidden.contains(ingredient.id) ? 0 : 1).placesPan(ingredient.id, onEdge: false)
                                 // Both lines are kept free, so the pans of a row stand level whatever they are called.
                                 Text(verbatim: ingredient.panName).font(InkFont.body(roomy ? 15 : 13)).multilineTextAlignment(.center)
                                     .lineLimit(2, reservesSpace: true).minimumScaleFactor(0.8)
@@ -681,13 +718,16 @@ private struct PhotoReading: View {
 
 /// What is at home side by side, or empty places while there is nothing. It runs off the edge of the page without making the page any wider.
 private struct ShelfRow: View {
+    static let count = 24
     let ingredients, own: [Ingredient]
+    var hidden: Set<IngredientID> = []
 
     var body: some View {
         Color.clear.frame(height: 47).overlay(alignment: .leading) {
             HStack(spacing: 5) {
-                ForEach(own.isEmpty ? Array(ingredients.prefix(24)) : Array(own.prefix(24))) { ingredient in
+                ForEach(own.isEmpty ? Array(ingredients.prefix(Self.count)) : Array(own.prefix(Self.count))) { ingredient in
                     ShelfPan(ingredient: ingredient, wet: !own.isEmpty).frame(width: 46, height: 43)
+                        .opacity(hidden.contains(ingredient.id) ? 0 : 1).placesPan(ingredient.id, onEdge: true)
                 }
             }
             .fixedSize().padding(.leading, 14)

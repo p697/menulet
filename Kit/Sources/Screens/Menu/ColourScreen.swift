@@ -264,7 +264,7 @@ public struct ColourScreen: View {
                         .padding(.horizontal, 19).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
                 if offersEveryday {
-                    EverydayOffer(supply: supply, actions: actions.shelf, stocked: $stocked, isOneLine: true) { answeredEveryday = true }
+                    EverydayOffer(supply: supply, actions: actions.shelf, stocked: $stocked) { answeredEveryday = true }
                 }
                 switch light {
                 case .ready:
