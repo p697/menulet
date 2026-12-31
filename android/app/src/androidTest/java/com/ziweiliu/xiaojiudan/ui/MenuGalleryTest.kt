@@ -48,10 +48,13 @@ class MenuGalleryTest {
 
     @Test fun aSwipeBetweenPaintingsIsKeptOnceItSettles() {
         open(PaintedStyles.deck.first())
+        // Waiting for the page to rest would let the clock run as long as paint is still drying.
+        compose.mainClock.autoAdvance = false
         compose.onNodeWithTag("menus.print").performTouchInput { swipeLeft() }
         compose.mainClock.advanceTimeBy(500)
         compose.runOnIdle { assertTrue("still on its way past", saved.isEmpty()) }
         compose.mainClock.advanceTimeBy(500)
+        compose.mainClock.autoAdvance = true
         compose.onNodeWithContentDescription("保存").assertDoesNotExist()
         compose.runOnIdle { assertEquals(listOf(PaintedStyles.deck[1]), saved) }
     }
@@ -93,7 +96,8 @@ class MenuGalleryTest {
                     compose.waitUntil(30_000) { listOf("standing", "draft").any { compose.onAllNodesWithTag("menus.artwork.$it", useUnmergedTree = true).fetchSemanticsNodes().size == 1 } }
                     keep("waiting-${next.name}-first")
                 }
-                compose.waitUntil(60_000) { compose.onAllNodesWithTag("menus.artwork.draft", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
+                // 悬 has nothing that could be made in a hurry: its glasses stand there until the page is done.
+                if (next != MenuPosterStyle.mobile) compose.waitUntil(60_000) { compose.onAllNodesWithTag("menus.artwork.draft", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
                 compose.mainClock.advanceTimeBy(600); compose.waitForIdle()
                 val shot = keep("waiting-${next.name}")
                 val colours = (0 until 400).map { shot.getPixel(shot.width * (it % 20 + 1) / 22, shot.height * (it / 20 + 1) / 44) shr 4 and 0x0F0F0F }.toSet()

@@ -156,7 +156,11 @@ sealed interface PrintJob {
      * A page its glasses can stand on before it is painted, so nobody waits in front of an empty one. `cups` are the painted parts of the
      * drinks' own pictures, in page widths.
      */
-    sealed interface Standing : PrintJob { val drinks: List<PrintDrink>; val cups: List<MenuRect>; val ground: Pigment; val height: Double }
+    sealed interface Standing : PrintJob {
+        val drinks: List<PrintDrink>; val cups: List<MenuRect>; val ground: Pigment; val height: Double
+        /** What a glass built from circles and lines is seen against, so that its line shows. Most pages are strong enough for a pale one. */
+        fun behind(i: Int): Pigment = deepWall
+    }
     /** `coarse` and `fine` are the pieces of the wall and of a glass. */
     class Window internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, internal val glows: List<MenuPictures.Glow>,
         val coarse: Double, val fine: Double, val seed: Int, override val height: Double) : Standing {
@@ -168,19 +172,27 @@ sealed interface PrintJob {
         val fields: List<ColourField.Field>, val names: List<MenuRect>, override val height: Double) : Standing
     /** Lengths of dyed paper from the top of the page down to `floor`, from the left. */
     class Curtain internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment,
-        val hangings: List<CurtainPaint.Hanging>, val floor: Double, override val height: Double) : Standing
+        val hangings: List<CurtainPaint.Hanging>, val floor: Double, override val height: Double) : Standing {
+        override fun behind(i: Int) = hangings.firstOrNull { it.drink == i }?.up ?: ground
+    }
     /** `seats` from the back of the room to the front. `edge` is the far edge of the counter, `crown` and `radius` are the golden arc, `lamp` is how high the light hangs. In 1/1080 of the page's width. */
     class Night internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val seats: List<NightRoom.Seat>,
         val edge: Double, val crown: Double, val radius: Double, val lamp: Double, override val height: Double) : Standing
     /** Everything is a line or a flat shape; the glasses hang in front of them. */
-    class Mobile internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val marks: List<MobileMark>, override val height: Double) : Standing
+    class Mobile internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val marks: List<MobileMark>, override val height: Double) : Standing {
+        override fun behind(i: Int) = ground
+    }
     /** Strokes and drops in the order they went down. */
-    class Impasto internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val paint: List<ThickPaint.Mark>, override val height: Double) : Standing
+    class Impasto internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val paint: List<ThickPaint.Mark>, override val height: Double) : Standing {
+        override fun behind(i: Int) = ground
+    }
     /** Shapes and squiggles from the back to the front; the glasses are set in front of all but the last two, which are the page's yellow head. */
     class Memphis internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val marks: List<MemphisMark>, override val height: Double) : Standing
     /** `size` is one highball, in 1/1080 of the page's width. */
     class Shapes internal constructor(val tiles: List<ShapePage.Tile>, val size: Double, val height: Double) : PrintJob
 }
+
+private val deepWall = Pigment.of("#22338F")
 
 /** One composed sheet: where the names and glasses go, and the paint still to be laid. `plates` are the squares of the prints. */
 data class PrintPlan(val marks: List<PrintMark>, val plates: List<MenuRect>, val job: PrintJob)

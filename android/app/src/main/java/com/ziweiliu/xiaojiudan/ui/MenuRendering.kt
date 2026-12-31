@@ -166,8 +166,8 @@ private val PreparedMenuPage.stands get() = layout.paintings.any { MenuPigments.
 
 /** A window before its glass, or paper before its dye: the drinks alone. */
 private suspend fun standingPlates(context: Context, page: PreparedMenuPage): PagePlates = withContext(CoastArt.worker) {
-    PagePlates(page.layout.paintings.flatMap { painting -> painting.order.drinks.mapIndexedNotNull { i, drink ->
-        (if (painting.order.style == MenuPosterStyle.night) PigmentPlates.lamplit(context, drink) else if (drink.plate == null) ShapeEasel.cup(drink, 256).asImageBitmap() else PigmentPlates.sketch(context, drink))?.let { page.layout.entries[painting.first + i].entry.id to it }
+    PagePlates(page.layout.paintings.flatMap { painting -> val job = MenuPigments.plan(painting.order).job as? PrintJob.Standing; painting.order.drinks.mapIndexedNotNull { i, drink ->
+        (if (painting.order.style == MenuPosterStyle.night) PigmentPlates.lamplit(context, drink) else if (drink.plate == null) (if (job == null) ShapeEasel.cup(drink, 256) else ShapeEasel.cup(drink, 256, job.behind(i))).asImageBitmap() else PigmentPlates.sketch(context, drink))?.let { page.layout.entries[painting.first + i].entry.id to it }
     } }.toMap())
 }
 

@@ -659,7 +659,7 @@ internal object PigmentPlates {
     /** One drink as large as it can stand on a page, and where the whole of its picture lies, in page widths. */
     fun standing(context: Context, order: PrintOrder, plan: PrintPlan, i: Int, hurry: Boolean = false): Pair<Bitmap, RectF> {
         val drink = order.drinks[i]; val print = if (hurry) sketch(context, drink) else lifted(context, drink); val at = if (print != null) plan.plates[i] else (plan.job as PrintJob.Standing).cups[i]
-        return (print?.asAndroidBitmap() ?: ShapeEasel.cup(drink, if (hurry) 256 else 840)) to RectF(at.x.toFloat(), at.y.toFloat(), at.right.toFloat(), at.bottom.toFloat())
+        return (print?.asAndroidBitmap() ?: ShapeEasel.cup(drink, if (hurry) 256 else 840, (plan.job as PrintJob.Standing).behind(i))) to RectF(at.x.toFloat(), at.y.toFloat(), at.right.toFloat(), at.bottom.toFloat())
     }
 
     /** A drink as it looks in the dark, and everything inside its outline. `area` is where they lie, in shares of its print or, on a page, in page widths. */

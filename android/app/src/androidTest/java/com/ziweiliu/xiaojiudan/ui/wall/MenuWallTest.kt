@@ -75,7 +75,8 @@ class MenuWallTest {
         compose.onNodeWithTag("month.share").assertIsEnabled()
         compose.onNodeWithTag("month.page").performScrollToNode(hasTestTag("menu.appearance"))
         compose.onNodeWithTag("menu.style.window").assertIsSelected()
-        compose.onNodeWithTag("menu.style.dusk").performScrollTo().performClick()
+        compose.onNodeWithTag("menu.appearance").performScrollToNode(hasTestTag("menu.style.dusk"))
+        compose.onNodeWithTag("menu.style.dusk").performClick()
         compose.runOnIdle { assertEquals(MenuPosterStyle.dusk, page.style) }
         compose.onNodeWithTag("menu.styles.plain").performClick()
         compose.onNodeWithTag("menu.style.poem").performClick()

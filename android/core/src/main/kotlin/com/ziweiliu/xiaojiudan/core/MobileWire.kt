@@ -35,7 +35,7 @@ internal class MobileArm(val left: Spot, val pivot: Spot, val right: Spot, lean:
 }
 
 /** A sheet-metal leaf, cut by hand. It grows from its stalk. */
-internal enum class MobileLeaf(vararg val points: Double) {
+enum class MobileLeaf(vararg val points: Double) {
     fin(.0, .0, .16, -.2, .4, -.38, .7, -.36, .92, -.35, 1.06, -.2, 1.0, -.04, .94, .12, .72, .08, .5, .15, .3, .21, .12, .13, .0, .0),
     petal(.0, .0, .16, -.08, .26, -.33, .56, -.36, .84, -.39, 1.08, -.14, 1.0, .08, .92, .29, .64, .31, .42, .24, .22, .17, .12, .06, .0, .0),
     pebble(.0, .0, .06, -.24, .14, -.53, .4, -.56, .68, -.59, 1.0, -.3, 1.02, .0, 1.04, .28, .8, .44, .55, .41, .3, .38, .12, .2, .0, .0);
