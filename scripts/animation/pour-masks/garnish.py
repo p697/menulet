@@ -92,7 +92,7 @@ def matte(id):
     s=blur(ok.astype(float),1)
     return A,np.clip((s-.3)/.45,0,1),m
 # place.py found only a part of these: the box round all of it.
-WHOLE={'missionarys_downfall':[[.29,0,.731,.269]],'tia_mia':[[.228,.0512,.7857,.3928]],'lemon_mint':[[.3595,.0036,.606,.155]],'sherry_cobbler':[[.228,.044,.7369,.362]]}
+WHOLE={'missionarys_downfall':[[.25,0,.731,.269]],'three_dots_and_a_dash':[[.2893,.006,.7357,.1614]],'tia_mia':[[.228,.0512,.7857,.3928]],'lemon_mint':[[.3595,.0036,.606,.155]],'sherry_cobbler':[[.228,.044,.7369,.362]]}
 def boxed(boxes,a,A):
     """Boxes that hold a whole piece each: two over one sprig become one, and none ends where its piece goes on."""
     L=lab(A); on=a>.5
