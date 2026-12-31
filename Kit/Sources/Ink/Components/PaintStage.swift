@@ -254,7 +254,13 @@ import UIKit
         held = false
         glass?.release()
         hush()
+        wake()
     }
+
+    /// The finger that is down has poured something. Until then it may still be on its way to turn the page.
+    var hasLanded: Bool { glass?.hasLanded == true }
+    /// Called with the first drop of a hold.
+    @ObservationIgnored var landed: (() -> Void)?
 
     /// Where a point of the screen lies on the print, in sides of it.
     private func place(_ point: CGPoint) -> CGPoint? {
@@ -272,7 +278,7 @@ import UIKit
     /// A finger that starts slowly in the drink stirs it. False where it is a swipe.
     func stir(from point: CGPoint, speed: CGFloat) -> Bool {
         // One that is still sliding is caught, not stirred.
-        guard turn == nil, abs(pose.x) < 0.02, !still, let glass, let at = place(point), glass.holds(at.x, at.y), let print, abs(speed) / print.side < 1.1 else { return false }
+        guard turn == nil, abs(pose.x) < 0.02, !still, let glass, glass.isOwn, let at = place(point), glass.holds(at.x, at.y), let print, abs(speed) / print.side < 1.1 else { return false }
         stirred = at
         byHand = true
         return true
@@ -437,13 +443,14 @@ import UIKit
         if poured != glass.poured { poured = glass.poured }
         if pouring != glass.pouring { pouring = glass.pouring }
         if isIcing != glass.isIcing { isIcing = glass.isIcing }
-        if isEmptying != glass.isDrinking { isEmptying = glass.isDrinking }
+        if isEmptying != (glass.isDrinking || glass.isReturning) { isEmptying = glass.isDrinking || glass.isReturning }
         if isGarnishing != glass.isGarnishing { isGarnishing = glass.isGarnishing }
         let ice = !glass.ice.isEmpty && !glass.ice.contains { $0.isIn }
         if hasIceWaiting != ice { hasIceWaiting = ice }
         let full = glass.poured >= 0.999 && glass.pouring == nil && !glass.isGarnishing && !glass.isDrinking
         if full, !wasFull, byHand { fills += 1 }
-        wasFull = full
+        // A glass that only fills again as it was is not one more that a hand has filled.
+        wasFull = full || glass.isReturning
     }
 
     private func silence() {
@@ -509,6 +516,7 @@ import UIKit
 
     /// Heard and felt, as long as it was a hand that did it.
     private func answer(_ glass: PourGlass) {
+        if held, glass.hasLanded, let landed { self.landed = nil; landed() }
         let cues = glass.drain(), height = glass.drink.height(glass.poured)
         if glass.isLanding { run(at: height) } else if runs, !held || glass.pouring == nil || !glass.stream.isOn { hush() }
         if runs {

@@ -118,6 +118,64 @@ struct PourGlassTests {
         #expect(glass.ice.allSatisfy { abs($0.at.x - $0.home.x) < 0.03 && abs($0.at.y - $0.home.y) < 0.03 }, "Back where the picture has it")
     }
 
+    /// A finger that lay on the finished picture and went away again, or on to pull or to turn the page, has poured nothing.
+    @Test(arguments: [0.1, 0.5, 0.9, 1.3]) func aRestingFingerLosesNothing(_ seconds: Double) async throws {
+        let glass = try await glass("negroni")
+        glass.full(painted: true)
+        glass.hold(at: nil)
+        run(glass, held: true, most: seconds) { glass.hasLanded }
+        try #require(!glass.hasLanded)
+        glass.release()
+        run(glass, held: false, most: 4)
+        #expect(glass.poured == 1 && glass.gate == 1 && !glass.isReturning)
+        #expect(glass.fruit.allSatisfy { $0.isOn && $0.there == 1 })
+        #expect(!glass.isOwn, "It is still not one's own to stir")
+    }
+
+    @Test func whatOneHasPouredIsOnesOwn() async throws {
+        let glass = try await glass("negroni")
+        #expect(!glass.isOwn && !glass.hasLanded)
+        glass.hold(at: nil)
+        try #require(run(glass, held: true, most: 6) { glass.poured > 0.1 } != nil)
+        #expect(glass.isOwn && glass.hasLanded)
+        glass.release()
+        let left = glass.poured
+        run(glass, held: false, most: 2)
+        #expect(glass.poured >= left && glass.poured < 0.5, "Once something is in, it stays")
+        glass.empty()
+        #expect(!glass.isOwn)
+    }
+
+    @MainActor @Test func twoGlassesAreFilledOneAfterTheOther() throws {
+        let recipe = try #require(Catalog.shared.recipe("pickleback")), drink = try #require(PaintDrink.of(recipe, catalog: .shared))
+        #expect(drink.side(at: 0) == 0 && drink.side(at: 0.95) == 1)
+        let first = drink.marks[0], full = drink.levels.last ?? 0
+        #expect(drink.sides(first * 0.5).1 > 1, "The second is still empty")
+        #expect(abs(drink.sides(first).0 - full) < 0.001 && abs(drink.sides(1).1 - full) < 0.001)
+        #expect(abs(drink.sides(1).0 - full) < 0.001)
+    }
+
+    /// Layers lie where the picture has them, and go in from the bottom up.
+    @MainActor @Test func layersLieWhereThePictureHasThem() throws {
+        func of(_ id: String) throws -> PaintDrink {
+            let recipe = try #require(Catalog.shared.recipe(id))
+            return try #require(PaintDrink.of(recipe, catalog: .shared))
+        }
+        let shot = try of("b52")
+        #expect(shot.floats == [false, true, true])
+        for id in ["irish_coffee", "new_york_sour", "dark_n_stormy", "espresso_tonic"] {
+            let drink = try of(id)
+            #expect(drink.floats.last == true && drink.floats.dropLast().allSatisfy { !$0 }, "\(id)")
+            // Nothing jumps up at the end: the lower layer fills its part of the glass by itself.
+            #expect(drink.height(drink.marks[drink.marks.count - 2]) > 0.3, "\(id)")
+        }
+        // Cream runs down into the coffee instead of lying on it.
+        let russian = try of("white_russian")
+        #expect(russian.floats.allSatisfy { !$0 } && russian.met(1) == 1 && russian.met(0.1) == 0)
+        let negroni = try of("negroni")
+        #expect(negroni.met(0.5) == nil)
+    }
+
     @Test func aStirredDrinkComesToRest() async throws {
         let glass = try await glass("negroni")
         glass.full(painted: true)
@@ -146,8 +204,15 @@ struct PourGlassTests {
         glass.isStill = true
         glass.hold(at: nil)
         run(glass, held: true, most: 1)
-        #expect(glass.ice.allSatisfy { $0.isIn && $0.at == $0.home })
-        #expect(run(glass, held: true, most: 12) { glass.poured >= 1 } != nil)
+        #expect(glass.ice.allSatisfy { $0.isIn })
+        // What will float later lies at the bottom until there is something to float in.
+        var above = 0.0
+        #expect(run(glass, held: true, most: 12) {
+            for lump in glass.ice where glass.poured > 0.05 { above = max(above, glass.level - lump.at.y - lump.half * 1.8) }
+            return glass.poured >= 1
+        } != nil)
+        #expect(above < 0.12, "Ice stands \(above) over the drink")
+        #expect(glass.ice.allSatisfy { abs($0.at.x - $0.home.x) < 0.001 && abs($0.at.y - $0.home.y) < 0.001 })
         #expect(run(glass, held: false, most: 4) { glass.gate >= 1 } != nil)
     }
 }
