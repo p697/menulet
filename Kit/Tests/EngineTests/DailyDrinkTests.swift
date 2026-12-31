@@ -71,4 +71,35 @@ struct DailyDrinkTests {
         #expect(daily(last: (today.adding(-1), 0.3)).plan(from: today, days: 1).first?.reason == .lighter)
         #expect(daily(last: (today.adding(-3), 0.3)).plan(from: today, days: 1).first?.reason != .lighter)
     }
+
+    /// Sixty days, opened anew each morning, with a glass poured now and then. A day keeps what was announced for it the day before.
+    @Test(arguments: [Set<IngredientID>(), ["lime_juice", "mint", "soda_water", "simple_syrup", "coffee", "ginger_beer", "cola", "grenadine"]], [DailyDrink.Climate.north, .tropics])
+    func withoutAlcoholTheDaysStillVaryAndTellTheTruth(owned: Set<IngredientID>, climate: DailyDrink.Climate) throws {
+        let menu = MenuBuilder(catalog: catalog).menu(for: Pantry(owned: owned), includesNonAlcoholic: true)
+        let byID = Dictionary(uniqueKeysWithValues: menu.all.map { ($0.id, $0) }), start = Day(year: 2026, month: 12, day: 1)
+        var shown: [DailyPick] = [], had: [(day: Day, cocktail: String)] = [], promised: [DailyPick] = []
+        for offset in 0..<60 {
+            let today = start.adding(offset)
+            let daily = DailyDrink.withoutAlcohol(catalog: catalog, drinks: menu.all, climate: climate, shown: shown, had: had, liked: [], today: today)
+            let plan = daily.plan(from: today, days: 7, keeping: promised.first { $0.day == today })
+            #expect(plan.count == 7 && Set(plan.map(\.recipe)).count == 7)
+            let pick = plan[0], drink = try #require(byID[pick.recipe])
+            #expect(plan.allSatisfy { catalog.recipe($0.recipe)?.isNonAlcoholic == true })
+            for earlier in shown.suffix(10) { #expect(earlier.recipe != pick.recipe, "\(pick.recipe) again on \(today.key), last on \(earlier.day.key)") }
+            switch pick.reason {
+            case .atHome: #expect(drink.canMake)
+            case .oneShort(let id): #expect(drink.missing.map(\.id) == [id])
+            case .winterHot: #expect(drink.recipe.ice == .hot && climate == .north && (today.month == 12 || today.month < 3))
+            case .winter: #expect(climate == .north && (today.month == 12 || today.month < 3))
+            case .summer: #expect(climate == .tropics)
+            case .lighter: Issue.record("Nothing without alcohol is said to be lighter")
+            default: break
+            }
+            #expect(promised.isEmpty || promised[1] == pick)
+            promised = plan
+            shown.append(pick)
+            if offset % 5 == 0 { had.append((today, offset % 10 == 0 ? drink.recipe.cocktailID : "mojito")) }
+        }
+        #expect(Set(shown.map(\.recipe)).count >= 16)
+    }
 }

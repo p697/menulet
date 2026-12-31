@@ -32,7 +32,9 @@ public struct MonthPage: Hashable, Sendable, Identifiable {
                 let one = (mark.isDrunk != before.isDrunk ? mark.isDrunk : mark.day < before.day) ? mark : before
                 // Had once by the reader and poured once for a friend, it is one the reader has had.
                 let isServed = mark.isDrunk && before.isDrunk ? mark.isServed && before.isServed : one.isServed
-                kept[key] = DayMark(day: one.day, title: one.title, recipe: one.recipe, colors: one.colors, isDrunk: one.isDrunk, isServed: isServed)
+                // And it opens what the reader wrote, not what the evening did.
+                let written = mark.isDrunk && before.isDrunk && mark.isServed != before.isServed ? (mark.isServed ? before : mark) : one
+                kept[key] = DayMark(day: one.day, title: one.title, recipe: one.recipe, colors: one.colors, isDrunk: one.isDrunk, isServed: isServed, note: written.note)
             }
             return MonthPage(year: one.year, month: one.month, glasses: kept.values.sorted { ($0.day, $0.title) < ($1.day, $1.title) })
         }
@@ -85,7 +87,8 @@ extension DayMark {
             if mark.isServed { if days[mark.day] != nil { continue } } else { guard own.insert(mark.day).inserted else { continue } }
             // The reader's own words may name a drink nobody has a colour for; it borrows the day's pour, or a plain amber.
             let colors = mark.colors.isEmpty ? glasses[mark.day]?.colors ?? ["#C98B45"] : mark.colors
-            days[mark.day] = DayMark(day: mark.day, title: mark.title, recipe: mark.recipe, colors: colors, isDrunk: mark.isDrunk, isServed: mark.isServed)
+            days[mark.day] = DayMark(day: mark.day, title: mark.title, recipe: mark.recipe, colors: colors, isDrunk: mark.isDrunk, isServed: mark.isServed,
+                                     note: mark.note)
         }
         return days
     }

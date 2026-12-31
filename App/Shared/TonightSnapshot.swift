@@ -13,6 +13,8 @@ struct TonightSnapshot: Codable, Equatable {
     var picks: [DailyPick]?
     /// What was poured on the day this was written.
     var poured: String?
+    /// The day's drink is chosen among those without alcohol.
+    var isAlcoholFree: Bool?
 
     static let appGroup = "group.com.ziweiliu.xiaojiudan"
     static let empty = TonightSnapshot(readyIDs: [], swapCount: 0, cabinetCount: 0, updatedAt: .distantPast, picks: nil, poured: nil)

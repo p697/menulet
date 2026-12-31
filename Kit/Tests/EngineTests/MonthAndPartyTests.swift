@@ -49,6 +49,18 @@ struct MonthAndPartyTests {
         #expect(!MonthPage.pages(of: [mark(3, "mojito", served: true), mark(9, "mojito", drunk: true)])[0].hasServed)
     }
 
+    @Test func aGlassOpensItsOwnNote() {
+        func noted(_ day: Int, _ id: UUID?, served: Bool = false) -> DayMark {
+            let recipe = catalog.recipe("mojito")
+            return DayMark(day: Day(year: 2026, month: 12, day: day), title: "mojito", recipe: recipe, colors: [], isDrunk: id != nil, isServed: served, note: id)
+        }
+        let first = UUID(), second = UUID()
+        #expect(MonthPage.pages(of: [noted(3, nil), noted(9, first)])[0].glasses.map(\.note) == [first], "Poured on one day and drunk on another, it is the one that was drunk")
+        #expect(MonthPage.pages(of: [noted(12, second), noted(9, first)])[0].glasses.map(\.note) == [first])
+        #expect(MonthPage.pages(of: [noted(3, first, served: true), noted(9, second)])[0].glasses.map(\.note) == [second], "The reader's own words before an evening's")
+        #expect(DayMark.days(poured: [], logged: [noted(9, first)]).values.map(\.note) == [first])
+    }
+
     private func ready(_ owned: Set<IngredientID>) -> [DrinkSummary] {
         MenuBuilder(catalog: catalog).menu(for: Pantry(owned: owned), includesNonAlcoholic: true).all
     }

@@ -85,4 +85,51 @@ import Testing
         try model.keep(night, empty: ["gin"])
         #expect(model.logs.count == 2 && model.drinkMenus.first?.guests == ["Lin"] && !model.pantry.contains("gin"))
     }
+
+    /// 喝过 on the colour card are one's own, as in the month.
+    @Test func whatFriendsHadIsNotCountedAsTasted() throws {
+        let model = model(), mine = try own(model, "boulevardier")
+        try model.keep(night(model, ["mojito", "daiquiri"]), empty: [])
+        #expect(model.hadCocktails == [mine.swatchID])
+        #expect(model.drink(try #require(model.catalog.recipe("mojito"))) && model.hadCocktails.count == 2)
+    }
+
+    /// A glass in the month opens what was written about it.
+    @Test func aDayKnowsItsNote() throws {
+        let model = model(), mine = try own(model, "negroni")
+        let note = try #require(model.days[Day()]?.note)
+        #expect(model.logs.first { $0.id == note }?.recipeID == mine.id)
+    }
+
+    @Test func theDaysDrinkWithoutAlcohol() throws {
+        let model = model()
+        defer { model.dailyIsAlcoholFree = false }
+        func strong() -> [String] { model.picks.map(\.recipe).filter { model.catalog.recipe($0)?.isNonAlcoholic != true } }
+        #expect(!model.dailyIsAlcoholFree && !strong().isEmpty)
+        model.dailyIsAlcoholFree = true
+        #expect(model.picks.count == 7 && model.picks.first?.day == Day() && strong().isEmpty, "An empty glass changes at once")
+        model.dailyIsAlcoholFree = false
+        #expect(!strong().isEmpty)
+    }
+
+    @Test func aGlassThatWasBegunStays() throws {
+        let model = model()
+        defer { model.dailyIsAlcoholFree = false }
+        let first = try #require(model.picks.first)
+        model.pour(try #require(model.catalog.recipe(first.recipe)))
+        model.dailyIsAlcoholFree = true
+        #expect(model.picks.first == first && model.days[Day()]?.recipe?.id == first.recipe)
+        #expect(model.picks.dropFirst().allSatisfy { model.catalog.recipe($0.recipe)?.isNonAlcoholic == true })
+    }
+
+    /// The offer promises what the shelf then really makes.
+    @Test func everydayThingsGiveWhatTheyPromise() async throws {
+        let model = model()
+        model.add(["white_rum"])
+        for _ in 0..<200 where model.everydayGain == nil { try await Task.sleep(for: .milliseconds(50)) }
+        let gain = try #require(model.everydayGain), before = Set(model.menu.colourReady.map(\.recipe.swatchID)).count
+        #expect(gain > 1)
+        model.add(Kitchen.items())
+        #expect(Set(model.menu.colourReady.map(\.recipe.swatchID)).count == before + gain)
+    }
 }

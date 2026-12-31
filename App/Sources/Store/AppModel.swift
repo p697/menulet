@@ -42,7 +42,6 @@ final class AppModel {
     private(set) var logs: [LogEntry] = [] {
         didSet {
             lastLikedRecipe = logs.first { $0.rating >= 4 && $0.snapshot != nil }?.snapshot
-            hadCocktails = Set(logs.compactMap { $0.recordedRecipe(in: catalog)?.swatchID })
             markDays()
         }
     }
@@ -56,7 +55,7 @@ final class AppModel {
     private(set) var months: [MonthPage] = []
     /// Today's drink and the next few days', today first.
     private(set) var picks: [DailyPick] = []
-    /// What the journal says the reader has drunk; these have their colour on the card (`ColourScreen`).
+    /// What the journal says the reader has drunk, without what friends were served; these have their colour on the card (`ColourScreen`).
     private(set) var hadCocktails: Set<String> = []
     /// Journal writes already rebuild the date-ordered entries. Avoid searching
     /// them again on each home update, including while a postcard arrives.
@@ -67,16 +66,19 @@ final class AppModel {
     private(set) var menuPage: MenuScreen.Model
     /// Ranked off the main actor after the first time; see `rankInBackground`.
     private(set) var suggestions: [BottleSuggestion] = []
-    /// 设置 › 酒单里显示无酒精: alcohol-free drinks join the main menu, 今晚能调 and the next-bottle ranking. Kept on this
-    /// device, like the volume unit.
-    var includesNonAlcoholic: Bool {
+    /// How many more drinks the everyday things would make; nil while it is worked out.
+    private(set) var everydayGain: Int?
+    @ObservationIgnored private var everydayCount: Task<Void, Never>?
+    /// 设置 › 每天那杯不含酒精: only the day's drink; every recipe is on the card either way. Kept on this device, like the volume unit.
+    var dailyIsAlcoholFree: Bool {
         didSet {
-            guard includesNonAlcoholic != oldValue else { return }
-            L10n.defaults.set(includesNonAlcoholic, forKey: Self.includesNonAlcoholicKey)
-            derive()
+            guard dailyIsAlcoholFree != oldValue else { return }
+            L10n.defaults.set(dailyIsAlcoholFree, forKey: Self.dailyIsAlcoholFreeKey)
+            planPicks(afresh: true)
+            publishWidgetSnapshot()
         }
     }
-    static let includesNonAlcoholicKey = "menuIncludesNonAlcoholic"
+    static let dailyIsAlcoholFreeKey = "daily.alcoholFree"
     /// True when there is anything the user made, here or synced from another device.
     var hasUserData: Bool {
         !practiceBook.seen.isEmpty || L10n.defaults.object(forKey: CoastSession.saveKey) != nil ||
@@ -117,7 +119,7 @@ final class AppModel {
         context = container.mainContext
         menu = MenuBuilder.Menu(ready: [], almost: [], all: [])
         menuPage = MenuScreen.Model(drinks: [], catalog: catalog)
-        includesNonAlcoholic = L10n.defaults.object(forKey: Self.includesNonAlcoholicKey) as? Bool ?? true
+        dailyIsAlcoholFree = L10n.defaults.bool(forKey: Self.dailyIsAlcoholFreeKey)
         reload()
         if additions == Additions() { practiceBook.readLetters(in: catalog) }
         observeRemoteChanges()
@@ -279,39 +281,37 @@ final class AppModel {
         var pantry: Pantry
         var preferred: [String: String]
         var day: Int
-        var includesNonAlcoholic: Bool
     }
 
     private struct SuggestionInputs: Equatable {
         var additions: Additions
         var pantry: Pantry
         var taste: [Flavor: Double]
-        var includesNonAlcoholic: Bool
     }
 
     /// Rebuilds the menu and the next-bottle suggestions, each only when what it is made from changed.
     /// The menu also rebuilds on a new day, since tonight's pick rotates daily.
     private func derive() {
         let now = Date.now
-        let menuInputs = MenuInputs(additions: additions, pantry: pantry, preferred: preferredVersions, day: MenuBuilder.dayNumber(of: now),
-                                    includesNonAlcoholic: includesNonAlcoholic)
+        let menuInputs = MenuInputs(additions: additions, pantry: pantry, preferred: preferredVersions, day: MenuBuilder.dayNumber(of: now))
         if menuInputs != self.menuInputs {
             self.menuInputs = menuInputs
-            menu = MenuBuilder(catalog: catalog).menu(for: pantry, on: now, preferred: preferredVersions, includesNonAlcoholic: includesNonAlcoholic)
+            menu = MenuBuilder(catalog: catalog).menu(for: pantry, on: now, preferred: preferredVersions, includesNonAlcoholic: true)
             menuPage = MenuScreen.Model(drinks: menu.all, offMenu: menu.nonAlcoholic, catalog: catalog, cabinetMatches: menu.ready + menu.almost)
             planPicks()
             publishWidgetSnapshot()
+            countEveryday()
         }
-        let suggestionInputs = SuggestionInputs(additions: additions, pantry: pantry, taste: taste, includesNonAlcoholic: includesNonAlcoholic)
+        let suggestionInputs = SuggestionInputs(additions: additions, pantry: pantry, taste: taste)
         if suggestionInputs != self.suggestionInputs {
             let isFirst = self.suggestionInputs == nil
             self.suggestionInputs = suggestionInputs
             let advisor = NextBottleAdvisor(catalog: catalog)
             // At launch the first screen comes up complete; later rankings must not hold up the tap that caused them.
             if isFirst {
-                suggestions = Self.rank(advisor, for: pantry, taste: suggestionInputs.taste, includesNonAlcoholic: includesNonAlcoholic)
+                suggestions = Self.rank(advisor, for: pantry, taste: suggestionInputs.taste)
             } else {
-                rankInBackground(advisor, for: pantry, taste: suggestionInputs.taste, includesNonAlcoholic: includesNonAlcoholic)
+                rankInBackground(advisor, for: pantry, taste: suggestionInputs.taste)
             }
         }
     }
@@ -319,30 +319,48 @@ final class AppModel {
     /// Until the new ranking arrives, the current one stays up minus what is now in the cabinet itself, so the list never
     /// blanks. What a purchase only covers (whiskey, once bourbon is in) leaves with the new ranking: dropping it now
     /// would show the old runner-up for a moment before the new first choice.
-    private func rankInBackground(_ advisor: NextBottleAdvisor, for pantry: Pantry, taste: [Flavor: Double], includesNonAlcoholic: Bool) {
+    private func rankInBackground(_ advisor: NextBottleAdvisor, for pantry: Pantry, taste: [Flavor: Double]) {
         update(\.suggestions, to: suggestions.filter { !pantry.owned.contains($0.ingredient) })
         ranking?.cancel()
         ranking = Task { [weak self, previous = ranking] in
             // One ranking at a time: a superseded one finishes unseen, and one superseded while waiting never starts.
             await previous?.value
             guard !Task.isCancelled else { return }
-            let ranked = await Self.rankOffMain(advisor, for: pantry, taste: taste, includesNonAlcoholic: includesNonAlcoholic)
+            let ranked = await Self.rankOffMain(advisor, for: pantry, taste: taste)
             guard !Task.isCancelled else { return }
             // Lands after the tap that asked for it, outside that tap's animation, so it brings its own: the cabinet's hand-over curve.
             withAnimation(.easeOut(duration: 0.35)) { self?.update(\.suggestions, to: ranked) }
         }
     }
 
-    @concurrent nonisolated private static func rankOffMain(_ advisor: NextBottleAdvisor, for pantry: Pantry, taste: [Flavor: Double],
-                                                            includesNonAlcoholic: Bool) async -> [BottleSuggestion] {
-        rank(advisor, for: pantry, taste: taste, includesNonAlcoholic: includesNonAlcoholic)
+    @concurrent nonisolated private static func rankOffMain(_ advisor: NextBottleAdvisor, for pantry: Pantry, taste: [Flavor: Double]) async -> [BottleSuggestion] {
+        rank(advisor, for: pantry, taste: taste)
     }
 
-    nonisolated private static func rank(_ advisor: NextBottleAdvisor, for pantry: Pantry, taste: [Flavor: Double],
-                                         includesNonAlcoholic: Bool) -> [BottleSuggestion] {
+    nonisolated private static func rank(_ advisor: NextBottleAdvisor, for pantry: Pantry, taste: [Flavor: Double]) -> [BottleSuggestion] {
         signposter.withIntervalSignpost("Next bottle", id: signposter.makeSignpostID()) {
-            advisor.suggestions(for: pantry, limit: 6, includesNonAlcoholic: includesNonAlcoholic, weight: weight(taste))
+            advisor.suggestions(for: pantry, limit: 6, includesNonAlcoholic: true, weight: weight(taste))
         }
+    }
+
+    /// Counted as the shelf counts, so the number that was promised is the one that is reached. Not worth it on an empty shelf, or
+    /// when the things are mostly there.
+    private func countEveryday() {
+        everydayCount?.cancel()
+        let missing = Kitchen.items().filter { !pantry.owned.contains($0) }
+        guard !pantry.owned.isEmpty, missing.count > 3 else { update(\.everydayGain, to: nil); return }
+        var stocked = pantry
+        stocked.owned.formUnion(missing)
+        let builder = MenuBuilder(catalog: catalog), now = Set(menu.colourReady.map(\.recipe.swatchID)).count
+        everydayCount = Task { [weak self] in
+            let then = await Self.countReady(builder, for: stocked)
+            guard !Task.isCancelled else { return }
+            self?.update(\.everydayGain, to: max(0, then - now))
+        }
+    }
+
+    @concurrent nonisolated private static func countReady(_ builder: MenuBuilder, for pantry: Pantry) async -> Int {
+        Set(builder.menu(for: pantry, includesNonAlcoholic: true).colourReady.map(\.recipe.swatchID)).count
     }
 
     /// Tonight's pick rotates daily; call when the app comes back to the foreground.
@@ -351,19 +369,44 @@ final class AppModel {
         if picks.first?.day != Day() { planPicks(); publishWidgetSnapshot() }
     }
 
-    /// Today's drink stays for the day whatever else changes; the days after it follow what is known now.
-    private func planPicks() {
+    /// Today's drink stays for the day whatever else changes; the days after it follow what is known now. Only the choice of a day's
+    /// drink without alcohol reaches today's too (`afresh`), as long as nobody has begun on it.
+    private func planPicks(afresh: Bool = false) {
         let today = Day()
-        let kept = picks.first { $0.day == today } ?? (publishesWidgetSnapshot ? Self.keptPick() : nil)
+        var kept = picks.first { $0.day == today } ?? (publishesWidgetSnapshot ? Self.keptPick() : nil)
+        if let pick = kept, !hasBegun(pick) {
+            let isAlcoholFree = catalog.recipe(pick.recipe)?.isNonAlcoholic == true
+            if afresh || dailyIsAlcoholFree && !isAlcoholFree { kept = nil }
+        }
         let since = today.adding(-28)
         let recent = days.values.filter { $0.day >= since && $0.day < today }.compactMap { $0.recipe?.cocktailID }
         let last = days.values.filter { $0.isDrunk && $0.day < today }.max { $0.day < $1.day }
         let strength = last?.recipe.map { (day: last!.day, abv: self.strength(of: $0).abv) }
         let printed = menu.all.filter { PaintDrink.isPrinted($0.recipe) }
-        let daily = DailyDrink(catalog: catalog, drinks: printed, recent: Set(recent), liked: favoriteRecipes, last: strength)
-        update(\.picks, to: daily.plan(from: today, days: 7, keeping: kept))
+        if dailyIsAlcoholFree {
+            let shown = ((publishesWidgetSnapshot ? Self.shownPicks : []) + picks).filter { $0.day < today && $0.day >= today.adding(-28) }
+            let had = days.values.compactMap { mark in mark.recipe.map { (day: mark.day, cocktail: $0.cocktailID) } }
+            let daily = DailyDrink.withoutAlcohol(catalog: catalog, drinks: printed, shown: shown, had: had, liked: favoriteRecipes, today: today)
+            update(\.picks, to: daily.plan(from: today, days: 7, keeping: kept))
+            if publishesWidgetSnapshot { Self.shownPicks = shown + picks }
+        } else {
+            let daily = DailyDrink(catalog: catalog, drinks: printed, recent: Set(recent), liked: favoriteRecipes, last: strength)
+            update(\.picks, to: daily.plan(from: today, days: 7, keeping: kept))
+        }
         guard publishesWidgetSnapshot, let first = picks.first, let data = try? JSONEncoder().encode(first) else { return }
         L10n.defaults.set(data, forKey: Self.pickKey)
+    }
+
+    /// Poured, drunk, or with something in the glass already.
+    private func hasBegun(_ pick: DailyPick) -> Bool {
+        if let mark = days[pick.day], !mark.isServed { return true }
+        return PaintStage.shared.drink?.id == pick.recipe && PaintStage.shared.poured > 0
+    }
+
+    /// The days' drinks as they were planned, for as long as they should not come back.
+    private static var shownPicks: [DailyPick] {
+        get { L10n.defaults.data(forKey: LocalUserData.shownPicksKey).flatMap { try? JSONDecoder().decode([DailyPick].self, from: $0) } ?? [] }
+        set { L10n.defaults.set(try? JSONEncoder().encode(newValue), forKey: LocalUserData.shownPicksKey) }
     }
 
     private static var monthStyles: [String: String] { L10n.defaults.dictionary(forKey: LocalUserData.monthStylesKey) as? [String: String] ?? [:] }
@@ -378,7 +421,9 @@ final class AppModel {
 
     static let pickKey = "today.pick.v1"
     private static func keptPick() -> DailyPick? {
-        L10n.defaults.data(forKey: pickKey).flatMap { try? JSONDecoder().decode(DailyPick.self, from: $0) }
+        let kept = L10n.defaults.data(forKey: pickKey).flatMap { try? JSONDecoder().decode(DailyPick.self, from: $0) }, today = Day()
+        // On a new day it is the one the widget shows and the reminder has already named.
+        return kept?.day == today ? kept : TonightSnapshot.load().picks?.first { $0.day == today } ?? kept
     }
 
     /// Keeps the home-screen widget in step with the cabinet.
@@ -387,11 +432,12 @@ final class AppModel {
         remind()
         let snapshot = TonightSnapshot(readyIDs: MenuBuilder.naturalOrder(menu.ready).map(\.recipe.id),
                                        swapCount: menu.ready.count(where: \.usesSubstitute), cabinetCount: cabinet.count, updatedAt: .now,
-                                       picks: picks, poured: pours.first.flatMap { $0.day == Day() ? $0.recipeID : nil })
+                                       picks: picks, poured: pours.first.flatMap { $0.day == Day() ? $0.recipeID : nil },
+                                       isAlcoholFree: dailyIsAlcoholFree)
         let previous = TonightSnapshot.load()
         guard previous.readyIDs != snapshot.readyIDs || previous.swapCount != snapshot.swapCount
                 || previous.cabinetCount != snapshot.cabinetCount || previous.picks != snapshot.picks
-                || previous.poured != snapshot.poured else { return }
+                || previous.poured != snapshot.poured || previous.isAlcoholFree != snapshot.isAlcoholFree else { return }
         snapshot.save()
         WidgetCenter.shared.reloadAllTimelines()
     }
@@ -679,8 +725,10 @@ final class AppModel {
         update(\.served, to: LogEntry.served(in: logs, menus: drinkMenus))
         let logged = logs.map { log in
             let recipe = log.recordedRecipe(in: catalog)
-            return DayMark(day: Day(log.date), title: log.title, recipe: recipe, colors: recipe?.look.colors ?? [], isDrunk: true, isServed: served.contains(log.id))
+            return DayMark(day: Day(log.date), title: log.title, recipe: recipe, colors: recipe?.look.colors ?? [], isDrunk: true, isServed: served.contains(log.id),
+                           note: log.id)
         }
+        update(\.hadCocktails, to: Set(logged.lazy.filter { !$0.isServed }.compactMap { $0.recipe?.swatchID }))
         update(\.days, to: DayMark.days(poured: poured, logged: logged))
         let styles = Self.monthStyles
         update(\.months, to: MonthPage.pages(of: poured + logged).map { page in

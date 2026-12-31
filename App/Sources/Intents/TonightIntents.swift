@@ -16,6 +16,8 @@ struct TonightIntent: AppIntent {
         let snapshot = TonightSnapshot.load()
         let swaps = min(max(snapshot.swapCount ?? 0, 0), snapshot.readyIDs.count)
         var ready = MenuBuilder.featuring(snapshot.readyIDs.dropLast(swaps).compactMap(Catalog.shared.recipe), on: .now)
+        // Whoever has the day's drink without alcohol is not recommended another kind here.
+        if snapshot.isAlcoholFree == true { ready.removeAll { !$0.isNonAlcoholic } }
         // The same drink the first page and the widget show, when it can be made.
         if let today = snapshot.picks?.first(where: { $0.day == Day() })?.recipe, let index = ready.firstIndex(where: { $0.id == today }) {
             ready.insert(ready.remove(at: index), at: 0)
