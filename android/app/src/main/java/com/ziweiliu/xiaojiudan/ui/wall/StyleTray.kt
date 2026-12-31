@@ -96,7 +96,7 @@ import com.ziweiliu.xiaojiudan.ui.upTo
     }
 }
 
-private fun DrawScope.sample(style: MenuPosterStyle, paper: InkColors) {
+internal fun DrawScope.sample(style: MenuPosterStyle, paper: InkColors) {
     val ink = paper.ink; val soft = paper.inkFaint; val accent = paper.accent
     fun hex(value: String) = artColor(value)
     fun line(x: Float, y: Float, width: Float, color: Color, weight: Float = 1f) = drawLine(color, Offset(x, y), Offset(x + width, y), weight)

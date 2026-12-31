@@ -63,6 +63,13 @@ class ScenePagesTest {
         }
     }
 
+    /** 浓缩咖啡马天尼 is parted in the middle and stays as large as the name beside it. */
+    @Test fun aLongNameIsPartedBeforeItIsMadeSmall() {
+        val page = page(MenuPosterStyle.engraving, 2); val (short, long) = page.entries.map { cell -> cell.texts.single { it.role == "name" } }
+        assertEquals("浓缩咖啡马天尼", long.request.text); assertTrue(long.request.fontSize >= short.request.fontSize * .9, "${long.request.fontSize} beside ${short.request.fontSize}")
+        assertTrue(long.bounds.height > short.bounds.height * 1.5)
+    }
+
     /** 点彩: the first glasses stand in the sun, the last in the shade, and the bands of the view keep their order. */
     @Test fun theLawnLiesBetweenWaterAndShade() {
         for (count in 1..6) for (title in listOf(false, true)) {

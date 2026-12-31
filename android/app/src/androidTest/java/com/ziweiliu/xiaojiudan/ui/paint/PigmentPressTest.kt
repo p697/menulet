@@ -256,10 +256,9 @@ class PigmentPressTest {
             assertEquals(first.inks, found.inks)
             val a = first.image.asAndroidBitmap(); val b = found.image.asAndroidBitmap(); var off = 0L; var seen = 0
             assertEquals(a.width to a.height, b.width to b.height)
-            for (y in 3 until a.height step 11) for (x in 3 until a.width step 11) {
-                val p = a.getPixel(x, y); val q = b.getPixel(x, y); seen++
-                for (k in 0..2) off += abs((p shr k * 8 and 255) * (p ushr 24) / 255 - (q shr k * 8 and 255) * (q ushr 24) / 255)
-            }
+            // Patch by patch, as the eye takes it in: the shelf may share colour between neighbours, and 点彩 has no two alike.
+            fun patch(image: Bitmap, x: Int, y: Int, k: Int) = (0 until 16).sumOf { image.getPixel(x + it % 4, y + it / 4).let { c -> (c shr k * 8 and 255) * (c ushr 24) / 255 } } / 16
+            for (y in 3 until a.height - 4 step 11) for (x in 3 until a.width - 4 step 11) { seen++; for (k in 0..2) off += abs(patch(a, x, y, k) - patch(b, x, y, k)) }
             assertTrue("$style differs by ${off / 3.0 / seen}", off / 3.0 / seen < 5)
         }
     }

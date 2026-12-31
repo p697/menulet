@@ -458,7 +458,7 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
         val grown = if (!latin) 1.0 else if (style == MenuPosterStyle.lily) 1.12 else if (style == MenuPosterStyle.engraving) 1.2 else if (style == MenuPosterStyle.dots) 1.12 else 1.0
         val cells = entries.mapIndexed { i, entry ->
             val (at, mark) = marks.getValue(i); val most = mark.width * width; val high = mark.height * width; val x = mark.x * width; val y = painting.top + mark.y * width
-            val text = lettered(entry.name, most - if (style == MenuPosterStyle.window) 10 else 4, high, mark.type * width * grown, MenuAlignment.center, font)
+            val text = lettered(entry.name, most - if (style == MenuPosterStyle.window) 10 else 4, high, mark.type * width * grown, MenuAlignment.center, font, tight = when (style) { MenuPosterStyle.lily, MenuPosterStyle.dots, MenuPosterStyle.engraving -> if (latin) 1.04 else 1.17; else -> null })
             val plate = plan.plates[at].let { MenuRect(it.x * width, painting.top + it.y * width, it.width * width, it.height * width) }
             // The plate is as wide as its name, but never a sliver.
             val lines = measure.preferredWidth(text.request) ?: most
@@ -482,16 +482,21 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
     }
 
     /** A name on the paint, centred on its mark: on one line where it can be, on two where there is room, and never broken inside a word. */
-    private fun lettered(name: String, w: Double, h: Double, size: Double, align: MenuAlignment, font: MenuFont = MenuFont.face): MenuTextLayout {
+    private fun lettered(name: String, w: Double, h: Double, size: Double, align: MenuAlignment, font: MenuFont = MenuFont.face, tight: Double? = null): MenuTextLayout {
         val points = if (latin && font == MenuFont.face) size * 1.11 else size
         val longest = name.split(' ', '\n').maxBy { it.length }
+        // Where a page has set two close lines aside, a name written without spaces is parted in the middle before it is made small.
+        val parts = tight != null && h > size * 1.9 && name.none { it.isWhitespace() || it.isLetterOrDigit() && it.code < 0x2E80 }
         var scale = 1.0
         while (scale > .3) {
             val request = request(name, w, points * scale, align, font)
             val wide = measure.preferredWidth(request)
             val word = measure.preferredWidth(request.copy(text = longest))
             if (wide != null && wide <= w && '\n' !in name) return block("name", name, 0.0, 0.0, w, points * scale, align, font = font)
-            if ((word == null || word <= w) && measure.height(request) <= h) return block("name", name, 0.0, 0.0, w, points * scale, align, font = font)
+            if (tight != null && (parts || word == null || word <= w)) {
+                val close = request.copy(lineSpacing = (tight - 1.25) * request.fontSize); val high = measure.height(close)
+                if (high <= h) return MenuTextLayout("name", close, MenuRect(0.0, 0.0, w, high), MenuInk.primary).let { if (parts) snug(it) else it }
+            } else if ((word == null || word <= w) && measure.height(request) <= h) return block("name", name, 0.0, 0.0, w, points * scale, align, font = font)
             scale -= .04
         }
         return block("name", name, 0.0, 0.0, w, points * scale, align, font = font)

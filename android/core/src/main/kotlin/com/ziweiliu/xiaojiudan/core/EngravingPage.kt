@@ -17,7 +17,8 @@ object EngravingPage {
     internal fun lean(away: Double) = Math.toDegrees(atan(away * .0048))
 
     private val numerals = listOf("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")
-    internal fun figure(i: Int) = "Fig. ${numerals[i % 9]}."
+    /** Its full stop stays behind it on a page that runs from the right. */
+    internal fun figure(i: Int) = "\u200EFig. ${numerals[i % 9]}.\u200E"
     internal fun figures(count: Int) = if (count > 1) "Fig. I – ${numerals[(count - 1) % 9]}." else "Tab. I."
 
     internal fun plan(order: PrintOrder): PrintPlan {

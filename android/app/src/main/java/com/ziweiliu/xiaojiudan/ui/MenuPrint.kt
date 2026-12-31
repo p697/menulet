@@ -230,7 +230,7 @@ private fun DrawScope.paintSheet(painting: MenuPainting, sheet: PigmentPress.She
 private val MenuPageLayout.sheetColor get() = if (template.isPicture) artColor(palette.paper) else if (paper == MenuPaper.ivory) ivory else artColor(palette.paper)
 private val MenuPageLayout.sheetInk get() = if (palette.dark) ivory else if (template.isPicture) artColor(palette.ink) else if (paper == MenuPaper.ivory) forest else artColor(palette.ink)
 /** The title inside a painting is part of it, and takes its ink from there. */
-private fun MenuPageLayout.credit(text: MenuTextLayout): Color? = if (text !in header) null else when (template) {
+private fun MenuPageLayout.credit(text: MenuTextLayout): Color? = if (text !in header && text.role != "figure" && text.role != "ribbon") null else when (template) {
     MenuPosterStyle.window -> if (text.role == "subtitle") leadType.copy(alpha = .88f) else leadType
     MenuPosterStyle.shape -> Color(0xFF15161B)
     MenuPosterStyle.mobile -> Color(if (text.role == "subtitle") 0xFF17171A else 0xFFE0301E)
