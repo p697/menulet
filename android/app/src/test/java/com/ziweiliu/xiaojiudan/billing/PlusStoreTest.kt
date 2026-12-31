@@ -1,40 +1,17 @@
 package com.ziweiliu.xiaojiudan.billing
 
 import com.android.billingclient.api.BillingClient.BillingResponseCode
-import com.ziweiliu.xiaojiudan.core.PlusAccess
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 
 class PlusStoreTest {
-    private class FakeBilling : PlayBilling {
-        override val updates = MutableSharedFlow<PurchaseUpdate>(extraBufferCapacity = 8)
-        var purchasesResult: Pair<BillingCode, List<PlayPurchase>> = BillingCode.OK to emptyList()
-        var productResult: Pair<BillingCode, PlayProduct?> = BillingCode.OK to PlayProduct("$9.99")
-        var launchResult = BillingCode.OK
-        val acknowledged = mutableListOf<String>()
-        var launches = 0
-        /** When set, the next purchases() query waits here, so an update can arrive while it is in flight. */
-        var gate: CompletableDeferred<Unit>? = null
-        override suspend fun product() = productResult
-        override suspend fun purchases(): Pair<BillingCode, List<PlayPurchase>> {
-            val result = purchasesResult
-            gate?.let { gate = null; it.await() }
-            return result
-        }
-        override suspend fun acknowledge(token: String): BillingCode { acknowledged += token; return BillingCode.OK }
-        override suspend fun launchPurchase(): BillingCode { launches++; return launchResult }
-    }
-
-    private fun purchase(state: PurchaseState, token: String = "t", acknowledged: Boolean = false, product: String = PlusAccess.PRODUCT_ID) =
-        PlayPurchase(listOf(product), state, token, acknowledged)
     private val billing = FakeBilling()
     private val store = PlusStore(billing, CoroutineScope(Dispatchers.Unconfined), flowGraceMs = 20, entitlementWaitMs = 200)
 

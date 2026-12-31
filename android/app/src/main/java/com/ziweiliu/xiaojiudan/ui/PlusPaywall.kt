@@ -6,7 +6,6 @@ import com.ziweiliu.xiaojiudan.ProductEvent
 
 import android.content.Intent
 import androidx.core.net.toUri
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -14,163 +13,192 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.LocalBar
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ziweiliu.xiaojiudan.billing.PlusState
 import com.ziweiliu.xiaojiudan.billing.PlusStore
-import com.ziweiliu.xiaojiudan.core.Catalog
-import com.ziweiliu.xiaojiudan.ui.coast.CoastImage
-import com.ziweiliu.xiaojiudan.ui.coast.FolioDrink
+import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.ui.ink.*
-
-enum class PlusReason { General, AlcoholFree, Recipes }
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
- * iOS `PlusPaywallScreen`: a small extra page of the menu with one purchase and two concrete benefits, no countdown
- * or invented discount. The checkout stays at the bottom; Google Play shows the price for the reader's own store.
+ * iOS `PlusPaywallScreen`: a small extra page of the menu, one purchase and every way of painting, no countdown or invented
+ * discount. Google Play gives the price for the reader's own store.
+ *
+ * Only `sold`, the styles of Plus this app can really paint, are shown and named. While there are none the page has no
+ * price and nothing to buy: it says that every painting here is free, and still restores what was bought before.
  */
-@Composable fun PlusPaywall(reason: PlusReason, plus: PlusStore, catalog: Catalog, modifier: Modifier = Modifier,
-    creation: (@Composable () -> Unit)? = null, onDone: () -> Unit) {
+@Composable internal fun PlusPaywall(plus: PlusStore, catalog: Catalog, modifier: Modifier = Modifier, menu: DrinkMenu? = null,
+    programs: Map<String, PreparationProgram> = emptyMap(), sold: List<MenuPosterStyle> = PlusAccess.paintings, onClose: (() -> Unit)? = null, onDone: () -> Unit) {
     val state by plus.state.collectAsStateWithLifecycle()
     val words = LocalWords.current
-    val ink = LocalInk.current
-    val type = LocalInkType.current
-    val context = LocalContext.current
     val large = LocalDensity.current.fontScale >= 1.5f
-    val portrait = creation?.takeIf { reason == PlusReason.Recipes && !state.hasPlus }
-    LaunchedEffect(Unit) {
-        ProductAnalytics.capture(ProductEvent.PAYWALL)
-        plus.loadProduct()
+    val offered = sold.isNotEmpty()
+    LaunchedEffect(offered) {
+        if (offered) {
+            ProductAnalytics.capture(ProductEvent.PAYWALL)
+            plus.loadProduct()
+        }
     }
     DisposableEffect(Unit) { onDispose { plus.clearMessage() } }
-    val introduction = when {
-        state.hasPlus -> "已解锁无酒精专题和不限量个人配方。"
-        reason == PlusReason.AlcoholFree -> "把不含酒精的好滋味，也写进今晚。"
-        reason == PlusReason.Recipes -> "前两款个人配方免费，买断后继续收藏自己的创作。"
-        else -> "为喜欢调一杯的你，留更多可能。"
+    val shown = remember(menu, catalog, words) { menu?.takeIf { it.drinks.isNotEmpty() } ?: sampleMenu(catalog, words) }
+    val styles = remember(sold) { sold.ifEmpty { MenuPosterStyle.paintings.filter { it in PaintedStyles } } }
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        if (maxWidth > maxHeight && maxHeight < 560.dp) {
+            // On its side a phone has no height to give: the pictures hang beside the words.
+            val room = maxHeight - 32.dp
+            Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (!large) PlusPaintings(shown, styles, catalog, programs, room, Modifier.weight(1f))
+                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                    PlusBrand(onClose)
+                    PlusWords(state.hasPlus, styles, offered, large, Modifier.padding(top = 10.dp, bottom = 14.dp))
+                    PlusCheckout(state, plus, offered, onDone, Modifier.navigationBarsPadding())
+                }
+            }
+        } else Column(Modifier.widthIn(max = 560.dp).fillMaxSize().align(Alignment.TopCenter)) {
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val tall = maxHeight
+                val density = LocalDensity.current
+                /** The words under the pictures; the pictures take what is left. */
+                var written by remember { mutableStateOf(0.dp) }
+                val room = (if (written > 0.dp) tall - written - 78.dp else 270.dp).coerceAtLeast(190.dp)
+                Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = tall).fillMaxWidth().padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    PlusBrand(onClose)
+                    if (!large) PlusPaintings(shown, styles, catalog, programs, room, Modifier.padding(top = 12.dp))
+                    PlusWords(state.hasPlus, styles, offered, large, Modifier.onSizeChanged { written = with(density) { it.height.toDp() } }.padding(top = 22.dp, bottom = 20.dp))
+                }
+            }
+            PlusCheckout(state, plus, offered, onDone, Modifier.paperFade(LocalInk.current).navigationBarsPadding().padding(horizontal = 24.dp))
+        }
     }
+}
+
+@Composable private fun PlusBrand(onClose: (() -> Unit)?) {
+    val ink = LocalInk.current
+    val type = LocalInkType.current
+    Box(Modifier.fillMaxWidth().heightIn(min = if (onClose == null) 24.dp else 48.dp), contentAlignment = Alignment.Center) {
+        // A name reads the same way in every language.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(Modifier.clearAndSetSemantics { contentDescription = "Menulet Plus" }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("MENULET", style = type.caption(12f).copy(letterSpacing = 3.sp), color = ink.ink)
+                Text("PLUS", style = type.caption(12f).copy(letterSpacing = 1.sp), color = ink.accent)
+            }
+        }
+        if (onClose != null) IconButton(onClose, Modifier.align(Alignment.CenterEnd).offset(x = 12.dp).testTag("plus.close")) {
+            Icon(Icons.Outlined.Close, tr("关闭"), tint = ink.inkSoft)
+        }
+    }
+}
+
+@Composable private fun PlusWords(owned: Boolean, styles: List<MenuPosterStyle>, offered: Boolean, large: Boolean, modifier: Modifier) {
+    val ink = LocalInk.current
+    val type = LocalInkType.current
+    val words = LocalWords.current
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        BalancedText(tr(if (owned) "谢谢你，添上这一页。" else if (offered) "再添几种画法" else "现在的画法都免费。"),
+            type.title(32f).copy(textAlign = TextAlign.Center), ink.ink, Modifier.semantics { heading() })
+        // In large type there is no room for pictures that could still be made out.
+        if (large) Text(styles.joinToString(words.listSeparator) { words.tr(it.sourceName) }, style = type.body(17f), color = ink.inkSoft, textAlign = TextAlign.Center)
+        val note = if (owned) "全部画法都能用了。" else "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。"
+        if (owned || offered) BalancedText(tr(note), type.body(16f).copy(textAlign = TextAlign.Center), ink.inkSoft, Modifier.widthIn(max = 360.dp))
+    }
+}
+
+@Composable private fun PlusCheckout(state: PlusState, plus: PlusStore, offered: Boolean, onDone: () -> Unit, modifier: Modifier) {
+    val ink = LocalInk.current
+    val type = LocalInkType.current
+    val words = LocalWords.current
+    val context = LocalContext.current
     fun open(path: String) {
         val url = "https://menulet.app/$path" + if (words.isChinese) "?lang=zh-Hans" else ""
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
     }
-    Column(modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Row(Modifier.padding(top = if (portrait == null) 14.dp else 0.dp)
-                    .semantics(mergeDescendants = true) { contentDescription = "Menulet Plus" }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("MENULET", Modifier.clearAndSetSemantics { }, style = type.caption(12f).copy(letterSpacing = 3.sp), color = ink.ink)
-                    Text("PLUS", Modifier.clearAndSetSemantics { }, style = type.caption(12f).copy(letterSpacing = 1.sp), color = ink.accent)
-                }
-                if (portrait != null) IconButton(onClick = onDone, modifier = Modifier.align(Alignment.CenterEnd)
-                    .offset(x = 16.dp).testTag("plus.return")) {
-                    Icon(Icons.Outlined.Close, tr("返回"), tint = ink.inkSoft)
-                }
-            }
-            if (portrait != null) portrait()
-            else if (!large) PlusIllustration(catalog, Modifier.padding(top = 6.dp))
-            Text(tr(if (state.hasPlus) "谢谢你，添上这一页。" else "好时光，再添几页。"), Modifier.padding(top = if (large) 24.dp else 0.dp).semantics { heading() },
-                style = type.title(32f), color = ink.ink, textAlign = TextAlign.Center)
-            Text(tr(introduction), Modifier.padding(top = 12.dp), style = type.body(15f), color = ink.inkSoft, textAlign = TextAlign.Center)
-            Column(Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                val personal = @Composable { PlusBenefit(Icons.Outlined.EditNote,
-                    tr("不限量的个人配方"), tr("自己的创作、喜欢的改法，都留在酒单里。")) }
-                if (reason == PlusReason.Recipes) personal()
-                PlusBenefit(Icons.Outlined.LocalBar, tr("无酒精专题"), tr("没有酒精，也值得认真调一杯。"))
-                if (reason != PlusReason.Recipes) personal()
-            }
+    Column(modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        HandRule(Modifier.padding(bottom = 12.dp), seed = 819, color = ink.inkFaint)
+        state.message?.let {
+            Text(words.tr(it), Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("plus.message"),
+                style = type.body(14f), color = ink.ink, textAlign = TextAlign.Center)
         }
-        Column(Modifier.fillMaxWidth().paperFade(ink).navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            HandRule(Modifier.padding(bottom = 12.dp), seed = 819, color = ink.inkFaint)
-            state.message?.let { Text(words.tr(it), Modifier.padding(bottom = 8.dp).testTag("plus.message"), style = type.body(14f), color = ink.ink, textAlign = TextAlign.Center) }
-            when {
-                state.hasPlus -> InkButton(tr("已买断"), onDone, Modifier.testTag("plus.owned"), kind = InkButtonKind.Secondary)
-                state.productUnavailable -> {
-                    Text(tr(if (state.playUnavailable) PlusStore.PLAY_UNAVAILABLE else PlusStore.PRICE_UNAVAILABLE), style = type.body(14f), color = ink.inkSoft, textAlign = TextAlign.Center)
-                    InkButton(tr("重试"), plus::loadProduct, Modifier.testTag("plus.retry"), kind = InkButtonKind.Secondary, enabled = !state.loadingProduct && !state.busy)
-                }
-                else -> InkButton(when {
-                    state.busy -> tr("正在处理…")
-                    state.price != null -> words.tr("一次买断 · {0}", state.price)
-                    else -> tr("正在读取价格…")
-                }, plus::purchase, Modifier.fillMaxWidth().testTag("plus.purchase"), enabled = state.price != null && !state.busy && !state.loadingProduct)
+        when {
+            state.hasPlus -> InkButton(tr("已买断"), onDone, Modifier.testTag("plus.owned"), kind = InkButtonKind.Secondary)
+            !offered -> Unit
+            state.productUnavailable -> {
+                Text(tr(if (state.playUnavailable) PlusStore.PLAY_UNAVAILABLE else PlusStore.PRICE_UNAVAILABLE), style = type.body(14f), color = ink.inkSoft, textAlign = TextAlign.Center)
+                InkButton(tr("重试"), plus::loadProduct, Modifier.testTag("plus.retry"), kind = InkButtonKind.Secondary, enabled = !state.loadingProduct && !state.busy)
             }
-            Text(tr("一次付款，不用订阅。"), Modifier.padding(top = 5.dp), style = type.caption(13f), color = ink.inkSoft)
-            FlowRow(horizontalArrangement = Arrangement.Center, verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
-                InkButton(tr("恢复购买"), plus::restore, Modifier.testTag("plus.restore"), kind = InkButtonKind.Quiet, enabled = !state.busy)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    PlusLink(tr("隐私政策")) { open("privacy") }
-                    Text("·", Modifier.clearAndSetSemantics { }, style = type.caption(12f), color = ink.inkSoft)
-                    PlusLink(tr("用户条款")) { open("terms") }
-                }
+            else -> InkButton(when {
+                state.busy -> tr("正在处理…")
+                state.price != null -> words.tr("一次买断 · {0}", state.price)
+                else -> tr("正在读取价格…")
+            }, plus::purchase, Modifier.fillMaxWidth().testTag("plus.purchase"), enabled = state.price != null && !state.busy && !state.loadingProduct)
+        }
+        if (offered && !state.hasPlus) Text(tr("一次付款，不用订阅。"), Modifier.padding(top = 5.dp), style = type.caption(13f), color = ink.inkSoft, textAlign = TextAlign.Center)
+        FlowRow(horizontalArrangement = Arrangement.Center, verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
+            InkButton(tr("恢复购买"), plus::restore, Modifier.testTag("plus.restore"), kind = InkButtonKind.Quiet, enabled = !state.busy)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PlusLink(tr("隐私政策")) { open("privacy") }
+                Text("·", Modifier.clearAndSetSemantics { }, style = type.caption(12f), color = ink.inkSoft)
+                PlusLink(tr("用户条款")) { open("terms") }
             }
         }
     }
 }
 
-/** Menulet Plus as a sheet over the page that asked for it; a purchase made here closes it. */
-@Composable fun PlusPaywallSheet(reason: PlusReason, plus: PlusStore, catalog: Catalog,
-    creation: (@Composable () -> Unit)? = null, onDismiss: () -> Unit) {
+/** Menulet Plus over the page that asked for it. It closes itself as soon as Plus is owned, however that came about. */
+@Composable internal fun PlusPaywallSheet(plus: PlusStore, catalog: Catalog, menu: DrinkMenu? = null, programs: Map<String, PreparationProgram> = emptyMap(),
+    sold: List<MenuPosterStyle> = PlusAccess.paintings, onDismiss: () -> Unit) {
     val state by plus.state.collectAsStateWithLifecycle()
-    val ownedAtOpen = remember { state.hasPlus }
-    LaunchedEffect(state.hasPlus) { if (state.hasPlus && !ownedAtOpen) onDismiss() }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = LocalInk.current.paper) {
-        PlusPaywall(reason, plus, catalog, Modifier.fillMaxHeight(.92f), creation = creation, onDone = onDismiss)
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val close by rememberUpdatedState(onDismiss)
+    LaunchedEffect(state.hasPlus) {
+        if (!state.hasPlus) return@LaunchedEffect
+        // A finger on the sheet may interrupt its way down; what was waiting must go on all the same.
+        try { sheet.hide() } catch (_: CancellationException) { currentCoroutineContext().ensureActive() }
+        close()
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = LocalInk.current.paper) {
+        PlusPaywall(plus, catalog, Modifier.fillMaxHeight(.92f), menu, programs, sold, onClose = onDismiss, onDone = onDismiss)
     }
 }
 
 /** Settings' Menulet Plus page. */
-@Composable fun PlusScreen(plus: PlusStore, catalog: Catalog, onBack: () -> Unit) {
+@Composable internal fun PlusScreen(plus: PlusStore, catalog: Catalog, programs: Map<String, PreparationProgram> = emptyMap(), onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         IconButton(onClick = onBack, Modifier.padding(start = 4.dp, top = 4.dp)) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, tr("返回"), tint = LocalInk.current.ink) }
-        PlusPaywall(PlusReason.General, plus, catalog, Modifier.weight(1f), onDone = onBack)
+        PlusPaywall(plus, catalog, Modifier.weight(1f), programs = programs, onDone = onBack)
     }
 }
 
-@Composable private fun PlusBenefit(icon: ImageVector, title: String, note: String) {
-    val ink = LocalInk.current
-    val type = LocalInkType.current
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Icon(icon, null, Modifier.padding(top = 2.dp).size(28.dp), tint = ink.ink)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = type.headline(19f), color = ink.ink)
-            Text(note, style = type.body(14f), color = ink.inkSoft)
-        }
-    }
-}
+/** For whoever comes without a menu of their own. */
+private fun sampleMenu(catalog: Catalog, words: L10n): DrinkMenu =
+    listOf("negroni", "mojito", "espresso_martini", "tequila_sunrise", "blue_lagoon").mapNotNull(catalog::recipe)
+        .fold(DrinkMenu.create(words.tr("今晚"))) { menu, recipe -> menu.adding(recipe, catalog) }
 
 @Composable private fun PlusLink(title: String, onClick: () -> Unit) {
-    Box(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
         Text(title, style = LocalInkType.current.caption(12f), color = LocalInk.current.inkSoft)
-    }
-}
-
-/** The book, its first coaster and a zero-proof drink, all drawn from the same shelf as the game. */
-@Composable private fun PlusIllustration(catalog: Catalog, modifier: Modifier) {
-    val ink = LocalInk.current
-    val drink = remember(catalog) { catalog.recipe("virgin_mojito") }
-    Box(modifier.fillMaxWidth().height(198.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-        PortraitLight("#D1BC86", Modifier.offset(y = 21.dp).size(242.dp, 120.dp))
-        CoastImage("obj2.webp", Modifier.offset(x = (-47).dp, y = 4.dp).rotate(3f).size(154.dp))
-        CoastImage("seal0.webp", Modifier.offset(x = (-77).dp, y = 44.dp).rotate(-14f).size(61.dp))
-        if (drink != null) FolioDrink(drink, Modifier.offset(x = 44.dp, y = (-4).dp).size(177.dp))
-        Text("+", Modifier.offset(x = 102.dp, y = (-52).dp).rotate(-8f), style = LocalInkType.current.hand(34f), color = ink.accent)
     }
 }

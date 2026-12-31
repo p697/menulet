@@ -57,5 +57,5 @@ import kotlin.random.Random
         recipe?.let { picked -> model.changeEvening { it.withMenu(it.menu.adding(picked, catalog)) } }
     }
     // Picked up again where it was asked for, once Plus is bought.
-    if (locked) PlusPaywallSheet(PlusReason.General, model.plus, catalog) { locked = false; if (model.plus.hasPlus) model.changeEvening { it.invite() } }
+    if (locked) PlusPaywallSheet(model.plus, catalog, current.menu) { locked = false; if (model.plus.hasPlus) model.changeEvening { it.invite() } }
 }

@@ -152,7 +152,7 @@ internal fun displayedMenu(menu: DrinkMenu, json: JsonObject, words: L10n): Drin
     androidx.activity.compose.BackHandler(shelf && gallery.isNotEmpty()) { shelf = false }
     androidx.activity.compose.BackHandler(archived) { archived = false }
     if (!shelf && !archived && gallery.isNotEmpty()) {
-        MenuGallery(gallery, catalog, programs, selected, { selected = it }, { shelf = true }, { create = true }, onOpen, onOrder, onDrink, onPaper) { id, style ->
+        MenuGallery(gallery, catalog, programs, selected, { selected = it }, { shelf = true }, { create = true }, onOpen, onOrder, onDrink, onPaper, model.plus) { id, style ->
             // How a sheet is painted is not an edit to the menu: its date and its place in the pile stay.
             model.change { update { old -> old.copy(drinkMenus = old.drinkMenus.map { raw ->
                 if (menuId(raw) != id) raw else MenuDocument.decode(raw).let { it.withMenu(it.menu.onDisplay().withPosterStyle(style)) }.encode()
@@ -438,7 +438,7 @@ internal fun coverMenu(menu: DrinkMenu, catalog: Catalog, words: L10n): DrinkMen
         }) } }
     }
     fun export(gallery: Boolean) {
-        panel = ""; exporting = true
+        exporting = true
         scope.launch {
             try {
                 val files = MenuImageExporter.export(context, pages, gallery)
@@ -451,6 +451,7 @@ internal fun coverMenu(menu: DrinkMenu, catalog: Catalog, words: L10n): DrinkMen
             finally { exporting = false }
         }
     }
+    val handOut = rememberPlusGate<Boolean>(model.plus, rendering, catalog, content.bundle?.programs.orEmpty(), go = ::export)
     val ink = LocalInk.current
     val type = LocalInkType.current
     var more by remember { mutableStateOf(false) }
@@ -522,7 +523,7 @@ internal fun coverMenu(menu: DrinkMenu, catalog: Catalog, words: L10n): DrinkMen
     }
     if (panel.isNotEmpty()) ModalBottomSheet(onDismissRequest = { panel = "" }, containerColor = ink.paper) {
         when (panel) {
-            "design" -> MenuDesignPanel(saved, ::change)
+            "design" -> MenuDesignPanel(saved, ownsPlus(model.plus), ::change)
             "title" -> MenuTitlePanel(rendering, words) { title, subtitle, date, caption ->
                 model.change { update { old -> old.copy(drinkMenus = old.drinkMenus.map { raw -> if (menuId(raw) != saved.id) raw else {
                     val current = MenuDocument.decode(raw)
@@ -536,8 +537,8 @@ internal fun coverMenu(menu: DrinkMenu, catalog: Catalog, words: L10n): DrinkMen
             "export" -> Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                 Text(tr("导出酒单"), style = type.headline(22f), color = ink.ink)
                 Text(words.count("{0} 页", pages.size), Modifier.padding(top = 4.dp, bottom = 12.dp), style = type.caption(14f), color = ink.inkSoft)
-                InkButton(tr("分享高清图片"), { export(false) }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Share)
-                if (Build.VERSION.SDK_INT >= 29) InkButton(tr("保存到相册"), { export(true) }, Modifier.fillMaxWidth().padding(top = 10.dp), InkButtonKind.Secondary, Icons.Outlined.SaveAlt)
+                InkButton(tr("分享高清图片"), { panel = ""; handOut(false) }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Share)
+                if (Build.VERSION.SDK_INT >= 29) InkButton(tr("保存到相册"), { panel = ""; handOut(true) }, Modifier.fillMaxWidth().padding(top = 10.dp), InkButtonKind.Secondary, Icons.Outlined.SaveAlt)
             }
         }
         Spacer(Modifier.height(24.dp))
