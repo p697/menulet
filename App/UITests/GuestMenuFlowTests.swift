@@ -81,7 +81,7 @@ final class GuestMenuFlowTests: XCTestCase {
         recipe.tap()
         XCTAssertTrue(app.buttons["recipe.mix"].firstMatch.waitForExistence(timeout: 8))
         capture(app, "请客_那一杯的配方")
-        app.buttons["detail.close"].firstMatch.tap()
+        app.buttons["page.back"].firstMatch.tap()
         XCTAssertTrue(recipe.waitForExistence(timeout: 8))
         app.buttons["detail.close"].firstMatch.tap()
         XCTAssertTrue(glasses.firstMatch.wait(for: \.isHittable, toEqual: true, timeout: 8))

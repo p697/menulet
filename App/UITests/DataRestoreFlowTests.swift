@@ -87,6 +87,8 @@ final class DataRestoreFlowTests: XCTestCase {
 
     @MainActor private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         for _ in 0..<7 where !element.isHittable { app.swipeUp() }
+        // A long swipe can pass it: look for it on the way back.
+        for _ in 0..<7 where !element.isHittable { app.swipeDown(velocity: .slow) }
         XCTAssertTrue(element.isHittable)
     }
 

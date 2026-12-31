@@ -21,6 +21,19 @@ final class PlusFlowTests: XCTestCase {
         }
         XCTAssertTrue(app.staticTexts["One payment. No subscription."].exists)
         inspect(app, name: "Menulet Plus paywall English")
+        // A painting is taken off the wall, leafed through and pulled down again; what is under it stays where it is.
+        let hung = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'plus.painting.'")).firstMatch
+        XCTAssertTrue(hung.waitForExistence(timeout: 5))
+        hung.tap()
+        let held = app.descendants(matching: .any)["plus.painting"].firstMatch
+        XCTAssertTrue(held.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["plus.restore"].exists)
+        let first = held.label
+        inspect(app, name: "A Plus painting as wide as the page")
+        held.swipeLeft()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'plus.painting' AND label != %@", first)).firstMatch.waitForExistence(timeout: 5))
+        held.swipeDown()
+        XCTAssertTrue(held.waitForNonExistence(timeout: 5))
         app.buttons["sheet.close"].tap()
         XCTAssertTrue(entry.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["settings.close"].exists)

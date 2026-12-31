@@ -80,7 +80,12 @@ enum MemphisSheet: PictureSheet {
         /// The size of the patterns, and how much taller a plinth may grow where there is room.
         let grain: Double, spare: Double
 
-        init(_ drinks: Int) {
+        init(_ drinks: Int, crowd: Bool) {
+            if crowd {
+                let lines = Double(MenuPigments.Crowd.shape(drinks).count), named = drinks <= MenuPigments.Crowd.named
+                (type, plate, low, fill, tallest, reach, grain, spare) = (37, 250, named ? 46 : 170 / lines, 0.8, 520, 0.6, 66 / lines, 30)
+                return
+            }
             switch drinks {
             case 1: (type, plate, low, fill, tallest, reach, grain, spare) = (88, 680, 180, 0.8, 1040, 0.5, 54, 120)
             case 2: (type, plate, low, fill, tallest, reach, grain, spare) = (64, 450, 120, 0.95, 860, 0.55, 40, 200)
@@ -97,13 +102,13 @@ enum MemphisSheet: PictureSheet {
 
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
         guard !drinks.isEmpty, let easel = PigmentEasel(width: shape.width, tall: shape.height) else { return MenuPrint(sheet: nil) }
-        let n = drinks.count, look = Look(n), counts = MenuPigments.Rows.shape(n)
-        let rows = MenuPigments.Rows(top: shape.head * 1080 + 22, bottom: shape.height * 1080 - 8, sides: [(30, 1050)], caption: 0, fill: look.fill, tallest: look.tallest)
+        let n = drinks.count, look = Look(n, crowd: shape.crowd), counts = MenuPigments.Rows.shape(n, crowd: shape.crowd)
+        let rows = MenuPigments.Rows(top: shape.head * 1080 + 22, bottom: shape.height * 1080 - 8, sides: [(30, 1050)], caption: 0, fill: look.fill, tallest: look.tallest, crowd: shape.crowd)
         let plates: [Double] = n == 3 ? [300, 340, 340] : counts.enumerated().flatMap { row, count -> [Double] in
             Array(repeating: min(look.plate, rows.cell(row, of: count) - gap), count: count)
         }
         // One size for all names; a long one is set a little smaller, and only then on two lines.
-        let least = max(38, look.type * 0.72)
+        let least = shape.crowd ? 30 : max(38, look.type * 0.72)
         let wanted = zip(drinks, plates).map { drink, plate -> Double in
             let wide = Double(face.extent(of: drink.name, size: 100).width) / 100
             return min(look.type, (plate - 32) / max(0.1, wide))
@@ -112,24 +117,27 @@ enum MemphisSheet: PictureSheet {
         var start = 0
         let types = wanted.map { max(least, $0) }, talls = counts.map { count -> Double in
             defer { start += count }
+            if shape.nameless { return 0 }
             return look.type * (wanted[start..<(start + count)].contains { $0 < least } ? 2.2 : 1.55)
         }
         let stands = n == 3 ? trio(drinks, cups, rows, look, plates, talls.max() ?? 0, shape.mirrored) : lines(drinks, cups, rows, look, plates, talls, shape.mirrored)
 
-        let marks = stands.map { s in
+        let marks = shape.nameless ? [] : stands.map { s in
             MenuPigments.mark(s.place.drink, x: s.plate.midX, y: s.plate.midY, width: s.plate.width, height: s.plate.height, type: types[s.place.drink], color: ink)
         }, glasses = stands.map { $0.place.plate(cups[$0.place.drink]) }
         guard !shape.bare else { return MenuPrint(marks: marks, plates: glasses) }
-        let colors = colors(drinks, reach: stands.map(\.reach)), forms = forms(n)
+        let colors = shape.crowd ? colors(month: drinks) : colors(drinks, reach: stands.map(\.reach)), forms = forms(n)
+        /// In a month the shape and the plinth go by the drink, or every new one would hand them round again.
+        func lot(_ i: Int) -> Int { shape.crowd ? drinks[i].seed : i }
         func draw(_ page: CGContext) {
             let brush = MemphisBrush(page)
             for piece in scenery(stands, colors, mirrored: shape.mirrored) { brush.lay(piece.0, piece.1) }
             for (i, s) in stands.enumerated() {
                 // Behind the drink itself, not behind the stem; a triangle turns over to hold a bowl.
-                let p = s.place, stem = s.stance < p.width * 0.7, form = forms[i % forms.count]
+                let p = s.place, stem = s.stance < p.width * 0.7, form = forms[lot(i) % forms.count]
                 func shape(_ reach: Double) -> CGPath {
                     let middle = p.foot - max(p.height * (stem ? 0.64 : 0.56), reach * 0.86)
-                    return MemphisBrush.shape(form == .triangle && stem ? .funnel : form, at: CGPoint(x: s.x, y: middle), r: reach, top: p.foot - p.height * 1.08, foot: p.foot, tilt: i % 2 == 0 ? -1 : 1)
+                    return MemphisBrush.shape(form == .triangle && stem ? .funnel : form, at: CGPoint(x: s.x, y: middle), r: reach, top: p.foot - p.height * 1.08, foot: p.foot, tilt: lot(i) % 2 == 0 ? -1 : 1)
                 }
                 // As large as it can be without running into a name of the row above.
                 var reach = s.reach
@@ -139,11 +147,11 @@ enum MemphisSheet: PictureSheet {
             var cap = ground
             for (i, s) in stands.enumerated() {
                 // A cap keeps clear of the colours beside it.
-                let near = colors[max(0, i - 1)...min(n - 1, i + 1)] + [cap], others = hues.filter { !near.contains($0) }
-                cap = others[(i * 2 + 1) % others.count]
+                let near = shape.crowd ? [colors[i]] : colors[max(0, i - 1)...min(n - 1, i + 1)] + [cap], others = hues.filter { !near.contains($0) }
+                cap = others[(shape.crowd ? lot(i) / 6 : i * 2 + 1) % others.count]
                 let p = s.place, second = [blue, coral, teal].first { $0 != cap && $0 != colors[i] } ?? pink
-                let plinths = plinths(n, grain: look.grain, second, colors[i]), plinth = plinths[i % plinths.count]
-                let wide = min(max(s.stance * 1.3, p.cell * 0.56), s.plate.width - 24)
+                let plinths = plinths(n, grain: look.grain, second, colors[i]), plinth = plinths[(shape.crowd ? lot(i) / 36 : i) % plinths.count]
+                let wide = min(max(s.stance * 1.3, p.cell * 0.56), s.plate.width - (shape.crowd ? 0 : 24))
                 brush.plinth(plinth.0, x: s.x, foot: p.foot, floor: s.plate.minY - 8, width: wide, stance: s.stance, cap: cap, fills: plinth.1)
             }
         }
@@ -265,6 +273,21 @@ enum MemphisSheet: PictureSheet {
         }
         pick([], 0)
         return drinks.indices.map { hues[chosen[$0 % chosen.count]] }
+    }
+
+    /// For a month, evening by evening: the colour that shows the drink best and that neither the glass before it nor the last
+    /// one of its row has.
+    private nonisolated static func colors(month drinks: [PrintDrink]) -> [RGB] {
+        let seats = MenuPigments.Crowd.seats(drinks.count), lines = MenuPigments.Crowd.shape(drinks.count).count
+        var taken: [Int: Int] = [:], colors = [RGB](repeating: yellow, count: drinks.count)
+        for i in seats.indices.sorted(by: { seats[$0] < seats[$1] }) {
+            let voice = MenuPigments.voice(drinks[i]).lab, evening = seats[i]
+            let worth = hues.map { hue -> Double in let d = hue.lab - voice; return min(0.3, (d.x * d.x + d.y * d.y + d.z * d.z).squareRoot()) }
+            let pick = hues.indices.filter { $0 != taken[evening - 1] && $0 != taken[evening - lines] }
+                .max { worth[$0] + Double((drinks[i].seed >> $0) % 5) * 0.03 < worth[$1] + Double((drinks[i].seed >> $1) % 5) * 0.03 } ?? 0
+            (taken[evening], colors[i]) = (pick, hues[pick])
+        }
+        return colors
     }
 
     private nonisolated static func forms(_ n: Int) -> [MemphisBrush.Form] {

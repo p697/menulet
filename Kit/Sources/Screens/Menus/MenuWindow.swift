@@ -101,50 +101,73 @@ extension MenuPigments {
         let n = drinks.count, H = shape.height, px = 1 / 1080.0
         var whole = true
         let cups = drinks.enumerated().map { i, drink -> CupCutout? in
-            if let cup = drink.plate.flatMap({ CupCutout.print($0, glass: drink.glass) }) ?? stills[i] { return cup }
+            if let cup = drink.plate.flatMap({ CupCutout.print($0, glass: drink.glass, small: shape.crowd) }) ?? stills[i] { return cup }
             whole = false
             return tumbler(drink)
         }
-        // One scale for the whole page: a coupe is a coupe beside a highball, whatever hangs on its rim.
-        let sizes = zip(drinks, cups).map { drink, cup -> CGSize in
-            let tall = stature(drink.glass) / (cup?.body ?? 1)
-            return CGSize(width: tall * (cup?.aspect ?? 0.6), height: tall)
-        }
-        let shapeOfRows = rows[n] ?? stride(from: 0, to: n, by: 3).map { min(3, n - $0) }
-        var start = 0
-        let lines = shapeOfRows.map { count -> Range<Int> in defer { start += count }; return start..<(start + count) }
-        let sides = lines.indices.map { n == 5 && $0 == 0 ? (110 * px, 970 * px) : (30 * px, 1050 * px) }
-        func cell(_ line: Int) -> Double { (sides[line].1 - sides[line].0) / Double(lines[line].count) }
-        // A name too long for one line gets a taller plate, and so does every other on the page.
-        let two = lines.indices.contains { line in lines[line].contains { drinks[$0].ems * 42 * px > (cell(line) - 46 * px) * 1.3 } }
-        let plate = (two ? 96 : 62) * px, cap = plate + 16 * px, top = shape.head + 24 * px, bottom = H - 44 * px
-        let highest = lines.map { line in line.map { sizes[$0].height }.max() ?? 1 }
-        var scale = min(0.66, (bottom - top - cap * Double(lines.count)) / highest.reduce(0, +))
-        for line in lines.indices { for i in lines[line] { scale = min(scale, cell(line) * 0.84 / sizes[i].width) } }
-        let air = max(0, bottom - top - highest.reduce(0) { $0 + $1 * scale + cap }) / Double(lines.count)
-
-        var y = top, marks: [MenuPrint.Mark] = [], glows: [PigmentPress.Glow] = [], pictures: [(image: CGImage, frame: CGRect)] = [], plates: [CGRect] = []
-        for line in lines.indices {
-            y += air * (lines.count > 1 ? 0.5 : 0.7)
-            let foot = y + highest[line] * scale
-            for (place, i) in lines[line].enumerated() {
-                let along = sides[line].0 + cell(line) * (Double(place) + 0.5), x = shape.mirrored ? 1 - along : along
-                let w = sizes[i].width * scale, h = sizes[i].height * scale
-                if let cup = cups[i] {
-                    let full = CGSize(width: w / cup.bounds.width, height: h / cup.bounds.height)
-                    plates.append(CGRect(x: x - w / 2 - cup.bounds.minX * full.width, y: foot - h - cup.bounds.minY * full.height, width: full.width, height: full.height))
-                    pictures.append((cup.image, plates[plates.count - 1]))
-                }
-                let light = rich(drinks[i].colors[0].mix(drinks[i].colors[drinks[i].colors.count - 1], 0.4), 1.9).mix(RGB(hex: i % 2 == 1 ? "#FFD45E" : "#FFE9A0"), 0.45)
-                glows.append(.init(x: x, y: foot - h / 2, r: max(h, cell(line)) * 0.82, color: light))
-                marks.append(.init(drink: i, center: CGPoint(x: x, y: foot + 8 * px + plate / 2), size: CGSize(width: cell(line) - 24 * px, height: plate), type: 42 * px))
+        let nameless = shape.nameless, top = shape.head + 24 * px, bottom = H - 44 * px
+        var marks: [MenuPrint.Mark] = [], glows: [PigmentPress.Glow] = [], pictures: [(image: CGImage, frame: CGRect)] = [], plates: [CGRect] = []
+        func stand(_ i: Int, x: Double, foot: Double, size: CGSize, cell: Double, plate: Double) {
+            let w = size.width, h = size.height
+            if let cup = cups[i] {
+                let full = CGSize(width: w / cup.bounds.width, height: h / cup.bounds.height)
+                plates.append(CGRect(x: x - w / 2 - cup.bounds.minX * full.width, y: foot - h - cup.bounds.minY * full.height, width: full.width, height: full.height))
+                pictures.append((cup.image, plates[plates.count - 1]))
             }
-            y = foot + cap + air * (lines.count > 1 ? 0.5 : 0.3)
+            let light = rich(drinks[i].colors[0].mix(drinks[i].colors[drinks[i].colors.count - 1], 0.4), 1.9).mix(RGB(hex: (shape.crowd ? drinks[i].seed : i) % 2 == 1 ? "#FFD45E" : "#FFE9A0"), 0.45)
+            glows.append(.init(x: x, y: foot - h / 2, r: max(h, cell) * 0.82, color: light))
+            if !nameless { marks.append(.init(drink: i, center: CGPoint(x: x, y: foot + 8 * px + plate / 2), size: CGSize(width: cell - 24 * px, height: plate), type: 42 * px)) }
+        }
+        if shape.crowd {
+            // A denser window: the same glasses and panes, cut smaller.
+            var crowd = Rows(top: top * 1080, bottom: bottom * 1080 + (nameless ? 16 : 0), sides: [(34, 1046)], caption: 0, fill: 0.9, crowd: true)
+            func plated(_ cells: [Double]) -> Double { zip(drinks, cells).contains { $0.ems * 42 > ($1 - 46) * 1.3 } ? 96 : 62 }
+            let whole = cups.map { $0 ?? CupCutout(image: blank, bounds: CGRect(x: 0, y: 0, width: 0.6, height: 1), body: 1) }
+            var plate = 62.0
+            if nameless { (crowd.caption, crowd.loose) = (10, true) } else {
+                crowd.caption = plate + 16
+                plate = plated(crowd.stand(drinks, whole, mirrored: false).map(\.cell))
+                crowd.caption = plate + 16
+            }
+            let places = crowd.stand(drinks, whole, mirrored: shape.mirrored)
+            for p in places { stand(p.drink, x: p.x * px, foot: p.foot * px, size: CGSize(width: p.width * px, height: p.height * px), cell: p.cell * px, plate: plate * px) }
+        } else {
+            // One scale for the whole page: a coupe is a coupe beside a highball, whatever hangs on its rim.
+            let sizes = zip(drinks, cups).map { drink, cup -> CGSize in
+                let tall = stature(drink.glass) / (cup?.body ?? 1)
+                return CGSize(width: tall * (cup?.aspect ?? 0.6), height: tall)
+            }
+            let shapeOfRows = rows[n] ?? stride(from: 0, to: n, by: 3).map { min(3, n - $0) }
+            var start = 0
+            let lines = shapeOfRows.map { count -> Range<Int> in defer { start += count }; return start..<(start + count) }
+            let sides = lines.indices.map { n == 5 && $0 == 0 ? (110 * px, 970 * px) : (30 * px, 1050 * px) }
+            func cell(_ line: Int) -> Double { (sides[line].1 - sides[line].0) / Double(lines[line].count) }
+            // A name too long for one line gets a taller plate, and so does every other on the page.
+            let two = lines.indices.contains { line in lines[line].contains { drinks[$0].ems * 42 * px > (cell(line) - 46 * px) * 1.3 } }
+            let plate = (two ? 96 : 62) * px, cap = plate + 16 * px
+            let highest = lines.map { line in line.map { sizes[$0].height }.max() ?? 1 }
+            var scale = min(0.66, (bottom - top - cap * Double(lines.count)) / highest.reduce(0, +))
+            for line in lines.indices { for i in lines[line] { scale = min(scale, cell(line) * 0.84 / sizes[i].width) } }
+            let air = max(0, bottom - top - highest.reduce(0) { $0 + $1 * scale + cap }) / Double(lines.count)
+
+            var y = top
+            for line in lines.indices {
+                y += air * (lines.count > 1 ? 0.5 : 0.7)
+                let foot = y + highest[line] * scale
+                for (place, i) in lines[line].enumerated() {
+                    let along = sides[line].0 + cell(line) * (Double(place) + 0.5), x = shape.mirrored ? 1 - along : along
+                    stand(i, x: x, foot: foot, size: CGSize(width: sizes[i].width * scale, height: sizes[i].height * scale), cell: cell(line), plate: plate)
+                }
+                y = foot + cap + air * (lines.count > 1 ? 0.5 : 0.3)
+            }
         }
         let corners = [(0.083, 0.292), (0.926, 0.264), (0.056, 0.694), (0.963, 0.736), (0.5, 0.556), (0.278, 0.958), (0.759, 0.972)]
         let walls = corners.enumerated().map { i, at in PigmentPress.Glow(x: at.0, y: at.1 * H, r: 0.389, color: panes[i % panes.count]) }
-        let sheet = shape.bare ? nil : PigmentPress.shared?.window(ground: RGB(hex: "#22338F"), glows: walls + glows, cups: pictures, coarse: (n > 3 ? 104 : 124) * px,
-                                                fine: (n > 3 ? 46 : 60) * px, seed: shape.seed, width: shape.width, height: H)
+        // Pieces and lead keep their measure to the glasses they are cut for, and stay as they are until a row is added.
+        let lines = Crowd.shape(n).count, small = !shape.crowd ? 1 : lines < 4 ? 0.82 : lines < 5 ? 0.68 : 0.56
+        let coarse = (n > 3 ? 104.0 : 124) * (0.4 + 0.6 * small), fine = (n > 3 ? 46.0 : 60) * small, lead = 0.35 + 0.65 * small
+        let sheet = shape.bare ? nil : PigmentPress.shared?.window(ground: RGB(hex: "#22338F"), glows: walls + glows, cups: pictures, coarse: coarse * px,
+                                                fine: fine * px, lead: lead, seed: shape.seed, width: shape.width, height: H)
         return MenuPrint(sheet: sheet, marks: marks, plates: plates, whole: whole)
     }
 

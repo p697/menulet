@@ -79,20 +79,33 @@ enum NightSheet: PictureSheet {
 
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
         let n = drinks.count, tall = shape.height * 1080
-        let rows = lineup(drinks), first = max(shape.head * 1080 + 7, 40)
-        let caption = captions(drinks, rows, top: first, mirrored: shape.mirrored)
-        let seats = seats(drinks, cups, rows, top: caption.foot + (n > 6 ? 34 : 44), foot: tall - 88, mirrored: shape.mirrored)
+        let rows = shape.crowd ? ranks(drinks.count) : lineup(drinks), first = max(shape.head * 1080 + 7, 40)
+        let caption = shape.nameless ? (marks: [], foot: first - 20) : captions(drinks, rows, top: first, mirrored: shape.mirrored)
+        let seats = shape.crowd ? crowd(drinks, cups, top: caption.foot + 44, foot: tall - 88, mirrored: shape.mirrored)
+            : seats(drinks, cups, rows, top: caption.foot + (n > 6 ? 34 : 44), foot: tall - 88, mirrored: shape.mirrored)
         let plates = seats.sorted { $0.place.drink < $1.place.drink }.map { $0.place.plate(cups[$0.place.drink]) }
         guard let far = seats.first, let easel = shape.easel else { return MenuPrint(sheet: nil, marks: caption.marks, plates: plates) }
         let crown: Double = seats.map { $0.place.foot - $0.place.height }.min() ?? caption.foot, edge: Double = far.place.foot - far.scale * 0.1
         // The arc rises over the tallest of them, but never into the names.
         let radius = min(500, max(390, (edge - crown) * 1.04)), summit = max(caption.foot + 16, min(crown - 14, edge - radius * 1.2))
         let room = NightRoom(ground: ground, edge: edge, crown: summit, radius: radius, lamp: edge - (edge - crown) * 0.42, glasses: seats.map { seat in
-            let drink = drinks[seat.place.drink], cup = cups[seat.place.drink], light = 1 - 0.1 * Double(seat.depth)
+            let drink = drinks[seat.place.drink], cup = cups[seat.place.drink], light = 1 - (shape.crowd ? 0.07 : 0.1) * Double(seat.depth)
             return .init(image: drink.plate.flatMap { NightRoom.lit($0, crushed: drink.ice == .crushed, solid: [Glassware.teacup, .julep, .copperMug, .tiki].contains(drink.glass), light: light) } ?? cup.image, outline: cup.image,
                          picture: seat.place.picture(cup), body: seat.place.body, color: MenuPigments.voice(drink), light: light)
         })
         return MenuPrint(sheet: room.paint(on: easel), marks: caption.marks, plates: plates)
+    }
+
+    /// A month fills the counter from the back wall to its edge, row after row, each looking over the shoulders of the next.
+    nonisolated private static func crowd(_ drinks: [PrintDrink], _ cups: [CupCutout], top: Double, foot: Double, mirrored: Bool) -> [Seat] {
+        var rows = MenuPigments.Rows(top: top, bottom: foot, sides: [(28, 1052)], caption: 0, fill: 1.06, crowd: true)
+        rows.lap = 0.46
+        let places = rows.stand(drinks, cups, mirrored: mirrored), last = places.map(\.row).max() ?? 0
+        return places.map { Seat(place: $0, depth: last - $0.row, scale: 300) }.sorted { $0.place.foot < $1.place.foot }
+    }
+    nonisolated private static func ranks(_ n: Int) -> [[Int]] {
+        var start = 0
+        return MenuPigments.Crowd.shape(n).map { count in defer { start += count }; return Array(start..<(start + count)) }
     }
 
     /// Who stands in which row, the back one first. The tall ones go to the back; otherwise everyone keeps the menu's order.

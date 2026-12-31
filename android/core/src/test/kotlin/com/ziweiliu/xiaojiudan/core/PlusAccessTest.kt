@@ -23,7 +23,7 @@ class PlusAccessTest {
 
     /** These are for sale on Android today: any menu in one of them stays here until it is bought. */
     @Test fun thePaintingsForSaleAskBeforeTheyLeave() {
-        assertEquals(listOf(MenuPosterStyle.memphis, MenuPosterStyle.impasto, MenuPosterStyle.field, MenuPosterStyle.mobile, MenuPosterStyle.night, MenuPosterStyle.curtain), PlusAccess.paintings)
+        assertEquals(listOf(MenuPosterStyle.lily, MenuPosterStyle.dots, MenuPosterStyle.engraving, MenuPosterStyle.memphis, MenuPosterStyle.impasto, MenuPosterStyle.field, MenuPosterStyle.mobile, MenuPosterStyle.night, MenuPosterStyle.curtain), PlusAccess.paintings)
         for (style in PlusAccess.paintings) {
             assertFalse(PlusAccess.canHandOut(menu.withPosterStyle(style), purchased = false), style.name)
             assertTrue(PlusAccess.canHandOut(menu.withPosterStyle(style), purchased = true), style.name)

@@ -41,13 +41,14 @@ extension MenuCompositionScene {
         func own(_ mark: MenuPrint.Mark, width: Double, height: Double) -> CGRect {
             CGRect(x: mark.center.x - width / 2, y: mark.center.y - height / 2, width: width, height: height).intersection(page)
         }
+        if !print.grounds.isEmpty { return print.grounds.sorted { $0.key < $1.key }.filter { entries.indices.contains($0.key) }.map { ($0.key, $0.value.intersection(page), false) } }
         switch style {
         // A band of the sky from edge to edge, and a line of the list with everything it says. Few of the list's drinks are painted.
         case .dusk: return print.marks.map { ($0.drink, own($0, width: 2, height: $0.size.height / 0.72), false) }
         case .ledger: return print.marks.map { ($0.drink, own($0, width: $0.size.width, height: $0.size.height), false) }
         default:
-            // These two hang and lay their glasses in an order of their own, names and pictures alike.
-            let order = style == .mobile || style == .shape ? print.marks.map(\.drink) : Array(print.plates.indices)
+            // These two hang and lay their glasses in an order of their own, names and pictures alike. A month's are always in its own.
+            let order = month == nil && (style == .mobile || style == .shape) ? print.marks.map(\.drink) : Array(print.plates.indices)
             return zip(order, print.plates).filter { entries.indices.contains($0.0) }.map { drink, plate in
                 let box = PlateBox.of(FolioPlate.original(for: entries[drink].recipe))
                 return (drink, CGRect(x: plate.minX + box.left * plate.width, y: plate.minY + box.top * plate.height,
