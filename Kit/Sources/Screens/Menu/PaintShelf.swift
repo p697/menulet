@@ -483,14 +483,15 @@ public struct EverydayOffer: View {
     var answered: (() -> Void)?
     @Environment(\.inkTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     public static let answeredKey = "shelf.everyday.answered"
     static let height: CGFloat = 56
 
     nonisolated static func missing(_ supply: ColourPantry) -> [IngredientID] { Kitchen.items().filter { !supply.owned.contains($0) } }
     nonisolated static func added(_ stocked: [IngredientID], _ supply: ColourPantry) -> [IngredientID] { stocked.filter(supply.owned.contains) }
-    /// Worth saying: something stands at home already, the everyday things do not, and they would make more of it.
-    nonisolated static func stands(_ supply: ColourPantry) -> Bool { !supply.owned.isEmpty && missing(supply).count > 3 && supply.everyday != 0 }
+    /// Worth saying: the everyday things are not there, and they would make more of what is. An empty shelf begins with them.
+    nonisolated static func stands(_ supply: ColourPantry) -> Bool { missing(supply).count > 3 && (supply.owned.isEmpty || supply.everyday != 0) }
 
     public var body: some View {
         let missing = Self.missing(supply), added = Self.added(stocked, supply)
@@ -512,10 +513,11 @@ public struct EverydayOffer: View {
                             Text(verbatim: "＋ " + L10n.tr("常见的都放上")).foregroundStyle(theme.accent)
                             if let more = supply.everyday, more > 0 { Text(L10n.count("多调 {0} 杯", more)).font(InkFont.body(15)).foregroundStyle(theme.inkSoft) }
                         }
-                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .lineLimit(1).minimumScaleFactor(0.5)
                         Text(verbatim: missing.compactMap { Catalog.shared[$0]?.panName }.joined(separator: L10n.listSeparator))
                             .font(InkFont.body(13)).foregroundStyle(theme.inkSoft).multilineTextAlignment(.leading)
-                            .lineLimit(isOneLine ? 1 : nil).fixedSize(horizontal: false, vertical: true)
+                            // In large type the names would fill the page they are offered on.
+                            .lineLimit(isOneLine || typeSize.isAccessibilitySize ? 1 : nil).fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(.rect)
                 }

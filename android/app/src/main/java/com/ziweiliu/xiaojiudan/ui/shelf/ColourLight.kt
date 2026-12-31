@@ -1,6 +1,11 @@
 package com.ziweiliu.xiaojiudan.ui.shelf
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import com.ziweiliu.xiaojiudan.core.*
+import com.ziweiliu.xiaojiudan.data.AppState
+import com.ziweiliu.xiaojiudan.data.StorageJson
+import com.ziweiliu.xiaojiudan.ui.HomeMenu
 
 /** What the card can be read in (iOS `ColourLight`): every drop keeps its place, and what a light has nothing to say about dries. */
 internal enum class ColourLight(val title: String) { All("全部"), Ready("家里能调"), Mine("喝过"), Liked("喜欢"), Creations("我调的"), Zero("没有酒精") }
@@ -34,4 +39,17 @@ internal class ColourLights(ready: List<DrinkSummary>, drinks: List<Recipe>, fav
         return when (light) { ColourLight.Ready -> made[key]; ColourLight.Liked -> liked[key]; else -> null } ?: own[key]
     }
     fun shown(light: ColourLight): List<Recipe> = drinks.mapNotNull { recipe(light, it.colourKey) }
+}
+
+/** The same lights for the card and for 找酒, which turns the rarer ones on. */
+@Composable internal fun rememberColourLights(menu: HomeMenu, catalog: Catalog, state: AppState): ColourLights {
+    val had = remember(state.journal, catalog) { hadCocktails(state, catalog) }
+    return remember(menu, catalog, had, state.favorites) { ColourLights(menu.ready, menu.drinks.map { it.recipe }, state.favoriteRecipeIDs.mapNotNull(catalog::recipe), had) }
+}
+
+/** The cocktails in the journal: whose drops keep their colour under "我喝过的". */
+private fun hadCocktails(state: AppState, catalog: Catalog): Set<String> = state.journal.mapNotNullTo(mutableSetOf()) { entry ->
+    entry.recipe?.let(catalog::recipe)?.colourKey ?: entry.recipeSnapshot?.let {
+        runCatching { StorageJson.format.decodeFromJsonElement(RecipeSnapshot.serializer(), it).recipe.colourKey }.getOrNull()
+    }
 }

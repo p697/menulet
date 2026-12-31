@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_recovery_open">Ouvrir Menulet</string>
     <string name="app_name">Menulet</string>
+    <string name="widget_name">Le verre du jour</string>
+    <string name="widget_description">Un verre vide chaque jour. Touchez pour le remplir.</string>
 </resources>

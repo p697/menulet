@@ -28,6 +28,23 @@ class PlusGateTest {
         assertNull(gate.wanted)
     }
 
+    /** The first styles really for sale: saving and sharing both wait for Plus, and a free menu never does. */
+    @Test fun aPlusPaintingAsksWhetherItIsSavedOrShared() = runBlocking {
+        val menu = DrinkMenu.create("海边")
+        assertTrue(PlusAccess.paintings.isNotEmpty())
+        for (style in PlusAccess.paintings) for (wish in listOf("save", "share")) {
+            gate.ask(PlusAccess.canHandOut(menu.withPosterStyle(style), store.hasPlus), wish) { done += it }
+            assertEquals(style.name, wish, gate.wanted)
+            gate.settle { done += it }
+        }
+        assertTrue(done.isEmpty())
+        gate.ask(PlusAccess.canHandOut(menu.withPosterStyle(MenuPosterStyle.window), store.hasPlus), "share") { done += it }
+        assertEquals(listOf("share"), done)
+        store.handle(paid)
+        for (style in PlusAccess.paintings) gate.ask(PlusAccess.canHandOut(menu.withPosterStyle(style), store.hasPlus), "save") { done += it }
+        assertEquals(listOf("share") + PlusAccess.paintings.map { "save" }, done)
+    }
+
     @Test fun aPurchaseGoesOnWithWhatWasWantedOnce() = runBlocking {
         store.loadProductNow()
         gate.ask(free = false, "share") { done += it }

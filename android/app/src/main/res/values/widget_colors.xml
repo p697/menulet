@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The paper and ink of `InkColors`, for what a launcher draws by itself. -->
+    <color name="widget_paper">#FAF6EB</color>
+    <color name="widget_ink">#193C33</color>
+    <dimen name="widget_corner">24dp</dimen>
+</resources>

@@ -152,15 +152,47 @@ sealed interface PrintJob {
     class Light internal constructor(val drinks: List<PrintDrink>, val shades: List<FloatArray>, val height: Double) : PrintJob
     /** `lean` and `length` are how far a shadow leans and how long it is, in heights of its glass. */
     class Room internal constructor(val drinks: List<PrintDrink>, val seats: List<PrintSeat>, val values: FloatArray, val lean: Double, val length: Double) : PrintJob
-    /** `cups` are the painted parts of the drinks' own pictures. `coarse` and `fine` are the pieces of the wall and of a glass. */
-    class Window internal constructor(val drinks: List<PrintDrink>, val cups: List<MenuRect>, val ground: Pigment, internal val glows: List<MenuPictures.Glow>,
-        val coarse: Double, val fine: Double, val seed: Int, val height: Double) : PrintJob {
+    /**
+     * A page its glasses can stand on before it is painted, so nobody waits in front of an empty one. `cups` are the painted parts of the
+     * drinks' own pictures, in page widths.
+     */
+    sealed interface Standing : PrintJob {
+        val drinks: List<PrintDrink>; val cups: List<MenuRect>; val ground: Pigment; val height: Double
+        /** What a glass built from circles and lines is seen against, so that its line shows. Most pages are strong enough for a pale one. */
+        fun behind(i: Int): Pigment = deepWall
+    }
+    /** `coarse` and `fine` are the pieces of the wall and of a glass. */
+    class Window internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, internal val glows: List<MenuPictures.Glow>,
+        val coarse: Double, val fine: Double, val seed: Int, override val height: Double) : Standing {
         /** Where light falls, how far, and in what colour. */
         fun lights(body: (Double, Double, Double, Pigment) -> Unit) = glows.forEach { body(it.x, it.y, it.r, it.color) }
     }
+    /** `haze` hangs in the air between the fields; from `calm` down there is only the ground. `names` are where the ink is read off the paint. Fields and names in 1/1080 of the page's width. */
+    class Field internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val haze: Pigment, val calm: Double,
+        val fields: List<ColourField.Field>, val names: List<MenuRect>, override val height: Double) : Standing
+    /** Lengths of dyed paper from the top of the page down to `floor`, from the left. */
+    class Curtain internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment,
+        val hangings: List<CurtainPaint.Hanging>, val floor: Double, override val height: Double) : Standing {
+        override fun behind(i: Int) = hangings.firstOrNull { it.drink == i }?.up ?: ground
+    }
+    /** `seats` from the back of the room to the front. `edge` is the far edge of the counter, `crown` and `radius` are the golden arc, `lamp` is how high the light hangs. In 1/1080 of the page's width. */
+    class Night internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val seats: List<NightRoom.Seat>,
+        val edge: Double, val crown: Double, val radius: Double, val lamp: Double, override val height: Double) : Standing
+    /** Everything is a line or a flat shape; the glasses hang in front of them. */
+    class Mobile internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val marks: List<MobileMark>, override val height: Double) : Standing {
+        override fun behind(i: Int) = ground
+    }
+    /** Strokes and drops in the order they went down. */
+    class Impasto internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val paint: List<ThickPaint.Mark>, override val height: Double) : Standing {
+        override fun behind(i: Int) = ground
+    }
+    /** Shapes and squiggles from the back to the front; the glasses are set in front of all but the last two, which are the page's yellow head. */
+    class Memphis internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val marks: List<MemphisMark>, override val height: Double) : Standing
     /** `size` is one highball, in 1/1080 of the page's width. */
     class Shapes internal constructor(val tiles: List<ShapePage.Tile>, val size: Double, val height: Double) : PrintJob
 }
+
+private val deepWall = Pigment.of("#22338F")
 
 /** One composed sheet: where the names and glasses go, and the paint still to be laid. `plates` are the squares of the prints. */
 data class PrintPlan(val marks: List<PrintMark>, val plates: List<MenuRect>, val job: PrintJob)
@@ -173,6 +205,8 @@ data class PrintOrder(
     val paper: MenuPaper = MenuPaper.ivory,
     /** How far down the title reaches, in page widths, for a page that carries it inside the painting. */
     val head: Double = 0.0,
+    /** The same from the foot of the page, for a title that lies there. */
+    val tail: Double = 0.0,
 ) {
     val seed = MenuPigments.seed(drinks.joinToString(",") { it.id })
     /** Thin colour disappears into a blackboard, so there it is laid on a white of its own. */
@@ -237,6 +271,12 @@ object MenuPigments {
             MenuPosterStyle.group -> room(order, edge.trim)
             MenuPosterStyle.window -> MenuPictures.window(order)
             MenuPosterStyle.shape -> ShapePage.plan(order)
+            MenuPosterStyle.field -> FieldPage.plan(order)
+            MenuPosterStyle.curtain -> CurtainPage.plan(order)
+            MenuPosterStyle.night -> NightPage.plan(order)
+            MenuPosterStyle.mobile -> MobilePage.plan(order)
+            MenuPosterStyle.memphis -> MemphisPage.plan(order)
+            MenuPosterStyle.impasto -> ImpastoPage.plan(order)
             else -> dusk(order, edge)
         }
         synchronized(rack) { rack[key] = plan }
