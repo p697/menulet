@@ -40,6 +40,8 @@ struct PlusPaywallSheet: View {
         }
         .localizedInterface()
         .presentationBackground { PaperBackground() }
+        // On iPad a painting taken off the wall needs the height of a page.
+        .presentationSizing(.page)
     }
 }
 

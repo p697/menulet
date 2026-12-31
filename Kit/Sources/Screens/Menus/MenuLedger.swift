@@ -70,7 +70,7 @@ enum LedgerSheet: PictureSheet {
     static func names(_ scene: MenuCompositionScene, _ print: MenuPrint) -> some View {
         let boxes = print.marks.map { CGRect(x: $0.center.x - $0.size.width / 2, y: $0.center.y - $0.size.height / 2, width: $0.size.width, height: $0.size.height) }
         let room = boxes.reduce(boxes.first ?? .zero) { $0.union($1) }.applying(.init(scaleX: 440, y: 440))
-        return LedgerList(scene: scene, entries: print.marks.map { scene.entries[$0.drink] }, room: room.height)
+        return LedgerList(scene: scene, entries: print.marks.map { scene.entries[$0.drink] }, room: room.height, brief: scene.month != nil)
             .frame(width: room.width, height: room.height, alignment: .top)
             .environment(\.layoutDirection, scene.direction)
             .position(x: room.midX, y: room.midY)
@@ -79,6 +79,8 @@ enum LedgerSheet: PictureSheet {
     /// The list, set as large as the column takes: roomy settings are tried first, and one with everything on fewer lines last.
     private struct LedgerList: View {
         let scene: MenuCompositionScene, entries: [MenuEntry], room: CGFloat
+        /// A month of names only: what is in each drink is a tap away.
+        let brief: Bool
 
         /// A drink on its own beside a tall glass says its words at the foot of the page, and the title keeps the head.
         private var atFoot: Bool { entries.count == 1 && room > 300 }
@@ -144,7 +146,28 @@ enum LedgerSheet: PictureSheet {
             return (set, rows, max(3, min(gap, atFoot ? 24 : n < 3 ? 130 : 46)))
         }
 
-        var body: some View {
+        var body: some View { if brief { names } else { list } }
+
+        /// One line for every evening's drink, all of one size, ruled off, and its original name where there is room beside it.
+        private var names: some View {
+            let line = room / CGFloat(max(1, entries.count)), size = min(25, line * 0.60)
+            return VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
+                    let own = min(size, face.size(fitting: entry.name, width: measure - 4, most: size, least: 9)), small = max(10.5, size * 0.66)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        scene.title(entry, size: own, lines: 1, font: face.font(for: entry.name, size: own)).foregroundStyle(ink.color).fixedSize()
+                        if let english = entry.english, face.extent(of: entry.name, size: own).width + slanted.extent(of: english, size: small).width + 12 < measure {
+                            Spacer(minLength: 0)
+                            Text(verbatim: english).font(slanted.font(for: english, size: small)).foregroundStyle(rust.color).fixedSize()
+                        }
+                    }
+                    .frame(width: measure, height: line, alignment: .leading)
+                    .overlay(alignment: .top) { ink.color.opacity(index > 0 ? 0.22 : 0).frame(height: 0.7) }
+                }
+            }
+        }
+
+        @ViewBuilder private var list: some View {
             let (set, rows, gap) = fit()
             VStack(alignment: .leading, spacing: 0) {
                 if atFoot { Spacer(minLength: 0) }

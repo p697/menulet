@@ -17,9 +17,12 @@ public struct MenuDesign: Codable, Hashable, Sendable {
     public var text: [String: Copy] = [:]
     /// nil starts with a clean composition. Explicit automatic arrangement is saved as manual positions.
     public var stickers: [Sticker]?
+    /// Set on the picture of a month that has more drinks than a menu page holds: which month it is. All of them stay on one
+    /// sheet. A menu for friends never has it.
+    public var month: Int?
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case showsTitle, layout, caption, text, stickers, longImage, pageCount, textScale, spacing, showsStrength }
+    enum CodingKeys: String, CodingKey { case showsTitle, layout, caption, text, stickers, longImage, pageCount, textScale, spacing, showsStrength, month }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         showsTitle = try c.decodeIfPresent(Bool.self, forKey: .showsTitle) ?? true
@@ -32,6 +35,7 @@ public struct MenuDesign: Codable, Hashable, Sendable {
         caption = try c.decodeIfPresent(String.self, forKey: .caption) ?? ""
         text = try c.decodeIfPresent([String: Copy].self, forKey: .text) ?? [:]
         stickers = try c.decodeIfPresent([Sticker].self, forKey: .stickers)
+        month = try c.decodeIfPresent(Int.self, forKey: .month)
     }
 
     public enum Layout: String, Codable, CaseIterable, Sendable {

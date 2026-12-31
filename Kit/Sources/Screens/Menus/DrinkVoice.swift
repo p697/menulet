@@ -36,5 +36,7 @@ struct DrinkVoice: Sendable {
 
 extension PrintDrink {
     /// The clearest colour in the glass.
+    /// The colour that says most about it, as it is.
+    var tint: RGB { colors.max { DrinkVoice($0).strength < DrinkVoice($1).strength } ?? colors[0] }
     var voice: DrinkVoice { colors.map { DrinkVoice($0) }.max { $0.strength < $1.strength } ?? DrinkVoice(0.9, 0.03, 80) }
 }

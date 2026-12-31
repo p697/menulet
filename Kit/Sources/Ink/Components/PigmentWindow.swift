@@ -19,8 +19,8 @@ public struct CupCutout: @unchecked Sendable {
 
     /// The catalog's own print. How far a garnish stands above the rim is not measured, but the surface and the width of the
     /// drink are, and each kind of glass has its own proportions: the height it is filled to, and its height to its width.
-    public static func print(_ key: String, glass: Glassware) -> CupCutout? {
-        guard let image = MenuPlate.print(key, clipped: true) else { return nil }
+    public static func print(_ key: String, glass: Glassware, small: Bool = false) -> CupCutout? {
+        guard let image = MenuPlate.print(key, clipped: true, small: small) else { return nil }
         let box = PlateBox.of(key), tall = box.foot - box.top
         let (filled, slender): (Double, Double) = switch glass {
         case .coupe, .margarita: (1.16, 1.38)
@@ -89,7 +89,7 @@ public enum CupStills {
             if bare != spec, let plain = await make(bare, 120).flatMap(CupCutout.painted) { body = min(1, max(0.4, plain.height / bounds.height)) }
             let cup = CupCutout(image: image, bounds: bounds, body: body)
             kept.append((spec, cup))
-            if kept.count > 8 { kept.removeFirst() }
+            if kept.count > 24 { kept.removeFirst() }
             return cup
         }
     }
@@ -107,10 +107,10 @@ extension PigmentPress {
     /// The loose grid the pieces grow from: one point in every square, and the colour it took.
     private struct Pieces { let gap: Double, across: Int, down: Int, points: [Float], colors: [UInt8] }
 
-    /// `cups` are the whole pictures and the rectangles they fill.
-    public func window(ground: RGB, glows: [Glow], cups: [(image: CGImage, frame: CGRect)], coarse: Double, fine: Double, seed: Int,
+    /// `cups` are the whole pictures and the rectangles they fill. `lead` is how wide the strips are, of their usual width.
+    public func window(ground: RGB, glows: [Glow], cups: [(image: CGImage, frame: CGRect)], coarse: Double, fine: Double, lead: Double = 1, seed: Int,
                        width: Int, height tall: Double) -> Sheet? {
-        let w = 540, h = Int((540 * tall).rounded()), height = Int((Double(width) * tall).rounded())
+        let w = lead < 1 ? 1080 : 540, h = Int((Double(w) * tall).rounded()), height = Int((Double(width) * tall).rounded())
         guard let scene = Self.sketch(w, h, { page in
             page.setFillColor(red: ground.r, green: ground.g, blue: ground.b, alpha: 1)
             page.fill(CGRect(x: 0, y: 0, width: w, height: h))
@@ -124,7 +124,7 @@ extension PigmentPress {
         let big = Self.pieces(coarse, tall, scene, outline, w, h, inside: false, &dice), small = Self.pieces(fine, tall, scene, outline, w, h, inside: true, &dice)
         guard let mask = upload(outline, w, h), let bigAt = upload(big), let bigInk = upload(big.colors, big.across, big.down),
               let smallAt = upload(small), let smallInk = upload(small.colors, small.across, small.down) else { return nil }
-        let page: [Double] = [tall, 1 / Double(width), big.gap, Double(big.across), Double(big.down), small.gap, Double(small.across), Double(small.down)]
+        let page: [Double] = [tall, 1 / Double(width), big.gap, Double(big.across), Double(big.down), small.gap, Double(small.across), Double(small.down), lead]
         return work(width: width, height: height) { bench, target in
             bench.draw("Lead", onto: target, [page.map(Float.init)], [mask, bigAt, bigInk, smallAt, smallInk])
             return true

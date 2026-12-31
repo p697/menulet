@@ -57,7 +57,7 @@ enum EngravingSheet: PictureSheet {
     // MARK: The plate
 
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
-        let n = drinks.count, line = n > 6 ? 37.0 : [62, 52, 46, 46, 42, 42][n - 1], label = n > 6 ? 27.0 : 31
+        let n = drinks.count, line = shape.crowd ? 33.0 : n > 6 ? 37.0 : [62, 52, 46, 46, 42, 42][n - 1], label = n > 6 ? 27.0 : 31
         // One or two drinks leave the border whole; more of them need its room.
         let foot = n < 3 ? 40.0 : n < 7 ? 90 : 150
         var rows = MenuPigments.Rows(top: max(shape.head * 1080 + 12, 186), bottom: shape.height * 1080 - (n < 3 ? 322 : 304) + foot, caption: 0, fill: 1)
@@ -65,10 +65,16 @@ enum EngravingSheet: PictureSheet {
         if n == 1 { (rows.fill, rows.tallest) = (0.68, 1000) }
         // Two stand on a diagonal.
         if n == 2 { rows.step = { _, column, _ in column == 0 ? 0 : 70 } }
-        let shapes = MenuPigments.Rows.shape(n)
+        if shape.crowd {
+            (rows.crowd, rows.loose, rows.fill) = (true, true, 0.94)
+            // The lemon in the corner needs none of the room of a row that has no names.
+            if shape.nameless { rows.bottom += 60 }
+        }
+        let shapes = MenuPigments.Rows.shape(n, crowd: shape.crowd)
         /// How wide a name may run. In the last row the leaves in the corners come close.
         func room(_ row: Int, _ column: Int) -> Double {
             let count = shapes[row], cell = rows.cell(row, of: count)
+            if shape.crowd { return row == shapes.count - 1 && (column == 0 || column == count - 1) ? min(cell, 200) : cell - 10 }
             guard row == shapes.count - 1, count == 2 || column != 1 else { return cell - 14 }
             return min(cell - 14, count == 3 ? 206 : count == 2 ? 330 : 560)
         }
@@ -83,6 +89,7 @@ enum EngravingSheet: PictureSheet {
         let one = line * 1.2, two = line * 2.36, most = long.dropLast().contains(true) ? two : one, last = long[long.count - 1] ? two : one
         rows.caption = most + label + (n > 6 ? 26 : 34)
         rows.bottom -= max(0, last - most) + rows.step(0, 1, 2)
+        if shape.nameless { rows.caption = 14 }
         var places = rows.stand(drinks, cups, mirrored: shape.mirrored), rooms = places.map { room($0.row, $0.column) }
         if n == 3 {
             let caption = two + label + 34, group = MenuPigments.trio(drinks, cups, top: rows.top, bottom: rows.bottom + rows.caption - caption - 20, width: 850, air: 26, lift: 0.75, mirrored: shape.mirrored)
@@ -92,7 +99,7 @@ enum EngravingSheet: PictureSheet {
             }
         }
         let glasses = places.map { PigmentEasel.Cup(image: cups[$0.drink].image, picture: $0.picture(cups[$0.drink]), body: $0.body, color: ink) }
-        let texts = places.map { place -> (mark: MenuPrint.Mark, wide: Double) in
+        let texts = (shape.nameless ? [] : places).map { place -> (mark: MenuPrint.Mark, wide: Double) in
             let name = drinks[place.drink], room = rooms[place.drink], wraps = wraps(place.drink, room)
             // Letters that run on without spaces are parted at a dot, or in the middle; for them the leaves make a little more room.
             let parts = name.name.split(separator: "・"), longest = parts.count > 1 ? (parts.map(\.count).max() ?? 0) + 1 : (name.name.count + 1) / 2
@@ -105,26 +112,28 @@ enum EngravingSheet: PictureSheet {
                     min(room, parted ? Double(longest) * type : wraps ? even : name.ems * type))
         }
         let words = texts.map { mark, wide in CGRect(x: mark.center.x * 1080 - wide / 2, y: (mark.center.y - mark.size.height / 2) * 1080, width: wide, height: mark.size.height * 1080) }
-        let sheet = shape.bare ? nil : PigmentEngraving.plate(PigmentEasel.scene("engraving"), glasses, words: words, foot: foot, pitch: n < 3 ? 8.6 : n < 7 ? 7.2 : 6.4, width: shape.width, tall: shape.height)
+        let sheet = shape.bare ? nil : PigmentEngraving.plate(PigmentEasel.scene("engraving"), glasses, words: words, foot: foot, pitch: n < 3 ? 8.6 : n < 7 ? 7.2 : n < 13 ? 6.4 : 5.6, width: shape.width, tall: shape.height)
         return MenuPrint(sheet: sheet, marks: texts.map(\.mark), plates: places.map { $0.plate(cups[$0.drink]) })
     }
 
     // MARK: Lettering
 
-    private static let numerals = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"]
+    private static func numeral(_ n: Int) -> String {
+        String(repeating: "X", count: n / 10) + ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"][n % 10]
+    }
 
     static func names(_ scene: MenuCompositionScene, _ print: MenuPrint) -> some View {
         ZStack {
             ForEach(print.marks, id: \.drink) { mark in
                 scene.name(mark, face)
-                figure("Fig. \(numerals[mark.drink % 9]).", print.marks.count > 6 ? 12 : 13)
+                figure("Fig. \(numeral(mark.drink + 1)).", print.marks.count > 6 ? 12 : 13)
                     .position(x: mark.center.x * 440, y: (mark.center.y - mark.size.height / 2) * 440 - 5.5)
             }
             Group {
                 if let credit = scene.credit, let size = ribbon(credit) {
                     Text(verbatim: credit.subtitle).font(aside.font(for: credit.subtitle, size: size)).foregroundStyle(ink.color)
                 } else {
-                    figure(print.marks.count > 1 ? "Fig. I – \(numerals[(print.marks.count - 1) % 9])." : "Tab. I.", 14.5)
+                    figure(scene.entries.count > 1 ? "Fig. I – \(numeral(scene.entries.count))." : "Tab. I.", 14.5)
                 }
             }
             .lineLimit(1).fixedSize()

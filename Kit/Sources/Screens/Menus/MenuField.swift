@@ -77,19 +77,23 @@ enum FieldSheet: PictureSheet {
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
         guard !drinks.isEmpty else { return MenuPrint() }
         let tall = shape.height * 1080, calm = min(tall - shape.tail * 1080 + 20, tall - 60)
-        let wall = Wall(drinks, cups, top: shape.head * 1080 + 18, bottom: min(calm - 34, tall - 96), mirrored: shape.mirrored)
+        let wall = Wall(drinks, cups, top: shape.head * 1080 + 18, bottom: min(calm - 34, tall - 96), mirrored: shape.mirrored, crowd: shape.crowd)
         let glasses = shape.mirrored ? wall.glasses.map(\.turned) : wall.glasses, names = shape.mirrored ? wall.names.map(\.turned) : wall.names
         let plates = zip(glasses, cups).map { $0.picture(of: $1).applying(.init(scaleX: 1 / 1080, y: 1 / 1080)) }
         // The colour of a name follows the paint under it.
         guard !shape.bare else { return MenuPrint(plates: plates) }
         let voices = voices(drinks, wall.fields.map { $0.floor ? [] : $0.drinks })
         let fields = wall.fields.map { field in
-            ColourField.Field(area: field.area, glazes: field.floor ? [floor(voices[0])] : field.drinks.count == 2 ? between(voices[field.drinks[0]], voices[field.drinks[1]]) : [glazes(voices[field.drinks[0]])], lamps: field.floor ? [] : field.drinks.map { wall.glasses[$0] })
+            if shape.crowd {
+                let lamps = field.drinks.map { wall.glasses[$0] }
+                return ColourField.Field(area: field.area, glazes: run(field.drinks.map { voices[$0] }, at: lamps.map { ($0.midX - field.area.minX) / field.area.width }), lamps: lamps, even: true)
+            }
+            return ColourField.Field(area: field.area, glazes: field.floor ? [floor(voices[0])] : field.drinks.count == 2 ? between(voices[field.drinks[0]], voices[field.drinks[1]]) : [glazes(voices[field.drinks[0]])], lamps: field.floor ? [] : field.drinks.map { wall.glasses[$0] })
         }
         guard let easel = PigmentEasel(width: shape.width, tall: shape.height) else { return MenuPrint() }
         let haze = voices.reduce(SIMD3<Double>.zero) { $0 + glazes($1).rim.lab * [0.84, 0.5, 0.5] } / Double(voices.count)
         let paint = ColourField(on: easel, ground: ground, haze: RGB(lab: haze), calm: calm)
-        for (i, field) in fields.enumerated() { paint?.glaze(shape.mirrored ? field.turned : field, seed: i * 17 + drinks.count * 3) }
+        for (i, field) in fields.enumerated() { paint?.glaze(shape.mirrored ? field.turned : field, seed: i * 17 + (shape.crowd ? 21 : drinks.count * 3)) }
         paint?.dry(on: easel, calm: calm)
         for (glass, cup) in zip(glasses, cups) { easel.shine(.init(image: cup.image, picture: glass.picture(of: cup), body: glass, color: ground), light: light) }
         return MenuPrint(sheet: easel.finish(), marks: names.enumerated().map { i, name in
@@ -167,14 +171,45 @@ enum FieldSheet: PictureSheet {
         }
     }
 
+    /// The colours of a whole row, each under its own glass, and from one to the next around the wheel.
+    nonisolated private static func run(_ voices: [DrinkVoice], at spots: [Double]) -> [ColourField.Glazes] {
+        let ways = zip(voices, voices.dropFirst()).map(between)
+        guard !ways.isEmpty else { return voices.map(glazes) }
+        return (0...40).map { step in
+            let x = Double(step) / 40, k = max(0, min(ways.count - 1, (spots.firstIndex { $0 > x } ?? spots.count) - 1))
+            // Each colour keeps a while to itself around its glass.
+            let t = PigmentEasel.smooth(0.2, 0.8, (x - spots[k]) / max(0.001, spots[k + 1] - spots[k]))
+            return ways[k][Int((t * 8).rounded())]
+        }
+    }
+
     // MARK: Where everything hangs
 
-    /// The fields, and in each of them one or two drinks with their names.
+    /// The fields, and in each of them one or two drinks with their names; in a month, a whole row.
     private struct Wall {
         struct Field { let area: CGRect, drinks: [Int]; var floor = false }
         private(set) var fields: [Field] = [], glasses: [CGRect] = [], names: [CGRect] = [], types: [Double] = []
 
-        init(_ drinks: [PrintDrink], _ cups: [CupCutout], top: Double, bottom: Double, mirrored: Bool) {
+        private mutating func gather(_ drinks: [PrintDrink], _ cups: [CupCutout], top: Double, bottom: Double) {
+            let named = drinks.count <= MenuPigments.Crowd.named, type = 40.0, gap = 20.0
+            var rows = MenuPigments.Rows(top: top + 14, bottom: bottom - 2, sides: [(78, 1002)], caption: 0, fill: 0.84, crowd: true)
+            let high = type * (rows.wraps(drinks, type: type, margin: 10) ? 2.5 : 1.3)
+            rows.caption = named ? high + 44 : 40
+            let places = rows.stand(drinks, cups, mirrored: false), lines = MenuPigments.Crowd.shape(drinks.count).count
+            glasses = places.map(\.body)
+            types = places.map { _ in type }
+            names = named ? places.map { CGRect(x: $0.x - $0.cell / 2 + 3, y: $0.foot + 8, width: $0.cell - 6, height: high) } : []
+            var y = top
+            for line in 0..<lines {
+                let row = places.filter { $0.row == line }, foot = (row.first?.foot ?? top) + rows.caption
+                let next = places.filter { $0.row == line + 1 }.map(\.body.minY).min(), end = next.map { max(foot - 16, (foot + $0 - 14) / 2) } ?? bottom
+                fields.append(.init(area: CGRect(x: 44, y: y, width: 992, height: end - y - gap / 2), drinks: row.map(\.drink)))
+                y = end + gap / 2
+            }
+        }
+
+        init(_ drinks: [PrintDrink], _ cups: [CupCutout], top: Double, bottom: Double, mirrored: Bool, crowd: Bool) {
+            if crowd { gather(drinks, cups, top: top, bottom: bottom); return }
             let n = drinks.count, left = 44.0, right = 1036.0, width = right - left, upright = drinks.allSatisfy(\.upright)
             let statures = zip(drinks, cups).map { drink, cup -> CGSize in
                 let tall = MenuPigments.stature(drink.glass) / cup.body

@@ -10,9 +10,12 @@ public struct MenuPlate: View {
     private let onTable: Bool
     /// The frame is the whole print, for a page that has already worked out where the glass stands.
     private let square: Bool
+    /// One of a crowd.
+    private let small: Bool
 
-    public init(_ recipe: Recipe, cutPaper: Bool = false, onTable: Bool = false, square: Bool = false) {
+    public init(_ recipe: Recipe, cutPaper: Bool = false, onTable: Bool = false, square: Bool = false, small: Bool = false) {
         self.square = square
+        self.small = small
         self.recipe = recipe
         self.cutPaper = cutPaper
         self.onTable = onTable
@@ -31,7 +34,7 @@ public struct MenuPlate: View {
                         .frame(width: width, height: height)
                         .position(x: box.size.width / 2,
                                   y: height / 2 + max(-height * 0.035, (box.size.height - height) * 0.48))
-                } else if square, let image = Self.print(key, clipped: true) {
+                } else if square, let image = Self.print(key, clipped: true, small: small) {
                     Image(decorative: image, scale: 1).resizable().interpolation(.high)
                 } else {
                     let side = min(box.size.width / max(0.1, (cut.right - cut.left) / 100),
@@ -56,21 +59,22 @@ public struct MenuPlate: View {
 
     nonisolated(unsafe) private static let plates: NSCache<NSString, CGImage> = {
         let cache = NSCache<NSString, CGImage>()
-        // One page of nine glasses.
-        cache.totalCostLimit = 26 * 1_024 * 1_024
+        // One page of fourteen glasses, or a month of thirty-one small ones.
+        cache.totalCostLimit = 40 * 1_024 * 1_024
         return cache
     }()
 
     /// Paper cuts come from the vector print shop. For the group portrait, lift the
     /// painted glass with the pouring mask so that even the palest glass stays opaque.
-    nonisolated static func print(_ key: String, clipped: Bool) -> CGImage? {
+    /// `small` is enough for one glass of a crowd, and takes less than half of the memory.
+    nonisolated static func print(_ key: String, clipped: Bool, small: Bool = false) -> CGImage? {
         let folder = clipped ? "pour" : "cuts"
-        let cacheKey = (folder + "/" + key) as NSString
+        let cacheKey = (folder + (small ? "/small/" : "/") + key) as NSString
         if let cached = plates.object(forKey: cacheKey) { return cached }
         guard let url = Bundle.drinkArt.url(forResource: key, withExtension: "webp", subdirectory: "Coast/" + folder),
               let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
-              let result = clipped ? lift(key, image) : image else { return nil }
+              let result = clipped ? lift(key, image, small ? 560 : 840) : image else { return nil }
         plates.setObject(result, forKey: cacheKey, cost: result.bytesPerRow * result.height)
         return result
     }
@@ -80,9 +84,9 @@ public struct MenuPlate: View {
         [.teacup, .julep, .copperMug, .tiki].contains(recipe.glass) ? FolioPlate.original(for: recipe) : nil
     })
 
-    nonisolated private static func lift(_ key: String, _ matte: CGImage) -> CGImage? {
+    nonisolated private static func lift(_ key: String, _ matte: CGImage, _ most: Int) -> CGImage? {
         guard let source = CoastArt.master(key), let cut = PaintCut.all[key] else { return nil }
-        let n = min(source.width, 840), side = Double(n) / 100
+        let n = min(source.width, most), side = Double(n) / 100
         let left = max(0, Int((cut.left - 3) * side)), top = max(0, Int((cut.top - 3) * side))
         let w = min(n, Int((cut.right + 3) * side)) - left, h = min(n, Int((cut.foot + 3) * side)) - top
         func page(_ image: CGImage, _ w: Int, _ h: Int, _ frame: CGRect) -> CGContext? {
