@@ -63,7 +63,7 @@ struct PartyOrderPage: View {
                 VStack(spacing: 0) {
                     list
                     // A row picked further up is out of sight once the keyboard is there.
-                    if writing || chosen == nil { line.padding(.horizontal, 21).padding(.top, 6) }
+                    if writing, chosen != nil { line.padding(.horizontal, 21).padding(.top, 6) }
                     entry
                 }
             }
@@ -137,6 +137,8 @@ struct PartyOrderPage: View {
             VStack(alignment: .leading, spacing: 0) {
                 if !isOpenSpread {
                     Text(verbatim: night.menu.displayTitle).font(InkFont.display(29)).accessibilityAddTraits(.isHeader).accessibilityIdentifier("party.menu")
+                    Text(verbatim: hint).font(InkFont.body(16)).foregroundStyle(theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 4).padding(.bottom, 8)
                 }
                 ForEach(night.menu.drinks) { drink in
                     let chosen = choice == drink.id
