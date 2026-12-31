@@ -63,14 +63,21 @@ internal data class PreparedMenuPage(val layout: MenuPageLayout, val text: List<
                 "zh-Hans" -> FontFamily(Font("Fonts/LXGWWenKaiGB-Medium.ttc", assets))
                 in InkType.latinLanguages -> serif
                 else -> FontFamily.Default
-            })
+            },
+            MenuFont.sign to when (words.language) {
+                "zh-Hans" -> FontFamily(Font("Fonts/NotoSerifSC-Bold.ttf", assets))
+                in InkType.latinLanguages -> serif
+                else -> FontFamily.Default
+            },
+            MenuFont.poster to if (words.language in InkType.latinLanguages) FontFamily(Font("Fonts/InstrumentSans-Bold.ttf", assets, FontWeight.Black)) else FontFamily.Default,
+            MenuFont.posterLight to if (words.language in InkType.latinLanguages) FontFamily(Font("Fonts/InstrumentSans-Regular.ttf", assets, FontWeight.Medium)) else FontFamily.Default)
     }
     val resolver = LocalFontFamilyResolver.current
     val direction = if (words.isRTL) LayoutDirection.Rtl else LayoutDirection.Ltr
     val measurer = remember(resolver, direction) { TextMeasurer(resolver, Density(1f, 1f), direction, cacheSize = 512) }
     return remember(menu, catalog, words, measurer, fonts, programs) {
         fun measure(request: MenuTextRequest, constrained: Boolean = true): TextLayoutResult = measurer.measure(
-            text = AnnotatedString(request.text), style = TextStyle(fontFamily = fonts[request.font], fontSize = request.fontSize.sp,
+            text = AnnotatedString(request.text), style = TextStyle(fontFamily = fonts[request.font], fontWeight = when (request.font) { MenuFont.poster -> FontWeight.Black; MenuFont.posterLight -> FontWeight.Medium; else -> null }, fontSize = request.fontSize.sp,
                 lineHeight = (request.fontSize * 1.25 + request.lineSpacing).sp, letterSpacing = request.tracking.sp,
                 // Balance short centered notes, especially in the narrow column beside a glass.
                 lineBreak = if (request.fontSize >= 27 ||
@@ -103,11 +110,12 @@ private fun pagePictures(context: Context, page: PreparedMenuPage, exporting: Bo
         else -> 1
     }
     val standing = style == MenuPosterStyle.group || style == MenuPosterStyle.light
-    val drinks = entries.asSequence().filter { it.illustration.width > 0 }.mapNotNull { cell ->
+    // What is painted into a sheet needs no picture beside it.
+    val drinks = entries.asSequence().filter { it.illustration.width > 0 && !style.isPicture }.mapNotNull { cell ->
         val recipe = cell.entry.recipe
         val path = CoastArt.original(recipe)
         // A glass on a painted table is lifted off its own sheet; it stays opaque however pale it is.
-        val bitmap = (if (standing && PigmentPlates.cut(recipe) != null) PigmentPlates.lifted(context, recipe.id) else null)
+        val bitmap = (if (standing && PigmentPlates.cut(recipe) != null) PigmentPlates.lifted(context, recipe.id, recipe.glass) else null)
             ?: (if (path != null && style == MenuPosterStyle.cut) CoastArt.load(context, "Coast/cuts/${recipe.id}.webp", if (exporting) maxOf(1, sample / 2) else 2) else null)
             ?: if (path != null) CoastArt.load(context, path, sample) else CoastPrint.load(context, recipe, small = sample >= 4, dense = sample == 8)
         bitmap?.let { cell.entry.id to it }
@@ -125,17 +133,19 @@ private fun pagePictures(context: Context, page: PreparedMenuPage, exporting: Bo
 }
 
 /** Everything a page is printed with. The paint of a long image is laid a little smaller, so the whole stays within one page's memory. */
-private suspend fun pagePlates(context: Context, page: PreparedMenuPage, exporting: Boolean = false, edge: PrintEdge = PrintEdge.page, width: Int = MenuPigments.WIDTH): PagePlates {
+private suspend fun pagePlates(context: Context, page: PreparedMenuPage, exporting: Boolean = false, edge: PrintEdge = PrintEdge.page, width: Int = MenuPigments.WIDTH,
+    turn: PigmentPress.Turn = PigmentPress.Turn.page): PagePlates {
     val paintings = page.layout.paintings
-    val sheets = paintings.map { PigmentPress.print(context, it.order, min(width, PigmentPress.width(paintings.size)), edge) }
+    val sheets = paintings.map { PigmentPress.print(context, it.order, min(width, PigmentPress.width(context, paintings.size)), edge, turn) }
     return PagePlates(withContext(CoastArt.worker) { pagePictures(context, page, exporting) }, sheets)
 }
 
 /** What is already dry, so leafing back to a page never waits. */
-private fun dryPlates(page: PreparedMenuPage, edge: PrintEdge, width: Int): PagePlates? {
+private fun dryPlates(context: Context, page: PreparedMenuPage, edge: PrintEdge, width: Int): PagePlates? {
     val layout = page.layout
     if (layout.paintings.isEmpty() || layout.allDecorations.isNotEmpty()) return null
-    val sheets = layout.paintings.map { PigmentPress.ready(it.order, min(width, PigmentPress.width(layout.paintings.size)), edge) ?: return null }
+    val sheets = layout.paintings.map { PigmentPress.ready(it.order, min(width, PigmentPress.width(context, layout.paintings.size)), edge) ?: return null }
+    if (layout.template.isPicture) return PagePlates(sheets = sheets)
     val glasses = layout.entries.filter { it.illustration.width > 0 }.associate { cell ->
         cell.entry.id to (cell.entry.recipe.takeIf { PigmentPlates.cut(it) != null }?.let { PigmentPlates.kept(it.id) } ?: return null)
     }
@@ -144,15 +154,15 @@ private fun dryPlates(page: PreparedMenuPage, edge: PrintEdge, width: Int): Page
 
 /** Lay the neighbouring sheets out to dry. */
 internal suspend fun dryAhead(context: Context, menu: DrinkMenu, catalog: Catalog, words: L10n, programs: Map<String, PreparationProgram>, page: Int, styles: List<MenuPosterStyle>, edge: PrintEdge) {
-    for (style in styles.filter { it in MenuPosterStyle.pigments }) {
+    for (style in styles.filter { it in MenuPosterStyle.pigments || it.isPicture }) {
         // The paint only follows the drinks and their order, never the type set over it.
         val paintings = withContext(CoastArt.worker) {
             MenuLayoutPlanner(cut = PigmentPlates::cut).plan(menu.withPosterStyle(style).layered(programs), catalog, words).getOrNull(page)?.paintings
         }.orEmpty()
         paintings.forEach { painting ->
-            PigmentPress.print(context, painting.order, PigmentPress.width(paintings.size), edge)
+            PigmentPress.print(context, painting.order, PigmentPress.width(context, paintings.size), edge, PigmentPress.Turn.ahead)
             if (style == MenuPosterStyle.group || style == MenuPosterStyle.light) withContext(CoastArt.worker) {
-                painting.order.drinks.mapNotNull { it.plate }.forEach { PigmentPlates.lifted(context, it) }
+                painting.order.drinks.forEach { PigmentPlates.lifted(context, it) }
             }
         }
     }
@@ -163,8 +173,10 @@ private fun DrinkMenu.layered(programs: Map<String, PreparationProgram>) =
 
 /** `onto`: the page a menu is shown on, when both are the same paper and should read as one sheet. */
 internal fun DrawScope.paintMenuPage(
-    page: PreparedMenuPage, plates: PagePlates = PagePlates(), onto: InkColors? = null,
+    page: PreparedMenuPage, plates: PagePlates = PagePlates(), paper: InkColors? = null,
 ) {
+    // A page made from the pictures of the drinks is a sheet of its own on any paper.
+    val onto = paper.takeIf { !page.layout.template.isPicture }
     val layout = page.layout
     val factor = size.height / layout.height.toFloat()
     withTransform({ scale(size.width / layout.width.toFloat(), factor, Offset.Zero) }) {
@@ -196,7 +208,7 @@ internal fun DrawScope.paintMenuPage(
     val context = LocalContext.current.applicationContext
     val motion = rememberMotionAllowed()
     // Keep the previous complete sheet until all pigment and glasses for the new one have arrived.
-    var prepared by remember { mutableStateOf(dryPlates(sheet, edge, width)?.let { sheet to it }) }
+    var prepared by remember { mutableStateOf(dryPlates(context, sheet, edge, width)?.let { sheet to it }) }
     var laid by remember { mutableStateOf(prepared?.let { Triple(sheet, edge, width) }) }
     val drying = remember { Animatable(if (prepared == null) 0f else 1f) }
     var absences by remember { mutableIntStateOf(0) }
@@ -207,7 +219,7 @@ internal fun DrawScope.paintMenuPage(
         for (wait in listOf(0L, 1_500L)) {
             if (laid != wanted) {
                 delay(wait)
-                val plates = pagePlates(context, sheet, edge = edge, width = width)
+                val plates = pagePlates(context, sheet, edge = edge, width = width, turn = if (width < MenuPigments.WIDTH) PigmentPress.Turn.cover else PigmentPress.Turn.page)
                 prepared = sheet to plates
                 if (plates.finished) laid = wanted
             }
@@ -219,7 +231,7 @@ internal fun DrawScope.paintMenuPage(
         // The paint dries onto a sheet that already carries its title, so a slow first print is never an empty screen.
         val dry = drying.value
         if (dry < 1f && sheet.layout.template.isPrint) withTransform({ scale(size.width / sheet.layout.width.toFloat(), size.height / sheet.layout.height.toFloat(), Offset.Zero) }) {
-            paintBlankPrint(sheet, onto)
+            paintBlankPrint(sheet, onto.takeIf { !sheet.layout.template.isPicture })
         }
         prepared?.let { (ready, plates) ->
             if (dry >= 1f) return@let paintMenuPage(ready, plates, onto)

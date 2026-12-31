@@ -57,20 +57,22 @@ data class PlateBox(
 data class PrintDrink(
     val id: String, val plate: String?, val cut: PaintCut?, val colors: List<Pigment>, val name: String,
     val upright: Boolean, val glass: Glassware, val ice: Ice,
+    val garnish: List<Garnish> = emptyList(), val look: DrinkLook? = null,
 ) {
     val box = PlateBox.of(cut)
     val seed = MenuPigments.seed(id)
     val latin = name.none { it.code >= 0x2E80 }
     /** How wide the name runs, in its own type size. */
-    val ems = name.codePoints().toArray().sumOf { c ->
-        when { c >= 0x2E80 -> 1.03; c == 32 -> .25; Character.isUpperCase(c) -> .66; else -> .50 }
-    }
+    val ems = ems(name)
 
     companion object {
+        fun ems(text: String): Double = text.codePoints().toArray().sumOf { c ->
+            when { c >= 0x2E80 -> 1.03; c == 32 -> .25; Character.isUpperCase(c) -> .66; else -> .50 }
+        }
         fun of(entry: MenuEntry, cut: PaintCut?): PrintDrink {
             val colors = entry.recipe.look.colors.ifEmpty { listOf("#E8D5A8") }.map(Pigment::of)
             return PrintDrink(entry.recipe.id, entry.recipe.id.takeIf { cut != null }, cut, colors, entry.name,
-                entry.upright && !entry.needsKey, entry.recipe.glass, entry.recipe.ice)
+                entry.upright && !entry.needsKey, entry.recipe.glass, entry.recipe.ice, entry.recipe.garnish, entry.recipe.look)
         }
     }
 }
@@ -78,6 +80,9 @@ data class PrintDrink(
 internal val MenuEntry.upright get() = name.isNotEmpty() && name.codePoints().allMatch(Character::isIdeographic)
 /** Too long to stand on the painting alone: it is also printed in full below. */
 internal val MenuEntry.needsKey get() = name.codePointCount(0, name.length) > if (upright) 8 else 19
+
+/** Two lines on a plate hold more than a line on a wash. */
+internal val MenuEntry.overrunsPlate get() = name.codePointCount(0, name.length) > if (upright) 14 else 34
 
 /** Everything is measured in page widths. */
 data class PrintMark(
@@ -137,6 +142,14 @@ sealed interface PrintJob {
     class Light internal constructor(val drinks: List<PrintDrink>, val shades: List<FloatArray>, val height: Double) : PrintJob
     /** `lean` and `length` are how far a shadow leans and how long it is, in heights of its glass. */
     class Room internal constructor(val drinks: List<PrintDrink>, val seats: List<PrintSeat>, val values: FloatArray, val lean: Double, val length: Double) : PrintJob
+    /** `cups` are the painted parts of the drinks' own pictures. `coarse` and `fine` are the pieces of the wall and of a glass. */
+    class Window internal constructor(val drinks: List<PrintDrink>, val cups: List<MenuRect>, val ground: Pigment, internal val glows: List<MenuPictures.Glow>,
+        val coarse: Double, val fine: Double, val seed: Int, val height: Double) : PrintJob {
+        /** Where light falls, how far, and in what colour. */
+        fun lights(body: (Double, Double, Double, Pigment) -> Unit) = glows.forEach { body(it.x, it.y, it.r, it.color) }
+    }
+    /** `size` is one highball, in 1/1080 of the page's width. */
+    class Shapes internal constructor(val tiles: List<ShapePage.Tile>, val size: Double, val height: Double) : PrintJob
 }
 
 /** One composed sheet: where the names and glasses go, and the paint still to be laid. `plates` are the squares of the prints. */
@@ -148,6 +161,8 @@ data class PrintOrder(
     val chairs: List<MenuRect> = emptyList(), val mirrored: Boolean = false,
     /** Only a sky or a drop is painted for the paper it lies on. */
     val paper: MenuPaper = MenuPaper.ivory,
+    /** How far down the title reaches, in page widths, for a page that carries it inside the painting. */
+    val head: Double = 0.0,
 ) {
     val seed = MenuPigments.seed(drinks.joinToString(",") { it.id })
     /** Thin colour disappears into a blackboard, so there it is laid on a white of its own. */
@@ -166,6 +181,7 @@ data class PrintEdge(val trim: Double = 0.0, val sides: Double = 0.0, val spare:
     fun of(style: MenuPosterStyle) = when (style) {
         MenuPosterStyle.group -> PrintEdge(trim = trim)
         MenuPosterStyle.light -> page
+        in MenuPosterStyle.pictures -> page
         // Only where a drop could reach the end of the spare paper too does it have to stop.
         MenuPosterStyle.swatch -> PrintEdge(sides = if (spare < SPARE) 0.0 else sides, spare = spare)
         else -> PrintEdge(sides = sides)
@@ -209,6 +225,8 @@ object MenuPigments {
             MenuPosterStyle.swatch -> swatch(order, edge)
             MenuPosterStyle.light -> light(order)
             MenuPosterStyle.group -> room(order, edge.trim)
+            MenuPosterStyle.window -> MenuPictures.window(order)
+            MenuPosterStyle.shape -> ShapePage.plan(order)
             else -> dusk(order, edge)
         }
         synchronized(rack) { rack[key] = plan }
@@ -217,12 +235,15 @@ object MenuPigments {
 
     // Colour
 
-    /** A drink that is almost clear still gets a colour: what little hue it has, turned up, like shadows on snow. */
-    internal fun pigment(color: Pigment, index: Int): Pigment {
+    /**
+     * A drink that is almost clear still gets a colour: what little hue it has, turned up, like shadows on snow. Which way it
+     * leans belongs to the drink and not to its place in the menu, so it is known by the same colour on every page.
+     */
+    fun pigment(color: Pigment, drink: PrintDrink): Pigment {
         var c = color.lab
         val chroma = c.chroma
         if (chroma < .05 && c.x > .8) {
-            val q = ((.048 - chroma) / .02).coerceIn(0.0, 1.0); val t = index % 3
+            val q = ((.048 - chroma) / .02).coerceIn(0.0, 1.0); val t = drink.seed % 3
             c = Lab(min(c.x, .885), c.y * 1.5 + listOf(-.016, 0.0, .016)[t] * q, c.z * 1.6 + listOf(-.062, .012, -.05)[t] * q)
         } else if (c.x > .86) c = Lab(.85, c.y * 1.45, c.z * 1.45)
         return c.pigment()
@@ -243,7 +264,7 @@ object MenuPigments {
     /** Clear and blue drinks go up into the sky, warm ones come down to the horizon, and the darkest cool ones are the sea. */
     private fun arrange(drinks: List<PrintDrink>): Pair<List<Band>, Int> {
         val sky = drinks.mapIndexed { index, drink ->
-            val low = pigment(drink.colors.first(), index); val high = pigment(drink.colors.last(), index); val m = (low.lab + high.lab) / 2.0
+            val low = pigment(drink.colors.first(), drink); val high = pigment(drink.colors.last(), drink); val m = (low.lab + high.lab) / 2.0
             val hue = if (m.hue < -65) m.hue + 360 else m.hue
             Band(index, high, low, m, hue, m.chroma < .026 && m.x > .75, m.chroma >= .026 && hue > 125)
         }.toMutableList()
@@ -427,7 +448,7 @@ object MenuPigments {
 
         val dice = PigmentDice(order.seed % 7919)
         val seed = order.seed % 997 / 97.0
-        val colors = drinks.mapIndexed { i, drink -> warm(pigment(drink.colors.last(), i), true) to warm(pigment(drink.colors.first(), i), false) }
+        val colors = drinks.map { drink -> warm(pigment(drink.colors.last(), drink), true) to warm(pigment(drink.colors.first(), drink), false) }
         val marks = labels.map { label ->
             val size = sizes[label.drink].h / if (drinks[label.drink].ems * sizes[label.drink].h > 1.2) 2.1 else 1.12
             PrintMark(label.drink, label.box.x + label.box.width / 2, label.box.y + label.box.height / 2, label.box.width, label.box.height,
@@ -521,7 +542,7 @@ object MenuPigments {
     // 合影
 
     /** How tall each glass really stands beside a highball: the prints all draw it as large as they can. */
-    private fun stature(glass: Glassware) = when (glass) {
+    internal fun stature(glass: Glassware) = when (glass) {
         Glassware.hurricane -> 1.06
         Glassware.flute -> 1.10
         Glassware.wine -> 1.04

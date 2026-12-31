@@ -33,7 +33,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The four wet paintings on the device's own graphics, printed the way a reader exports them. */
+/** Everything the press paints, on the device's own graphics, printed the way a reader exports them. */
 @RunWith(AndroidJUnit4::class)
 class PigmentPressTest {
     @get:Rule val compose = createComposeRule()
@@ -49,7 +49,9 @@ class PigmentPressTest {
         "six" to listOf("blue_hawaii", "bramble", "whiskey_sour", "mojito", "negroni", "pina_colada"),
     )
 
-    @After fun restore() { PigmentPress.coarse = false; PigmentPress.broken = false; PigmentPress.clear() }
+    private val painted = MenuPosterStyle.pigments + MenuPosterStyle.window + MenuPosterStyle.shape
+
+    @After fun restore() { PigmentPress.coarse = false; PigmentPress.broken = false; PigmentPress.clear(context) }
 
     private fun menu(ids: List<String>) = ids.mapNotNull(bundle.catalog::recipe)
         .fold(DrinkMenu.create("海边的午后")) { menu, recipe -> menu.adding(recipe, bundle.catalog) }.copy(subtitle = "An afternoon by the sea")
@@ -61,20 +63,20 @@ class PigmentPressTest {
         val pages = linkedMapOf<String, List<PreparedMenuPage>>()
         compose.setContent {
             CompositionLocalProvider(LocalWords provides L10n("zh-Hans", bundle.translations)) {
-                for (style in MenuPosterStyle.pigments) for ((name, ids) in menus) {
+                for (style in painted) for ((name, ids) in menus) {
                     val laid = rememberMenuPages(menu(ids).withPosterStyle(style), bundle.catalog)
                     SideEffect { pages["${style.name}-$name"] = laid }
                 }
             }
         }
         compose.waitForIdle()
-        assertEquals(24, pages.size)
+        assertEquals(36, pages.size)
         pages.forEach { (name, laid) ->
             val painting = laid.single().layout.paintings.single()
             val file = runBlocking { MenuImageExporter.export(context, laid, false) }.single()
             assertNotNull("$name was printed without paint", PigmentPress.ready(painting.order, MenuPigments.WIDTH, PrintEdge.page))
             file.copyTo(File(evidence, "$name.png"), overwrite = true); file.delete()
-            PigmentPress.clear()
+            PigmentPress.clear(context)
         }
     }
 
@@ -83,7 +85,7 @@ class PigmentPressTest {
         for (style in MenuPosterStyle.pigments) {
             val order = order(menus.getValue("sea"), style)
             fun sheet(coarse: Boolean): Bitmap {
-                PigmentPress.coarse = coarse; PigmentPress.clear()
+                PigmentPress.coarse = coarse; PigmentPress.clear(context)
                 return requireNotNull(runBlocking { PigmentPress.print(context, order, 480, PrintEdge.page) }) { "$style coarse=$coarse" }.image.asAndroidBitmap()
             }
             val fine = sheet(false); val rough = sheet(true)
@@ -191,5 +193,60 @@ class PigmentPressTest {
         assertNull("nobody came back yet", ready())
         compose.runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.CREATED; owner.lifecycle.currentState = Lifecycle.State.RESUMED }
         compose.waitUntil(10_000) { ready() != null }
+    }
+
+    /** What was painted yesterday is there today, and comes back the same. */
+    @Test fun aDrySheetIsFoundAgainInTheCache() {
+        for (style in painted) {
+            val order = order(menus.getValue("three"), style)
+            PigmentPress.clear(context)
+            fun sheet() = requireNotNull(runBlocking { PigmentPress.print(context, order, 480, PrintEdge.page) })
+            val first = sheet()
+            // The shelf is filled after the sheet has been handed over.
+            val found = (0 until 100).firstNotNullOfOrNull { PigmentShelf.find(context, order, 480, PrintEdge.page.of(style)) ?: run { Thread.sleep(50); null } }
+            requireNotNull(found) { "$style was not kept" }
+            assertEquals(first.inks, found.inks)
+            val a = first.image.asAndroidBitmap(); val b = found.image.asAndroidBitmap(); var off = 0L; var seen = 0
+            assertEquals(a.width to a.height, b.width to b.height)
+            for (y in 3 until a.height step 11) for (x in 3 until a.width step 11) {
+                val p = a.getPixel(x, y); val q = b.getPixel(x, y); seen++
+                for (k in 0..2) off += abs((p shr k * 8 and 255) * (p ushr 24) / 255 - (q shr k * 8 and 255) * (q ushr 24) / 255)
+            }
+            assertTrue("$style differs by ${off / 3.0 / seen}", off / 3.0 / seen < 5)
+        }
+    }
+
+    /** The page somebody is looking at does not wait for its neighbours. */
+    @Test fun thePageOnScreenGoesFirst() = runBlocking {
+        val finished = java.util.Collections.synchronizedList(mutableListOf<String>())
+        fun ask(name: String, turn: PigmentPress.Turn) = launch(Dispatchers.Default) {
+            PigmentPress.print(context, order(menus.getValue(name), MenuPosterStyle.dusk), 900, PrintEdge.page, turn); finished += name
+        }
+        val ahead = listOf("sea", "dark").map { ask(it, PigmentPress.Turn.ahead).also { delay(15) } }
+        val cover = ask("three", PigmentPress.Turn.cover); delay(5)
+        val page = ask("one", PigmentPress.Turn.page)
+        (ahead + cover + page).forEach { it.join() }
+        assertEquals("one", finished.first { it == "one" || it == "sea" || it == "dark" })
+        assertEquals(4, finished.size)
+        assertTrue(finished.indexOf("three") < finished.indexOf("dark"))
+    }
+
+    /** No graphics: the same places and colours, laid flat, and never kept. */
+    @Test fun withoutGraphicsThePageIsPlainAndNotBlank() {
+        PigmentPress.clear(context); PigmentPress.broken = true
+        for (style in MenuPosterStyle.pigments) {
+            val order = order(menus.getValue("sea"), style)
+            val sheet = requireNotNull(runBlocking { PigmentPress.print(context, order, 720, PrintEdge.page) })
+            assertTrue(sheet.plain)
+            assertNull(PigmentPress.ready(order, 720, PrintEdge.page))
+        }
+        val pages = linkedMapOf<String, List<PreparedMenuPage>>()
+        compose.setContent {
+            CompositionLocalProvider(LocalWords provides L10n("zh-Hans", bundle.translations)) {
+                for (style in MenuPosterStyle.pigments) { val laid = rememberMenuPages(menu(menus.getValue("sea")).withPosterStyle(style), bundle.catalog); SideEffect { pages["plain-${style.name}"] = laid } }
+            }
+        }
+        compose.waitForIdle()
+        pages.forEach { (name, laid) -> runBlocking { MenuImageExporter.export(context, laid, false) }.single().let { it.copyTo(File(evidence, "$name.png"), overwrite = true); it.delete() } }
     }
 }

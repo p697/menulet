@@ -32,7 +32,7 @@ class MenuLayoutTest {
                 }
             }
             page.entries.forEach { cell -> assertTrue(cell.texts.all { it.bounds.bottom <= cell.bounds.bottom + .001 }) }
-            assertEquals(MenuPalette.forPaper(paper), page.palette)
+            assertEquals(MenuPalette.of(page.template, paper), page.palette)
         }
     }
 

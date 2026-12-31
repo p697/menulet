@@ -6,14 +6,14 @@ import kotlin.test.*
 class PrintLayoutTest {
     private val catalog get() = Fixture.catalog
     private val planner = MenuLayoutPlanner(cut = { Fixture.cuts[it.id] })
-    private val painted = listOf(MenuPosterStyle.dusk, MenuPosterStyle.swatch, MenuPosterStyle.light, MenuPosterStyle.group)
+    private val painted = listOf(MenuPosterStyle.dusk, MenuPosterStyle.swatch, MenuPosterStyle.light, MenuPosterStyle.group, MenuPosterStyle.window, MenuPosterStyle.shape)
     private fun menu(style: MenuPosterStyle, vararg ids: String) = ids.fold(DrinkMenu.create("海边的午后").copy(subtitle = "An afternoon by the sea").withPosterStyle(style)) { menu, id ->
         menu.adding(requireNotNull(catalog.recipe(id)) { id }, catalog)
     }
 
-    @Test fun sixPrintsOpenIntactAndKeepTheirLanguageAndOrder() {
+    @Test fun everyPrintOpensIntactAndKeepTheirLanguageAndOrder() {
         val source = catalog.drinks.take(16).fold(DrinkMenu.create("海边的午后")) { menu, recipe -> menu.adding(recipe, catalog) }
-        assertEquals(6, PaintedStyles.ready.size)
+        assertEquals(8, PaintedStyles.ready.size)
         for (style in PaintedStyles.ready) for (size in listOf(1, 2, 3, 4, 5, 6, 7, 16)) for (long in listOf(false, true)) {
             val menu = source.withPosterStyle(style).copy(drinks = source.drinks.take(size)).let { if (long) it.copy(design = MenuDesign(longImage = true)) else it }
             val decoded = MenuDocument.decode(MenuDocument.create(menu).encode()).menu
@@ -182,10 +182,63 @@ class PrintLayoutTest {
         val words = L10n("ar", emptyMap())
         for (style in PaintedStyles.ready) {
             val texts = planner.plan(menu(style, "negroni", "mojito"), catalog, words).single().texts
-            assertEquals(setOf(MenuAlignment.leading), texts.filter { it.role in setOf("title", "subtitle") }.map { it.request.alignment }.toSet(), "$style")
+            // The plate over a window is lettered down its middle.
+            assertEquals(setOf(if (style == MenuPosterStyle.window) MenuAlignment.center else MenuAlignment.leading), texts.filter { it.role in setOf("title", "subtitle") }.map { it.request.alignment }.toSet(), "$style")
         }
         val dusk = planner.plan(menu(MenuPosterStyle.dusk, "negroni", "mojito"), catalog, words).single()
         assertTrue(dusk.entries.flatMap { it.texts }.all { it.request.alignment == MenuAlignment.leading })
         assertTrue(MenuPigments.plan(dusk.paintings.single().order).marks.all { it.x > .5 })
+    }
+
+    /** 剪影 left the deck when 几何 came. A menu saved in it still opens in it, and keeps its name. */
+    @Test fun aRetiredPaintingIsStillPrinted() {
+        assertFalse(MenuPosterStyle.cut in PaintedStyles.deck || MenuPosterStyle.cut in PaintedStyles.choices)
+        assertEquals(PaintedStyles.deck, MenuPosterStyle.paintings.filter { it in PaintedStyles.deck })
+        val old = menu(MenuPosterStyle.cut, "negroni")
+        assertEquals(MenuPosterStyle.cut, planner.plan(old, catalog).single().template)
+        assertEquals("cut", MenuDocument.decode(MenuDocument.create(old).encode()).menu.posterStyle)
+    }
+
+    @Test fun aDrinkKeepsItsColourWhereverItStands() {
+        val clear = catalog.drinks.map { PrintDrink.of(MenuEntry("x", it, it.id, null, null, "", "", false, null), Fixture.cuts[it.id]) }.associateBy { it.id }
+        val gin = clear.getValue("gin_tonic")
+        assertEquals(MenuPigments.pigment(gin.colors.last(), gin), MenuPigments.pigment(gin.colors.last(), gin.copy(name = "另一个名字")))
+        fun light(vararg ids: String) = (MenuPigments.plan(planner.plan(menu(MenuPosterStyle.window, *ids), catalog).single().paintings.single().order).job as PrintJob.Window)
+            .glows.drop(7).zip(ids).toMap().entries.associate { it.value to it.key.color }
+        assertEquals(light("gin_tonic", "negroni", "daiquiri").getValue("gin_tonic"), light("daiquiri", "negroni", "gin_tonic").getValue("gin_tonic"))
+    }
+
+    /** Titles are set before the glass is cut: a longer one makes a taller page, and never smaller drinks. */
+    @Test fun aLongTitleGrowsThePageAndNotIntoTheDrinks() {
+        for (style in listOf(MenuPosterStyle.window, MenuPosterStyle.shape)) {
+            val short = planner.plan(menu(style, "negroni", "mojito"), catalog).single()
+            val long = planner.plan(menu(style, "negroni", "mojito").copy(title = "从傍晚一直坐到海风把所有杯子都吹凉的那个漫长的夏天".repeat(2)), catalog).single()
+            val bare = planner.plan(menu(style, "negroni", "mojito").let { it.copy(design = MenuDesign(showsTitle = false)) }, catalog).single()
+            assertTrue(long.height > short.height, "$style")
+            for (page in listOf(short, long, bare)) {
+                val foot = page.texts.filter { it.role in setOf("title", "subtitle") }.maxOfOrNull { it.bounds.bottom } ?: 0.0
+                val cups = page.paintings.single().order.let { order -> (MenuPigments.plan(order).job as? PrintJob.Window)?.cups?.map { it.y * page.width } }
+                    ?: page.entries.map { it.illustration.y + it.illustration.height * .1 }
+                assertTrue(cups.min() > foot - 4, "$style $foot $cups")
+            }
+        }
+    }
+
+    /** Nine kinds of glass, garnish and an unpainted recipe: nothing leaves its place, and every name has room. */
+    @Test fun picturesStandInsideTheirPage() {
+        for (glass in Glassware.entries) for (count in 1..6) {
+            val drinks = List(count) { i -> val recipe = catalog.drinks[(glass.ordinal * 7 + i * 5) % catalog.drinks.size]
+                PrintDrink.of(MenuEntry("$i", recipe, recipe.name, null, null, "", "", false, null), Fixture.cuts[recipe.id]).let { if (i == 0) it.copy(plate = null, cut = null, glass = glass) else it } }
+            for (style in listOf(MenuPosterStyle.window, MenuPosterStyle.shape)) for (mirrored in listOf(false, true)) {
+                val order = PrintOrder(style, drinks, 587 / 440.0, mirrored = mirrored, head = 98 / 440.0); val plan = MenuPigments.plan(order)
+                assertEquals((0 until count).toList(), plan.marks.map { it.drink }.sorted())
+                plan.marks.forEach { assertTrue(it.x - it.width / 2 > -.001 && it.x + it.width / 2 < 1.001 && it.y + it.height / 2 < order.height, "$style $glass $count") }
+                (plan.job as? PrintJob.Window)?.cups?.forEach { assertTrue(it.x > 0 && it.right < 1 && it.y > order.head && it.height > .1, "$glass $count $it") }
+                (plan.job as? PrintJob.Shapes)?.tiles?.let { tiles ->
+                    assertEquals(minOf(count, 6), tiles.map { it.ground }.toSet().size, "$glass $count")
+                    tiles.forEach { assertTrue(it.foot - it.cup.tall * plan.job.size > it.box.y, "$glass $count") }
+                }
+            }
+        }
     }
 }

@@ -37,13 +37,13 @@ class MenuGalleryTest {
     }
 
     @Test fun aSwipeBetweenPaintingsIsKeptOnceItSettles() {
-        open(PaintedStyles.ready.first())
+        open(PaintedStyles.deck.first())
         compose.onNodeWithTag("menus.print").performTouchInput { swipeLeft() }
         compose.mainClock.advanceTimeBy(500)
         compose.runOnIdle { assertTrue("still on its way past", saved.isEmpty()) }
         compose.mainClock.advanceTimeBy(500)
         compose.onNodeWithContentDescription("保存").assertDoesNotExist()
-        compose.runOnIdle { assertEquals(listOf(PaintedStyles.ready[1]), saved) }
+        compose.runOnIdle { assertEquals(listOf(PaintedStyles.deck[1]), saved) }
     }
 
     @Test fun anOlderStyleIsOnlyAProofUntilItIsSaved() {

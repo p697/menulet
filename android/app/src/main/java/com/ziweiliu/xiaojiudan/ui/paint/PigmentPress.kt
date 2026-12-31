@@ -1,12 +1,16 @@
 package com.ziweiliu.xiaojiudan.ui.paint
 
+import android.app.ActivityManager
+import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.RectF
 import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.EGLContext
@@ -22,27 +26,44 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
 import com.ziweiliu.xiaojiudan.core.*
 import com.ziweiliu.xiaojiudan.ui.coast.CoastArt
-import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CompletableDeferred
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.*
 
 /**
  * Lays, runs and dries the paint of a printed menu and hands it back as ink on clear film, or on its own ground (iOS `PigmentPress`). Preview and
- * export use the same sheet. One thread owns the graphics context and draws one sheet at a time.
+ * export use the same sheet. One thread paints one sheet at a time: the page being looked at first, then covers, then the
+ * neighbours. A sheet nobody waits for any more is put down half done. Dry ones are kept in memory and in the cache folder.
  */
 internal object PigmentPress {
-    /** A dry sheet, and the ink each name is set in where the paint decides it. */
-    class Sheet(val image: ImageBitmap, val inks: List<Pigment> = emptyList(), val spare: Float = 0f)
+    /**
+     * A dry sheet, and the ink each name is set in where the paint decides it. `plain` ones were made without the graphics
+     * device: good enough to look at, not to keep.
+     */
+    class Sheet(val image: ImageBitmap, val inks: List<Pigment> = emptyList(), val spare: Float = 0f, val plain: Boolean = false)
+
+    /** Who asks. The first goes before the others. */
+    enum class Turn { page, cover, ahead }
 
     private data class Key(val order: PrintOrder, val width: Int, val edge: PrintEdge)
-    private val rack = object : LruCache<Key, Sheet>(48 * 1024 * 1024) {
+    private const val MB = 1024 * 1024
+    private val rack = object : LruCache<Key, Sheet>(48 * MB) {
         override fun sizeOf(key: Key, value: Sheet) = value.image.width * value.image.height * 4
     }
-    private val worker = Executors.newSingleThreadExecutor { Thread(it, "pigment press").apply { priority = Thread.MIN_PRIORITY + 2 } }.asCoroutineDispatcher()
+
+    private class Job(val context: Context, val key: Key, var turn: Turn, val number: Int) {
+        val done = CompletableDeferred<Sheet?>()
+        var readers = 0
+        var painting = false
+    }
+    private val line = ArrayList<Job>()
+    private var count = 0
+    private val worker = Executors.newSingleThreadExecutor { Thread(it, "pigment press").apply { priority = Thread.MIN_PRIORITY + 2 } }
+    private val shelving = Executors.newSingleThreadExecutor { Thread(it, "pigment shelf").apply { priority = Thread.MIN_PRIORITY } }
     private var bench: PigmentBench? = null
 
     /** Tests ask for the eight-bit path of older graphics. */
@@ -50,33 +71,115 @@ internal object PigmentPress {
     /** Tests take the graphics away. */
     @Volatile internal var broken = false
 
-    /** A long image joins many paintings; together they stay within one page's memory. */
-    fun width(paintings: Int) = min(MenuPigments.WIDTH, (MenuPigments.WIDTH * sqrt(3.0 / max(1, paintings))).toInt())
+    // Room
+
+    private var measured = false
+    @Volatile private var widest = MenuPigments.WIDTH
+
+    /** What this phone can spare: a full sheet is eight megabytes, and a small phone gets smaller ones. */
+    private fun measure(context: Context) = synchronized(line) {
+        if (measured) return@synchronized
+        measured = true
+        val manager = context.getSystemService(ActivityManager::class.java)
+        val memory = ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }.totalMem
+        if (manager.isLowRamDevice || memory in 1 until 1_900L * MB) widest = 720
+        rack.resize((memory / 64).coerceIn(16L * MB, 48L * MB).toInt())
+        context.applicationContext.registerComponentCallbacks(object : ComponentCallbacks2 {
+            override fun onConfigurationChanged(configuration: Configuration) = Unit
+            @Deprecated("Deprecated in Java") override fun onLowMemory() = trim(0)
+            @Suppress("DEPRECATION") override fun onTrimMemory(level: Int) = when {
+                level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND || level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL -> trim(0)
+                level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> trim(rack.maxSize() / 3)
+                else -> Unit
+            }
+        })
+    }
+    private fun trim(size: Int) { rack.trimToSize(size); if (size == 0) PigmentPlates.trim() }
+
+    /** How wide to paint. A long image joins many paintings; together they stay within one page's memory. */
+    fun width(context: Context, paintings: Int): Int { measure(context); return min(widest, (widest * sqrt(3.0 / max(1, paintings))).toInt()) }
 
     fun ready(order: PrintOrder, width: Int, edge: PrintEdge): Sheet? = rack.get(Key(order, width, edge.of(order.style)))
-    internal fun clear() = rack.evictAll()
+    /** For tests: nothing is dry any more, in memory or on disk. */
+    internal fun clear(context: Context) { rack.evictAll(); shelving.submit { PigmentShelf.clear(context) }.get() }
 
-    /** Null when this device cannot paint: the page then prints its names on plain washes, and the press is tried again next time.
-     * Whoever no longer needs a sheet when its turn comes leaves the line. */
-    suspend fun print(context: Context, order: PrintOrder, width: Int, edge: PrintEdge): Sheet? = ready(order, width, edge) ?: withContext(worker) {
-        ready(order, width, edge) ?: run {
-            // The system may have taken a used bench's context away while the app was out of sight. A new one gets another try.
-            val used = bench != null
-            lay(context, order, width, edge) ?: if (used) lay(context, order, width, edge) else null
-        }?.also { rack.put(Key(order, width, edge.of(order.style)), it) }
+    // The line
+
+    /** Null when not even a plain sheet could be made. A reader who leaves takes their order along, begun or not. */
+    suspend fun print(context: Context, order: PrintOrder, width: Int, edge: PrintEdge, turn: Turn = Turn.page): Sheet? {
+        measure(context)
+        val key = Key(order, width, edge.of(order.style))
+        rack.get(key)?.let { return it }
+        val job = synchronized(line) {
+            val same = line.firstOrNull { it.key == key }
+            (same ?: Job(context.applicationContext, key, turn, count++).also { line += it; worker.execute(::next) }).also { it.readers++; if (turn < it.turn) it.turn = turn }
+        }
+        try { return job.done.await() } finally { synchronized(line) { if (--job.readers == 0) line -= job } }
     }
 
-    private fun lay(context: Context, order: PrintOrder, width: Int, edge: PrintEdge): Sheet? = runCatching {
+    private class PutDown : RuntimeException()
+
+    private fun next() {
+        val job = synchronized(line) { line.minWithOrNull(compareBy({ it.turn }, { it.number }))?.also { it.painting = true } } ?: return
+        /** Nobody waits for it any more, or somebody is looking at an empty page while it is painted for later. */
+        fun unwanted() = synchronized(line) { job !in line || job.turn == Turn.ahead && line.any { it.turn < Turn.ahead } }
+        val stopped = AtomicBoolean()
+        val sheet = try { rack.get(job.key) ?: find(job) ?: paint(job) { if (unwanted()) { stopped.set(true); throw PutDown() } } } catch (failure: Throwable) {
+            // Threads may hand the exception back wrapped, so its type says little.
+            if (stopped.get()) {
+                synchronized(line) { job.painting = false; if (job in line) worker.execute(::next) }
+                return
+            }
+            Log.w("PigmentPress", "no sheet", failure)
+            null
+        }
+        if (sheet != null && !sheet.plain) rack.put(job.key, sheet)
+        synchronized(line) { line -= job }
+        job.done.complete(sheet)
+    }
+
+    private fun find(job: Job): Sheet? {
+        // A cover is the same sheet, only smaller.
+        rack.snapshot().entries.firstOrNull { (key, sheet) -> key.order == job.key.order && key.edge == job.key.edge && key.width > job.key.width && sheet.spare == 0f }?.let { (_, sheet) ->
+            val from = sheet.image.asAndroidBitmap()
+            val half = Bitmap.createScaledBitmap(from, job.key.width, (from.height.toLong() * job.key.width / from.width).toInt(), true)
+            return Sheet(half.asImageBitmap(), sheet.inks)
+        }
+        return if (coarse || broken) null else PigmentShelf.find(job.context, job.key.order, job.key.width, job.key.edge)
+    }
+
+    private fun paint(job: Job, keep: () -> Unit): Sheet {
+        val (order, width, edge) = job.key; val began = System.nanoTime()
+        val plan = MenuPigments.plan(order, edge)
+        fun drawn(width: Int) = when (val work = plan.job) {
+            is PrintJob.Window -> Sheet(PigmentWindow.paint(work, PigmentPlates.stand(job.context, order, plan), width, keep).asImageBitmap())
+            is PrintJob.Shapes -> Sheet(ShapeEasel.paint(work, width).asImageBitmap())
+            // The system may have taken a used bench's context away while the app was out of sight. A new one gets another try.
+            else -> { val used = bench != null; lay(job.context, order, width, edge, keep) ?: (if (used) lay(job.context, order, width, edge, keep) else null) ?: PlainPaint.paint(order, plan, min(width, 720)) }
+        }
+        val sheet = try { drawn(width) } catch (full: OutOfMemoryError) {
+            // Everything else goes first, then half the size: a softer page is still a page.
+            Log.w("PigmentPress", "out of memory at $width")
+            trim(0); System.gc()
+            drawn(width / 2)
+        }
+        sheet.image.prepareToDraw()
+        Log.d("PigmentPress", "${order.style} ${order.drinks.size} at $width${if (sheet.plain) " plain" else ""} ${(System.nanoTime() - began) / 1_000_000} ms")
+        if (!sheet.plain && !coarse) shelving.execute { PigmentShelf.keep(job.context, order, width, edge, sheet) }
+        return sheet
+    }
+
+    private fun lay(context: Context, order: PrintOrder, width: Int, edge: PrintEdge, keep: () -> Unit): Sheet? = try {
         check(!broken) { "no graphics" }
         if (bench?.coarse != coarse) { bench?.release(); bench = null }
         val table = bench ?: PigmentBench(coarse).also { bench = it }
-        val began = System.nanoTime()
-        table.lay(context.applicationContext, order, width, edge).also { Log.d("PigmentPress", "${order.style} ${(System.nanoTime() - began) / 1_000_000} ms") }
-    }.onFailure {
-        Log.w("PigmentPress", "sheet not finished", it)
+        table.lay(context, order, width, edge, keep)
+    } catch (stopped: PutDown) { throw stopped } catch (full: OutOfMemoryError) { throw full } catch (failure: Throwable) {
+        Log.w("PigmentPress", "sheet not finished", failure)
         runCatching { bench?.release() }
         bench = null
-    }.getOrNull()
+        null
+    }
 }
 
 /** The graphics context and everything on it. Only the press's own thread touches it. */
@@ -260,7 +363,11 @@ private class PigmentBench(val coarse: Boolean) {
 
     // Printing
 
-    fun lay(context: Context, order: PrintOrder, width: Int, edge: PrintEdge): PigmentPress.Sheet {
+    /** Asked between the coats of a sheet, and throws when it is no longer wanted. */
+    private var keep: () -> Unit = {}
+
+    fun lay(context: Context, order: PrintOrder, width: Int, edge: PrintEdge, keep: () -> Unit): PigmentPress.Sheet {
+        this.keep = keep
         check(EGL14.eglMakeCurrent(display, surface, surface, glass)) { "context lost: ${EGL14.eglGetError()}" }
         val job = MenuPigments.plan(order, edge).job; val ground = order.ground
         return when (job) {
@@ -271,6 +378,7 @@ private class PigmentBench(val coarse: Boolean) {
             is PrintJob.Swatch -> PigmentPress.Sheet(drops(job.values, width, job.spare, ground).image(), spare = job.spare)
             is PrintJob.Light -> PigmentPress.Sheet(shadows(context, job, width).image())
             is PrintJob.Room -> PigmentPress.Sheet(room(context, job, width).image())
+            is PrintJob.Window, is PrintJob.Shapes -> error("not a wet painting")
         }
     }
 
@@ -288,7 +396,7 @@ private class PigmentBench(val coarse: Boolean) {
             }
             now = next.also { next = now }
             // Give a slow device's screen its turn.
-            if (it % 6 == 5) glFlush()
+            if (it % 6 == 5) { glFlush(); keep() }
         }
         blur(now, spare, next, 2.65f, spread)
         val target = texture((width * wide).toInt(), (width * page[5]).toInt(), paint = false)
@@ -337,7 +445,7 @@ private class PigmentBench(val coarse: Boolean) {
 
     private fun shadows(context: Context, job: PrintJob.Light, width: Int): Proof = sheet {
         val height = (width * job.height).toInt(); val light = texture(width, height)
-        val films = job.drinks.map { film(context, it) }
+        val films = job.drinks.map { keep(); film(context, it) }
         onto(light, white = true)
         multiplied {
             job.shades.zip(films).forEach { (a, film) ->
@@ -345,7 +453,7 @@ private class PigmentBench(val coarse: Boolean) {
                     tex("S", film.dye); tex("B", film.reach); tex("N", film.lens)
                     set("a", a[4], a[5], a[6], a[7]); set("b", a[8], a[9], a[10], a[11]); set("c", a[12], a[13], a[14], a[15]); set("d", a[16], a[17], a[18])
                 }
-                glFlush()
+                glFlush(); keep()
             }
         }
         val target = texture(width, height, paint = false)
@@ -376,7 +484,7 @@ private class PigmentBench(val coarse: Boolean) {
     private fun room(context: Context, job: PrintJob.Room, width: Int): Proof = sheet {
         val a = job.values; val height = (width * a[0]).toInt(); val w = width / 2; val h = height / 2
         val cast = texture(w, h, paint = false); val through = texture(w, h); val soft = texture(w, h)
-        val glasses = job.drinks.map { drink -> drink.plate?.let { PigmentPlates.lifted(context, it) }?.let { upload(it.asAndroidBitmap()) } }
+        val glasses = job.drinks.map { drink -> keep(); PigmentPlates.lifted(context, drink)?.let { upload(it.asAndroidBitmap()) } }
         onto(cast, white = true)
         val page = floatArrayOf(0f, 0f, 1f, a[0])
         multiplied {
@@ -472,9 +580,22 @@ internal object PigmentPlates {
 
     /** The painted glass alone, lifted off its own sheet (iOS `MenuPlate.lift`). */
     fun kept(id: String): ImageBitmap? = lifted.get(id)
-    fun lifted(context: Context, id: String): ImageBitmap? = lifted.get(id) ?: lift(context, id)?.also { lifted.put(id, it) }
+    fun lifted(context: Context, id: String, glass: Glassware): ImageBitmap? = lifted.get(id) ?: lift(context, id, glass !in solid)?.also { lifted.put(id, it) }
+    fun lifted(context: Context, drink: PrintDrink): ImageBitmap? = drink.plate?.let { lifted(context, it, drink.glass) }
+    fun trim() = lifted.evictAll()
+    /** Nothing shows through metal, clay or china. */
+    private val solid = setOf(Glassware.copperMug, Glassware.julep, Glassware.tiki, Glassware.teacup)
 
-    private fun lift(context: Context, id: String): ImageBitmap? {
+    /** Every drink of a page with where the whole of its picture lies, in page widths. One nobody painted is built from circles and straight lines. */
+    fun stand(context: Context, order: PrintOrder, plan: PrintPlan): List<Pair<Bitmap, RectF>> {
+        val bodies = (plan.job as? PrintJob.Window)?.cups
+        return order.drinks.mapIndexed { i, drink ->
+            val print = lifted(context, drink)?.asAndroidBitmap(); val at = if (print != null || bodies == null) plan.plates[i] else bodies[i]
+            (print ?: ShapeEasel.cup(drink, 420)) to RectF(at.x.toFloat(), at.y.toFloat(), at.right.toFloat(), at.bottom.toFloat())
+        }
+    }
+
+    private fun lift(context: Context, id: String, clear: Boolean): ImageBitmap? {
         val n = 632; val size = n * n
         val picture = CoastArt.path(id)?.let { decode(context, it, n) } ?: return null
         val matte = decode(context, "Coast/pour/$id.webp", n) ?: return null
@@ -495,7 +616,9 @@ internal object PigmentPlates {
                 val at = front[i]; val x = at % n
                 for (k in 0 until 4) {
                     val near = when (k) { 0 -> if (x > 0) at - 1 else -1; 1 -> if (x < n - 1) at + 1 else -1; 2 -> at - n; else -> at + n }
-                    if (near < 0 || near >= size || margin[near] || step >= 2 && body(near) >= 128) continue
+                    if (near < 0 || near >= size || margin[near]) continue
+                    // Inside the glass only what is bare paper still belongs to the outside, or a pale drink keeps a rim of it.
+                    if (step >= 2 && body(near) >= 128 && (low(ink[near]) < 236 || high(ink[near]) - low(ink[near]) > 12)) continue
                     margin[near] = true
                     if (low(ink[near]) > 176) next[found++] = near
                 }
@@ -503,6 +626,8 @@ internal object PigmentPlates {
             front = next.also { next = front }; count = found
         }
         val surface = (PaintShelf.surface(id)?.firstOrNull() ?: 0.0) / 100 * n
+        // Under the drink there is only glass again: a stem, a foot, a heavy base.
+        val floor = if (clear) (PaintShelf.silhouette(id)?.profile?.lastOrNull()?.firstOrNull() ?: 100.0) / 100 * n else n.toDouble()
         // Premultiplied, red first, as a bitmap keeps its bytes.
         val out = IntArray(size)
         for (at in 0 until size) {
@@ -514,8 +639,9 @@ internal object PigmentPlates {
             } else {
                 // Glass with nothing in it lets half the wall through. Peel and pith are painted, however pale.
                 val y = at / n
-                val open = if (y < surface.toInt() && body(at) > 128 && garnish(at) < 128)
-                    (low(c) * .5 * min(1.0, (surface - y) / (.03 * n)) * ((38 - high(c) + low(c)) / 16.0).coerceIn(0.0, 1.0)).toInt() else 0
+                val empty = if (body(at) <= 128 || garnish(at) >= 128) 0.0 else if (y < surface) .5 * min(1.0, (surface - y) / (.03 * n))
+                    else if (y > floor) .72 * min(1.0, (y - floor) / (.03 * n)) else 0.0
+                val open = (low(c) * empty * ((38 - high(c) + low(c)) / 16.0).coerceIn(0.0, 1.0)).toInt()
                 out[at] = ((255 - open) shl 24) or ((blue - open) shl 16) or ((green - open) shl 8) or (red - open)
             }
         }
