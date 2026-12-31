@@ -11,15 +11,24 @@ import UIKit
     private let land = UIImpactFeedbackGenerator(style: .soft)
     private let full = UIImpactFeedbackGenerator(style: .medium)
 
+    /// Wakes the engine while the finger is still settling. Cold, it would hold up the first frames of the stream.
+    func prepare() {
+        tick.prepare()
+        guard run == nil, let engine = made() else { return }
+        engine.start(completionHandler: nil)
+    }
+
+    private func made() -> CHHapticEngine? {
+        guard engine == nil, CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return engine }
+        engine = try? CHHapticEngine()
+        engine?.isAutoShutdownEnabled = true
+        engine?.playsHapticsOnly = true
+        return engine
+    }
+
     func start(at height: Double) {
-        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
-        if engine == nil {
-            engine = try? CHHapticEngine()
-            engine?.isAutoShutdownEnabled = true
-            engine?.playsHapticsOnly = true
-        }
         let event = CHHapticEvent(eventType: .hapticContinuous, parameters: [.init(parameterID: .hapticIntensity, value: 1), .init(parameterID: .hapticSharpness, value: 0.1)], relativeTime: 0, duration: 30)
-        guard let engine, (try? engine.start()) != nil, let pattern = try? CHHapticPattern(events: [event], parameters: []),
+        guard let engine = made(), (try? engine.start()) != nil, let pattern = try? CHHapticPattern(events: [event], parameters: []),
               let run = try? engine.makeAdvancedPlayer(with: pattern) else { return }
         self.run = run
         fill(height)

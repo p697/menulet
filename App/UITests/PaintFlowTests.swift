@@ -39,6 +39,16 @@ import XCTest
         glass.press(forDuration: 14)
         capture("poured")
 
+        // A curious tap writes an entry, and can be taken back.
+        let sip = app.buttons["home.sip"], back = app.buttons["home.takeBack"]
+        XCTAssertTrue(sip.waitForExistence(timeout: 8))
+        sip.tap()
+        XCTAssertTrue(app.buttons["home.had"].waitForExistence(timeout: 5))
+        capture("had")
+        back.tap()
+        XCTAssertTrue(sip.waitForExistence(timeout: 5))
+        XCTAssertFalse(back.exists)
+
         // Drawn slowly through a full glass the finger stirs; the drink stays where it is.
         let from = glass.coordinate(withNormalizedOffset: CGVector(dx: 0.42, dy: 0.6)), to = glass.coordinate(withNormalizedOffset: CGVector(dx: 0.60, dy: 0.62))
         from.press(forDuration: 0.02, thenDragTo: to, withVelocity: 60, thenHoldForDuration: 0.1)

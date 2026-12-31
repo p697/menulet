@@ -141,4 +141,84 @@ import Testing
         #expect(abs(stage.pose.x) < 0.001)
         #expect(stage.step(1 / 60) == false)
     }
+
+    /// Turns the page and lets the next glass come to rest.
+    private func turn(_ stage: PaintStage, to id: String, entrance: PaintStage.Entrance = .wet, rest: Double = 6) async throws {
+        stage.turn(to: try drink(id), direction: 1, entrance: entrance)
+        for _ in 0..<400 where stage.isTurning {
+            stage.step(1 / 60)
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        run(stage, seconds: rest)
+    }
+
+    @Test func aGlassNobodyPouredComesBackEmpty() async throws {
+        let stage = try await stage("negroni")
+        try await turn(stage, to: "bramble")
+        #expect(stage.poured == 1)
+        try await turn(stage, to: "negroni", entrance: .waiting)
+        #expect(stage.drink?.id == "negroni" && stage.poured == 0 && stage.fills == 0)
+        stage.settle(still: true)
+        stage.turn(to: try drink("bramble"), direction: 1)
+        #expect(stage.poured == 1)
+        stage.turn(to: try drink("negroni"), direction: -1, entrance: .waiting)
+        #expect(stage.poured == 0, "Without motion it waits too")
+    }
+
+    /// The finger's way says little about a glass that is still sliding: where it stands and where it is going decide.
+    @Test func anArrivingGlassDrawnToTheMiddleStays() async throws {
+        let stage = try await stage("negroni")
+        try await turn(stage, to: "bramble", rest: 0)
+        #expect(stage.pose.x > 0.5, "It comes in from the right")
+        let from = stage.pose.x
+        stage.drag(0)
+        #expect(stage.pose.x == from, "Caught, it stands where it was")
+        for n in 1...8 { stage.drag(-(from - 0.05) * Double(n) / 8); stage.step(1 / 60) }
+        #expect(stage.endDrag(-(from - 0.05), speed: -1.5) == nil, "Drawn to its place it is not thrown out again")
+        run(stage, seconds: 3)
+        #expect(stage.drink?.id == "bramble" && abs(stage.pose.x) < 0.001)
+    }
+
+    @Test func aLeavingGlassCanBeCaught() async throws {
+        let stage = try await stage("negroni"), next = try drink("bramble")
+        stage.turn(to: next, direction: 1)
+        for _ in 0..<8 { stage.step(1 / 60) }
+        let out = stage.pose.x
+        #expect(out < -0.05 && out > -0.9)
+        stage.drag(0)
+        #expect(!stage.isTurning && stage.pose.x == out)
+        #expect(stage.endDrag(0.02, speed: 2) == nil)
+        run(stage, seconds: 3)
+        #expect(stage.drink?.id == "negroni" && abs(stage.pose.x) < 0.001, "Drawn back, it stays")
+
+        // Let go the way it was going, it goes on to the same drink; thrown again, it asks for the one after.
+        for (offset, speed, asks) in [(0.0, -1.0, false), (-0.25, -3.0, true)] {
+            stage.turn(to: next, direction: 1)
+            for _ in 0..<10 { stage.step(1 / 60) }
+            stage.drag(0)
+            stage.drag(offset)
+            let way = stage.endDrag(offset, speed: speed)
+            #expect((way == 1) == asks)
+            #expect(stage.isTurning && stage.heading?.id == next.id)
+            stage.drag(0)
+            stage.endDrag(0.3, speed: 6)
+            run(stage, seconds: 3)
+        }
+    }
+
+    /// What is said under a full glass waits for the last of the fruit.
+    @Test(arguments: ["mojito", "negroni", "bramble"]) func theWordsWaitForTheLastGarnish(_ id: String) async throws {
+        let stage = try await stage(id)
+        stage.hold()
+        var calls = 0, busy = false
+        for _ in 0..<(30 * 60) {
+            stage.step(1 / 60)
+            let now = stage.isBusy
+            if stage.poured >= 0.999, busy, !now { calls += 1; #expect(stage.fills == 1) }
+            if stage.poured >= 0.999, stage.fills == 0 { #expect(now, "Full, and still at work") }
+            if stage.poured >= 0.999 { stage.release() }
+            busy = now
+        }
+        #expect(calls == 1 && stage.fills == 1)
+    }
 }

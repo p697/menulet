@@ -10,6 +10,8 @@ public struct TodayPage {
         public var pour: (Recipe) -> Void = { _ in }
         /// "真喝了一杯".
         public var drink: (Recipe) -> Void = { _ in }
+        /// It was only a tap: the entry it made goes again.
+        public var takeBack: (Recipe) -> Void = { _ in }
         /// What was written about today's drink.
         public var open: (Recipe) -> Void = { _ in }
         /// The picture this month is turning into.
@@ -23,10 +25,14 @@ public struct TodayPage {
     let marks: [Day: DayMark]
     /// The recipes the reader said they drank today.
     let drunk: Set<String>
+    /// Said a moment ago with one tap, and nothing written about it since.
+    let isFresh: (Recipe) -> Bool
     let actions: Actions
 
-    public init(day: Day, pick: Recipe?, reason: String?, marks: [Day: DayMark], drunk: Set<String> = [], actions: Actions = .init()) {
-        (self.day, self.pick, self.reason, self.marks, self.drunk, self.actions) = (day, pick, reason, marks, drunk, actions)
+    public init(day: Day, pick: Recipe?, reason: String?, marks: [Day: DayMark], drunk: Set<String> = [],
+                isFresh: @escaping (Recipe) -> Bool = { _ in false }, actions: Actions = .init()) {
+        (self.day, self.pick, self.reason, self.marks, self.drunk) = (day, pick, reason, marks, drunk)
+        (self.isFresh, self.actions) = (isFresh, actions)
     }
 
     /// Nothing poured and nothing drunk yet.
@@ -34,16 +40,16 @@ public struct TodayPage {
 
     func date(_ day: Day) -> String { L10n.date(day.date, template: "MMMd") }
 
-    /// As much of a drink's story as two lines hold, in whole sentences.
-    static func brief(_ recipe: Recipe) -> String {
+    /// A drink's story in whole sentences, the longest telling first: the page takes the first there is room for.
+    static func tellings(_ recipe: Recipe) -> [String] {
         let limit = L10n.isChinese || ["ja", "ko"].contains(L10n.language) ? 46 : 96
-        var text = ""
+        var text = "", told: [String] = []
         (recipe.story ?? "").enumerateSubstrings(in: (recipe.story ?? "").startIndex..., options: [.bySentences]) { sentence, _, _, stop in
             guard let sentence, (text + sentence).trimmingCharacters(in: .whitespaces).count <= limit else { stop = true; return }
             text += sentence
+            told.append(text.trimmingCharacters(in: .whitespacesAndNewlines))
         }
-        text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return text.isEmpty ? recipe.tagline : text
+        return told.reversed() + [recipe.tagline]
     }
 }
 
@@ -52,6 +58,8 @@ public struct TodayPage {
 struct MonthStrip: View {
     let page: TodayPage
     let viewing: Day?
+    /// Today's drop is still on its way, so its place is still open.
+    var awaits = false
     /// The drop that has just arrived.
     var landed: Bool
     let choose: (DayMark) -> Void
@@ -62,6 +70,7 @@ struct MonthStrip: View {
     @GestureState private var pressing = false
     @Environment(\.inkTheme) private var theme
     @Environment(\.layoutDirection) private var direction
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var days: [Day] { page.day.wholeMonth }
@@ -69,7 +78,10 @@ struct MonthStrip: View {
     private var red: Color { theme.accent }
 
     var body: some View {
-        HStack(spacing: 12) {
+        // Beside a large name the days would have no room left.
+        let large = typeSize.isAccessibilitySize
+        let line = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 12))
+        line {
             let name = Text(verbatim: L10n.date(page.day.date, template: "LLLL")).font(InkFont.body(14.5)).lineLimit(1).fixedSize()
                 .foregroundStyle(theme.inkSoft).frame(minHeight: Self.height).contentShape(.rect)
             if let month = page.actions.month {
@@ -79,7 +91,7 @@ struct MonthStrip: View {
             }
             row
         }
-        .frame(height: Self.height)
+        .frame(height: large ? nil : Self.height)
     }
 
     private var row: some View {
@@ -114,8 +126,10 @@ struct MonthStrip: View {
     private var today: Int { days.firstIndex(of: page.day) ?? 0 }
 
     @ViewBuilder private func drop(_ day: Day, isPointed: Bool) -> some View {
-        let mark = page.marks[day], isToday = day == page.day
+        let isToday = day == page.day, mark = isToday && awaits ? nil : page.marks[day]
         let color = mark?.colors.first.map { RGB(hex: $0).color }
+        // The ring stays off the drops either side: on a phone a day is hardly wider than this.
+        let isRinged = day == viewing || isToday && mark != nil
         ZStack {
             if let color {
                 Circle().fill(color)
@@ -125,10 +139,11 @@ struct MonthStrip: View {
                 Circle().strokeBorder(isToday ? red : theme.ink.opacity(day > page.day ? 0.13 : 0.24), lineWidth: isToday ? 1.4 : 0.9)
             }
         }
-        .frame(width: 7.4, height: 7.4)
+        .frame(width: isRinged ? 5.6 : 7.4, height: isRinged ? 5.6 : 7.4)
         .opacity(mark?.isDrunk == false ? 0.72 : 1)
-        .overlay { if day == viewing || isToday && mark != nil { Circle().stroke(day == viewing ? theme.ink : red, lineWidth: 1.1).padding(-3) } }
-        .scaleEffect(isPointed ? 2.1 : isToday && landed ? 2.2 : mark?.isDrunk == true ? 1.28 : 1)
+        .overlay { if isRinged { Circle().strokeBorder(day == viewing ? theme.ink : red, lineWidth: 1).padding(-2.1) } }
+        .anchorPreference(key: TodayDrop.self, value: .center) { isToday ? $0 : nil }
+        .scaleEffect(isPointed ? 2.1 : isToday && landed ? 2.2 : mark?.isDrunk == true && !isRinged ? 1.28 : 1)
         .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.55), value: isPointed)
         .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.5), value: landed)
     }
@@ -170,4 +185,10 @@ struct MonthStrip: View {
         if index == today { back() } else if let mark = page.marks[days[index]] { choose(mark) }
         withAnimation(.easeOut(duration: 0.25)) { pointed = nil }
     }
+}
+
+/// Where today's drop belongs, for the colour on its way there.
+struct TodayDrop: PreferenceKey {
+    static let defaultValue: Anchor<CGPoint>? = nil
+    static func reduce(value: inout Anchor<CGPoint>?, nextValue: () -> Anchor<CGPoint>?) { value = value ?? nextValue() }
 }

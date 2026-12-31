@@ -60,6 +60,8 @@ import Observation
     private(set) var finishedSet = false
     private(set) var award: CoastCollection.Stamp = []
     private(set) var notice: String?
+    /// The freestyle drink that was finished when its maker went over to a guest's table. Leaving the table leads back to it.
+    private var finished: (draft: Draft, completed: (before: Draft, added: [String])?, visit: CoastLetterMatch.Visit?)?
     /// The glass as it stood before serving finished it like the original, and what went in.
     private(set) var completed: (before: Draft, added: [String])?
     var sheet: Sheet?
@@ -121,6 +123,7 @@ import Observation
         self.state = journal
         self.isNight = journal.place == .letter || journal.place == .guest && (CoastOrder.all.firstIndex { $0.id == journal.orderID } ?? 0) >= CoastOrder.guests.count
         self.sound = defaults.object(forKey: MixingSoundPlayer.preferenceKey) as? Bool ?? true
+        if !writing, let kept = self.book.freestyle, kept.draft == journal.own { undoStacks[.own] = kept.history }
         if recipe != nil && pendingTrial == nil { introducePractice() }
         refreshDiscovery()
         showNextItem()
@@ -373,6 +376,7 @@ import Observation
 
     func freestyle() {
         settle()
+        finished = nil
         state.place = .own
         isNight = false
         resetStage()
@@ -390,17 +394,37 @@ import Observation
     /// Only the glass crosses tables. The private title, journal link,
     /// and complete undo stack stay with the maker's original.
     func makeVariation() {
-        guard served, isFree, sheet == nil, let invitation = variation,
-              !fulfilled.contains(invitation.id), !inProgress(invitation) else { return }
+        guard served, isFree, sheet == nil, let invitation = variation, !fulfilled.contains(invitation.id) else { return }
+        // Back from the table and over to it again: that glass stands as it was left.
+        let returns = finished?.draft == state.own
+        guard returns || !inProgress(invitation) else { return }
         settle()
-        let original = cup
-        _ = state.open(invitation, restart: true)
-        history.removeAll(keepingCapacity: true)
-        draft = Draft(cup: original)
+        finished = (state.own, completed, visit)
+        let original = cup, resumes = returns && inProgress(invitation)
+        if state.open(invitation, restart: !resumes) { history.removeAll(keepingCapacity: true) }
+        if !resumes { draft = Draft(cup: original) }
         isNight = true
         resetStage()
         notify(CoastOrder.tr("原杯留在随心调"), seconds: 2.1)
         persist()
+    }
+
+    /// Back from the tables to the drink that stood finished, still waiting for its maker to keep it or not.
+    func returnToFinished() -> Bool {
+        guard let finished, state.place != .own, state.own == finished.draft else { return false }
+        settle()
+        state.place = .own
+        isNight = false
+        resetStage()
+        served = true
+        completed = finished.completed
+        visit = finished.visit
+        // A letter answered in the meantime has nothing left to ask.
+        if let variation, fulfilled.contains(variation.id) {
+            visit = CoastLetterMatch.visit(for: cup, catalog: catalog, answered: fulfilled, busy: state.inProgress)
+        }
+        persist()
+        return true
     }
 
     func nextLetter() {
@@ -1025,6 +1049,7 @@ import Observation
     func leave() {
         settle()
         timer?.cancel()
+        if !writing { book.freestyle = (state.own, undoStacks[.own, default: []]) }
         if served, isTrial {
             state.place = state.beforeTrial ?? .guest
             persist()
