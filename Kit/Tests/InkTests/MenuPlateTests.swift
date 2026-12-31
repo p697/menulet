@@ -65,6 +65,17 @@ struct MenuPlateTests {
         #expect(edges.filter { $0 < 0.7 }.count * 10 > edges.count * 9)
     }
 
+    /// Cream and slush heaped over the rim are as solid as the drink under them, lights and all; the empty rim beside them is glass.
+    @Test(arguments: [("pina_colada", 0.0...0.1), ("missionarys_downfall", 0.0...0.02), ("gin_tonic", 0.9...1.0)]) func heapedCreamIsSolid(_ key: String, _ clear: ClosedRange<Double>) throws {
+        let film = try film(key), cut = try #require(PaintCut.all[key]), surface = try #require(cut.profile.first), unit = Double(film.side) / 100
+        var found: [UInt8] = []
+        for y in Int((surface[0] - 7) * unit)..<Int((surface[0] - 4.5) * unit) {
+            found += film.alpha[(y * film.side + Int((surface[2] - 5) * unit))..<(y * film.side + Int((surface[2] + 5) * unit))].filter { $0 > 0 }
+        }
+        #expect(found.count > 500)
+        #expect(clear.contains(Double(found.filter { $0 < 230 }.count) / Double(found.count)))
+    }
+
     @Test func porcelainStaysClosed() throws {
         let key = try #require(Catalog.shared.recipes.first { $0.glass == .teacup && FolioPlate.original(for: $0) != nil }?.id)
         let film = try film(key), cut = try #require(PaintCut.all[key]), unit = Double(film.side) / 100
