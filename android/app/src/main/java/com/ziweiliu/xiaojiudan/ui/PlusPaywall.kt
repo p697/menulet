@@ -124,8 +124,8 @@ import kotlinx.coroutines.ensureActive
         if (large) BalancedText(styles.joinToString(words.listSeparator) { words.tr(it.sourceName) }, type.body(17f).copy(textAlign = TextAlign.Center), ink.inkSoft)
         val note = if (owned) "全部画法都能用了。" else "你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。"
         if (owned || offered) BalancedText(tr(note), type.body(16f).copy(textAlign = TextAlign.Center), ink.inkSoft,
-            // In Chinese each of its two sentences keeps a line of its own.
-            Modifier.widthIn(max = if (words.isChinese) 300.dp else 360.dp))
+            // In Chinese each of its two sentences keeps a line of its own, as long as a sentence fits on one.
+            Modifier.widthIn(max = if (words.isChinese && !large) 300.dp else 360.dp))
     }
 }
 

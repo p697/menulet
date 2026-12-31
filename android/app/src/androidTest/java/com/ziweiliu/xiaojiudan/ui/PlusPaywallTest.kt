@@ -3,6 +3,7 @@ package com.ziweiliu.xiaojiudan.ui
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -61,7 +62,7 @@ class PlusPaywallTest {
     @Composable private fun Look(theme: String = "light", language: String = "zh-Hans", scale: Float = 1f, content: @Composable () -> Unit) {
         CompositionLocalProvider(LocalWords provides L10n(language, bundle.translations), LocalDensity provides Density(LocalDensity.current.density, scale),
             LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
-            MenuletTheme(theme) { Box(Modifier.fillMaxSize().paper(LocalInk.current)) { content() } }
+            MenuletTheme(theme) { Box(Modifier.fillMaxSize().paper(LocalInk.current).statusBarsPadding()) { content() } }
         }
     }
 
