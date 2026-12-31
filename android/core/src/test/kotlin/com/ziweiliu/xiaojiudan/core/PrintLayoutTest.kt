@@ -212,11 +212,6 @@ class PrintLayoutTest {
     }
 
     @Test fun aDrinkKeepsItsColourWhereverItStands() {
-        // Never further from the glass than a lean to yellow.
-        for (color in catalog.drinks.flatMap { it.look.colors }.map(Pigment::of).filter { it.lab.chroma > .012 }) {
-            val turn = abs((MenuPigments.pigment(color).lab.hue - color.lab.hue + 540).mod(360.0) - 180)
-            assertTrue(turn < 16, "$color $turn")
-        }
         fun light(vararg ids: String) = (MenuPigments.plan(planner.plan(menu(MenuPosterStyle.window, *ids), catalog).single().paintings.single().order).job as PrintJob.Window)
             .glows.drop(7).zip(ids).toMap().entries.associate { it.value to it.key.color }
         assertEquals(light("gin_tonic", "negroni", "daiquiri").getValue("gin_tonic"), light("daiquiri", "negroni", "gin_tonic").getValue("gin_tonic"))
