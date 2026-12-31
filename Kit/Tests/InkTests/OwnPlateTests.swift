@@ -65,16 +65,29 @@ struct OwnPlateTests {
         #expect(try Pixels(short.image).at(x, (top + 4) / 100).min() > 190)
     }
 
+    /// By lamplight the drink stays paint, and glass with nothing in it is only its edges.
+    @Test func emptyGlassIsClearAtNight() throws {
+        for (glass, ice) in [(Glassware.highball, Ice.none), (.rocks, .cubes), (.collins, .bigCube)] {
+            let key = OwnPlate.key(Self.spec(glass, ice, ["#F4E3C1"], fill: 0.35)), cut = try #require(PaintCut.of(key)), print = try #require(NightPrint.make(key))
+            let bytes = try #require(print.dataProvider?.data as Data?), surface = cut.profile[0], floor = cut.profile[cut.profile.count - 1]
+            func alpha(_ y: Double) -> Int { Int(bytes[Int(y / 100 * Double(print.height)) * print.bytesPerRow + Int(surface[2] / 100 * Double(print.width)) * 4 + 3]) }
+            let rim = cut.top + 8
+            #expect(alpha(rim + (surface[0] - surface[1] * 0.75 - rim) * 0.3) < 70, "\(glass) \(ice)")
+            #expect(alpha((surface[0] + floor[0]) / 2) > 230, "\(glass) \(ice)")
+        }
+    }
+
     /// The same recipe always has the same picture; whatever changes its look has another; nothing of the recipe is touched.
     @Test func aPictureBelongsToItsRecipe() throws {
-        var recipe = try #require(Catalog.shared.recipe("negroni")).personalVersion(basedOn: "House")
+        var recipe = try #require(Catalog.shared.recipe("negroni"))
+        recipe.id = "personal_house"
         let before = recipe, key = try #require(FolioPlate.picture(recipe))
         #expect(FolioPlate.picture(recipe) == key && recipe == before && key != "negroni")
         #expect(CoastArt.master(key) != nil && CoastArt.matte(key) != nil && PaintCut.of(key) != nil)
         #expect(MenuPlate.print(key, clipped: true) != nil && NightPrint.make(key) != nil)
         recipe.name = "Another name"
         #expect(FolioPlate.picture(recipe) == key)
-        recipe.look.colors = ["#2E6FBF"]
+        recipe.look = DrinkLook(colors: ["#2E6FBF"], opacity: 0.4)
         #expect(FolioPlate.picture(recipe) != key)
         let one = try #require(OwnPlate.paint(DrinkSpec(before))?.image.dataProvider?.data), two = try #require(OwnPlate.paint(DrinkSpec(before))?.image.dataProvider?.data)
         #expect(one == two)

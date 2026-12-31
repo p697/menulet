@@ -19,7 +19,7 @@ extension MenuCompositionScene {
         let stock = RGB(hex: colours[index]).mix(entry.pigment, 0.09)
         let upright = rect.width < 200 && rect.height > rect.width * 1.16 && entry.upright && !entry.needsKey
         let wide = rect.width > rect.height * 1.35
-        let plate = MenuPlate(entry.recipe, cutPaper: true)
+        let plate = MenuPlate(entry.recipe, cutPaper: stock)
         return Group {
             if upright {
                 HStack(alignment: .top, spacing: 0) {

@@ -649,5 +649,6 @@ extension PaintRest {
 
     init(rim: [Double], rows: String, lid: String, lumps: [[Double]], fruit: [[Double]], isOpaque: Bool, hasCrust: Bool) {
         (self.rim, self.rows, self.lid, self.lumps, self.fruit, self.isOpaque, self.hasCrust) = (rim, rows, lid, lumps, fruit, isOpaque, hasCrust)
+        apart = nil
     }
 }

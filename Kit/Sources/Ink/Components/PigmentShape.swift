@@ -26,6 +26,17 @@ public struct ShapeCup: Sendable {
         self.foam = !foam ? nil : high.lab.x < 0.42 ? RGB(hex: "#E9B776") : high.mix(Self.milk, 0.8)
     }
 
+    init(_ recipe: Recipe) {
+        let look = recipe.look
+        self.init(glass: recipe.glass, ice: recipe.ice, garnish: recipe.garnish, colors: look.colors.map { RGB(hex: $0) }, foam: look.foam, bubbles: look.bubbles, opacity: look.opacity, fill: look.fill)
+    }
+
+    /// All of it, with a little air around: the glass stands on y = 0.
+    var bounds: CGRect {
+        let beyond = beyond, half = half, air = 0.03
+        return CGRect(x: -half - beyond.left - air, y: -tall - beyond.top - air, width: half * 2 + beyond.left + beyond.right + air * 2, height: tall + beyond.top + air * 2)
+    }
+
     // MARK: Colour
 
     static let ink = RGB(hex: "#15161B"), cream = RGB(hex: "#F6EBD6"), milk = RGB(hex: "#FFF6E2")

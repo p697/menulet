@@ -53,8 +53,11 @@ class NightPrint private constructor(private val width: Int, private val height:
                 val inner = step(box(whole, 5f), .70f, .95f)
                 val kept = plane { max(held[it], inner[it] * (1 - pierced[it])) }
                 solid = kept
-                // The drink lights the glass a little above and below itself; colour inside the glass is always kept.
-                val glow = glow(liquid); val tinted = step(box(chroma, 3f), .10f, .28f); val columns = columns(liquid)
+                // The drink lights the glass a little above and below itself, where there is ice or a breath of colour to light:
+                // empty glass is its edges and a few lights. Colour inside the glass is always kept.
+                val near = glow(liquid, 26, 9); val far = glow(liquid, 70, 70); val breath = step(box(chroma, 5f), .05f, .16f)
+                val glow = plane { max(near[it], (.07f + .93f * breath[it]) * far[it]) }
+                val tinted = step(box(chroma, 3f), .10f, .28f); val columns = columns(liquid)
                 val base = body
                 var lit = plane { max(base[it], whole[it] * kept[it] * max(glow[it], if (columns[it % width]) tinted[it] else 0f)) }
                 if (brimming) { val over = standing(liquid); val was = lit; lit = plane { max(was[it], over[it] * whole[it] * kept[it]) } }
@@ -128,11 +131,11 @@ class NightPrint private constructor(private val width: Int, private val height:
     /** Widened by half of `size`, with a soft edge. */
     private fun spread(p: FloatArray, size: Float): FloatArray { val soft = box(p, size + 1); return plane { clip(1.6f * soft[it]) } }
 
-    /** The liquid fades out over a sixth of the print above and below itself. */
-    private fun glow(liquid: FloatArray): FloatArray {
-        val fall = 1 / (70 * unit); val up = liquid.copyOf(); val down = liquid.copyOf()
+    /** The liquid fades out above and below itself, over so much of a print 420 high. */
+    private fun glow(liquid: FloatArray, above: Int, below: Int): FloatArray {
+        val rise = 1 / (above * unit); val fall = 1 / (below * unit); val up = liquid.copyOf(); val down = liquid.copyOf()
         for (i in width until count) down[i] = max(down[i], down[i - width] - fall)
-        for (i in count - width - 1 downTo 0) up[i] = max(up[i], up[i + width] - fall)
+        for (i in count - width - 1 downTo 0) up[i] = max(up[i], up[i + width] - rise)
         return box(plane { val v = clip(max(up[it], down[it])); v * v }, 5f)
     }
 

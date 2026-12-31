@@ -6,12 +6,13 @@ import SwiftUI
 /// Snapshots without a matching original get a picture put together for them.
 public struct MenuPlate: View {
     private let recipe: Recipe
-    private let cutPaper: Bool
+    /// The colour of the paper a cut-out is stuck on.
+    private let cutPaper: RGB?
     private let onTable: Bool
     /// The frame is the whole print, for a page that has already worked out where the glass stands.
     private let square: Bool
 
-    public init(_ recipe: Recipe, cutPaper: Bool = false, onTable: Bool = false, square: Bool = false) {
+    public init(_ recipe: Recipe, cutPaper: RGB? = nil, onTable: Bool = false, square: Bool = false) {
         self.square = square
         self.recipe = recipe
         self.cutPaper = cutPaper
@@ -21,16 +22,25 @@ public struct MenuPlate: View {
     public var body: some View {
         GeometryReader { box in
             if let key = FolioPlate.picture(recipe), let cut = PaintCut.of(key) {
-                if cutPaper, let image = Self.print(key, clipped: false) {
+                if let cutPaper {
                     // Print to the width of the coloured cell. A tall glass can run
                     // off its lower edge, but its garnish and rim always stay in view.
-                    let ratio = CGFloat(image.width) / CGFloat(image.height)
+                    let image = Self.print(key, clipped: false), cup = image == nil ? ShapeCup(recipe) : nil
+                    let ratio = image.map { CGFloat($0.width) / CGFloat($0.height) } ?? cup.map { $0.bounds.width / $0.bounds.height } ?? 1
                     let width = min(box.size.width, box.size.height * ratio * 2.25)
                     let height = width / ratio
-                    Image(decorative: image, scale: 1).resizable().interpolation(.high)
-                        .frame(width: width, height: height)
-                        .position(x: box.size.width / 2,
-                                  y: height / 2 + max(-height * 0.035, (box.size.height - height) * 0.48))
+                    Group {
+                        if let image { Image(decorative: image, scale: 1).resizable().interpolation(.high) } else if let cup {
+                            // Nobody cut this one: ruler and compasses do it.
+                            Canvas { page, size in
+                                page.withCGContext { cup.draw(on: $0, x: -cup.bounds.minX * size.width / cup.bounds.width, foot: size.height * -cup.bounds.minY / cup.bounds.height,
+                                                              size: size.width / cup.bounds.width, ground: cutPaper) }
+                            }
+                        }
+                    }
+                    .frame(width: width, height: height)
+                    .position(x: box.size.width / 2,
+                              y: height / 2 + max(-height * 0.035, (box.size.height - height) * 0.48))
                 } else if square, let image = Self.print(key, clipped: true) {
                     Image(decorative: image, scale: 1).resizable().interpolation(.high)
                 } else {

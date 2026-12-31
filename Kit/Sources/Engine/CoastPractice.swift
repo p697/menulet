@@ -9,9 +9,12 @@ public struct CoastPractice: Equatable, Sendable {
     public let half: Bool
     public let hasSidecar: Bool
     public let hasRinse: Bool
+    private let glass: Glassware
+    private let ice: Ice
 
     public init?(_ recipe: Recipe, catalog: Catalog) {
         guard recipe.items.count <= 48 else { return nil }
+        (glass, ice) = (recipe.glass, recipe.ice)
         let plan = CoastCup.ServingPlan(recipe)
         hasSidecar = !plan.sidecars.isEmpty
         hasRinse = !plan.rinses.isEmpty
@@ -66,6 +69,12 @@ public struct CoastPractice: Equatable, Sendable {
         self.steps = script
         self.target = cup
         self.simplified = loaded.simplified
+    }
+
+    /// What a cup made from this recipe is meant to be served in. The counter has no hurricane, snifter or mug and pours
+    /// into the nearest it has; unless somebody took another glass or other ice here, the recipe's own still stand.
+    public func served(_ cup: CoastCup) -> (glass: Glassware, ice: Ice) {
+        (cup.glass == target.glass ? glass : cup.glass, cup.ice == target.ice ? ice : cup.ice)
     }
 
     public var empty: CoastCup { CoastCup(glass: target.glass) }

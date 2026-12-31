@@ -290,6 +290,29 @@ extension CoastPracticeTests {
         #expect(replay.volume == 180 && replay.glass == .martini)
     }
 
+    /// Whatever the counter pours into, the version saved there is served as the recipe says, and the next one after it too.
+    @Test func aVersionKeepsTheGlassAndIceOfItsRecipe() throws {
+        for glass in Glassware.allCases {
+            for ice in [Ice.none, .cubes, .crushed, .hot] {
+                var recipe = try #require(catalog.recipe("negroni"))
+                recipe.id = "personal_\(glass.rawValue)"
+                (recipe.glass, recipe.ice) = (glass, ice)
+                for round in 1...2 {
+                    let practice = try #require(CoastPractice(recipe, catalog: catalog))
+                    var cup = practice.target
+                    try cup.apply(.measure("gin", 20 + Double(round)), in: catalog)
+                    recipe = try #require(cup.recipe(id: "personal_\(round)", name: "Mine", catalog: catalog, served: practice.served(cup)))
+                    #expect(recipe.glass == glass && recipe.ice == ice, "\(glass) \(ice) \(round)")
+                }
+                let practice = try #require(CoastPractice(recipe, catalog: catalog))
+                var other = practice.target
+                let chosen: Glassware = other.glass == .highball ? .collins : .highball
+                try other.apply(.glass(chosen), in: catalog)
+                #expect(practice.served(other).glass == chosen)
+            }
+        }
+    }
+
     @Test func everySimulatedCupKeepsItsTechniqueWhenSavedAndRehearsedFromEmpty() throws {
         for recipe in catalog.recipes {
             let brewed = try #require(CoastPractice(recipe, catalog: catalog)).target
