@@ -162,7 +162,8 @@ public struct MemphisBrush {
         }
         let round = kind == .drum || kind == .bowl
         switch kind {
-        case .drum: lay(tube(top + deep / 2, floor, half * 0.8), fills[0])
+        // Its round foot comes nearer than its sides, and ends on the floor too.
+        case .drum: lay(tube(top + deep / 2, max(under, floor - deep / 2), half * 0.8), fills[0])
         case .box: lay(quad(under - 1, half * 0.84, floor, half * 0.84), fills[0])
         case .bowl:
             let path = CGMutablePath(), start = top + deep / 2, h = floor - start

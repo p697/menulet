@@ -425,6 +425,14 @@ extension RGB {
         return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]
     }
 
+    /// OKLab with its own weight for blue, 0.0515. `lab` has 0.0815 there on purpose, which moves the hue of a pale drink by up to
+    /// sixty degrees and turns pale greens to gold after a few steps. `init(lab:)` goes back from this one.
+    public var oklab: SIMD3<Double> {
+        let (r, g, b) = (Self.linear(r), Self.linear(g), Self.linear(b))
+        let l = cbrt(0.4122 * r + 0.5363 * g + 0.0515 * b), m = cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = cbrt(0.0883 * r + 0.2817 * g + 0.63 * b)
+        return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]
+    }
+
     public init(lab c: SIMD3<Double>) {
         let l = pow(c.x + 0.3963 * c.y + 0.2158 * c.z, 3), m = pow(c.x - 0.1056 * c.y - 0.0639 * c.z, 3), s = pow(c.x - 0.0895 * c.y - 1.2915 * c.z, 3)
         func out(_ v: Double) -> Double { Self.display(min(1, max(0.0005, v))) }

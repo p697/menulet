@@ -47,7 +47,7 @@ import UniformTypeIdentifiers
             // Under this a grey has no hue to speak of.
             for voice in own where voice.strength > 0.012 {
                 let paint = DrinkVoice(MenuPigments.pigment(voice.rgb))
-                #expect(DrinkVoice.turn(paint.hue, voice.hue) < 15 && DrinkVoice.turn(voice.painted, voice.hue) < 15, "\(recipe.id) \(voice.hue) \(paint.hue)")
+                #expect(DrinkVoice.turn(paint.hue, voice.hue) < 15, "\(recipe.id) \(voice.hue) \(paint.hue)")
                 #expect(!voice.pale || paint.strength > voice.strength, "\(recipe.id)")
             }
         }

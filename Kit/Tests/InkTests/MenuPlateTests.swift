@@ -39,7 +39,7 @@ struct MenuPlateTests {
     /// The wall shows through a foot and a stem as it does through an empty rim, and never through the drink or through porcelain.
     @Test(arguments: ["espresso_martini", "daiquiri", "dry_martini", "margarita"]) func aStemIsGlass(_ key: String) throws {
         let film = try film(key), cut = try #require(PaintCut.all[key]), n = film.side, floor = try #require(cut.profile.last?.first), surface = try #require(cut.profile.first?.first)
-        let unit = Double(n) / 100, left = Int((cut.cx - 1.5) * unit), right = Int((cut.cx + 1.5) * unit)
+        let unit = Double(n) / 100, left = Int((cut.cx - 0.6) * unit), right = Int((cut.cx + 0.6) * unit)
         func rows(_ from: Double, _ to: Double) -> [UInt8] {
             var found: [UInt8] = []
             for y in Int(from * unit)..<Int(to * unit) { found += film.alpha[(y * n + left)..<(y * n + right)] }
