@@ -18,6 +18,8 @@ struct ServedLogsTests {
         let own = log("Negroni", evening.addingTimeInterval(-3_600)), after = log("Negroni", evening.addingTimeInterval(1_200))
         let served = log("Negroni", evening, "和Lin")
         #expect(LogEntry.served(in: [after, served, own], menus: [menu(evening, guests: ["Lin"])]) == [served.id], "The host's own Negroni is not the friend's")
+        let justBefore = log("Negroni", evening.addingTimeInterval(-0.02))
+        #expect(LogEntry.served(in: [served, justBefore], menus: [menu(evening, guests: ["Lin"])]) == [served.id], "Their own, written down a moment before")
         #expect(LogEntry.served(in: [served], menus: [menu(evening, guests: nil)]).isEmpty, "A menu that is only dated had no friends")
         let restored = Date(timeIntervalSinceReferenceDate: evening.timeIntervalSinceReferenceDate.rounded(.down))
         #expect(LogEntry.served(in: [served], menus: [menu(restored, guests: ["Lin"])]) == [served.id], "An archive drops the fraction of a second")

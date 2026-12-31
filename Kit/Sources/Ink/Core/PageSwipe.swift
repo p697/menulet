@@ -1,13 +1,24 @@
 import SwiftUI
 
-/// What a finger does to a page that turns, from the moment the page is sure it is meant. `across` and `down` are in points,
-/// counted from there, so the page never jumps to catch up; speeds are in points a second.
+/// What a finger does to a page that turns, from the moment the page is sure it is meant. Ways are in points, counted from
+/// there, so the page does not jump to catch up; speeds are in points a second.
 public enum PageSwipe: Equatable, Sendable {
     case began(across: Bool)
     case moved(CGSize)
     case ended(CGSize, speed: CGSize)
     /// The system took the finger away. The page goes back to where it lay.
     case cancelled
+
+    /// How far a finger may wander and still be tapping.
+    private static let slop: CGFloat = 10
+
+    /// Where the page takes hold of a finger first heard of at `at`. Only the wandering is left out: when the phone is busy a
+    /// whole flick can arrive at once, and it was meant.
+    static func hold(at: CGSize) -> CGSize {
+        let far = hypot(at.width, at.height)
+        guard far > slop else { return at }
+        return CGSize(width: at.width * slop / far, height: at.height * slop / far)
+    }
 }
 
 extension View {
@@ -38,12 +49,12 @@ private struct PagePan: UIGestureRecognizerRepresentable {
 
     func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
         // Measured in the window: the page itself moves under the finger.
-        let at = pan.translation(in: pan.view?.window)
-        let start = context.coordinator.start, moved = CGSize(width: at.x - start.x, height: at.y - start.y)
+        let way = pan.translation(in: pan.view?.window), at = CGSize(width: way.x, height: way.y)
+        let start = context.coordinator.start, moved = CGSize(width: at.width - start.width, height: at.height - start.height)
         switch pan.state {
         case .began:
-            context.coordinator.start = at
-            perform(.began(across: abs(at.x) > abs(at.y)))
+            context.coordinator.start = PageSwipe.hold(at: at)
+            perform(.began(across: abs(at.width) > abs(at.height)))
         case .changed: perform(.moved(moved))
         case .ended:
             let speed = pan.velocity(in: pan.view?.window)
@@ -54,7 +65,7 @@ private struct PagePan: UIGestureRecognizerRepresentable {
     }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        var start = CGPoint.zero
+        var start = CGSize.zero
 
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? UIPanGestureRecognizer, let window = pan.view?.window else { return true }
@@ -77,7 +88,7 @@ private struct PageDrag: ViewModifier {
             .onChanged { drag in
                 let at = drag.translation
                 guard let start else {
-                    start = at
+                    start = PageSwipe.hold(at: at)
                     perform(.began(across: abs(at.width) > abs(at.height)))
                     return
                 }
