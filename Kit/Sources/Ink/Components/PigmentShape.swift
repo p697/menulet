@@ -34,16 +34,8 @@ public struct ShapeCup: Sendable {
     /// What is drawn on `ground` so that it shows.
     public static func line(on ground: RGB) -> RGB { ground.lab.x < 0.66 ? cream : ink }
 
-    /// OKLab with its own weight for blue, 0.0515. `RGB.lab` has 0.0815 there on purpose, which turns pale greens to gold after a few steps.
-    private static func lab(_ color: RGB) -> SIMD3<Double> {
-        func linear(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
-        let r = linear(color.r), g = linear(color.g), b = linear(color.b)
-        let l = cbrt(0.4122 * r + 0.5363 * g + 0.0515 * b), m = cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = cbrt(0.0883 * r + 0.2817 * g + 0.63 * b)
-        return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]
-    }
-
     private static func loud(_ color: RGB, solid: Bool) -> RGB {
-        let c = lab(color), chroma = hypot(c.y, c.z)
+        let c = color.oklab, chroma = hypot(c.y, c.z)
         // Pale ones become the pale of a printed poster unless they are cream through and through, and browns let the light in.
         let wanted = c.x > 0.84 ? (solid ? max(0.085, chroma * 2) : max(0.13, chroma * 1.85)) : min(0.215, max(chroma, min(chroma * 1.55, 0.18)))
         // A pale drink with lime in it is greener than it is yellow, or every sour would look the same.
@@ -53,12 +45,12 @@ public struct ShapeCup: Sendable {
     private static func paint(_ light: Double, _ chroma: Double, _ hue: Double) -> RGB { RGB(lab: [light, cos(hue) * chroma, sin(hue) * chroma]) }
     /// Darker without going dull: yellow leans to gold on the way down, or it would turn to mustard, and lime to leaves.
     private static func deepen(_ color: RGB, _ by: Double, _ louder: Double) -> RGB {
-        let c = lab(color), hue = atan2(c.z, c.y), yellow = max(0, 1 - abs(hue - 1.6) / 0.5) * min(1, hypot(c.y, c.z) / 0.13)
+        let c = color.oklab, hue = atan2(c.z, c.y), yellow = max(0, 1 - abs(hue - 1.6) / 0.5) * min(1, hypot(c.y, c.z) / 0.13)
         let lime = (1.72..<2.4).contains(hue) ? min(1, (hue - 1.72) / 0.12) : 0
         return paint(max(0.1, c.x - by * (1 - yellow * 0.3)), hypot(c.y, c.z) * (louder + max(yellow, lime) * 0.1), hue - yellow * 0.16 * (1 - lime) + lime * 0.1)
     }
     private static func deep(_ color: RGB) -> RGB { deepen(color, 0.09, color.lab.x > 0.8 ? 1.22 : 1.04) }
-    private static func pale(_ color: RGB) -> RGB { let c = lab(color); return RGB(lab: [min(0.955, c.x + 0.05), c.y * 0.92, c.z * 0.92]) }
+    private static func pale(_ color: RGB) -> RGB { let c = color.oklab; return RGB(lab: [min(0.955, c.x + 0.05), c.y * 0.92, c.z * 0.92]) }
     /// The half of the glass that is turned away from the light.
     private static func shade(_ color: RGB) -> RGB { deepen(color, color.lab.x * 0.13, 1.08) }
 
