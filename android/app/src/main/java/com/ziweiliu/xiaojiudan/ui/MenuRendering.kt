@@ -243,8 +243,6 @@ internal fun DrawScope.paintMenuPage(
             val standing = standingPlates(context, sheet)
             if (prepared == null) { draft = sheet to standing; coming.snapTo(1f) }
         }
-        // Wet paint is mostly dry before anybody misses it; a window is not, and an empty one looks broken.
-        if (!sheet.layout.template.isPicture) delay(500)
         val quick = if (prepared == null) draftPlates(context, sheet, edge) else null
         if (quick == null || prepared != null) return@LaunchedEffect
         under = draft
