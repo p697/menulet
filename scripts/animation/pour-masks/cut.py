@@ -11,6 +11,7 @@ line and the drink; the drink stops at the bow drawn above the base.
 shapes.json holds the hand corrections, in hundredths of the side: top (the middle of the surface), rim (the middle of the
 rim), floor (row and roundness of the bottom), wall (its thickness), end (where the bowl closes), shape (outline by hand),
 add (fruit and cream), clear (glass, not fruit), curved (a tumbler that is not straight), flat (how much flatter than the rim the surface is seen), less (not part of the drawing), opaque (metal, wood and china).
+pickleback is two glasses side by side, which this cannot cut: its mask and its outline in pour.json were made by hand.
 """
 import glob, json, os, sys
 from concurrent.futures import ProcessPoolExecutor

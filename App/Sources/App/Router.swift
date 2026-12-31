@@ -1,6 +1,8 @@
 import Catalog
+import Engine
 import Foundation
 import Observation
+import Screens
 
 enum AppTab: String, Hashable {
     case menu, counter, drinkMenus, journal
@@ -47,6 +49,8 @@ final class Router {
         var snapshot: RecipeSnapshot?
         /// The drink before 尝一口 adjusted it, so the log can offer to keep the new ratio.
         var beforeTasting: RecipeSnapshot?
+        /// What 尝一口 was answered with last.
+        var verdict: TasteFix.Verdict?
     }
 
     enum CounterEntry: Equatable {
@@ -97,6 +101,18 @@ final class Router {
     /// Only the visible level presents shared flows; tabs stay mounted underneath details.
     enum FlowOwner { case tabs, detail }
     var flowOwner: FlowOwner { detailOnScreen ? .detail : .tabs }
+
+    /// A glass just written down, and the picture of its month without it and with it. Shown on a recipe once the sheet has gone;
+    /// the first page has the picture anyway.
+    struct Kept: Identifiable {
+        let id = UUID()
+        let title: String, before: MonthPage, after: MonthPage
+    }
+    private(set) var kept: Kept?
+    @ObservationIgnored private var keeping: Kept?
+
+    func keep(_ glass: Kept) { keeping = glass }
+    func keptIsSeen() { kept = nil }
 
     var logTarget: LogTarget? {
         didSet { if logTarget != nil { logOnScreen = true } }
@@ -228,6 +244,8 @@ final class Router {
 
     func logDismissed() {
         logOnScreen = false
+        kept = detailOnScreen ? keeping : nil
+        keeping = nil
         applyDeferredIfIdle()
     }
 
@@ -248,8 +266,9 @@ final class Router {
     }
 
     /// Photos are optional inside the log sheet.
-    func log(recipeID: String?, editing: UUID? = nil, snapshot: RecipeSnapshot? = nil, beforeTasting: RecipeSnapshot? = nil) {
-        logTarget = LogTarget(recipeID: recipeID, editing: editing, snapshot: snapshot, beforeTasting: beforeTasting)
+    func log(recipeID: String?, editing: UUID? = nil, snapshot: RecipeSnapshot? = nil, beforeTasting: RecipeSnapshot? = nil,
+             verdict: TasteFix.Verdict? = nil) {
+        logTarget = LogTarget(recipeID: recipeID, editing: editing, snapshot: snapshot, beforeTasting: beforeTasting, verdict: verdict)
     }
 
     /// The round that has just been finished, until the evening has taken note of it.
@@ -264,11 +283,11 @@ final class Router {
     }
 
     /// The last step of following along: close it, then log the drink as it was made.
-    func finishFollowing(recipeID: String, snapshot: RecipeSnapshot? = nil, beforeTasting: RecipeSnapshot? = nil) {
+    func finishFollowing(recipeID: String, snapshot: RecipeSnapshot? = nil, beforeTasting: RecipeSnapshot? = nil, verdict: TasteFix.Verdict? = nil) {
         if let round = followTarget?.serving {
             afterCover = { self.served = round }
         } else {
-            afterCover = { self.log(recipeID: recipeID, snapshot: snapshot, beforeTasting: beforeTasting) }
+            afterCover = { self.log(recipeID: recipeID, snapshot: snapshot, beforeTasting: beforeTasting, verdict: verdict) }
         }
         followTarget = nil
     }

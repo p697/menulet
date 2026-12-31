@@ -8,6 +8,11 @@ enum MenuSheets {
     @MainActor static var all: [GallerySheet] {
         [
             GallerySheet("menu") { Phone { MenuPreview() } },
+            // The month at the foot of the page: well under way, pale drinks and all, on the first of the next, and before the first glass ever.
+            GallerySheet("today") { Phone { TodayPreview(poured: ["mojito", "negroni", "aviation", "blue_lagoon", "gin_tonic"], of: 10) } },
+            GallerySheet("today-pale") { Phone { TodayPreview(poured: ["gin_tonic", "dry_martini", "daiquiri"], of: 10) } },
+            GallerySheet("today-new-month") { Phone { TodayPreview(poured: ["negroni", "white_russian", "bramble", "mai_tai", "aviation", "mojito"], of: 9) } },
+            GallerySheet("today-first") { Phone { TodayPreview(poured: [], of: 10) } },
             GallerySheet("menu-collection") { Phone(height: 3000) { CollectionPreview(id: MenuCollection.classics.id) } },
             // Every alcohol-free drink, though the menu itself leaves them off.
             GallerySheet("menu-collection-alcohol-free") { Phone(height: 3000) { CollectionPreview(id: MenuCollection.alcoholFree.id) } },
@@ -72,6 +77,21 @@ struct MenuPreview: View {
     /// A Chinese render shows the shelves in East Asian order, any other language in the rest of the world's.
     static func model(_ drinks: [DrinkSummary]) -> MenuScreen.Model {
         .init(drinks: drinks, offMenu: Sample.menu.nonAlcoholic, catalog: Sample.catalog, eastAsia: L10n.isChinese)
+    }
+}
+
+/// The first page on a day in October, with what was poured in one month behind it.
+struct TodayPreview: View {
+    let poured: [String]
+    let of: Int
+
+    var body: some View {
+        let day = Day(year: 2026, month: 10, day: of == 10 ? 21 : 1), pick = Sample.catalog.recipe("south_side")
+        let marks = poured.enumerated().compactMap { index, id in
+            Sample.catalog.recipe(id).map { DayMark(day: Day(year: 2026, month: of, day: 2 + index * 3), title: $0.name, recipe: $0, colors: $0.look.colors, isDrunk: index % 2 == 0) }
+        }
+        MenuScreen(model: MenuPreview.model(Sample.menu.all), date: Sample.date,
+                   today: TodayPage(day: day, pick: pick, reason: nil, marks: Dictionary(uniqueKeysWithValues: marks.map { ($0.day, $0) }), months: MonthPage.pages(of: marks))) { _ in }
     }
 }
 

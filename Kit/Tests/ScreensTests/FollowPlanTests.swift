@@ -14,6 +14,13 @@ struct FollowPlanTests {
         }
     }
 
+    /// A tool somebody does not own is no dead end: a touch says what does its work at home.
+    @Test func everyToolSaysWhatDoesItsWorkAtHome() {
+        for recipe in Catalog.shared.recipes {
+            for tool in plan(recipe.id).tools { #expect(tool.atHome != nil, "\(recipe.id): \(tool.name)") }
+        }
+    }
+
     /// Every amount turns up on a step page, not only on the prep list.
     @Test(arguments: Catalog.shared.recipes.map(\.id))
     func everyLineIsOnAStep(id: String) {
