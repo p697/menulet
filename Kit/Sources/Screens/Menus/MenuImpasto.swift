@@ -125,7 +125,7 @@ enum ImpastoSheet: PictureSheet {
 
     // MARK: Colour
 
-    nonisolated private static let taste = DrinkVoice.Taste(light: 0.47...0.78, lift: 0.05, strength: 0.14...0.21, gain: 1.2, pale: (0.86, 0.11), dark: (0.34, 0.06))
+    nonisolated private static let taste = DrinkVoice.Taste(light: 0.47...0.78, lift: 0.05, strength: 0.14...0.21, gain: 1.2, dark: (0.34, 0.06))
 
     /// One pigment for each drink, as thick or as thin as the brush left it.
     nonisolated private static func colors(_ drink: PrintDrink) -> (RGB, RGB, RGB) {

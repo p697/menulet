@@ -48,6 +48,7 @@ import UniformTypeIdentifiers
             for voice in own where voice.strength > 0.012 {
                 let paint = DrinkVoice(MenuPigments.pigment(voice.rgb))
                 #expect(DrinkVoice.turn(paint.hue, voice.hue) < 15, "\(recipe.id) \(voice.hue) \(paint.hue)")
+                #expect(DrinkVoice.turn(FieldSheet.tone(voice).hue, voice.hue) < 15, "\(recipe.id)")
                 #expect(!voice.pale || paint.strength > voice.strength, "\(recipe.id)")
             }
         }
@@ -67,6 +68,20 @@ import UniformTypeIdentifiers
                 let board = paper == .chalkboard ? RGB(hex: "#1A1A1A") : order.shape.under
                 let under = sheet.light(under: area, on: board).middle, own = mark.color.relativeLuminance
                 #expect((max(under, own) + 0.05) / (min(under, own) + 0.05) > 4, "\(name) \(entries[mark.drink].name) \(paper)")
+            }
+        }
+    }
+
+    /// The fields are deep where the drinks are pale, and the names stay clear on them.
+    @Test func everyNameOnAFieldCanBeRead() throws {
+        for (name, ids) in Self.evenings + [("two", ["dry_martini", "daiquiri"]), ("classics", ["gin_tonic", "margarita", "tequila_sunrise", "ramos_gin_fizz"]), ("one", ["daiquiri"])] {
+            let menu = menu(ids, .field), entries = menu.drinks.map { MenuEntry($0, in: menu, catalog: .shared) }
+            let order = MenuPigments.Order(.field, entries, height: 1.45, mirrored: false, press: MenuPress(), paper: .ivory)
+            let print = MenuPigments.print(order), sheet = try #require(print.sheet)
+            for mark in print.marks {
+                let under = sheet.light(under: CGRect(x: mark.center.x - mark.size.width / 2, y: mark.center.y - mark.size.height / 2, width: mark.size.width, height: mark.size.height), on: FieldSheet.ground).middle
+                let own = mark.color.relativeLuminance
+                #expect((max(under, own) + 0.05) / (min(under, own) + 0.05) > 3.6, "\(name) \(entries[mark.drink].name)")
             }
         }
     }

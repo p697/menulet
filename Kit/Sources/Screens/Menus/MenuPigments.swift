@@ -60,7 +60,7 @@ enum MenuPigments {
     /// A drink that is almost clear still gets a colour: what little hue it has, turned up, like shadows on snow.
     static func pigment(_ color: RGB) -> RGB {
         let own = DrinkVoice(color)
-        if own.pale { return DrinkVoice(min(own.light, 0.885), min(0.1, 0.045 + own.strength), own.hue).rgb }
+        if own.pale { return DrinkVoice(min(own.light, 0.90 - own.strength), min(0.1, 0.045 + own.strength), own.painted).rgb }
         return own.light > 0.86 ? DrinkVoice(0.85, own.strength * 1.45, own.hue).rgb : color
     }
 

@@ -77,7 +77,8 @@ enum FieldSheet: PictureSheet {
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
         guard !drinks.isEmpty else { return MenuPrint() }
         let tall = shape.height * 1080, calm = min(tall - shape.tail * 1080 + 20, tall - 60)
-        let wall = Wall(drinks, cups, top: shape.head * 1080 + 18, bottom: min(calm - 34, tall - 96)), voices = drinks.map { $0.voice.dark ? $0.voice.painted(taste) : settled($0.voice.painted(taste)) }
+        let wall = Wall(drinks, cups, top: shape.head * 1080 + 18, bottom: min(calm - 34, tall - 96))
+        let voices = voices(drinks, wall.fields.map { $0.floor ? [] : $0.drinks })
         let fields = wall.fields.map { field in
             ColourField.Field(area: field.area, glazes: field.floor ? [floor(voices[0])] : field.drinks.count == 2 ? between(voices[field.drinks[0]], voices[field.drinks[1]]) : [glazes(voices[field.drinks[0]])], lamps: field.floor ? [] : field.drinks.map { wall.glasses[$0] })
         }
@@ -91,7 +92,7 @@ enum FieldSheet: PictureSheet {
         return MenuPrint(sheet: easel.finish(), marks: names.enumerated().map { i, name in
             // Dark or pale, by the paint that is really there.
             let under = paint?.light(under: name) ?? (low: 0, middle: 0, high: 0), black = ((under.low + under.middle) / 2 + 0.05) / (dark.relativeLuminance + 0.05), white = (pale.relativeLuminance + 0.05) / ((under.high + under.middle) / 2 + 0.05)
-            return MenuPigments.mark(i, x: name.midX, y: name.midY, width: name.width, height: name.height, type: wall.types[i], color: black > white * 1.7 ? dark : pale)
+            return MenuPigments.mark(i, x: name.midX, y: name.midY, width: name.width, height: name.height, type: wall.types[i], color: white > 3.8 || white > black ? pale : dark)
         }, plates: zip(glasses, cups).map { $0.picture(of: $1).applying(.init(scaleX: 1 / 1080, y: 1 / 1080)) })
     }
 
@@ -99,23 +100,36 @@ enum FieldSheet: PictureSheet {
 
     /// The light the glasses are painted in.
     nonisolated private static let light = RGB(hex: "#FFF3DC")
-    nonisolated private static let taste = DrinkVoice.Taste(light: 0.50...0.82, lift: 0.07, strength: 0.105...0.15, gain: 0.95, pale: (0.79, 0.11), dark: (0.42, 0.085))
+    nonisolated private static let taste = DrinkVoice.Taste(light: 0.47...0.74, lift: 0.04, strength: 0.13...0.19, gain: 1.15, dark: (0.37, 0.075))
 
-    /// Red is at its strongest when it is deep, and pale letters are clear on it. An orange as dark as that would be
-    /// brown, which is for coffee.
-    nonisolated private static func settled(_ voice: DrinkVoice) -> DrinkVoice {
-        var voice = voice
+    /// Light needs dark: the clearer the drink, the deeper the field its glass shines out of. Greenish ones stand in bottle green,
+    /// creams and yellows in ochre. Red is at its strongest when it is deep; an orange as dark as that would be brown, which is for coffee.
+    nonisolated static func tone(_ own: DrinkVoice) -> DrinkVoice {
+        if own.pale {
+            let clear = max(0, 1 - own.strength / 0.06)
+            return own.hue >= 105 ? DrinkVoice(0.51 - 0.12 * clear, 0.105 - 0.015 * clear, own.hue > 140 ? own.hue : own.hue + 8 + 6 * clear)
+                : DrinkVoice(0.62 - 0.08 * clear, 0.125, own.hue > 70 ? own.hue - 14 : own.hue)
+        }
+        var voice = own.painted(taste)
+        if own.dark { return voice }
         switch voice.hue {
-        case 40..<72: voice.light = max(voice.light, 0.69)
-        case 72..<108: voice.light = max(voice.light, 0.78)
-        case 108..<335: break
-        default: voice.light = min(voice.light, 0.56)
+        case 40..<108: voice.light = max(voice.light, 0.66)
+        case 108..<335: (voice.light, voice.strength) = (min(voice.light, 0.55), min(voice.strength, 0.13))
+        default: voice.light = min(voice.light, 0.52)
         }
         return voice
     }
+    /// Two fields as deep as each other would run together, so the lower one goes deeper.
+    nonisolated private static func voices(_ drinks: [PrintDrink], _ fields: [[Int]]) -> [DrinkVoice] {
+        var voices = drinks.map { tone($0.voice) }
+        for (above, below) in zip(fields, fields.dropFirst()) where !above.isEmpty && !below.isEmpty && abs(voices[above[0]].light - voices[below[0]].light) < 0.06 {
+            for i in below { voices[i].light -= 0.07 }
+        }
+        return voices
+    }
     /// How far the paint under a colour leans away from it: yellow out of orange, blue out of violet.
     nonisolated private static func lean(_ hue: Double) -> Double {
-        let knots: [(hue: Double, by: Double)] = [(0, -9), (45, -13), (75, -30), (105, -38), (140, 0), (180, 8), (315, 8), (360, -9)]
+        let knots: [(hue: Double, by: Double)] = [(0, -9), (45, -13), (75, -30), (100, -36), (118, -4), (140, 0), (180, 8), (315, 8), (360, -9)]
         let k = max(1, knots.firstIndex { hue < $0.hue } ?? knots.count - 1), a = knots[k - 1], b = knots[k]
         return a.by + (b.by - a.by) * (hue - a.hue) / (b.hue - a.hue)
     }
@@ -123,17 +137,17 @@ enum FieldSheet: PictureSheet {
     /// ones come out of violet and shine towards green.
     nonisolated private static func glazes(_ voice: DrinkVoice) -> ColourField.Glazes {
         let cool = (135..<320).contains(voice.hue), hue = voice.hue
-        return .init(rim: (cool ? DrinkVoice(0.50, 0.11, hue + 42) : DrinkVoice(0.48, 0.15, hue > 320 ? hue - 20 : min(22, max(4, hue - 28)))).rgb,
+        return .init(rim: (cool ? DrinkVoice(0.46, 0.13, hue + 42) : DrinkVoice(0.44, 0.165, hue > 320 ? hue - 20 : min(22, max(4, hue - 28)))).rgb,
                      deep: DrinkVoice(voice.light - 0.10, voice.strength * 1.06, hue + lean(hue)).rgb,
-                     main: voice.rgb, light: DrinkVoice(min(0.93, voice.light + 0.085), voice.strength * 0.92, hue + (cool ? -10 : 9)).rgb)
+                     main: voice.rgb, light: DrinkVoice(min(0.93, voice.light + 0.085), voice.strength * 0.92, hue + (cool ? -10 : (70..<100).contains(hue) ? 0 : 9)).rgb)
     }
     /// The low field under a single drink is the same colour late at night.
     nonisolated private static func floor(_ voice: DrinkVoice) -> ColourField.Glazes {
         // Yellow and lime have no night of their own: under them it is ember, and leaves.
         let night = switch voice.hue {
-        case 58..<108: DrinkVoice(0.50, 0.135, 32)
-        case 108..<135: DrinkVoice(0.47, 0.115, 152)
-        default: DrinkVoice(max(0.36, voice.light - 0.17), voice.strength * 0.85, voice.hue - 14)
+        case 58..<108: DrinkVoice(0.43, 0.13, 32)
+        case 108..<150: DrinkVoice(0.33, 0.07, 152)
+        default: DrinkVoice(max(0.32, voice.light - 0.17), voice.strength * 0.85, voice.hue - 14)
         }
         var low = glazes(night)
         low.rim = glazes(voice).rim
@@ -248,7 +262,7 @@ enum FieldSheet: PictureSheet {
 
     static func thumbnail(_ pen: PictureThumbnail) {
         pen.fill(pen.page, "#2A0E1E")
-        for (y, tall, hex, light) in [(6, 38, "#B5443A", "#C9604B"), (48, 20, "#D39A4C", "#E6B870"), (71, 15, "#A8455F", "#C0657A")] as [(CGFloat, CGFloat, String, String)] {
+        for (y, tall, hex, light) in [(6, 38, "#B3282C", "#C94438"), (48, 20, "#A06C12", "#B88428"), (71, 15, "#34603A", "#4A7A4C")] as [(CGFloat, CGFloat, String, String)] {
             for (out, alpha) in [(2.5, 0.25), (1.2, 0.35), (0, 0.6), (-1.2, 1)] as [(CGFloat, Double)] {
                 pen.fill(Path(roundedRect: CGRect(x: 7 - out, y: y - out, width: 64 + out * 2, height: tall + out * 2), cornerRadius: 4 + out), hex, alpha)
             }

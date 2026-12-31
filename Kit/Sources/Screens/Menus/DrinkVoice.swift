@@ -16,16 +16,19 @@ struct DrinkVoice: Sendable {
     var pale: Bool { light > 0.8 && strength < 0.075 }
     var dark: Bool { light < 0.42 && strength < 0.07 }
 
-    /// How a page turns the colour of a drink into paint. The hue is the one in the glass, in every style and wherever the drink
-    /// stands on the menu; only how light and how strong it gets is up to the page.
+    /// The hue a drink is painted in, in every style and wherever it stands on the menu: the one in its glass. Of the greenish ones
+    /// the clearest are a little cooler, or a martini would be the green of a margarita.
+    var painted: Double { pale && (105..<150).contains(hue) ? hue + 14 * max(0, 1 - strength / 0.05) : hue }
+
+    /// How a page turns the colour of a drink into paint. Only how light and how strong it gets is up to the page.
     struct Taste: Sendable {
         let light: ClosedRange<Double>, lift: Double, strength: ClosedRange<Double>, gain: Double
-        let pale: (light: Double, strength: Double), dark: (light: Double, strength: Double)
+        let dark: (light: Double, strength: Double)
     }
 
     func painted(_ taste: Taste) -> DrinkVoice {
-        // Yellow is only yellow while it is light.
-        if pale { return .init(taste.pale.light + 0.06 * max(0, 1 - Self.turn(hue, 100) / 45), taste.pale.strength, hue) }
+        // The clearer the drink, the thinner its paint. Yellow is only yellow while it is light.
+        if pale { return .init(0.90 - strength * (hue < 107 ? 0.9 : 1.8), 0.06 + strength * 1.6, painted) }
         if dark { return .init(taste.dark.light, taste.dark.strength, hue) }
         return .init(min(taste.light.upperBound, max(taste.light.lowerBound, light + taste.lift)), min(taste.strength.upperBound, max(taste.strength.lowerBound, strength * taste.gain)), hue)
     }
