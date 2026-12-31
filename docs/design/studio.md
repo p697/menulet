@@ -58,7 +58,7 @@
 | `PaintCanvas`、`Paint.metal` | 画出整张纸。画廊、小组件和没有着色器的环境退回静态的 `FolioPlate`。 |
 | `FolioPlate`、`NightPrint` | 静态的原画。白天透出纸，夜里从纸上取下来。夜里的画在后台做，做好淡入，导出时当场做完。 |
 | Android `ui/paint`、`HomePage`、`ColourPage`、`LampPlate` | 上面各组件的 Android 版本，状态和算式同名同义。着色器改动两端一起做。Android 13 以下没有着色器，用静态原画。 |
-| `PaintStand`、`RecipeStand` | 杯子站在哪里。首页和配方页用同一个算式，转场时才对得上。 |
+| `PaintStand`、`RecipeStand` | 杯子站在哪里。首页和配方页用同一个算式，转场时才对得上。每次打开 App 后，等首页的杯子静下来、手指也没在动，先在首页背后把配方页排一遍，第一次推过去才不会停顿。 |
 | `PaintStroke`、`PaintBar`、`PaintMeasure` | 颜料笔触。凡是用长度表示用量的地方都用它。 |
 | `DrinkFront` | 首页，也是 Duo 打开时的右页。 |
 | `ColourCard`、`ColourScreen` | 色谱。和 `PaintCanvas` 用同一套纸、铅笔和颜料。大字号改成按颜色分段的列表，读屏每段是一个可调的元素。 |
