@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
@@ -187,17 +188,21 @@ internal class TodayActions(
     var isTelling by remember { mutableStateOf(false) }
     val seen = remember { intArrayOf(stage.fills) }
     val mark = marks[day]
+    // The day as it was until the last drop; by the time this page hears of it, the new one may be written down.
+    val before = remember { arrayOf(mark) }
+    if (stage.fills == seen[0]) before[0] = mark
     LaunchedEffect(stage.fills) {
         if (stage.fills == seen[0]) return@LaunchedEffect
         seen[0] = stage.fills
         DrinkDeck.viewing = null
         val drink = stage.drink?.let { catalog.recipe(it.id) } ?: return@LaunchedEffect
         // A day whose drink was really had keeps that one, and the same glass again changes nothing.
-        if (mark != null && (mark.isDrunk || mark.recipe?.id == drink.id)) return@LaunchedEffect
+        val old = before[0]
+        if (old != null && (old.isDrunk || old.recipe?.id == drink.id)) return@LaunchedEffect
         val isFirst = actions.isFirstColour()
         try {
             if (motion) {
-                held = HeldMark(mark)
+                held = HeldMark(old)
                 flight.snapTo(0f)
                 bead = drink.look.colors.firstOrNull()?.let(Pigment::of)
                 flight.animateTo(1f, tween(700, easing = LinearEasing))
@@ -261,7 +266,7 @@ internal class TodayActions(
                 DayLine(day, viewing?.let(shownMarks::get), viewing != null || recipe.id != todays?.id, recipe.id == todays?.id, ::goBack,
                     Modifier.graphicsLayer { alpha = tools.value * name.value * clear() })
                 key(recipe.id) {
-                    Row(Modifier.graphicsLayer { alpha = shown.value * name.value * clear() }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.graphicsLayer { alpha = shown.value * name.value * clear(); compositingStrategy = CompositingStrategy.ModulateAlpha }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             PosterTitle(names.poster, names.serif)
                             if (names.own != null && !names.upright) Text(names.own, style = LocalInkType.current.body(19f).upTo(1.5f), color = LocalInk.current.ink)
