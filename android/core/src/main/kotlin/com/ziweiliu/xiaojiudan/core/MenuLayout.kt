@@ -136,7 +136,7 @@ class MenuLayoutPlanner(
     }
 
     private fun page(menu: DrinkMenu, catalog: Catalog, l10n: L10n, drinks: List<MenuDrink>, page: Int, count: Int, stickers: List<MenuDesign.Sticker>): MenuPageLayout {
-        val style = menu.selectedPosterStyle; val design = menu.designOptions
+        val style = menu.shownPosterStyle; val design = menu.designOptions
         val entries = drinks.map { MenuEntry.from(it, menu, catalog, l10n) }
         if (style.isPrint) return PrintLayout(textMeasure, menu, l10n, cut).compose(entries, page, count, stickers)
         val header = mutableListOf<MenuTextLayout>(); val footer = mutableListOf<MenuTextLayout>()
@@ -251,8 +251,8 @@ class MenuLayoutPlanner(
     }
 
     private fun captions(entries: List<MenuEntry>, menu: DrinkMenu) = entries.map {
-        val fallback = menu.selectedPosterStyle == MenuPosterStyle.signature && it.note == null
-        val measures = menu.showsMeasures || menu.selectedPosterStyle == MenuPosterStyle.handwritten
+        val fallback = menu.shownPosterStyle == MenuPosterStyle.signature && it.note == null
+        val measures = menu.showsMeasures || menu.shownPosterStyle == MenuPosterStyle.handwritten
         val detail = it.note.orEmpty() + if (fallback || measures) "\n" + it.composition else ""
         MenuComposition.Caption(it.name, detail, menu.designOptions.textScale, it.recipe.look.colors)
     }

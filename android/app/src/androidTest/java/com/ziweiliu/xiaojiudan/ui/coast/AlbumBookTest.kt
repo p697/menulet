@@ -40,7 +40,7 @@ class AlbumBookTest {
                     StorageJson.format.encodeToJsonElement(RecipeSnapshot.serializer(), FollowSnapshots.capture(r, catalog)).jsonObject)
         }
         val state = AppState(personalRecipes = records, journal = notes)
-        val published = CocktailAtlas(catalog, true, true, emptySet(), emptySet())
+        val published = CocktailAtlas(catalog, true, emptySet(), emptySet())
         assertFalse(published.plates(AtlasTopic.all).any { it.recipe.isPersonal })
         val reads = ConcurrentLinkedQueue<String>()
         var clicked = ""
@@ -136,7 +136,7 @@ class AlbumBookTest {
 
     @Test fun swipeJumpBrowseAndRestoreFromAnEdition() {
         val catalog = bundle.catalog
-        val book = CocktailAtlas(catalog, false, false, setOf("mojito"), emptySet())
+        val book = CocktailAtlas(catalog, false, setOf("mojito"), emptySet())
         val words = L10n("zh-Hans", bundle.translations)
         var reading by mutableStateOf<String?>(null)
         compose.setContent {

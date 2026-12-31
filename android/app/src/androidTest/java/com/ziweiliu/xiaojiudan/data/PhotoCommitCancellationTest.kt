@@ -51,7 +51,7 @@ class PhotoCommitCancellationTest {
                     cancellation.get()?.cancel()
                 }
             }, { command -> command.run() }).build()
-        repository = LocalRepository(context, database) { false }
+        repository = LocalRepository(context, database)
     }
 
     @After fun tearDown() { database.close(); directory.deleteRecursively() }

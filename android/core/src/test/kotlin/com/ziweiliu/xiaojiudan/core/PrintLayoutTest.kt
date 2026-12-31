@@ -13,8 +13,8 @@ class PrintLayoutTest {
 
     @Test fun sixPrintsOpenIntactAndKeepTheirLanguageAndOrder() {
         val source = catalog.drinks.take(16).fold(DrinkMenu.create("海边的午后")) { menu, recipe -> menu.adding(recipe, catalog) }
-        assertEquals(6, MenuPosterStyle.prints.size)
-        for (style in MenuPosterStyle.prints) for (size in listOf(1, 2, 3, 4, 5, 6, 7, 16)) for (long in listOf(false, true)) {
+        assertEquals(6, PaintedStyles.ready.size)
+        for (style in PaintedStyles.ready) for (size in listOf(1, 2, 3, 4, 5, 6, 7, 16)) for (long in listOf(false, true)) {
             val menu = source.withPosterStyle(style).copy(drinks = source.drinks.take(size)).let { if (long) it.copy(design = MenuDesign(longImage = true)) else it }
             val decoded = MenuDocument.decode(MenuDocument.create(menu).encode()).menu
             assertEquals(menu, decoded)
@@ -67,7 +67,7 @@ class PrintLayoutTest {
         val copy = "朋友自带的一瓶。".repeat(25)
         val menu = source.copy(showsMeasures = true, showsDescriptions = true,
             design = MenuDesign(text = mapOf(source.drinks.single().id to MenuDesign.Copy(note = copy))))
-        for (style in MenuPosterStyle.prints) {
+        for (style in PaintedStyles.ready) {
             val page = planner.plan(menu.withPosterStyle(style), catalog).single()
             val note = page.texts.single { it.role == "note" }
             assertEquals(copy, note.request.text)
@@ -180,7 +180,7 @@ class PrintLayoutTest {
     /** Type runs from the reading side by itself; only boxes are mirrored by hand. */
     @Test fun rightToLeftPagesStartOnTheRight() {
         val words = L10n("ar", emptyMap())
-        for (style in MenuPosterStyle.prints) {
+        for (style in PaintedStyles.ready) {
             val texts = planner.plan(menu(style, "negroni", "mojito"), catalog, words).single().texts
             assertEquals(setOf(MenuAlignment.leading), texts.filter { it.role in setOf("title", "subtitle") }.map { it.request.alignment }.toSet(), "$style")
         }

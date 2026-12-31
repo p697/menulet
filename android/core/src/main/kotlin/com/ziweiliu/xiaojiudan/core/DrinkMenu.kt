@@ -10,6 +10,8 @@ import java.time.Instant
 data class DrinkMenu(
     val id: String = menuUUID(), val title: String = "", val subtitle: String = "",
     val date: JsonElement? = null,
+    /** Who it was poured for. Menus saved before evenings were kept have none. */
+    val guests: List<String>? = null,
     val createdAt: JsonElement = JsonPrimitive(Instant.now().toString()),
     val modifiedAt: JsonElement = createdAt,
     val isPinned: Boolean = false, val isArchived: Boolean = false, val usesIngredients: Boolean = false,
@@ -17,15 +19,31 @@ data class DrinkMenu(
     val style: String = "paper", val posterStyle: String? = null, val paper: String? = null,
     val showsDescriptions: Boolean = true, val showsMeasures: Boolean = false, val design: MenuDesign? = null,
 ) {
+    /** The same names, order and lists as iOS. Whether a style can be painted on this device is for `PaintedStyles` to say. */
     enum class PosterStyle(val sourceName: String, val pageCapacity: Int) {
-        dusk("晚霞", 7), group("合影", 6), swatch("试色", 7), poem("诗笺", 7), cut("剪影", 6), light("长影", 6),
+        dusk("晚霞", 7), group("合影", 6), swatch("试色", 7), poem("诗笺", 7), cut("剪影", 6), light("长影", 6), window("彩窗", 6),
+        lily("睡莲", 6), dots("点彩", 6), woodcut("木刻", 6), engraving("铜版", 9), crayon("蜡笔", 6), memphis("孟菲斯", 6),
+        tower("叠罗汉", 6), mobile("悬", 6), impasto("一笔", 6), field("色域", 6), shape("几何", 6), ledger("长单", 9), night("夜场", 9), curtain("色幕", 6),
         signature("招牌", 5), signatureList("招牌·列表", 4), handwritten("手写双栏", 8),
         gilded("金框画廊", 9), cellar("酒窖手记", 6), list("列表", 8);
-        val isPrint: Boolean get() = this in prints
+        /** Has a painter here, so it prints as a painted sheet. */
+        val isPrint: Boolean get() = this in PaintedStyles
+        val isPicture: Boolean get() = this in pictures
+        val isPainting: Boolean get() = this == cut || this in paintings
         val isPaged: Boolean get() = this != list
         val defaultPaper: Paper get() = if (this == handwritten) Paper.kraft else Paper.ivory
+        /** The next style in the deck. 剪影 is no longer in it and turns from where 几何 stands. */
+        fun adjacentPainting(forward: Boolean): PosterStyle {
+            val index = paintings.indexOf(if (this == cut) shape else this)
+            return if (index < 0) { if (forward) dusk else paintings.last() } else paintings[(index + if (forward) 1 else paintings.size - 1) % paintings.size]
+        }
         companion object {
-            val prints = listOf(dusk, group, swatch, poem, cut, light)
+            val scenes = listOf(dusk, group, swatch, light, window, lily, dots, woodcut, engraving, crayon, memphis, impasto, field)
+            val plain = listOf(poem, tower, mobile, shape, ledger, night, curtain)
+            /** The styles a menu can be printed in now: first the paintings, then the plain ones. */
+            val paintings = scenes + plain
+            /** Made from the pictures of the drinks. Each is a sheet of its own, whatever paper the menu has. */
+            val pictures = listOf(window, lily, dots, woodcut, engraving, crayon, memphis, tower, mobile, impasto, field, shape, ledger, night, curtain)
             /** The four that are laid in wet paint. */
             val pigments = setOf(dusk, swatch, light, group)
             fun fromID(id: String?): PosterStyle = entries.firstOrNull { it.name == id } ?: when (id) {
@@ -52,7 +70,10 @@ data class DrinkMenu(
         }
     }
     val designOptions: MenuDesign get() = design ?: MenuDesign()
+    /** The style the reader chose, which is what is saved, sent and sold. */
     val selectedPosterStyle: PosterStyle get() = PosterStyle.fromID(posterStyle)
+    /** The style it is drawn in on this device. */
+    val shownPosterStyle: PosterStyle get() = PaintedStyles.shown(selectedPosterStyle)
     val selectedPaper: Paper get() = paperFor(selectedPosterStyle)
     fun paperFor(template: PosterStyle): Paper = paper?.let(Paper::fromID) ?: if (style == "chalkboard") Paper.chalkboard else template.defaultPaper
     fun withPaper(value: Paper): DrinkMenu = copy(paper = value.name, style = if (value == Paper.chalkboard) "chalkboard" else "paper")
@@ -81,6 +102,7 @@ data class DrinkMenu(
         }
     }
     val isValid: Boolean get() = title.length <= 120 && subtitle.length <= 500 && drinks.size <= 100 && ingredients.size <= 1000 &&
+        guests.orEmpty().let { names -> names.size <= 200 && names.all { it.firstCharacters(60) == it } } &&
         (design?.isValid != false) && drinks.map { it.id.uppercase() }.distinct().size == drinks.size &&
         drinks.map { it.snapshot.recipe.id }.distinct().size == drinks.size && ingredients.distinctBy { it.id }.size == ingredients.size &&
         drinks.all { drink -> val recipe = drink.snapshot.recipe
@@ -120,6 +142,8 @@ class MenuDocument private constructor(val menu: DrinkMenu, private val original
         val copied = data.toMutableMap().apply {
             put("id", JsonPrimitive(newID())); put("title", JsonPrimitive(title)); put("createdAt", JsonPrimitive(now.toString())); put("modifiedAt", JsonPrimitive(now.toString()))
             put("isPinned", JsonPrimitive(false)); put("isArchived", JsonPrimitive(false))
+            // A copy has not been poured for anybody yet.
+            remove("guests")
             put("drinks", JsonArray(oldDrinks.map { raw -> JsonObject(raw.jsonObject + ("id" to JsonPrimitive(ids.getValue(raw.jsonObject.getValue("id").jsonPrimitive.content)))) }))
             if (design != null) put("design", JsonObject(design + ("text" to JsonObject(text.orEmpty().mapNotNull { (key, value) -> ids.entries.firstOrNull { it.key.equals(key, true) }?.value?.let { it to value } }.toMap()))))
         }

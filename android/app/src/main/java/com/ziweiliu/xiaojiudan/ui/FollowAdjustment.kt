@@ -96,7 +96,6 @@ import java.util.UUID
     if (replacing != null) RecipeEditorIngredientSheet(catalog, model, "", onDismiss = { replacing = null }) { ingredient ->
         replacing?.let { saved.update(saved.value.replace(it, ingredient.id)) }; replacing = null
     }
-    PlusSaveGate(model, saveKey, catalog) { draft.version(catalog, words, program)?.let(::saveVersion) }
     if (busy) androidx.compose.ui.window.Dialog(onDismissRequest = {}) { Surface(shape = MaterialTheme.shapes.extraLarge) { Box(Modifier.padding(32.dp)) { CircularProgressIndicator() } } }
 }
 

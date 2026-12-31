@@ -95,7 +95,7 @@ object MenuComposition {
 }
 
 object MenuArtworkPlanning {
-    fun recommendedPageCount(menu: DrinkMenu): Int = max(1, (menu.drinks.size + menu.selectedPosterStyle.pageCapacity - 1) / menu.selectedPosterStyle.pageCapacity)
+    fun recommendedPageCount(menu: DrinkMenu): Int = max(1, (menu.drinks.size + menu.shownPosterStyle.pageCapacity - 1) / menu.shownPosterStyle.pageCapacity)
     fun pages(menu: DrinkMenu, catalog: Catalog, l10n: L10n = L10n()): List<List<MenuDrink>> {
         if (menu.drinks.isEmpty()) return emptyList()
         if (menu.designOptions.longImage) return listOf(menu.drinks)
