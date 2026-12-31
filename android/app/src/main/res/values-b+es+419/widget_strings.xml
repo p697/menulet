@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_recovery_open">Abrir Menulet</string>
     <string name="app_name">Menulet</string>
+    <string name="widget_name">La copa de hoy</string>
+    <string name="widget_description">Una copa vacía cada día. Toca para llenarla.</string>
 </resources>

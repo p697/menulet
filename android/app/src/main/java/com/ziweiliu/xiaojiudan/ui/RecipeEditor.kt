@@ -162,10 +162,10 @@ import androidx.compose.foundation.rememberScrollState
                 }
             }
             if (draft.pending.any { it.parts != null }) item("parts") {
-                val ml = L10n.decimal(partSize)
+                val ml = draft.partSize(partSize)
                 val valid = ml != null && ml > 0 && draft.pending.all { it.parts == null || it.line().resolvedAmount(ml) != null }
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    InkTextField(partSize, { partSize = it.take(32) }, tr("一份等于多少 ml？"), Modifier.weight(1f), singleLine = true,
+                    InkTextField(partSize, { partSize = it.take(32) }, tr(if (draft.ounces) "一份等于多少 oz？" else "一份等于多少 ml？"), Modifier.weight(1f), singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                     RingIconButton(tr("好"), Icons.Outlined.Check, { if (valid) { edit(draft.resolveParts(ml!!, words)); partSize = "" } })
                 }

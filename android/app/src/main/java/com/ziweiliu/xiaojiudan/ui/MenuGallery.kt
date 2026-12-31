@@ -7,9 +7,12 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -42,7 +46,7 @@ import kotlin.math.*
  */
 @Composable internal fun MenuGallery(
     menus: List<DrinkMenu>, catalog: Catalog, programs: Map<String, PreparationProgram>,
-    selected: String?, onSelect: (String) -> Unit, onShelf: () -> Unit, onCreate: () -> Unit, onOpen: (String) -> Unit, onOrder: (String) -> Unit,
+    selected: String?, onSelect: (String) -> Unit, onWall: () -> Unit, onCreate: () -> Unit, onOpen: (String) -> Unit, onOrder: (String) -> Unit,
     onDrink: (RecipeSnapshot) -> Unit, onPaper: (DrinkMenu.Paper?) -> Unit, plus: PlusStore? = null, onSave: (String, MenuPosterStyle) -> Unit,
 ) {
     val words = LocalWords.current
@@ -121,9 +125,14 @@ import kotlin.math.*
         }.testTag("menus.print")) {
             val density = LocalDensity.current.density
             val across = maxWidth.value
-            // A sky or a drop starts where the screen does; anything else keeps clear of the clock.
+            // A sky or a drop starts where the screen does; anything else keeps clear of the clock and of the way back.
             fun runsUp(layout: MenuPageLayout) = own && (layout.template == MenuPosterStyle.dusk || layout.template == MenuPosterStyle.swatch)
-            fun top(layout: MenuPageLayout) = if (runsUp(layout)) 0f else bar / density
+            fun top(layout: MenuPageLayout): Float {
+                val clock = bar / density
+                // On a wide screen the way back stands beside the print.
+                val beside = (across - layout.width.toFloat() * min(across / layout.width.toFloat(), (maxHeight.value - clock) / min(layout.height, LONGEST).toFloat())) / 2
+                return if (runsUp(layout)) 0f else if (beside >= WAY_BACK) clock else clock + WAY_BACK
+            }
             fun room(layout: MenuPageLayout) = maxHeight.value - top(layout)
             // A long sheet keeps its readable top instead of shrinking a hundred names into one miniature.
             fun fit(layout: MenuPageLayout) = min(across / layout.width, room(layout) / min(layout.height, LONGEST)).toFloat()
@@ -184,6 +193,13 @@ import kotlin.math.*
                     }
                 }
             }
+            if (!sending) IconButton(onWall, Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = (bar / density).dp).size(WAY_BACK.dp)
+                .semantics { traversalIndex = -1f }.testTag("menus.back")) {
+                // Over a sky or a drop it lies on a scrap of the page, so it can be seen whatever is poured.
+                Box(Modifier.size(36.dp).background(if (runsUp(current.layout)) ink.paper.copy(alpha = .86f) else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, words.tr("返回"), tint = ink.ink)
+                }
+            }
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -222,7 +238,6 @@ import kotlin.math.*
                         DropdownMenuItem({ Text(words.tr("编辑酒单")) }, { showing = false; onOpen(menu.id) })
                         DropdownMenuItem({ Text(words.tr("新建酒单")) }, { showing = false; onCreate() }, Modifier.testTag("menus.new"))
                         DropdownMenuItem({ Text(words.tr("给朋友点酒")) }, { showing = false; onOrder(menu.id) })
-                        DropdownMenuItem({ Text(words.tr("酒单架")) }, { showing = false; onShelf() })
                         if (menus.size > 1 || pages.size > 1) {
                             DropdownMenuItem({ Text(words.tr("下一张")) }, { showing = false; turn(false, 1) })
                             DropdownMenuItem({ Text(words.tr("上一张")) }, { showing = false; turn(false, -1) })
@@ -238,6 +253,8 @@ import kotlin.math.*
     }
 }
 
+/** The room the way back takes under the clock, in dp. */
+internal const val WAY_BACK = 48f
 /** The tallest part of a sheet that is still shown whole, in the sheet's own units. */
 private const val LONGEST = 1060.0
 

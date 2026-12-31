@@ -43,12 +43,17 @@ class MenuletApplication : Application() {
         RecipeAssets(names, catalog, programs)
     }
 
+    /** Which drinks have a print of their own. The first page and whatever names its drink elsewhere both ask. */
+    internal val prints by lazy {
+        CoastArt.index(assets, recipes.catalog)
+        PaintShelf.load(read("Coast/pour.json"), read("cups.json"), read("Coast/rest.json"))
+    }
+
     val catalog by lazy {
         scope.async {
             val names = recipes.names
             val catalog = recipes.catalog
-            CoastArt.index(assets, catalog)
-            PaintShelf.load(read("Coast/pour.json"), read("Coast/rest.json"))
+            prints
             val tables = names.filter { it.startsWith("locale-") }.associate { name ->
                 name.removePrefix("locale-").removeSuffix(".json") to Json.decodeFromString<MutableMap<String, String>>(read(name))
             }.toMutableMap()

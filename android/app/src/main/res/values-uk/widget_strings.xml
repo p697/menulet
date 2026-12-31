@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_recovery_open">Відкрити Menulet</string>
     <string name="app_name">Menulet</string>
+    <string name="widget_name">Келих дня</string>
+    <string name="widget_description">Щодня порожній келих. Торкніться, щоб наповнити.</string>
 </resources>

@@ -93,7 +93,7 @@ class MenuletViewModel(application: Application) : AndroidViewModel(application)
     fun repaint(month: MonthPage, style: MenuPosterStyle) = notes.repaint(month, style)
 
     /** Today's drink, once it has been said. */
-    fun keepPick(pick: DailyPick) = notes.setPick(pick)
+    fun keepPick(pick: DailyPick, kept: DailyPick?) = notes.say(pick, kept)
 
     /** Takes the place of an evening still under way, so ask before calling it with one. */
     fun startEvening(night: PartyNight) = notes.setNight(night)

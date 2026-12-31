@@ -25,7 +25,7 @@ import kotlin.math.max
 
 /**
  * An original print by lamplight (iOS `NightPrint`): no sheet of paper and no light patch behind it on the dark page. Only for
- * the app's own night pages; what is shared, printed or put on the home screen keeps the day's print.
+ * the app's own night pages and its widget; what is shared or printed keeps the day's print.
  */
 internal object LampPlate {
     private const val LARGE = 700

@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -77,11 +78,11 @@ import java.time.format.TextStyle
                     Column(horizontalAlignment = Alignment.CenterHorizontally) { StyleName(style, on); PlusMark(style, owned) }
                 }, choose = repaint) }
                 item("words") {
-                    Text(when {
+                    BalancedText(when {
                         page.glasses.isEmpty() -> words.tr(if (isCurrent) "这个月还是空的，倒第一杯就开始画。" else "这个月没有倒过酒。")
                         isCurrent -> words.tr("倒过的、喝过的，都画在这一张上。")
                         else -> page.counted(words)
-                    }, line.padding(bottom = 8.dp), style = type.body(16f), color = ink.inkSoft)
+                    }, type.body(16f).copy(lineBreak = LineBreak.Heading), ink.inkSoft, line.padding(bottom = 8.dp))
                 }
                 items(page.glasses.asReversed()) { glass -> Glass(glass, line, open) }
             }
