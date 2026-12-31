@@ -46,7 +46,7 @@ class MenuletApplication : Application() {
     /** Which drinks have a print of their own. The first page and whatever names its drink elsewhere both ask. */
     internal val prints by lazy {
         CoastArt.index(assets, recipes.catalog)
-        PaintShelf.load(read("Coast/pour.json"), read("Coast/rest.json"))
+        PaintShelf.load(read("Coast/pour.json"), read("cups.json"), read("Coast/rest.json"))
     }
 
     val catalog by lazy {

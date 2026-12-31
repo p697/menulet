@@ -33,6 +33,14 @@ class PaintRandom(private var state: ULong) {
     }
 }
 
+/**
+ * What `scripts/android/cup_outlines.py` measured on a painted glass, in shares of its painted width: the middle and the width of its
+ * foot, the colour of the drink in it, and in `rows` two letters for each of 48 rows from the top, where the glass begins and ends.
+ * `grip` is half its rim, then in shares of its painted height how far down that lies, and the highest thing over the middle of the glass.
+ */
+@Serializable
+data class CupShape(val axis: Double, val stance: Double, val color: String, val rows: String, val grip: List<Double> = emptyList())
+
 /** What `scripts/animation/pour-masks/cut.py` measured on a print, in hundredths of its side. */
 @Serializable
 data class PaintCut(
@@ -44,6 +52,8 @@ data class PaintCut(
     val right: Double,
     /** The room inside the wall from the surface down: row, half width, middle, and how round a surface looks there. */
     val profile: List<List<Double>>,
+    /** Its outline, for a page of drinks. */
+    val shape: CupShape? = null,
 ) {
     fun halfWidth(row: Double) = measure(1, row)
     fun middle(row: Double) = measure(2, row)
@@ -76,9 +86,12 @@ data class PaintCut(
     }
 
     companion object {
-        /** `Coast/pour.json`. */
-        fun load(json: String): Map<String, PaintCut> =
-            Catalog.json.decodeFromString(MapSerializer(String.serializer(), serializer()), json)
+        /** `Coast/pour.json`, and with it `cups.json`. */
+        fun load(json: String, shapes: String? = null): Map<String, PaintCut> {
+            val cuts = Catalog.json.decodeFromString(MapSerializer(String.serializer(), serializer()), json)
+            val cups = shapes?.let { Catalog.json.decodeFromString(MapSerializer(String.serializer(), CupShape.serializer()), it) } ?: return cuts
+            return cuts.mapValues { (id, cut) -> cut.copy(shape = cups[id]) }
+        }
         internal val plain = PaintCut(50.0, 90.0, 10.0, 20.0, 80.0, listOf(listOf(20.0, 20.0, 50.0, .2), listOf(80.0, 20.0, 50.0, .2)))
     }
 }

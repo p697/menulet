@@ -162,6 +162,7 @@ private fun DrawScope.sample(style: MenuPosterStyle, paper: InkColors) {
             drawPath(shape(26f to 74f, 52f to 100f, 26f to 100f), hex("#F1E7D3"))
             drawPath(Path().apply { arcTo(Rect(52f, 87f, 78f, 113f), 180f, 180f, true); close() }, hex("#B7DAE1"))
         }
+        MenuPosterStyle.field, MenuPosterStyle.night, MenuPosterStyle.curtain, MenuPosterStyle.mobile, MenuPosterStyle.impasto, MenuPosterStyle.memphis -> SampleSheet(this).draw(style)
         // A painter that has just arrived shows a plain sheet until its own sample is drawn here.
         else -> {
             line(20f, 16f, 38f, ink, 3f); line(10f, 25f, 58f, soft)
