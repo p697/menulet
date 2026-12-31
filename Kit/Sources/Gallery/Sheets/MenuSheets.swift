@@ -32,6 +32,9 @@ enum MenuSheets {
             GallerySheet("colours-one-bottle") { Phone { ColourPreview(light: .ready, owned: ["whiskey"]) } },
             // A few that can be made stand there with their names.
             GallerySheet("colours-few") { Phone { ColourPreview(light: .ready, owned: ["gin", "campari", "sweet_vermouth", "tonic_water"]) } },
+            // The shelf up, with the card folded over it, and the same on a wide page.
+            GallerySheet("colours-shelf") { Phone { ColourPreview(light: .ready, owned: Sample.pantry.owned, shelving: true) } },
+            GallerySheet("colours-ready") { Phone { ColourPreview(light: .ready, owned: Sample.pantry.owned) } },
             // One's own makes an odd number.
             GallerySheet("colours-own") { Phone { ColourPreview(light: .creations, own: 1) } },
         ]
@@ -77,6 +80,7 @@ struct ColourPreview: View {
     var light = ColourLight.all
     var owned: Set<IngredientID> = []
     var own = 0
+    var shelving = false
 
     var body: some View {
         let mine = (0..<own).compactMap { index -> Recipe? in
@@ -87,7 +91,8 @@ struct ColourPreview: View {
         let catalog = Catalog(ingredients: Array(Sample.catalog.ingredients.values), products: Sample.catalog.products, recipes: Sample.catalog.recipes + mine)
         let menu = MenuBuilder(catalog: catalog).menu(for: Pantry(owned: owned), includesNonAlcoholic: true)
         ColourScreen(model: .init(drinks: menu.all, catalog: catalog), had: MenuPreview.favorites, opening: light,
-                     supply: ColourPantry(ready: menu.colourReady, pantry: Pantry(owned: owned), everyday: owned.isEmpty ? nil : 8), actions: .init())
+                     supply: ColourPantry(ready: menu.colourReady, pantry: Pantry(owned: owned), everyday: owned.isEmpty ? nil : 8),
+                     shelving: .constant(shelving), actions: .init())
     }
 }
 

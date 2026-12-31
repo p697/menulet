@@ -56,8 +56,12 @@ public struct ColourScreen: View {
     }
     /// The shelf is being searched, and has the page to itself.
     @State private var searching = false
-    /// How far a finger has the shelf's edge down from where it rests.
-    @State private var slid: CGFloat = 0
+    /// How far the shelf is up: 0 is its edge under the card, 1 the whole of it.
+    @State private var rise = 0.0
+    @State private var sheet = SheetHand()
+    @State private var isGliding = false
+    /// The rest of the shelf is laid out under its edge before a finger comes for it.
+    @State private var isShelfLaid = false
     @State private var bloom = 0.0
     /// Counts the drops let go of to be opened, for the fingertip.
     @State private var letGo = 0
@@ -83,6 +87,7 @@ public struct ColourScreen: View {
         self.supply = supply
         self.photo = photo
         _shelving = shelving
+        _rise = State(initialValue: shelving.wrappedValue ? 1 : 0)
         _picking = picking
         matches = ColourLight.matches(model, had: had, supply: supply)
         self.actions = actions
@@ -90,7 +95,7 @@ public struct ColourScreen: View {
 
     public var body: some View {
         Group {
-            if !typeSize.isAccessibilitySize { card } else if shelving { shelf } else { list }
+            if !typeSize.isAccessibilitySize { card } else if shelving { shelf() } else { list }
         }
         .foregroundStyle(theme.ink)
         .background(PaperBackground())
@@ -98,10 +103,10 @@ public struct ColourScreen: View {
             leaving = false
             bloom = 0
         }
-        .onChange(of: shelving, initial: true) { _, open in
-            guard open else { searching = false; stocked = []; return }
-            calm()
-            light = .ready
+        .onChange(of: shelving, initial: true) { before, open in
+            if open { calm(); light = .ready } else { searching = false; stocked = [] }
+            // Thrown there by a finger it is on its way already.
+            if before != open, rise != (open ? 1 : 0) { settle(open, speed: 0) }
         }
         .onDisappear { hand = nil; calm() }
         .onChange(of: light) { stocked = [] }
@@ -114,81 +119,104 @@ public struct ColourScreen: View {
     // MARK: The card
 
     private var card: some View {
-        PaintPage { page in
-            let count = model.swatches.count
-            // Standing half open, the card lies flat under the hand and the drink it points at stands above the fold.
-            let flat = page.bend.map { $0.upperBound + 12 } ?? Self.head
-            // The page alone settles the columns, as if the whole card lay on it. A light, a ledge or the shelf only makes the
-            // sheet step back.
-            let columns = ColourGrid(count: count, in: Self.area(page.size.width, from: flat, to: page.size.height - Self.foot)).columns
-            // With the shelf open it is the shelf that lies flat, and the card goes above the fold.
-            let shelfTop = page.bend?.lowerBound ?? Self.head + max(132, page.size.height * 0.38)
-            let area = shelving ? Self.area(page.size.width, from: Self.head, to: min(page.size.height - Self.foot, shelfTop + slid) - 6)
-                : Self.area(page.size.width, from: flat, to: page.size.height - ledgeHeight + slid)
-            let grid = ColourGrid(count: count, in: area, columns: columns)
-            let drops = order.drops(model, had: lit, on: grid)
-            let chosen = touch.chosen.flatMap { drops.indices.contains($0) ? selectedRecipe(drops[$0]) : nil }
-            VStack(alignment: .leading, spacing: 0) {
-                if !filling {
-                    heading(chosen, glimpse: page.bend == nil || shelving).padding(.horizontal, 19).frame(height: Self.head, alignment: .topLeading)
-                    Spacer(minLength: 0)
-                }
-                if shelving {
-                    // Being searched it takes the whole page over the card, so that neither the keyboard nor the card is in its way.
-                    shelf.frame(height: max(1, filling ? page.size.height : page.size.height - (page.bend?.upperBound ?? shelfTop) - slid))
-                        .transition(reduceMotion ? .opacity : .move(edge: .bottom))
-                } else {
-                    ledge.frame(height: ledgeHeight - slid, alignment: .top)
-                }
+        PaintPage { page in Rising(rise: rise, hand: sheet) { rise in card(page, rise: rise) } }
+    }
+
+    private struct Place { let grid: ColourGrid, top, high, low: CGFloat }
+
+    /// Where the card and the shelf's edge are when the shelf is that far up.
+    private func place(on page: PaintFrame, rise: Double) -> Place {
+        let count = model.swatches.count
+        // Standing half open, the card lies flat under the hand and the drink it points at stands above the fold.
+        let flat = page.bend.map { $0.upperBound + 12 } ?? Self.head
+        // The page alone settles the rows, as if the whole card lay on it. A light, a ledge or the shelf only makes the sheet step back.
+        let rows = ColourGrid(count: count, in: Self.area(page.size.width, from: flat, to: page.size.height - Self.foot)).rows
+        // With the shelf open it is the shelf that lies flat, and the card goes above the fold.
+        let high = Self.high(page, count: count, rows: rows), low = page.size.height - ShelfEdge.height
+        let near = ColourGrid(count: count, in: Self.area(page.size.width, from: flat, to: page.size.height - ledgeHeight), rows: rows)
+        return Place(grid: rise == 0 ? near : near.moved(to: high.grid, by: min(max(rise, 0), 1)), top: low + (high.top - low) * rise, high: high.top, low: low)
+    }
+
+    @ViewBuilder private func card(_ page: PaintFrame, rise: Double) -> some View {
+        let place = place(on: page, rise: rise), grid = place.grid
+        let drops = order.drops(model, had: lit, on: grid)
+        let chosen = touch.chosen.flatMap { drops.indices.contains($0) ? selectedRecipe(drops[$0]) : nil }
+        VStack(alignment: .leading, spacing: 0) {
+            if !filling {
+                heading(chosen, glimpse: page.bend == nil || shelving).padding(.horizontal, 19).frame(height: Self.head, alignment: .topLeading)
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(alignment: .top) {
-                if let bend = page.bend, !shelving { upright(chosen).frame(height: max(1, bend.lowerBound - Self.head - 12)).padding(.top, Self.head) }
-            }
-            .opacity(leaving ? 0 : 1)
-            .background {
-                Color.clear.contentShape(.rect)
-                    .gesture(slide(grid, drops: drops))
-                    .accessibilityHidden(true)
-            }
-            .background {
-                GeometryReader { sheet in
-                    let corner = sheet.frame(in: .global).origin
-                    let shift = CGPoint(x: page.origin.x - corner.x, y: page.origin.y - corner.y)
-                    ColourCard(drops, grid: grid.moved(by: shift), touch: touch.moved(by: shift), lift: lift, mine: included == nil ? 0 : 1, bloom: bloom)
-                        // A page of another shape has another arrangement: the two cross over instead of jumping.
-                        .id(grid.columns).transition(.opacity)
-                        .animation(glides && !reduceMotion ? .interactiveSpring(response: 0.16, dampingFraction: 0.86) : nil, value: touch.point)
-                        .mask { LinearGradient(colors: [isOpenSpread ? .clear : .black, .black], startPoint: direction == .rightToLeft ? .leading : .trailing,
-                                               endPoint: UnitPoint(x: direction == .rightToLeft ? 0.06 : 0.94, y: 0.5)) }
-                }
-                .environment(\.layoutDirection, .leftToRight)
-                .ignoresSafeArea()
-            }
-            .onChange(of: grid) { _, _ in calm() }
-            // The system may take the finger for itself, along the edges above all.
-            .onChange(of: pressing) { _, down in
-                guard !down else { return }
-                Task { if hand != nil, !pressing { hand = nil; calm() } }
-            }
-            .overlay {
-                if picking && touch.chosen == nil {
-                    ForEach(pickedIDs, id: \.self) { id in
-                        if let i = drops.firstIndex(where: { $0.id == id }), let pos = pickedIDs.firstIndex(of: id) {
-                            Text(verbatim: String(pos + 1)).font(InkFont.item(13)).lineLimit(1).minimumScaleFactor(0.55)
-                                .frame(width: grid.cell * 0.82, height: grid.cell * 0.82)
-                                .background { Circle().fill(theme.paper).stroke(theme.ink, lineWidth: 1.2) }
-                                .position(grid.center(of: i)).allowsHitTesting(false).accessibilityHidden(true)
-                        }
-                    }
-                }
-            }
-            .overlay { bands(in: area) }
-            .overlay { marks(grid, drops: drops) }
-            .task(id: Arrival(light: light, count: included?.count ?? -1, shelving: shelving)) { await arrive(grid, drops: drops) }
-            .sensoryFeedback(.selection, trigger: touch.chosen) { _, new in new != nil && hand != nil }
-            .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: letGo)
+            ledge.frame(height: ledgeHeight, alignment: .top).opacity(max(0, 1 - rise * 5)).allowsHitTesting(rise == 0).accessibilityHidden(rise != 0)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .top) { if light == .ready || shelving, !picking { shelf(on: page, place, rise: rise).transition(.opacity) } }
+        .background(alignment: .top) {
+            if let bend = page.bend, !shelving { upright(chosen).frame(height: max(1, bend.lowerBound - Self.head - 12)).padding(.top, Self.head) }
+        }
+        .opacity(leaving ? 0 : 1)
+        .background {
+            Color.clear.contentShape(.rect)
+                .gesture(slide(grid, drops: drops))
+                .accessibilityHidden(true)
+        }
+        .background {
+            GeometryReader { sheet in
+                let corner = sheet.frame(in: .global).origin
+                let shift = CGPoint(x: page.origin.x - corner.x, y: page.origin.y - corner.y)
+                ColourCard(drops, grid: grid.moved(by: shift), touch: touch.moved(by: shift), lift: lift, mine: included == nil ? 0 : 1, bloom: bloom)
+                    // A page of another shape has another arrangement: the two cross over instead of jumping.
+                    .id(grid.rows).transition(.opacity)
+                    .animation(glides && !reduceMotion ? .interactiveSpring(response: 0.16, dampingFraction: 0.86) : nil, value: touch.point)
+                    .mask { LinearGradient(colors: [isOpenSpread ? .clear : .black, .black], startPoint: direction == .rightToLeft ? .leading : .trailing,
+                                           endPoint: UnitPoint(x: direction == .rightToLeft ? 0.06 : 0.94, y: 0.5)) }
+            }
+            .environment(\.layoutDirection, .leftToRight)
+            .ignoresSafeArea()
+        }
+        .onChange(of: grid) { _, _ in if touch.chosen != nil || lift != 0 { calm() } }
+        // The system may take the finger for itself, along the edges above all.
+        .onChange(of: pressing) { _, down in
+            guard !down else { return }
+            Task { if hand != nil, !pressing { hand = nil; calm() } }
+        }
+        .overlay { if picking, touch.chosen == nil { numbers(grid, drops: drops) } }
+        // Sorted by colour, for those who listen; not again for every step of the shelf.
+        .overlay { if rise == 0 || rise == 1 { bands(in: grid.bounds) } }
+        .overlay { marks(grid, drops: drops).opacity(max(0, 1 - rise * 4)) }
+        .task(id: Arrival(light: light, count: included?.count ?? -1, shelving: shelving)) { await arrive(grid, drops: drops) }
+        .sensoryFeedback(.selection, trigger: touch.chosen) { _, new in new != nil && hand != nil }
+        .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: letGo)
+    }
+
+    /// One sheet from its edge down. Being searched it takes the whole page over the card, so that neither the keyboard nor the card
+    /// is in its way.
+    private func shelf(on page: PaintFrame, _ place: Place, rise: Double) -> some View {
+        shelf(rise: rise).frame(height: max(1, filling ? page.size.height : page.size.height - place.high))
+            .offset(y: filling ? 0 : place.top)
+            .frame(maxHeight: .infinity, alignment: .top).clipped()
+            .onChange(of: place.low - place.high, initial: true) { _, way in sheet.way = way }
+    }
+
+    /// The order the drinks for a menu were picked in.
+    private func numbers(_ grid: ColourGrid, drops: [ColourDrop]) -> some View {
+        ForEach(pickedIDs, id: \.self) { id in
+            if let i = drops.firstIndex(where: { $0.id == id }), let pos = pickedIDs.firstIndex(of: id) {
+                Text(verbatim: String(pos + 1)).font(InkFont.item(13)).lineLimit(1).minimumScaleFactor(0.55)
+                    .frame(width: grid.cell * 0.82, height: grid.cell * 0.82)
+                    .background { Circle().fill(theme.paper).stroke(theme.ink, lineWidth: 1.2) }
+                    .position(grid.center(of: i)).allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// Where the shelf stands when it is up, and the card above it. The card lies as wide there as before, folded or not, whichever
+    /// leaves its drops larger, and the shelf comes up to it.
+    private static func high(_ page: PaintFrame, count: Int, rows: Int) -> (top: CGFloat, grid: ColourGrid) {
+        let room = area(page.size.width, from: head, to: (page.bend?.lowerBound ?? head + max(160, page.size.height * 0.38)) - 8)
+        let flat = ColourGrid(count: count, in: room, rows: rows), folded = ColourGrid(count: count, in: room, rows: rows, folded: true)
+        let grid = folded.cell > flat.cell ? folded : flat
+        if let bend = page.bend { return (bend.upperBound, grid) }
+        return (head + grid.bounds.height + 14, grid.moved(by: CGPoint(x: 0, y: room.minY - grid.bounds.minY)))
     }
 
     private static let head: CGFloat = 64
@@ -219,7 +247,7 @@ public struct ColourScreen: View {
     private var ledgeHeight: CGFloat {
         guard !picking else { return Self.foot }
         let height: CGFloat = switch light {
-        case .ready: 98
+        case .ready: ShelfEdge.height
         case .mine, .creations: 54
         default: Self.foot
         }
@@ -237,7 +265,9 @@ public struct ColourScreen: View {
                     EverydayOffer(supply: supply, actions: actions.shelf, stocked: $stocked, isOneLine: true) { answeredEveryday = true }
                 }
                 switch light {
-                case .ready: ShelfLedge(ingredients: shelved, supply: supply, slide: slideShelf) { withAnimation(spring) { shelving = true } }
+                case .ready:
+                    // On the card the shelf's own edge lies here.
+                    if typeSize.isAccessibilitySize { ShelfLedge(ingredients: shelved, supply: supply) { shelving = true } } else { Color.clear }
                 case .mine: way(L10n.tr("翻翻每一杯的记录"), "journal", actions.journal)
                 case .creations:
                     HStack(spacing: 0) {
@@ -264,10 +294,14 @@ public struct ColourScreen: View {
         return model.pans + supply.owned.subtracting(known).subtracting(Pantry.staples).sorted().compactMap { model.catalog[$0] }
     }
 
-    private var shelf: some View {
+    private func shelf(rise: Double = 1) -> some View {
         PaintShelf(ingredients: shelved, supply: supply, suggested: supply.next.flatMap { model.catalog[$0.ingredient] }, photo: photo,
-                   searching: $searching.animation(spring), stocked: $stocked, answeredEveryday: $answeredEveryday, slide: slideShelf,
-                   actions: actions.shelf) { withAnimation(spring) { shelving = false } }
+                   rise: rise, isGliding: isGliding, isLaid: isShelfLaid || rise > 0, searching: $searching.animation(spring), stocked: $stocked,
+                   answeredEveryday: $answeredEveryday, slide: slideShelf, actions: actions.shelf, open: { shelving = true }) { shelving = false }
+            .task {
+                try? await Task.sleep(for: .milliseconds(700))
+                if !Task.isCancelled { isShelfLaid = true }
+            }
     }
 
     /// Whether the finger has set off from where it came down.
@@ -349,21 +383,36 @@ public struct ColourScreen: View {
         }
     }
 
-    /// The ledge comes up with the finger and the open shelf goes down with it. Let go far or fast enough it goes the rest of the way.
+    /// The shelf goes with the finger, point for point, from wherever it is just then. Let go far or fast enough it goes the rest of
+    /// the way at the speed it has; past either end it grows heavy.
     private func slideShelf(_ slide: ShelfSlide) {
-        let way: CGFloat = shelving ? 1 : -1
+        guard !leaving, sheet.way > 0 else { return }
         switch slide {
         case .moved(let down):
-            guard !leaving else { return }
-            let gone = max(0, down * way)
-            // Opening, there is only paper under the ledge, so it grows heavier.
-            slid = way * (shelving ? gone : 150 * (1 - exp(-gone / 150)))
-        case .let(let down, let speed):
-            guard slid != 0 else { return }
-            withAnimation(spring) {
-                slid = 0
-                if down * way > 56 || speed * way > 500 { shelving = way < 0 }
-            }
+            if sheet.held == nil { sheet.held = (sheet.rise, down) }
+            guard let held = sheet.held else { return }
+            let free = held.rise - (down - held.down) / sheet.way
+            func heavy(_ over: Double) -> Double { let end = 46 / sheet.way; return end * (1 - exp(-over / end)) }
+            rise = free > 1 ? 1 + heavy(free - 1) : free < 0 ? -heavy(-free) : free
+        case .let(_, let speed):
+            guard sheet.held != nil else { return }
+            sheet.held = nil
+            let thrown = rise - speed / sheet.way * 0.18
+            let open = abs(speed) > 350 ? speed < 0 : thrown > 0.5
+            settle(open, speed: -speed / sheet.way)
+            if shelving != open { shelving = open }
+        }
+    }
+
+    /// `speed` is the finger's, in whole ways a second.
+    private func settle(_ open: Bool, speed: Double) {
+        let end = open ? 1.0 : 0, rest = end - sheet.rise
+        // Told to go where it is, it only gives up the little it was pulled past the end.
+        let push = abs(rest) < 0.02 ? 0 : min(max(speed / rest, -12), 30)
+        isGliding = !reduceMotion
+        withAnimation(reduceMotion ? nil : .interpolatingSpring(duration: 0.4, bounce: 0.06, initialVelocity: push)) { rise = end } completion: {
+            // Caught on the way, it is in a hand again.
+            if sheet.held == nil { isGliding = false }
         }
     }
 
@@ -548,10 +597,8 @@ public struct ColourScreen: View {
         return Button {
             guard !on else { return }
             calm()
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.38)) {
-                light = item
-                shelving = false
-            }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.38)) { light = item }
+            shelving = false
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Text(verbatim: item.title).font(on ? InkFont.display(25) : InkFont.body(18))
@@ -634,19 +681,43 @@ public struct ColourScreen: View {
 
     /// The card's order, worked out again only when the drinks or its columns change.
     @MainActor private final class Order {
-        private var edition: UUID?, had: Set<String> = [], columns = 0, drops: [ColourDrop] = []
+        private var edition: UUID?, had: Set<String> = [], rows = 0, drops: [ColourDrop] = []
 
         /// Without a light to say what is `had`, the last one still holds: its drops keep their paint while the others get theirs back.
         func drops(_ model: MenuScreen.Model, had lit: Set<String>?, on grid: ColourGrid) -> [ColourDrop] {
-            let had = lit ?? self.had, columns = grid.columns
-            if model.edition != edition || had != self.had || columns != self.columns {
-                (edition, self.had, self.columns) = (model.edition, had, columns)
+            let had = lit ?? self.had, rows = grid.rows
+            if model.edition != edition || had != self.had || rows != self.rows {
+                (edition, self.had, self.rows) = (model.edition, had, rows)
                 drops = ColourDrop.arranged(model.swatches.map {
                     ColourDrop(id: $0.id, colors: $0.look.colors.map(RGB.init(hex:)), had: had.contains($0.id))
                 }, on: grid)
             }
             return drops
         }
+    }
+}
+
+/// What a hand on the shelf needs to know: how far up it is at this moment, also between two places, and how far it can go.
+@MainActor private final class SheetHand {
+    var rise = 0.0
+    var way: CGFloat = 0
+    var held: (rise: Double, down: CGFloat)?
+}
+
+/// Lays its content out again for every step of the way, instead of leaving each part to find its own.
+private struct Rising<Content: View>: View, Animatable {
+    var rise: Double
+    let hand: SheetHand
+    @ViewBuilder let content: (Double) -> Content
+
+    nonisolated var animatableData: Double {
+        get { rise }
+        set { rise = newValue }
+    }
+
+    var body: some View {
+        let _ = hand.rise = rise
+        content(rise)
     }
 }
 

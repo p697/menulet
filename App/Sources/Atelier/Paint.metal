@@ -444,11 +444,11 @@ float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
 // how much of it is painted.
 [[ stitchable ]] half4 paintColours(float2 position, half4 color, device const float *a, int count, texture2d<half> image) {
     using namespace paint;
-    if (count < 21) { return color; }
+    if (count < 24) { return color; }
     constexpr sampler exact(coord::normalized, address::clamp_to_edge, filter::nearest);
     const float2 size = float2(a[0], a[1]), origin = float2(a[2], a[3]);
     const float cell = a[4];
-    const int columns = int(a[5]), total = int(a[6]);
+    const int rows = int(a[5]), total = int(a[6]);
     const float2 touch = float2(a[7], a[8]);
     const float lift = a[9], mine = a[10], night = a[11], scale = a[12];
     const int chosen = int(a[13]);
@@ -476,19 +476,26 @@ float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
     const float ragged = (grain(q * 3.1f) - .5f) * .10f + (grain(q * 9) - .5f) * .035f;
     const float cloud = grain(q * 2.1f + 40) * .65f + grain(q * 6.3f + 7) * .35f;
 
-    const int rows = max(1, (total + columns - 1) / columns);
-    const float top = floor(q.y - .5f);
-    for (int k = 0; k < 4; k++) {
-        const float y = top + (k >> 1);
-        if (y < 0 || y >= rows) { continue; }
+    // Rows go two by two, and folded each two are one: see `ColourGrid`.
+    const float fold = a[21], width = a[22] / cell, couple = a[23] / cell;
+    const int nearby = int(floor(q.y / couple - .5f));
+    float cover = 0;
+    for (int k = 0; k < 8; k++) {
+        const int row = (nearby + (k >> 2)) * 2 + ((k >> 1) & 1), partner = row ^ 1;
+        if (row < 0 || row >= rows) { continue; }
+        const float y = (row / 2 + .5f + (row < partner ? -.25f : .25f) * (1 - fold)) * couple;
+        if (abs(q.y - y) > .8f) { continue; }
         // Some rows hold a drop less than others and space them wider, so that any number makes a whole sheet.
-        const int first = int(y) * total / rows, held = (int(y) + 1) * total / rows - first;
-        const float pitch = float(columns) / max(held, 1);
-        const float2 c = float2(floor(q.x / pitch - .5f) + (k & 1), y);
-        if (c.x < 0 || c.x >= held) { continue; }
+        const int first = row * total / rows, own = max(1, (row + 1) * total / rows - first);
+        const int other = partner < rows ? (partner + 1) * total / rows - partner * total / rows : 0;
+        const bool begins = own > other || (own == other && row < partner);
+        const float start = width * mix(.5f / own, other > 0 ? (begins ? .5f : 1.5f) / (own + other) : .5f / own, fold);
+        const float pitch = width * mix(1.f / own, other > 0 ? 2.f / (own + other) : 1.f / own, fold);
+        const float2 c = float2(floor((q.x - start) / pitch) + (k & 1), row);
+        if (c.x < 0 || c.x >= own) { continue; }
         const int n = first + int(c.x);
         const float s = hash(c + 3.1f), s2 = hash(c * 1.7f + 11.f), s3 = hash(c.yx * 2.3f + 5.f);
-        const float2 center = float2((c.x + .5f) * pitch, y + .5f) + (float2(s, s2) - .5f) * .16f;
+        const float2 center = float2(start + c.x * pitch, y) + (float2(s, s2) - .5f) * .16f;
         const float2 v = q - center;
         if (dot(v, v) > .50f) { continue; }
         const float angle = atan2(v.y, v.x);
@@ -510,7 +517,7 @@ float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
 
         const float3 low = float3(image.sample(exact, slot / sheet).rgb), high = float3(image.sample(exact, (slot + float2(0, band)) / sheet).rgb);
         // Paint dries off the drinks not yet had, one after another across the sheet.
-        const float order = clamp(mine * 1.9f - (c.x / columns * .35f + float(n) / total * .45f + s * .1f), 0.f, 1.f);
+        const float order = clamp(mine * 1.9f - (c.x / own * .35f + float(n) / total * .45f + s * .1f), 0.f, 1.f);
         const float full = mix(1.f, state.x, smoothstep(0.f, 1.f, order)) * state.y;
         if (full < .004f) { continue; }
         const float edge = d - r * (.55f + .45f * full) + ragged * .55f;
@@ -524,8 +531,8 @@ float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
         float den = m * (.86f + .48f * (cloud - .5f) + .32f * smoothstep(-.35f, .35f, v.y) - .12f * bare) + pooled * m * (.46f + .4f * pale);
         den *= (1 + tooth * .36f) * full;
         col *= pow(max(tone, .02f), max(den, 0.f));
+        cover = max(cover, m * full);
     }
-
 
     // The chosen drop runs until its colour is the page.
     if (bloom > 0 && chosen >= 0) {
@@ -541,7 +548,9 @@ float3 thin(float3 c, float b) { return pow(max(c, .004f), b); }
 
     const float2 middle = mix(size * float2(.5, .44), touch, lift * .75f);
     const float far = length((position - middle) / unit * float2(1.15, .82));
-    const float3 lamp = float3(1, .835, .60) * (exp(-far * far * 3.1f) * 1.02f + .05f) + float3(.026, .040, .046);
+    // By night the lamp is turned down on the paper and stays on the paint, or the palest would be lost in its light.
+    const float glow = exp(-far * far * 3.1f);
+    const float3 lamp = mix(float3(1, .835, .60) * (glow * .46f + .05f), float3(1, .90, .74) * (glow * .42f + .56f), cover) + float3(.026, .040, .046);
     const float warm = grain(p * 1.4f + 3) * .5f + smoothstep(.1f, 1.7f, p.y + p.x * .3f) * .5f;
     col *= mix(mix(float3(1), sky, warm * .75f), lamp, night);
     col += (fine - .5f) * .006f;

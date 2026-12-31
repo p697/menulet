@@ -77,12 +77,14 @@ enum ShelfSlide {
 private struct ShelfDrag: ViewModifier {
     let slide: (ShelfSlide) -> Void
     let mask: GestureMask
+    /// On its way by itself it stops under the first touch.
+    let isGliding: Bool
     @GestureState private var held = false
     @State private var last = (down: CGFloat.zero, speed: CGFloat.zero)
 
     func body(content: Content) -> some View {
         content.highPriorityGesture(
-            DragGesture(minimumDistance: 10, coordinateSpace: .global)
+            DragGesture(minimumDistance: isGliding ? 0 : 10, coordinateSpace: .global)
                 .updating($held) { _, held, _ in held = true }
                 .onChanged {
                     last = ($0.translation.height, $0.velocity.height)
@@ -95,9 +97,14 @@ private struct ShelfDrag: ViewModifier {
 }
 
 private extension View {
-    func slidesShelf(_ slide: @escaping (ShelfSlide) -> Void, including mask: GestureMask = .all) -> some View {
-        modifier(ShelfDrag(slide: slide, mask: mask))
+    func slidesShelf(_ slide: @escaping (ShelfSlide) -> Void, including mask: GestureMask = .all, isGliding: Bool) -> some View {
+        modifier(ShelfDrag(slide: slide, mask: mask, isGliding: isGliding))
     }
+}
+
+/// What of the closed shelf lies under the card: its head and one row of what is there.
+enum ShelfEdge {
+    static let height: CGFloat = 98
 }
 
 /// How the shelf is divided, by where each thing stands at home.
@@ -132,6 +139,11 @@ struct PaintShelf: View {
     let supply: ColourPantry
     let suggested: Ingredient?
     let photo: ShelfPhoto?
+    /// How far it is up: at 0 only its edge shows, which is the way in; at 1 all of it does.
+    var rise = 1.0
+    var isGliding = false
+    /// What is still under the edge may wait until somebody could come for it.
+    var isLaid = true
     /// Looking one up; the page around makes room for that.
     @Binding var searching: Bool
     @Binding var stocked: [IngredientID]
@@ -140,6 +152,7 @@ struct PaintShelf: View {
     /// The shelf goes along with a finger on its head, and is told how it was let go.
     let slide: (ShelfSlide) -> Void
     let actions: ShelfActions
+    var open: () -> Void = {}
     let close: () -> Void
 
     @State private var part = ShelfPart.spirit
@@ -168,14 +181,19 @@ struct PaintShelf: View {
                 case .found: found(photo)
                 }
             } else {
-                parts
-                pans
-                foot
+                Group {
+                    parts
+                    if isLaid { pans } else { Spacer(minLength: 0) }
+                    foot
+                }
+                .opacity(min(max(rise * 1.7 - 0.25, 0), 1)).allowsHitTesting(isUp).accessibilityHidden(!isUp)
             }
         }
+        .overlay(alignment: .top) { if rise < 1, photo == nil { edge } }
         .buttonStyle(.plain).foregroundStyle(theme.ink)
         .frame(maxWidth: 820).frame(maxWidth: .infinity)
-        .background(PaperBackground())
+        // One sheet, lying on the card's.
+        .background { PaperBackground().shadow(color: .black.opacity(theme.isNight ? 0.5 : 0.13), radius: 7, y: -2).mask { Rectangle().padding(.top, -20) } }
         .modifier(KeyboardRoom(covered: $keyboard))
         .onChange(of: searching) { _, on in if !on { query = ""; writing = false } }
         .onChange(of: supply.ready.count) { before, now in gain(now - before) }
@@ -197,47 +215,84 @@ struct PaintShelf: View {
         withAnimation(reduced ? nil : .easeOut(duration: 0.2)) { gained = more }
     }
 
+    // MARK: Edge
+
+    private var isUp: Bool { rise > 0.5 }
+    /// 0–1 as the words of the edge give way to those of the open shelf.
+    private var turned: Double { min(max(rise * 2.6 - 0.3, 0), 1) }
+    private var own: [Ingredient] { ingredients.filter { supply.owned.contains($0.id) } }
+
+    /// What shows of the closed shelf, over the place where the parts will be: a row of what is there.
+    private var edge: some View {
+        let own = own
+        return Button(action: open) {
+            ShelfRow(ingredients: ingredients, own: own).padding(.top, 50).frame(height: ShelfEdge.height, alignment: .top).contentShape(.rect)
+        }
+        .opacity(1 - min(max(rise * 3, 0), 1))
+        .slidesShelf(slide, isGliding: isGliding)
+        .allowsHitTesting(!isUp)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L10n.tr("酒架") + L10n.listSeparator + L10n.count("{0} 样材料", own.count))
+        .accessibilityHint(L10n.tr("打开")).accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("colours.shelf").accessibilityHidden(isUp)
+    }
+
     // MARK: Header
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 9) {
             Text(L10n.tr("酒架")).font(InkFont.display(24)).accessibilityAddTraits(.isHeader)
-            Text(L10n.count("能调 {0} 杯", supply.ready.count)).font(InkFont.body(16)).foregroundStyle(theme.inkSoft)
-                .contentTransition(.numericText()).accessibilityIdentifier("shelf.count")
+            ZStack(alignment: .leadingFirstTextBaseline) {
+                Text(L10n.count("能调 {0} 杯", supply.ready.count))
+                    .contentTransition(.numericText()).accessibilityIdentifier("shelf.count").opacity(turned)
+                if turned < 1 {
+                    let count = own.count
+                    Text(count == 0 ? L10n.tr("还空着，拍一张就能填满") : L10n.count("{0} 样材料", count)).opacity(1 - turned).accessibilityHidden(true)
+                }
+            }
+            .font(InkFont.body(16)).foregroundStyle(theme.inkSoft)
             if gained != 0 {
                 Text(verbatim: gained > 0 ? "+\(gained)" : "\(gained)").font(InkFont.item(17)).foregroundStyle(theme.accent)
                     .transition(.opacity).accessibilityHidden(true)
             }
             Spacer(minLength: 0)
-            if photo == nil {
-                Button { choosingPhoto = true } label: {
-                    Image(systemName: "camera").font(.system(size: 19)).frame(width: 44, height: 44).contentShape(.rect)
-                }
-                .accessibilityLabel(L10n.tr("拍一张，认出有哪些酒")).accessibilityIdentifier("shelf.camera")
-                .paperMenu(L10n.tr("把酒放进来"), isPresented: $choosingPhoto) {
-                    if let takePhoto = actions.takePhoto {
-                        Button(L10n.tr("拍一张"), systemImage: "camera", action: takePhoto).accessibilityIdentifier("shelf.take")
-                    }
-                    Button(L10n.tr("从相册选"), systemImage: "photo", action: actions.choosePhoto).accessibilityIdentifier("shelf.choose")
-                    Button(L10n.tr("从别的 App 搬过来"), systemImage: "square.and.arrow.down", action: actions.bringList)
-                        .accessibilityIdentifier("shelf.import")
-                }
+            ZStack(alignment: .trailingFirstTextBaseline) {
+                HStack(alignment: .firstTextBaseline, spacing: 9) { tools }.opacity(turned)
+                if turned < 1 { Text(L10n.tr("打开")).font(InkFont.body(15)).foregroundStyle(theme.accent).opacity(1 - turned).accessibilityHidden(true) }
             }
-            Group {
-                if isReading {
-                    InkCloseButton(action: actions.closePhoto)
-                } else {
-                    Button { photo == nil ? close() : actions.closePhoto() } label: {
-                        Text(photo == nil ? L10n.tr("好了") : L10n.tr("看全部")).font(InkFont.item(17))
-                            .frame(minWidth: 44, minHeight: 44).contentShape(.rect)
-                    }
-                }
-            }
-            .accessibilityIdentifier("pan.done")
         }
         .lineLimit(1).minimumScaleFactor(0.7)
-        .padding(.horizontal, 19).frame(minHeight: 52)
-        .contentShape(.rect).slidesShelf(slide, including: photo == nil && !searching ? .all : .subviews)
+        .padding(.horizontal, 19).frame(height: typeSize.isAccessibilitySize ? nil : 52).frame(minHeight: 52)
+        .contentShape(.rect).slidesShelf(slide, including: photo == nil && !searching ? .all : .subviews, isGliding: isGliding)
+        .accessibilityHidden(!isUp)
+    }
+
+    @ViewBuilder private var tools: some View {
+        if photo == nil {
+            Button { choosingPhoto = true } label: {
+                Image(systemName: "camera").font(.system(size: 19)).frame(width: 44, height: 44).contentShape(.rect)
+            }
+            .accessibilityLabel(L10n.tr("拍一张，认出有哪些酒")).accessibilityIdentifier("shelf.camera")
+            .paperMenu(L10n.tr("把酒放进来"), isPresented: $choosingPhoto) {
+                if let takePhoto = actions.takePhoto {
+                    Button(L10n.tr("拍一张"), systemImage: "camera", action: takePhoto).accessibilityIdentifier("shelf.take")
+                }
+                Button(L10n.tr("从相册选"), systemImage: "photo", action: actions.choosePhoto).accessibilityIdentifier("shelf.choose")
+                Button(L10n.tr("从别的 App 搬过来"), systemImage: "square.and.arrow.down", action: actions.bringList)
+                    .accessibilityIdentifier("shelf.import")
+            }
+        }
+        Group {
+            if isReading {
+                InkCloseButton(action: actions.closePhoto)
+            } else {
+                Button { photo == nil ? close() : actions.closePhoto() } label: {
+                    Text(photo == nil ? L10n.tr("好了") : L10n.tr("看全部")).font(InkFont.item(17))
+                        .frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+                }
+            }
+        }
+        .accessibilityIdentifier("pan.done")
     }
 
     private var parts: some View {
@@ -620,11 +675,27 @@ private struct PhotoReading: View {
     }
 }
 
-/// The foot of the card in the light of what is at home: the front of the shelf, and the way in.
+/// What is at home side by side, or empty places while there is nothing. It runs off the edge of the page without making the page any wider.
+private struct ShelfRow: View {
+    let ingredients, own: [Ingredient]
+
+    var body: some View {
+        Color.clear.frame(height: 47).overlay(alignment: .leading) {
+            HStack(spacing: 5) {
+                ForEach(own.isEmpty ? Array(ingredients.prefix(24)) : Array(own.prefix(24))) { ingredient in
+                    ShelfPan(ingredient: ingredient, wet: !own.isEmpty).frame(width: 46, height: 43)
+                }
+            }
+            .fixedSize().padding(.leading, 14)
+        }
+        .clipped()
+    }
+}
+
+/// In the largest type the shelf is a page of its own, and this is the way to it.
 struct ShelfLedge: View {
     let ingredients: [Ingredient]
     let supply: ColourPantry
-    let slide: (ShelfSlide) -> Void
     let open: () -> Void
     @Environment(\.inkTheme) private var theme
 
@@ -639,21 +710,11 @@ struct ShelfLedge: View {
                     Text(L10n.tr("打开")).font(InkFont.body(15)).foregroundStyle(theme.accent)
                 }
                 .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 19).frame(minHeight: 34)
-                // Runs off the edge of the page without making the page any wider.
-                Color.clear.frame(height: 47).overlay(alignment: .leading) {
-                    HStack(spacing: 5) {
-                        ForEach(own.isEmpty ? Array(ingredients.prefix(24)) : Array(own.prefix(24))) { ingredient in
-                            ShelfPan(ingredient: ingredient, wet: !own.isEmpty).frame(width: 46, height: 43)
-                        }
-                    }
-                    .fixedSize().padding(.leading, 14)
-                }
-                .clipped()
+                ShelfRow(ingredients: ingredients, own: own)
             }
             .contentShape(.rect)
         }
         .buttonStyle(.plain).foregroundStyle(theme.ink)
-        .slidesShelf(slide)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.tr("酒架") + L10n.listSeparator + L10n.count("{0} 样材料", own.count))
         .accessibilityHint(L10n.tr("打开")).accessibilityAddTraits(.isButton)

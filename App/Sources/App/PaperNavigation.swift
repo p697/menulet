@@ -8,6 +8,8 @@ struct PaperNavigation: View {
     enum Page: Int { case mix, colours, menus }
     let page: Page
     @Environment(Router.self) private var router
+    @Environment(AppModel.self) private var model
+    @Environment(\.isOpenSpread) private var isOpenSpread
     @Environment(\.inkTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -36,14 +38,25 @@ struct PaperNavigation: View {
         .frame(maxWidth: 900)
         .frame(width: fold?.lowerBound)
         .frame(maxWidth: .infinity, alignment: fold == nil ? .center : .leading)
-        .background { if typeSize.isAccessibilitySize { PaperBackground() } }
+        // Words that run on under it fade out instead of being cut in the middle of a line.
+        .background { if typeSize.isAccessibilitySize { PaperFade(edge: .bottom, length: 26).padding(.top, -26) } }
         .readsFold($fold, leaving: 320)
+    }
+
+    /// Open, the first page is there already, across the fold: it goes back to the day's own drink, or that one gives a nod. An empty
+    /// glass is left as it is, for only a hand on it may pour.
+    private func standToday() {
+        router.selectTab(.menu)
+        guard let recipe = model.picks.first.flatMap({ model.catalog.recipe($0.recipe) }), let drink = PaintDrink.of(recipe, catalog: model.catalog) else { return }
+        let stage = PaintStage.shared
+        if stage.drink?.id != drink.id { stage.turn(to: drink, direction: -1) } else if stage.poured > 0.05, !stage.isBusy { stage.nudge() }
     }
 
     private func word(_ target: Page, _ title: String, id: String, edge: Alignment) -> some View {
         let selected = page == target
         return Button {
             guard !selected else { return }
+            if target == .mix, page == .colours, isOpenSpread { standToday(); return }
             PageTurn.fade(over: reduceMotion ? 0 : 0.24) {
                 switch target {
                 case .mix:
