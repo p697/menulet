@@ -11,15 +11,7 @@ data class ColourDrop(val id: String, val low: Pigment, val high: Pigment, val h
      * Hue and lightness as the eye spaces them (OKLab). The turn runs from blue round to violet, with the clear ones first.
      */
     private fun tone(): Pair<Double, Double> {
-        fun linear(c: Double) = if (c <= .04045) c / 12.92 else ((c + .055) / 1.055).pow(2.4)
-        val mean = low.mix(high, .5)
-        val r = linear(mean.r); val g = linear(mean.g); val b = linear(mean.b)
-        val l = cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b)
-        val m = cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b)
-        val s = cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b)
-        val light = .2104542553 * l + .7936177850 * m - .0040720468 * s
-        val x = 1.9779984951 * l - 2.4285922050 * m + .4505937099 * s
-        val y = .0259040371 * l + .7827717662 * m - .8086757660 * s
+        val (light, x, y) = low.mix(high, .5).shade()
         if (hypot(x, y) < .035) return (if (light > .6) -1.0 else 2.0) to light
         val hue = (atan2(y, x) * 180 / PI + 360) % 360
         return ((290 - hue + 360) % 360 / 360) to light
@@ -43,6 +35,17 @@ data class ColourDrop(val id: String, val low: Pigment, val high: Pigment, val h
             }
         }
     }
+}
+
+/** A colour as the eye spaces them (OKLab): lightness, green to red, blue to yellow. */
+internal fun Pigment.shade(): Lab {
+    fun linear(c: Double) = if (c <= .04045) c / 12.92 else ((c + .055) / 1.055).pow(2.4)
+    val r = linear(r); val g = linear(g); val b = linear(b)
+    val l = cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b)
+    val m = cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b)
+    val s = cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b)
+    return Lab(.2104542553 * l + .7936177850 * m - .0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + .4505937099 * s,
+        .0259040371 * l + .7827717662 * m - .8086757660 * s)
 }
 
 /** How a card of drops fills a page: as many columns as make them largest while all still fit. */
@@ -102,8 +105,17 @@ data class ColourGrid(val columns: Int, val rows: Int, val cell: Float, val x: F
                 val size = min(width / n, height / max(1, (count + n - 1) / n))
                 if (size > cell) { columns = n; cell = size }
             }
-            val rows = (count + columns - 1) / columns
-            return ColourGrid(columns, rows, cell, left + (width - columns * cell) / 2, top + max(0f, height - rows * cell) / 2)
+            return fit(count, columns, left, top, width, height)
+        }
+
+        /**
+         * The same arrangement in another area: every drop keeps its row and its column, and the sheet comes nearer or steps
+         * back as one.
+         */
+        fun fit(count: Int, columns: Int, left: Float, top: Float, width: Float, height: Float): ColourGrid {
+            val across = max(1, columns); val rows = (count + across - 1) / across
+            val cell = max(0f, min(width / across, height / max(1, rows)))
+            return ColourGrid(across, rows, cell, left + (width - across * cell) / 2, top + max(0f, height - rows * cell) / 2)
         }
     }
 }

@@ -9,6 +9,8 @@ data class DrinkSummary(
     val missing: List<Ingredient>,
     val usesSubstitute: Boolean,
     val needsConfirmation: List<Ingredient> = emptyList(),
+    /** Made with what is there, it would not be the colour it is painted in. */
+    val losesColour: Boolean = false,
 ) {
     val id: String get() = recipe.id
     val neededCount: Int get() = missing.size + needsConfirmation.size
@@ -57,7 +59,8 @@ class MenuBuilder(val catalog: Catalog) {
     private fun summary(recipe: Recipe, index: PantryIndex): DrinkSummary {
         val match = matcher.match(recipe, index)
         return DrinkSummary(recipe, estimator.estimate(recipe), match.lines.filter { it.status == LineStatus.Missing }.mapNotNull { catalog[it.item.ingredient] },
-            match.usesSubstitute, match.lines.filter { it.status.needsConfirmation }.mapNotNull { catalog[it.item.ingredient] })
+            match.usesSubstitute, match.lines.filter { it.status.needsConfirmation }.mapNotNull { catalog[it.item.ingredient] },
+            match.losesColour(catalog))
     }
     fun naturalOrder(drinks: List<DrinkSummary>): List<DrinkSummary> = drinks.sortedWith(
         compareBy<DrinkSummary> { it.usesSubstitute }.thenBy { catalog.famousRank(it.recipe.cocktailID) }.thenBy { it.recipe.difficulty }.thenBy { it.id }

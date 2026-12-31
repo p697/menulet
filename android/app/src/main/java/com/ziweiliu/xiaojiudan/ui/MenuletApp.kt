@@ -50,6 +50,8 @@ import com.ziweiliu.xiaojiudan.ui.coast.BarMode
 import com.ziweiliu.xiaojiudan.ui.coast.PersonalBook
 import com.ziweiliu.xiaojiudan.ui.coast.HouseOrders
 import com.ziweiliu.xiaojiudan.ui.party.EveningRoute
+import com.ziweiliu.xiaojiudan.ui.shelf.ColourScreen
+import com.ziweiliu.xiaojiudan.ui.shelf.ColourWays
 import com.ziweiliu.xiaojiudan.ui.shelf.ShelfRoute
 import com.ziweiliu.xiaojiudan.ui.today.TodayRoute
 import com.ziweiliu.xiaojiudan.ui.wall.MonthRoute
@@ -448,22 +450,15 @@ import com.ziweiliu.xiaojiudan.ui.wall.YearRoute
                                 "shelf" -> key(shelf) { ShelfPage(shelf, menu, catalog, state, ::openRecipe, onBack = ::leaveChapter,
                                     onCabinet = { tab = "cabinet"; route = "ingredients" }, onNextBottle = { route = "nextBottle" }, onSearch = { route = "search" },
                                     onWrite = { selectedRecipe = ""; recipeOrigin = ""; snapshots["history"] = null; route = "editRecipe" }) }
-                                "colours" -> ColourPage(menu, catalog, state, model, remember(state.journal, catalog) { hadCocktails(state, catalog) }, doors = listOf(
-                                    ColourDoor("今晚能调", "tonight") { openShelf(MenuShelf.TONIGHT) },
-                                    ColourDoor("酒柜", "cabinet") { switchTab("cabinet") },
-                                    ColourDoor("我的收藏", "favorites") { openShelf(MenuShelf.FAVORITES) },
-                                    ColourDoor("记录", "journal") { switchTab("journal") },
-                                    ColourDoor("我的酒谱", "volume", ::openVolume),
-                                    ColourDoor("翻画册", "album") { route = "album" },
-                                    ColourDoor("无酒精", "alcohol-free") { openShelf(MenuCollection.alcoholFree.name) },
-                                    ColourDoor("设置", "settings") { route = "settings" }),
-                                    insets = padding, onPicked = { tab = "menu" }, onOpen = ::openRecipe, onCounter = { enterBar(mode = BarMode.Free) }, onSearch = { route = "search" },
-                                    onMenu = { draft ->
+                                "colours" -> ColourScreen(menu, catalog, state, model, remember(state.journal, catalog) { hadCocktails(state, catalog) }, padding, ColourWays(
+                                    recipe = ::openRecipe, counter = { enterBar(mode = BarMode.Free) }, search = { route = "search" }, journal = { switchTab("journal") },
+                                    volume = ::openVolume, album = { route = "album" }, settings = { route = "settings" }, bringList = { route = "scan" },
+                                    menu = { draft ->
                                         if (pendingMenuID == null) {
                                             pendingMenuID = draft.id
                                             model.save("cabinet-menu-${draft.id}") { upsertDrinkMenu(MenuDocument.create(draft).encode()) }
                                         }
-                                    })
+                                    }))
                                 else -> HomePage(menu, catalog, padding, ::openRecipe, onCounter = { enterBar(mode = BarMode.Free) })
                             } }
                         }

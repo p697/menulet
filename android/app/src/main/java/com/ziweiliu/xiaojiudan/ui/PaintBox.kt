@@ -2,24 +2,13 @@ package com.ziweiliu.xiaojiudan.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.RoundedCornerShape
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.delay
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.ziweiliu.xiaojiudan.MenuletViewModel
 import com.ziweiliu.xiaojiudan.core.*
@@ -80,13 +69,13 @@ internal fun Catalog.pans(): List<Ingredient> {
 /** The one bottle worth buying next, worked out off the page. */
 @Composable internal fun rememberNextBottle(catalog: Catalog, state: AppState): BottleSuggestion? {
     val owned = remember(state.cabinet) { state.cabinetIngredientIDs }
+    // The last advice stands until the next is worked out, so nothing under it moves.
     return produceState<BottleSuggestion?>(null, catalog, owned, state.settings.showNonAlcoholic) {
-        value = null
         value = withContext(Dispatchers.Default) {
             NextBottleAdvisor(catalog).suggestions(Pantry(owned), limit = 3, includesNonAlcoholic = state.settings.showNonAlcoholic)
                 .firstOrNull { it.unlocks.isNotEmpty() && it.ingredient !in owned }
         }
-    }.value
+    }.value?.takeIf { it.ingredient !in owned }
 }
 
 @Composable internal fun rememberPaintToggle(state: AppState, model: MenuletViewModel, catalog: Catalog, onRecipe: (String) -> Unit): (String) -> Unit {
@@ -102,50 +91,5 @@ internal fun Catalog.pans(): List<Ingredient> {
     return { id ->
         if (state.togglePaint(id) === state) inspect = catalog[id]
         else model.change { update { it.togglePaint(id) } }
-    }
-}
-
-@Composable internal fun PaintBox(catalog: Catalog, state: AppState, close: () -> Unit, toggle: (String) -> Unit) {
-    val ink = LocalInk.current
-    val type = LocalInkType.current
-    val words = LocalWords.current
-    val owned = remember(state.cabinet) { state.cabinetIngredientIDs }
-    val pans = remember(catalog) { catalog.pans() }
-    val advice = rememberNextBottle(catalog, state)
-    val grid = rememberLazyGridState()
-    val scope = rememberCoroutineScope()
-    var suggested by remember(advice) { mutableStateOf<String?>(null) }
-    Column {
-        LazyHorizontalGrid(GridCells.Fixed(2), Modifier.fillMaxWidth().height(146.dp), state = grid, contentPadding = PaddingValues(horizontal = 12.dp)) {
-            items(pans, key = { it.id }) { ingredient ->
-                val wet = ingredient.id in owned
-                Column(Modifier.width(65.dp).semantics { selected = wet }.testTag("pan." + ingredient.id)
-                    .clickable(role = Role.Checkbox) { toggle(ingredient.id) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    val highlight = if (ingredient.id == suggested) Modifier.border(1.dp, ink.accent, RoundedCornerShape(5.dp)) else Modifier
-                    PaintPan(ingredient, wet, Modifier.size(54.dp, 48.dp).then(highlight))
-                    Text(words.ingredientName(ingredient), style = type.caption(12f), color = if (wet) ink.ink else ink.inkSoft,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                advice?.let { next -> catalog[next.ingredient]?.let { ingredient ->
-                    Text(words.count("买{1}，能多调 {0} 杯", next.unlocks.size, words.ingredientName(ingredient)),
-                        Modifier.heightIn(min = 48.dp).testTag("pan.suggestion").clickable(role = Role.Button) {
-                            // Advice only locates a pan. Marking it owned requires a separate, explicit tap.
-                            val index = pans.indexOfFirst { it.id == ingredient.id }
-                            if (index >= 0) scope.launch {
-                                grid.animateScrollToItem((index - 4).coerceAtLeast(0))
-                                suggested = ingredient.id
-                                delay(2200)
-                                suggested = null
-                            }
-                        }.wrapContentHeight(),
-                        color = ink.inkSoft, style = type.body(15f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                } }
-            }
-            TextButton(close) { Text(words.tr("好了"), style = type.item(16f), color = ink.ink) }
-        }
     }
 }
