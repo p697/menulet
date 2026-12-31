@@ -10,6 +10,8 @@ struct MenuContainer: View {
     @Environment(Router.self) private var router
     @Environment(\.openRecipe) private var openRecipe
     @Environment(\.isOpenSpread) private var isOpenSpread
+    @Environment(PlusStore.self) private var plus
+    @Environment(\.inkTheme) private var theme
 
     var body: some View {
         Group {
@@ -27,6 +29,7 @@ struct MenuContainer: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityHidden(router.tab != .menu)
                 .paperNavigation(.mix)
+                .task { await RecipeRehearsal.run(model: model, plus: plus, router: router, theme: theme) }
             }
         }
         .facingDailyDrink()
