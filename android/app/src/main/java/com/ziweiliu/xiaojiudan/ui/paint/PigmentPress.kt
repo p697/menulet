@@ -68,6 +68,8 @@ internal object PigmentPress {
     }
     private val line = ArrayList<Job>()
     private val sketching = Dispatchers.Default.limitedParallelism(2)
+    /** A window takes far longer to cut than a flat painting to lay, so nothing else stands in line behind one. */
+    private val cutting = Dispatchers.Default.limitedParallelism(1)
     private var count = 0
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "pigment press").apply { priority = Thread.MIN_PRIORITY + 2 } }
     private val shelving = Executors.newSingleThreadExecutor { Thread(it, "pigment shelf").apply { priority = Thread.MIN_PRIORITY } }
@@ -123,15 +125,16 @@ internal object PigmentPress {
 
     /**
      * The same picture in a hurry, for the moment until the real one is dry: a window at a third of its size, a flat painting of the
-     * others. It does not wait in line, and it is never kept. One that was finished before, in any size, is better than either.
+     * others, half as wide as the sheet of `width` it stands in for. It does not wait in line, and it is never kept. One that was
+     * finished before, in any size, is better than either.
      */
-    suspend fun draft(context: Context, order: PrintOrder, edge: PrintEdge): Sheet? = withContext(sketching) {
+    suspend fun draft(context: Context, order: PrintOrder, edge: PrintEdge, width: Int = MenuPigments.WIDTH): Sheet? = withContext(sketching) {
         val plan = MenuPigments.plan(order, edge.of(order.style)); val going = coroutineContext; val began = System.nanoTime()
         try {
             near(order, edge) ?: shelved(context, order, edge.of(order.style)) ?: when (val work = plan.job) {
-                is PrintJob.Window -> Sheet(PigmentWindow.paint(work, PigmentPlates.stand(context, order, plan, hurry = true), 360, hurry = true) { going.ensureActive() }.asImageBitmap(), plain = true)
-                is PrintJob.Shapes -> Sheet(ShapeEasel.paint(work, 540).asImageBitmap(), plain = true)
-                else -> PlainPaint.paint(order, plan, 540)
+                is PrintJob.Window -> withContext(cutting) { Sheet(PigmentWindow.paint(work, PigmentPlates.stand(context, order, plan, hurry = true), 360, hurry = true) { going.ensureActive() }.asImageBitmap(), plain = true) }
+                is PrintJob.Shapes -> Sheet(ShapeEasel.paint(work, min(540, width / 2)).asImageBitmap(), plain = true)
+                else -> PlainPaint.paint(order, plan, min(540, width / 2))
             }.also { Log.d("PigmentPress", "draft ${order.style.name} ${order.drinks.size} ${(System.nanoTime() - began) / 1_000_000} ms") }
         } catch (left: CancellationException) { throw left } catch (failure: Throwable) {
             going.ensureActive()
@@ -626,7 +629,7 @@ internal object PigmentPlates {
     fun lifted(context: Context, id: String, glass: Glassware): ImageBitmap? = lifted.get(id) ?: lift(context, id, glass !in solid, if (PigmentPress.small(context)) 632 else 840)?.also { lifted.put(id, it) }
     fun lifted(context: Context, drink: PrintDrink): ImageBitmap? = drink.plate?.let { lifted(context, it, drink.glass) }
     fun trim() { lifted.evictAll(); sketched.evictAll() }
-    private val sketched = LruCache<String, ImageBitmap>(12)
+    private val sketched = LruCache<String, ImageBitmap>(32)
     fun fewer() = lifted.resize(12 * 1024 * 1024)
     /** Nothing shows through metal, clay or china. */
     private val solid = setOf(Glassware.copperMug, Glassware.julep, Glassware.tiki, Glassware.teacup)

@@ -143,9 +143,9 @@ private suspend fun pagePlates(context: Context, page: PreparedMenuPage, exporti
 }
 
 /** The page as it stands until its paint is dry: the same places and colours, made in a moment. */
-private suspend fun draftPlates(context: Context, page: PreparedMenuPage, edge: PrintEdge): PagePlates? {
+private suspend fun draftPlates(context: Context, page: PreparedMenuPage, edge: PrintEdge, width: Int): PagePlates? {
     val layout = page.layout
-    val sheets = layout.paintings.map { PigmentPress.draft(context, it.order, edge) ?: return null }
+    val sheets = layout.paintings.map { PigmentPress.draft(context, it.order, edge, width) ?: return null }
     if (sheets.isEmpty()) return null
     val standing = layout.template == MenuPosterStyle.group || layout.template == MenuPosterStyle.light
     val glasses = if (!standing) emptyMap() else withContext(CoastArt.worker) {
@@ -258,13 +258,14 @@ private fun keepDraft(sheet: PreparedMenuPage, edge: PrintEdge, plates: PagePlat
             val standing = standingPlates(context, sheet)
             if (prepared == null) { draft = sheet to standing; coming.snapTo(1f) }
         }
-        val quick = if (prepared == null) draftPlates(context, sheet, edge) else null
+        val quick = if (prepared == null) draftPlates(context, sheet, edge, width) else null
         if (quick == null || prepared != null) return@LaunchedEffect
         under = draft
         coming.snapTo(0f)
         draft = sheet to quick
         keepDraft(sheet, edge, quick)
-        if (motion) coming.animateTo(1f, tween(220)) else coming.snapTo(1f)
+        // Over nothing at all it comes quickly.
+        if (motion) coming.animateTo(1f, tween(if (under == null) 90 else 220)) else coming.snapTo(1f)
     }
     LaunchedEffect(sheet, edge, width, absences) {
         val wanted = Triple(sheet, edge, width)
