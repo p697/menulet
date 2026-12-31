@@ -427,7 +427,8 @@ public struct ColourScreen: View {
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Text(verbatim: item.title).font(on ? InkFont.display(25) : InkFont.body(18))
-                if !shelving { Text(verbatim: String(matches[item]?.count ?? model.swatches.count)).font(InkFont.body(15)) }
+                // The open shelf counts for itself. This one only fades, so that the words stay where they are and stay whole to the touch.
+                Text(verbatim: String(matches[item]?.count ?? model.swatches.count)).font(InkFont.body(15)).opacity(shelving ? 0 : 1)
             }
             .foregroundStyle(on ? theme.ink : theme.inkSoft)
             .lineLimit(1).minimumScaleFactor(0.55).frame(minHeight: 44).contentShape(.rect)
