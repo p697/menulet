@@ -44,7 +44,7 @@ internal object ShapeEasel {
 
     /** One drink alone on clear film, cut close: for a page that wants a picture of a drink nobody painted. */
     fun cup(drink: PrintDrink, height: Int): Bitmap {
-        val cup = ShapeCup(drink.glass, drink.ice, drink.garnish, drink.colors, drink.look, MenuPigments::pigment)
+        val cup = ShapeCup(drink.glass, drink.ice, drink.garnish, drink.colors, drink.look)
         val size = height / (cup.tall + cup.top); val image = createBitmap(max(1, ((cup.half * 2 + cup.left + cup.right) * size).roundToInt()), height)
         Glass(Canvas(image), cup, Pigment.of("#22338F")).draw((cup.half + cup.left) * size, height.toDouble(), size)
         return image

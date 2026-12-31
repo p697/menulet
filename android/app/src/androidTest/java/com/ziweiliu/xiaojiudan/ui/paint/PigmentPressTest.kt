@@ -274,9 +274,9 @@ class PigmentPressTest {
 
     /** Every glass on a dark wall: no paper round it, and the wall shows through its stem. */
     @Test fun glassesAreCutCleanlyFromTheirPaper() {
-        val ids = listOf("espresso_martini", "daiquiri", "dry_martini", "ramos_gin_fizz", "pina_colada", "gin_tonic", "old_fashioned", "champagne_cocktail", "moscow_mule", "white_russian", "spritz", "margarita")
+        val ids = listOf("espresso_martini", "daiquiri", "dry_martini", "ramos_gin_fizz", "pina_colada", "gin_tonic", "old_fashioned", "champagne_cocktail", "moscow_mule", "white_russian", "spritz", "margarita", "irish_coffee", "negroni_sbagliato", "hot_toddy", "miami_vice")
         val glasses = ids.mapNotNull(bundle.catalog::recipe).mapNotNull { PigmentPlates.lifted(context, it.id, it.glass)?.asAndroidBitmap() }
-        val wall = Bitmap.createBitmap(1600, 1200, Bitmap.Config.ARGB_8888); val page = android.graphics.Canvas(wall)
+        val wall = Bitmap.createBitmap(1600, 1600, Bitmap.Config.ARGB_8888); val page = android.graphics.Canvas(wall)
         glasses.forEachIndexed { i, glass ->
             val x = i % 4 * 400f; val y = i / 4 * 400f
             page.drawRect(x, y, x + 400, y + 400, android.graphics.Paint().apply { color = listOf(0xFF1D2B53, 0xFF7B1F3A, 0xFF0E5A50)[(i + i / 4) % 3].toInt() })

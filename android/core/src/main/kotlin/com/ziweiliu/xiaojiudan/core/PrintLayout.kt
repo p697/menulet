@@ -190,9 +190,10 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
         val room = 400.0
         val size = (72 * room / max(1.0, wide(title, 72.0, MenuFont.poster)) * .985).coerceIn(35.0, 72.0)
         val name = Line(title, size, MenuFont.poster, room, 1.0, leading); val small = if (subtitle.isEmpty()) null else Line(subtitle, 16.5, MenuFont.posterLight, room, 1.1, leading)
-        val gap = if (name.wraps) 9.0 else 6.0
-        val height = ceil(19 + name.height + (small?.let { it.height + gap } ?: 0.0) + 15)
-        return Heading(listOfNotNull(name.at("title", 20.0, top + 19), small?.at("subtitle", 20.0, top + 19 + name.height + gap)), height, max(0.0, height - 120))
+        // Han letters hang low in their line, so the first of them starts a little higher and the second line keeps its distance.
+        val gap = if (name.wraps) 12.0 else 15.0
+        val height = ceil(16 + name.height + (small?.let { it.height + gap } ?: 0.0) + 15)
+        return Heading(listOfNotNull(name.at("title", 20.0, top + 16), small?.at("subtitle", 20.0, top + 16 + name.height + gap)), height, max(0.0, height - 120))
     }
 
     /** The names on their marks, and the glasses where they were painted. */

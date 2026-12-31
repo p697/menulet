@@ -696,10 +696,25 @@ internal object PigmentPlates {
         }
     }
 
+    /** Where cream stands over the rim, column by column: it goes on down into the glass, and nothing is seen through it. */
+    private fun heaped(ink: IntArray, outline: IntArray, n: Int): FloatArray {
+        val columns = BooleanArray(n)
+        for (x in 0 until n) {
+            var run = 0
+            for (y in 0 until n) {
+                val at = y * n + x; val c = ink[at]
+                if ((outline[at] and 255) > 128) run = if (low(c) > 195 && high(c) - low(c) < 60) run + 1 else 0
+                else if ((outline[at] shr 16 and 255) >= 128) { columns[x] = run >= n / 60; break }
+            }
+        }
+        val near = n / 18
+        return FloatArray(n) { x -> (-near..near).maxOf { if (columns.getOrElse(x + it) { false }) min(1f, 2 - 2f * abs(it) / near) else 0f } }
+    }
+
     /** Glass with nothing in it lets the wall through: over the drink, and under it down to the foot. Its lines and its lights stay. */
     private fun clear(ink: IntArray, outline: IntArray, alpha: IntArray, n: Int, cut: PaintCut) {
         val surface = cut.profile.firstOrNull()?.takeIf { it.size > 3 } ?: return; val floor = cut.profile.last()
-        val near = soft(FloatArray(n * n) { if (alpha[it] == 255) low(ink[it]).toFloat() else 210f }, n, n, max(2, n / 90)); val unit = 100.0 / n
+        val near = soft(FloatArray(n * n) { if (alpha[it] == 255) low(ink[it]).toFloat() else 210f }, n, n, max(2, n / 90)); val unit = 100.0 / n; val heaped = heaped(ink, outline, n)
         for (y in 0 until n) {
             val row = y * unit; val over = ((surface[0] - row - 1.2) / 3).coerceIn(0.0, 1.0); val under = ((row - floor[0]) / 3).coerceIn(0.0, 1.0)
             if (over + under <= 0) continue
@@ -708,7 +723,7 @@ internal object PigmentPlates {
             for (at in y * n until (y + 1) * n) {
                 if (alpha[at] != 255 || (outline[at] shr 16 and 255) < 128 || (outline[at] and 255) > 128) continue
                 val c = ink[at]; val dim = low(c); val across = ((at - y * n) * unit - surface[2]) / surface[1]
-                val open = max(.5 * over * ((across * across + up * up - .8) / .25).coerceIn(0.0, 1.0), .66 * under)
+                val open = max(.5 * over * (1 - heaped[at - y * n]) * ((across * across + up * up - .8) / .25).coerceIn(0.0, 1.0), .66 * under)
                 val light = if (under > 0) ((dim - near[at] - 4) / 26.0).coerceIn(0.0, 1.0) else 0.0
                 // Peel and pith are painted, however pale.
                 val gone = (dim * open * ((38 - high(c) + dim) / 16.0).coerceIn(0.0, 1.0) * (1 - .62 * light)).toInt()

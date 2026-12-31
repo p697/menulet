@@ -7,7 +7,7 @@ import kotlin.math.*
  * light on its left half and dark on its right. Measured in shares of a highball's height; the glass stands on y = 0 with its
  * axis on x = 0. What it looks like is here, `ShapeEasel` draws it.
  */
-class ShapeCup(val glass: Glassware, val ice: Ice, val garnish: List<Garnish>, colors: List<Pigment>, look: DrinkLook?, tint: (Pigment) -> Pigment = { it }) {
+class ShapeCup(val glass: Glassware, val ice: Ice, val garnish: List<Garnish>, colors: List<Pigment>, look: DrinkLook?) {
     /** From the bottom of the glass up. */
     val layers: List<Pigment>
     /** Coffee has a crust of its own colour, everything else a white one. */
@@ -18,11 +18,11 @@ class ShapeCup(val glass: Glassware, val ice: Ice, val garnish: List<Garnish>, c
     init {
         val opacity = look?.opacity ?: .8
         val clear = opacity < .45 && colors.isNotEmpty() && colors.all { it.lab.chroma < .045 && it.lab.x > .8 }
-        // A drink that is almost clear keeps a hint of its own colour, the same one it has on every other page.
-        val loud = colors.map { if (clear) tint(it).lab.let { c -> paint(.9, .055, c.hue / 57.3) } else loud(it, opacity > .94) }
+        val loud = colors.map { loud(it, opacity > .94) }
         val low = loud.firstOrNull() ?: Pigment.of("#E8B04A"); val high = loud.lastOrNull() ?: low
         layers = when {
-            clear -> listOf(deepen(low, .07, 1.15), low, pale(high))
+            // Water, ice and light: on flat colour nothing else reads as a drink one can see through.
+            clear -> listOf(Pigment.of("#A9DBE4"), Pigment.of("#C9EAEC"), Pigment.of("#E4F5F1"))
             loud.size < 2 -> listOf(deep(low), low, pale(low))
             loud.size == 2 -> listOf(low, low.mix(high, .62), pale(high))
             else -> loud
