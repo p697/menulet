@@ -298,7 +298,7 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
 
     /** As wide as its writing. Two lines come out as alike as they can. */
     private fun snug(text: MenuTextLayout): MenuTextLayout {
-        val request = text.request; fun wide(part: String) = measure.preferredWidth(request.copy(text = part)); val whole = wide(request.text) ?: return text
+        val request = text.request; val wide = { part: String -> measure.preferredWidth(request.copy(text = part)) }; val whole = wide(request.text) ?: return text
         fun narrowed(to: Double): MenuTextLayout { val own = request.copy(width = min(request.width, ceil(to) + 1)); return text.copy(request = own, bounds = text.bounds.copy(width = own.width, height = measure.height(own))) }
         if (whole <= request.width && '\n' !in request.text) return narrowed(whole)
         val name = request.text; val letters = name.codePoints().toArray()
