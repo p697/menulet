@@ -53,8 +53,7 @@ class MainActivity : AppCompatActivity() {
         DailyReminders.opened(this)
     }
 
-    override fun onStart() { super.onStart(); DailyReminders.isInFront = true }
-    override fun onStop() { DailyReminders.isInFront = false; super.onStop() }
+    override fun onStop() { DailyReminders.closed(this); super.onStop() }
 
     private suspend fun synchronizeLanguage() {
         try { LanguageController.initialize(this, model.repository) }

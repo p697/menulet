@@ -39,26 +39,34 @@ internal object DailyReminders {
     private const val NOTE = 1
 
     /** The first page already shows the glass; a line above it would only repeat it. */
-    @Volatile var isInFront = false
+    @Volatile private var isInFront = false
 
     private fun store(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
     fun load(context: Context): DailyReminder = store(context).let {
-        DailyReminder(it.getInt(HOUR, -1).takeIf { hour -> hour in 0..23 }, it.getString(OPENED, null)?.let(Day::parse), it.getString(SAID, null)?.let(Day::parse))
+        DailyReminder(it.getInt(HOUR, -1).takeIf { hour -> hour in 0..23 }, it.getLong(OPENED, 0).takeIf { at -> at > 0 }?.let(Instant::ofEpochMilli), it.getString(SAID, null)?.let(Day::parse))
     }
 
     fun setHour(context: Context, hour: Int?) {
-        store(context).edit { if (hour == null) remove(HOUR) else putInt(HOUR, hour).putString(OPENED, Day.today().key) }
+        store(context).edit { if (hour == null) remove(HOUR) else putInt(HOUR, hour).putLong(OPENED, System.currentTimeMillis()) }
         arm(context)
         if (hour == null) NotificationManagerCompat.from(context).cancel(NOTE)
     }
 
     /** The app has come to the front: its week starts again, and the page takes over from a line still showing. */
     fun opened(context: Context) {
-        if (load(context).hour == null) return
-        store(context).edit { putString(OPENED, Day.today().key) }
+        isInFront = true
+        if (!seen(context)) return
         arm(context)
         NotificationManagerCompat.from(context).cancel(NOTE)
+    }
+
+    fun closed(context: Context) { isInFront = false; seen(context) }
+
+    private fun seen(context: Context): Boolean {
+        if (load(context).hour == null) return false
+        store(context).edit { putLong(OPENED, System.currentTimeMillis()) }
+        return true
     }
 
     /** One alarm, always for the next line. The system may let it wait a little; nobody needs it to the minute. */
@@ -78,7 +86,7 @@ internal object DailyReminders {
     fun permitted(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    /** The alarm went off. The records are read only now, so a glass filled since, or a drink changed since, is known. */
+    /** The alarm went off, or was lost or moved on its way. The records are read only now, so a glass filled since, or a drink changed since, is known. */
     suspend fun speak(context: Context) {
         val reminder = load(context); val zone = ZoneId.systemDefault()
         try {

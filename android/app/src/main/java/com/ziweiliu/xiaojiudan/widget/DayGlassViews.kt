@@ -47,7 +47,7 @@ internal class DayGlassViews(private val context: Context, private val snapshot:
     private val density = metrics.density
     private val words = snapshot.words
     private val drink = snapshot.glass.drink
-    private val isFull = snapshot.glass.isFull && drink != null
+    private val isFull = snapshot.glass.isFull
     private val prints = HashMap<String, Bitmap>()
 
     // The app's own choice of day or night stands. Left to the phone, Android 12 can carry both and turn with it.
@@ -66,6 +66,10 @@ internal class DayGlassViews(private val context: Context, private val snapshot:
             val page = height - 2 * PADDING
             val column = if (wide) (width - 2 * PADDING - GAP) * 5 / 8 else width - 2 * PADDING
             val lines = lines(place, column, if (wide) page else page * .5f)
+            // A launcher lays these over the last ones, so whatever they showed and this does not has to be put away.
+            setViewVisibility(R.id.widget_art, View.VISIBLE)
+            if (!wide) setViewVisibility(R.id.widget_message, View.GONE)
+            for (id in LINES) if (id !in lines) setViewVisibility(id, View.GONE)
             for ((id, line) in lines) {
                 setViewVisibility(id, View.VISIBLE)
                 setImageViewBitmap(id, line.print)
@@ -161,14 +165,15 @@ internal class DayGlassViews(private val context: Context, private val snapshot:
         if (turns) setColorInt(id, "setColorFilter", day, night) else setInt(id, "setColorFilter", if (nightNow) night else day)
     }
 
-    private companion object {
-        const val PADDING = 14f
-        const val GAP = 14f
+    companion object {
+        val LINES = listOf(R.id.widget_label, R.id.widget_name, R.id.widget_english, R.id.widget_tagline)
+        private const val PADDING = 14f
+        private const val GAP = 14f
         /** Pixels a side: sharp on any phone, and well inside what a launcher may be handed. */
-        const val LARGEST = 420
+        private const val LARGEST = 420
         // `InkColors.day` and `InkColors.night`.
-        const val INK = 0xFF193C33.toInt(); const val INK_NIGHT = 0xFFF4EBDD.toInt()
-        const val SOFT = 0xFF68695B.toInt(); const val SOFT_NIGHT = 0xFFBDB8A8.toInt()
-        const val ACCENT = 0xFFAE4028.toInt(); const val ACCENT_NIGHT = 0xFFFF9673.toInt()
+        private const val INK = 0xFF193C33.toInt(); private const val INK_NIGHT = 0xFFF4EBDD.toInt()
+        private const val SOFT = 0xFF68695B.toInt(); private const val SOFT_NIGHT = 0xFFBDB8A8.toInt()
+        private const val ACCENT = 0xFFAE4028.toInt(); private const val ACCENT_NIGHT = 0xFFFF9673.toInt()
     }
 }

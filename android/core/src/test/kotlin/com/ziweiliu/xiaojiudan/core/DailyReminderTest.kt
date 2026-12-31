@@ -10,7 +10,7 @@ class DailyReminderTest {
     private val shanghai = ZoneId.of("Asia/Shanghai")
     private val today = Day(2026, 12, 30)
     private fun at(day: Day, hour: Int, minute: Int = 0, zone: ZoneId = shanghai): Instant = day.date.atTime(hour, minute).atZone(zone).toInstant()
-    private val evening = DailyReminder(19, today)
+    private val evening = DailyReminder(19, at(today, 12))
     private fun DailyReminder.next(now: Instant) = next(now, shanghai)
     private fun DailyReminder.due(now: Instant, vararg poured: Day) = due(now, shanghai, poured.toSet())
 
@@ -47,6 +47,11 @@ class DailyReminderTest {
         assertNull("Last night is over", evening.copy(hour = 21).due(at(today.adding(1), 0, 10)))
     }
 
+    @Test fun nobodyIsToldWhatTheyHaveJustSeen() {
+        assertNull("In the app since", evening.copy(opened = at(today, 19, 2)).due(at(today, 19, 10)))
+        assertNull("The hour was picked after it had passed", evening.copy(hour = 17, opened = at(today, 18)).due(at(today, 18, 30)))
+    }
+
     @Test fun itFallsSilentWithinAWeekOfTheLastVisit() {
         var now = at(today, 12); val days = mutableListOf<Day>(); var reminder = evening
         while (true) {
@@ -55,7 +60,7 @@ class DailyReminderTest {
             days += day; reminder = reminder.copy(said = day)
         }
         assertEquals((0..6).map(today::adding), days)
-        assertEquals("Opened again", at(today.adding(20), 19), reminder.copy(opened = today.adding(20)).next(at(today.adding(20), 8)))
+        assertEquals("Opened again", at(today.adding(20), 19), reminder.copy(opened = at(today.adding(20), 8)).next(at(today.adding(20), 8)))
     }
 
     @Test fun theHourIsTheOneOnTheReadersOwnClock() {
@@ -68,12 +73,12 @@ class DailyReminderTest {
         assertEquals(at(today, 19, zone = losAngeles), evening.next(at(today, 12, zone = losAngeles), losAngeles))
         // The night the clocks go forward, seven in the evening is still seven.
         val spring = Day(2027, 3, 14)
-        assertEquals(Instant.parse("2027-03-15T02:00:00Z"), DailyReminder(19, spring).next(at(spring, 1, zone = losAngeles), losAngeles))
+        assertEquals(Instant.parse("2027-03-15T02:00:00Z"), DailyReminder(19, at(spring, 1, zone = losAngeles)).next(at(spring, 1, zone = losAngeles), losAngeles))
     }
 
     @Test fun aClockThatWasWrongHoldsNobodyBack() {
         assertEquals(at(today, 19), evening.copy(said = Day(2031, 1, 1)).next(at(today, 12)))
-        assertNull("Opened under the wrong clock", evening.copy(opened = Day(2031, 1, 1)).next(at(today, 12)))
+        assertNull("Opened under the wrong clock", evening.copy(opened = at(Day(2031, 1, 1), 9)).next(at(today, 12)))
     }
 
     @Test fun theLineNamesTheDrinkAndItsOwnWordsOnly() {

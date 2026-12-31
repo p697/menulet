@@ -90,7 +90,7 @@ class MenuletWidgetProvider : AppWidgetProvider() {
         }
 
         private fun recoveryViews(context: Context, id: Int) = RemoteViews(context.packageName, R.layout.menulet_widget_compact).apply {
-            setViewVisibility(R.id.widget_art, View.GONE)
+            (DayGlassViews.LINES + R.id.widget_art).forEach { setViewVisibility(it, View.GONE) }
             setViewVisibility(R.id.widget_message, View.VISIBLE)
             setTextViewText(R.id.widget_message, context.getString(R.string.widget_recovery_open))
             setOnClickPendingIntent(R.id.widget_root, pendingActivity(context, id, MenuletShortcuts.tabUri("menu")))

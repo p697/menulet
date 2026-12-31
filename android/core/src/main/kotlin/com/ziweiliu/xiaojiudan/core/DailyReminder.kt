@@ -14,8 +14,8 @@ import java.time.ZoneId
 data class DailyReminder(
     /** The hour of the reader's own day; null while it is off. */
     val hour: Int?,
-    /** The last day the app was open. */
-    val opened: Day?,
+    /** When the app was last in front of the reader, or the hour picked. */
+    val opened: Instant?,
     /** The last day a line was shown for. */
     val said: Day? = null,
 ) {
@@ -23,17 +23,19 @@ data class DailyReminder(
     fun next(now: Instant, zone: ZoneId): Instant? {
         val today = Day.of(now, zone)
         // One more than the week, for a day whose hour is gone.
-        return (0..DAYS).map(today::adding).filter(::speaks).firstNotNullOfOrNull { day -> time(day, zone)?.takeIf { it > now } }
+        return (0..DAYS).map(today::adding).filter { speaks(it, zone) }.firstNotNullOfOrNull { day -> time(day, zone)?.takeIf { it > now } }
     }
 
     /**
      * The day to speak of now that the phone has been woken, or null. `poured` are the days with something in them. A phone
-     * that slept through the hour may still say it for a while, never on another day.
+     * that slept through the hour may still say it for a while, never on another day, and not to a reader who has been in
+     * the app since.
      */
     fun due(now: Instant, zone: ZoneId, poured: Set<Day>): Day? {
         val day = Day.of(now, zone)
-        val late = Duration.between(time(day, zone) ?: return null, now)
-        return day.takeIf { speaks(day) && day !in poured && !late.isNegative && late <= LATE }
+        val time = time(day, zone) ?: return null
+        val late = Duration.between(time, now)
+        return day.takeIf { speaks(day, zone) && time > opened && day !in poured && !late.isNegative && late <= LATE }
     }
 
     private fun time(day: Day, zone: ZoneId): Instant? = hour?.let { day.date.atTime(it, 0).atZone(zone).toInstant() }
@@ -42,8 +44,10 @@ data class DailyReminder(
      * Within the week of the last visit, and not said before. A phone carried west can live a day twice, so the day before
      * counts too; further back the clock was simply wrong, and what was noted under it holds nobody back.
      */
-    private fun speaks(day: Day): Boolean = hour != null && opened != null && day >= opened.adding(-1) && day < opened.adding(DAYS) &&
-        (said == null || day > said || day < said.adding(-1))
+    private fun speaks(day: Day, zone: ZoneId): Boolean {
+        val visit = Day.of(opened ?: return false, zone)
+        return day >= visit.adding(-1) && day < visit.adding(DAYS) && (said == null || day > said || day < said.adding(-1))
+    }
 
     /** What a line says: the drink and its own words, and nothing else. */
     data class Note(val day: Day, val title: String, val body: String)

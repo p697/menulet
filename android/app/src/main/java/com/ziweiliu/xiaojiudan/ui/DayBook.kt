@@ -156,13 +156,16 @@ private val keptPicks = Kept<List<DailyPick>>()
 /** Today's drink and the six after it, null until they are known. What is said for today is kept from the first time it is shown. */
 @Composable internal fun rememberDailyPicks(state: AppState, catalog: Catalog, book: DayBook?, today: Day, model: MenuletViewModel): List<DailyPick>? {
     val context = LocalContext.current
-    val kept by model.notes.pick.collectAsStateWithLifecycle()
+    val said by model.notes.pick.collectAsStateWithLifecycle()
+    // Past midnight the widget is already at tomorrow's drink while this page still has its day. Its own drink stays put.
+    val standing = remember(today) { arrayOfNulls<DailyPick>(1) }
+    val kept = said?.takeIf { it.day == today }?.also { standing[0] = it } ?: standing[0]
     val climate = remember(LocalConfiguration.current) { dailyClimate(context) }
     val from = listOf(state, catalog, book, today, kept, climate)
     return produceState(remember { keptPicks.value?.takeIf { it.firstOrNull()?.day == today } }, from) {
         if (book != null) value = keptPicks.get(from) ?: withContext(Dispatchers.Default) { dailyPicks(state, catalog, book, today, kept, climate) }.also { picks ->
             keptPicks.set(from, picks)
-            picks.firstOrNull()?.takeIf { it != kept }?.let { model.keepPick(it, kept) }
+            picks.firstOrNull()?.takeIf { it != kept && today == Day.today() }?.let { model.keepPick(it, model.notes.pick.value) }
         }
     }.value
 }

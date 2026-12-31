@@ -37,7 +37,7 @@ class DayGlassTest {
     }
 
     @Test fun aFilledDayShowsWhatIsInItAndSaysNothing() {
-        val kept = DailyPick(today, "gimlet", DailyReason.Known); val reminder = DailyReminder(19, today)
+        val kept = DailyPick(today, "gimlet", DailyReason.Known); val reminder = DailyReminder(19, at(12))
         val gimlet = catalog.recipe("gimlet")!!
         assertEquals(DailyReminder.Note(today, gimlet.name, gimlet.tagline), line(AppState(), reminder, kept = kept))
         val poured = AppState().pour("negroni")
@@ -47,9 +47,10 @@ class DayGlassTest {
         assertNull(line(AppState(), reminder.copy(hour = null), kept = kept))
     }
 
-    @Test fun aDrinkInTheReadersOwnWordsStillFillsTheDay() {
+    @Test fun aDrinkInTheReadersOwnWordsIsNotGivenAnothersName() {
         val state = AppState(journal = listOf(JournalEntry(title = "自己瞎调的", date = at(20).toString())))
-        assertTrue(glass(state).isFull); assertEquals(glass(state).pick?.recipe, glass(state).drink?.id)
+        assertFalse(glass(state).isFull); assertEquals(glass(state).pick?.recipe, glass(state).drink?.id)
+        assertNull("Nor asked about in the evening", line(state, DailyReminder(19, at(12))))
     }
 
     @Test fun theWordsStandWhereTheShapeHasRoomForThem() {

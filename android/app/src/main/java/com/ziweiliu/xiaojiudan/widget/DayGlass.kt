@@ -17,8 +17,8 @@ import kotlinx.coroutines.withContext
  * the same picks as the first page, and what it says for a day is kept there, so all three name one drink.
  */
 internal class DayGlass(val day: Day, val pick: DailyPick?, val poured: Set<Day>, private val mark: DayMark?, val catalog: Catalog, val state: AppState) {
-    /** Something is in it: poured, drunk or served. */
-    val isFull: Boolean get() = mark != null
+    /** There is a drink in it: poured, drunk or served. One written down only in the reader's own words has no glass to show. */
+    val isFull: Boolean get() = mark?.recipe != null
     val drink: Recipe? get() = mark?.recipe ?: pick?.let { catalog.recipe(it.recipe) }
 
     companion object {
