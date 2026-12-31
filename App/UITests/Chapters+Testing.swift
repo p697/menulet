@@ -99,6 +99,11 @@ extension XCUIApplication {
 
     @MainActor private func go(_ name: String, file: StaticString, line: UInt) {
         openColours(file: file, line: line)
+        // The open shelf keeps its own magnifier; the page's words come back when it is closed.
+        if name != "all", let done = buttons.matching(identifier: "pan.done").shown {
+            done.tap()
+            XCTAssertTrue(buttons["pan.done"].waitForNonExistence(timeout: 5), file: file, line: line)
+        }
         // The journal stands under the drinks that have been had.
         if name == "journal" { setLight("mine", file: file, line: line) }
         let door = buttons["colours." + name].firstMatch

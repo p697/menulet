@@ -12,12 +12,16 @@ extension Recipe {
 /// version of the drink is the one the reader can make (or the one they saved).
 public struct ColourPantry {
     let ready: [String: Recipe]
+    /// Those among `ready` that would come out in another colour, by drop.
+    let faded: Set<String>
     let liked: [String: Recipe]
     let owned: Set<IngredientID>
     let next: BottleSuggestion?
 
     public init(ready: [DrinkSummary] = [], favorites: [Recipe] = [], pantry: Pantry = .init(), next: BottleSuggestion? = nil) {
         self.ready = Dictionary(ready.map { ($0.recipe.swatchID, $0.recipe) }, uniquingKeysWith: { a, _ in a })
+        let pale = Set(ready.filter(\.losesColour).map(\.id))
+        faded = Set(self.ready.filter { pale.contains($0.value.id) }.keys)
         liked = Dictionary(favorites.map { ($0.swatchID, $0) }, uniquingKeysWith: { a, _ in a })
         owned = pantry.owned
         self.next = next

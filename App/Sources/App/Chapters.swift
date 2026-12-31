@@ -55,6 +55,7 @@ private struct ChapterReturn: View {
     @Environment(Router.self) private var router
     @State private var fold: ClosedRange<CGFloat>?
     @Environment(\.inkTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private static let fade: CGFloat = 28
 
     var body: some View {
@@ -88,7 +89,7 @@ private struct ChapterReturn: View {
     }
 
     private var button: some View {
-        Button { router.backToColours() } label: {
+        Button { PageTurn.fade(over: reduceMotion ? 0 : 0.24) { router.backToColours() } } label: {
             HStack(spacing: 8) {
                 Image("StudioBack").renderingMode(.template).resizable().frame(width: 20, height: 20)
                     .flipsForRightToLeftLayoutDirection(true)

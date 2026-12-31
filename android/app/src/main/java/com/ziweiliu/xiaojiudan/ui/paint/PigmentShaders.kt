@@ -328,12 +328,16 @@ uniform vec4 box; uniform float tall; out vec2 v;
 void main() { v = mix(box.xy, box.zw, vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1))); gl_Position = vec4(v.x * 2. - 1., v.y / tall * 2. - 1., 0., 1.); }
 """
 
-    /** `a`: foot, name range; `b`: name width, softness, size, stretch; `c`: lean, middle, foot row, seed; `d`: roughness, pixel, glass height. */
-    const val SHADE = VALUE + """uniform vec4 a, b, c; uniform vec3 d;
+    /** `a`: foot, name range; `b`: name width, softness, size, stretch; `c`: lean, middle, foot row, seed; `d`: roughness, pixel, glass height; `cup`: how deep a stem's foot is
+     *  and where its bowl begins, both nothing for a tumbler, then the row of the rim and half its width. */
+    const val SHADE = VALUE + """uniform vec4 a, b, c, cup; uniform vec3 d;
 void main() {
     float s = b.z, K = b.w, seed = c.w; o = vec4(1);
     vec2 r = v - a.xy;
-    float z = r.y / (K * s), row = c.z - z, x0 = (r.x - c.x * r.y) / (s * (1. + .28 * max(z, 0.)));
+    float z = r.y / (K * s), stem = step(1e-4, cup.x), up = z;
+    // The foot of a stem lies flat on the paper, so its shadow is no longer than the foot is; what that leaves goes to the stem.
+    if (stem > 0. && z < cup.y) { float q = cup.x * .34; up = z < q ? z / .34 : cup.x + (z - q) / (cup.y - q) * (cup.y - cup.x); }
+    float row = c.z - up, x0 = (r.x - c.x * r.y) / (s * (1. + .28 * max(z, 0.) + stem * .12 * smoothstep(cup.y, cup.y + .22, z)));
     if (z < -.05 || row < -.10 || abs(x0) > .48) return;
     float D = max(z, 0.), t = clamp(z / d.z, 0., 1.);
     // Rays through the drink bend and gather; where more light lands, less pigment stays.
@@ -350,15 +354,20 @@ void main() {
         }
     } else I = 1.;
     vec2 g = vec2(x0 * 8., z * 4.5) + seed; float a1 = vn(g) - .5, a2 = vn(g * 3.1 + 7.) - .5, a3 = vn(g * 7.3 + 3.) - .5;
-    vec2 u = vec2(c.y + x0 + a1 * .020 + a2 * .008 + a3 * .003, max(0., row + a2 * .014 + a1 * .010));
+    float still = 1. - .75 * stem * (1. - G);
+    vec2 u = vec2(c.y + x0 + (a1 * .020 + a2 * .008 + a3 * .003) * still, max(0., row + (a2 * .014 + a1 * .010) * still));
     vec4 pig = textureLod(S, u, 0.); vec3 e = textureLod(B, u, 0.).rgb;
-    float lost = smoothstep(-.12, .30, vn(g * .55 + 11.) - .42), k = .035 + d.y + .16 * D * .6 + .20 * lost * t;
+    float lost = smoothstep(-.12, .30, vn(g * .55 + 11.) - .42) * still, k = .035 + d.y + .16 * D * .6 + .20 * lost * t;
     float within = smoothstep(.5 - k, .5 + k, e.r) * smoothstep(-.10, -.005, row) * smoothstep(-.045, .004, z);
     float pool = (1. - smoothstep(.52, .90, e.g + a3 * .10)) * (1. - .75 * lost) * smoothstep(.5 - k, .62 + k, e.r);
     float line = smoothstep(.40, .58, e.r) * (1. - smoothstep(.66, .98, e.r)) * (1. - .8 * lost), body = .44 + .16 * a1 + .10 * a2;
     float open = mix(1., mix(1.08, .44, smoothstep(.45, 2., I)), G), flow = mix(.80, 1.16, smoothstep(.15, 1., t));
     float back = smoothstep(.02, 0., abs(vn(g * .8 + 21.) - .56)) * .16 * G;
     float dn = pig.a * (body * open + .58 * pool + .70 * line + back) * flow + .10 * line * within;
+    // Empty glass is hardly a shadow, but its edges are: two lines up the stem, a line round the foot and a ring for the rim.
+    dn += stem * (1. - G) * .30 * smoothstep(.36, .52, e.r) * (1. - smoothstep(.62, .95, e.r)) * within;
+    float mouth = max(cup.w, .02), ring = length(vec2(x0 / mouth, (up - c.z + cup.z) / (mouth * .26))) - 1.;
+    dn += stem * .26 * exp(-ring * ring / .006) * within;
     float q = abs(x0) / (b.x * 1.25 + .03);
     float nm = smoothstep(a.z - .05, a.z + .02, z) * smoothstep(a.w + .05, a.w - .02, z) * exp(-q * q * q);
     dn *= 1. - .50 * nm; dn = dn * within + pig.a * .10 * e.b * (1. - within) * lost;

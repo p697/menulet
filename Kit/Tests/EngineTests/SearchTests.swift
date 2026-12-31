@@ -172,4 +172,10 @@ import Testing
         #expect(RecipeSearch.segment("和金酒", into: words) == nil, "a joining character joins two words")
         #expect(RecipeSearch.segment("金酒和", into: words) == nil)
     }
+
+    /// Letters a pinyin keyboard has not made words of yet are one word, not a drink that has them all somewhere.
+    @Test func lettersSetApartAreReadTogether() {
+        #expect(search.search("q q z z x x k k q", in: catalog.recipes).recipes.isEmpty)
+        #expect(search.search("g i n", in: catalog.recipes).recipes.map(\.id) == search.search("gin", in: catalog.recipes).recipes.map(\.id))
+    }
 }
