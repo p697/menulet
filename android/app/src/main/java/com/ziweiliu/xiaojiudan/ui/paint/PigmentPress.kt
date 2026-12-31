@@ -142,6 +142,17 @@ internal object PigmentPress {
         }
     }
 
+    /** Its colours alone, small and soft, quick enough to be made while a cover is put on the wall. A window brings its own light, and a table without glasses would be a hole. */
+    fun flat(order: PrintOrder, edge: PrintEdge): Sheet? = runCatching {
+        val plan = MenuPigments.plan(order, edge.of(order.style))
+        when (val work = plan.job) {
+            is PrintJob.Window, is PrintJob.Room -> null
+            is PrintJob.Shapes -> Sheet(ShapeEasel.paint(work, 200).asImageBitmap(), plain = true)
+            is PrintJob.Dusk -> PlainPaint.paint(order, plan, 72)
+            else -> PlainPaint.paint(order, plan, 200)
+        }
+    }.getOrNull()
+
     // The line
 
     /** Null when not even a plain sheet could be made. A reader who leaves takes their order along, begun or not. */

@@ -161,6 +161,14 @@ private suspend fun standingPlates(context: Context, page: PreparedMenuPage): Pa
     } }.toMap())
 }
 
+/** The colours of a cover, made on the spot. A window has none to lay: its light and its lead are drawn with the blank print. */
+private fun flatPlates(page: PreparedMenuPage, edge: PrintEdge): PagePlates? {
+    val layout = page.layout
+    if (layout.template == MenuPosterStyle.window) return PagePlates()
+    val sheets = layout.paintings.map { PigmentPress.flat(it.order, edge) ?: return null }
+    return if (sheets.isEmpty()) null else PagePlates(sheets = sheets)
+}
+
 /** What is already dry, so leafing back to a page never waits. Without a `width` any size will do, until the right one is there. */
 private fun dryPlates(context: Context, page: PreparedMenuPage, edge: PrintEdge, width: Int?): PagePlates? {
     val layout = page.layout
@@ -235,8 +243,8 @@ private fun keepDraft(sheet: PreparedMenuPage, edge: PrintEdge, plates: PagePlat
 
 /**
  * A page as printed. `onto` is the paper it lies on when that is its own; `edge` is how far its paint then stops short of it.
- * Without its `ground` nothing is drawn before the glasses stand, so what is behind shows until then. `onDry` is told once
- * the sheet has all its paint.
+ * Without its `ground` it is a cover: its first frame has its colours already, and a table stays plain paper until its
+ * glasses stand on it. `onDry` is told once the sheet has all its paint.
  */
 @Composable internal fun MenuArtwork(sheet: PreparedMenuPage, modifier: Modifier, onto: InkColors? = null, edge: PrintEdge = PrintEdge.page, width: Int = MenuPigments.WIDTH,
     ground: Boolean = true, onDry: () -> Unit = {}) {
@@ -249,6 +257,7 @@ private fun keepDraft(sheet: PreparedMenuPage, edge: PrintEdge, plates: PagePlat
     val drying = remember { Animatable(if (prepared == null) 0f else 1f) }
     var draft by remember { mutableStateOf(if (prepared == null) (dryPlates(context, sheet, edge, null) ?: keptDraft(sheet, edge))?.let { sheet to it } else null) }
     val coming = remember { Animatable(if (draft == null) 0f else 1f) }
+    val flat = remember(sheet, edge) { if (ground || prepared != null || draft != null) null else flatPlates(sheet, edge) }
     var under by remember { mutableStateOf<Pair<PreparedMenuPage, PagePlates>?>(null) }
     var absences by remember { mutableIntStateOf(0) }
     LifecycleStartEffect(Unit) { onStopOrDispose { absences++ } }
@@ -290,7 +299,7 @@ private fun keepDraft(sheet: PreparedMenuPage, edge: PrintEdge, plates: PagePlat
     Canvas(modifier.testTag("menus.artwork.$state")) {
         // The paint dries onto a sheet that already carries its title, so a slow first print is never an empty screen.
         val dry = drying.value
-        if (dry < 1f && sheet.layout.template.isPrint && (ground || draft != null)) withTransform({ scale(size.width / sheet.layout.width.toFloat(), size.height / sheet.layout.height.toFloat(), Offset.Zero) }) {
+        if (dry < 1f && sheet.layout.template.isPrint && (ground || draft != null || flat != null)) withTransform({ scale(size.width / sheet.layout.width.toFloat(), size.height / sheet.layout.height.toFloat(), Offset.Zero) }) {
             paintBlankPrint(sheet, onto.takeIf { !sheet.layout.template.isPicture })
         }
         fun lay(ready: PreparedMenuPage, plates: PagePlates, cover: Float) {
@@ -302,6 +311,7 @@ private fun keepDraft(sheet: PreparedMenuPage, edge: PrintEdge, plates: PagePlat
                 canvas.restore()
             }
         }
+        if (dry < 1f && (draft == null || under == null && coming.value < 1f) && flat != null && flat.sheets.isNotEmpty()) lay(sheet, flat, 1f)
         if (dry < 1f) under?.let { (ready, plates) -> lay(ready, plates, 1f) }
         if (dry < 1f) draft?.let { (ready, plates) -> lay(ready, plates, coming.value) }
         prepared?.let { (ready, plates) -> lay(ready, plates, dry) }

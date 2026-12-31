@@ -57,7 +57,7 @@ internal val PreparedMenuPage?.tall: Float get() = if (this == null) 634f / 440f
 
 /**
  * A month, whole, at any width (iOS `MonthPicture`). Until something is poured it is a sheet nobody has painted on. Among
- * others it is `small`, and blank paper until its glasses stand; alone, the picture before stays up until the next is dry.
+ * others it is `small`, and has its colours from the first frame; alone, the picture before stays up until the next is dry.
  */
 @Composable internal fun MonthPicture(page: MonthPage, sheet: PreparedMenuPage?, modifier: Modifier = Modifier, small: Boolean = false) {
     val ink = LocalInk.current
@@ -110,7 +110,7 @@ internal fun coverMenu(menu: DrinkMenu, catalog: Catalog, words: L10n): DrinkMen
     val cover = remember(menu, catalog, words) { coverMenu(menu, catalog, words) }
     val page = rememberLaidOut(cover, catalog, programs)
     val card = if (menu.selectedPaper == DrinkMenu.Paper.chalkboard) InkColors.night else InkColors.day
-    // A painted sheet is plain paper until its glasses stand on it; the bare ground alone would look like a hole.
+    // A painted table is plain paper until its glasses stand on it; the bare ground alone would look like a hole.
     val paper = page?.takeUnless { it.layout.template.isPrint }?.let { artColor(it.layout.palette.paper) } ?: if (page == null) card.paper else InkColors.day.paperShade
     Box(modifier.clearAndSetSemantics { }.aspectRatio(1f / COVER_TALL).shadow(3.dp, RectangleShape).background(paper).clipToBounds()
         .border(.5.dp, ink.ink.copy(alpha = .18f))) {
