@@ -177,17 +177,18 @@ private struct PlateFilm {
         }
     }
 
-    /// How much colour lies round about each pixel in the drink itself; nothing where most of what is near is garnish, or is close to it.
-    private func tinted(_ reach: Int) -> [Float] {
-        var tint = [Float](repeating: 0, count: w * h), here = tint
-        let trim = PigmentEasel.soft((0..<w * h).map { garnish($0) && cover($0) > 24 ? 1 : 0 }, w, h, max(2, reach / 4))
-        for at in 0..<w * h where ink[at * 4 + 3] == 255 && trim[at] < 0.02 {
+    /// How much colour lies round about each pixel in the drink itself, for the first rows; nothing where most of what is near is garnish, or is close to it.
+    private func tinted(_ reach: Int, rows: Int) -> [Float] {
+        let all = w * rows
+        var tint = [Float](repeating: 0, count: all), here = tint
+        let trim = PigmentEasel.soft((0..<all).map { garnish($0) && cover($0) > 24 ? 1 : 0 }, w, rows, max(2, reach / 4))
+        for at in 0..<all where ink[at * 4 + 3] == 255 && trim[at] < 0.02 {
             let c = color(at)
             (tint[at], here[at]) = (min(60, c.max() - c.min()), 1)
         }
-        tint = PigmentEasel.soft(tint, w, h, reach)
-        here = PigmentEasel.soft(here, w, h, reach)
-        for at in 0..<w * h { tint[at] *= min(1, max(0, (here[at] - 0.3) / 0.2)) / max(0.2, here[at]) }
+        tint = PigmentEasel.soft(tint, w, rows, reach)
+        here = PigmentEasel.soft(here, w, rows, reach)
+        for at in 0..<all { tint[at] *= min(1, max(0, (here[at] - 0.3) / 0.2)) / max(0.2, here[at]) }
         return tint
     }
 
@@ -196,7 +197,8 @@ private struct PlateFilm {
         guard let surface = cut.profile.first, let floor = cut.profile.last, surface.count > 3 else { return }
         var low = [Float](repeating: 210, count: w * h)
         for at in 0..<w * h where ink[at * 4 + 3] == 255 { low[at] = Float(min(ink[at * 4], ink[at * 4 + 1], ink[at * 4 + 2])) }
-        let near = PigmentEasel.soft(low, w, h, max(2, Int(side / 90))), unit = 100 / side, tint = tinted(max(3, Int(side / 60)))
+        let near = PigmentEasel.soft(low, w, h, max(2, Int(side / 90))), unit = 100 / side, reach = max(3, Int(side / 60))
+        let tint = tinted(reach, rows: min(h, max(2, Int(surface[0] / unit) - top + 2 * reach)))
         for y in 0..<h {
             let row = Double(y + top) * unit, over = min(1, max(0, (surface[0] - row - 1.2) / 3)), under = min(1, max(0, (row - floor[0]) / 3))
             guard over + under > 0 else { continue }
@@ -207,7 +209,7 @@ private struct PlateFilm {
                 let open = max(0.5 * over * min(1, max(0, (across * across + up * up - 0.8) / 0.25)), 0.66 * under)
                 let light = under > 0 ? min(1, max(0, (dim - near[at] - 4) / 26)) : 0
                 // Peel and pith are painted, however pale. So is a light on heaped cream: it has colour all round it, a bare wall has none.
-                let cream = min(1, max(0, (tint[at] - 24) / 10)) * min(1, max(0, (high - dim - 3) / 4))
+                let cream = at >= tint.count ? 0 : min(1, max(0, (tint[at] - 24) / 10)) * min(1, max(0, (high - dim - 3) / 4))
                 let gone = UInt8(dim * Float(open) * min(1, max(0, (38 - high + dim) / 16)) * (1 - 0.62 * light) * (under > 0 ? 1 : 1 - cream))
                 for k in 0...2 { ink[i + k] -= gone }
                 ink[i + 3] = 255 - gone
