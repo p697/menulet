@@ -179,7 +179,7 @@ enum DrinkMenuSheets {
         }
         + [6, 12, 14, 31].flatMap { count in
             GallerySheet.bilingual("menus-month-\(count)") {
-                Phone(height: 1500) { MonthScreen(page: full(count, .window), catalog: Sample.catalog, isCurrent: true, repaint: { _ in }) { _ in } }
+                Phone(height: 1000 + CGFloat(count) * 90) { MonthScreen(page: full(count, .window), catalog: Sample.catalog, isCurrent: true, repaint: { _ in }) { _ in } }
             }
         }
         + [("one", [12]), ("three", [9, 10, 12]), ("all", Array(1...12))].flatMap { name, months in
