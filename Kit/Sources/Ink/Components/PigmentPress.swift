@@ -214,7 +214,9 @@ public final class PigmentPress: @unchecked Sendable {
         let height = Int(Double(width) * tall)
         return work(width: width, height: height) { bench, target in
             guard let light = bench.texture(width, height) else { return false }
-            let films = drinks.map { film($0, on: bench) }
+            // The glasses are worked on one after the other, on the same scratch paper.
+            let pages = (0..<8).compactMap { _ in bench.texture(Self.side, Self.side) }
+            let films = drinks.map { film($0, on: bench, pages) }
             guard let encoder = bench.command.makeRenderCommandEncoder(descriptor: Self.onto(light, clear: 1)), let state = pipelines["Shade"] else { return false }
             encoder.setRenderPipelineState(state)
             for (drink, film) in zip(drinks, films) {
@@ -235,10 +237,9 @@ public final class PigmentPress: @unchecked Sendable {
     private static let side = 256
 
     /// What one glass does to the light: its colour, how far its edge reaches, and how wide the drink is at every height.
-    private func film(_ drink: Shadow, on bench: Bench) -> (dye: MTLTexture, reach: MTLTexture, lens: MTLTexture)? {
+    private func film(_ drink: Shadow, on bench: Bench, _ pages: [MTLTexture]) -> (dye: MTLTexture, reach: MTLTexture, lens: MTLTexture)? {
         let n = Self.side
         guard let plate = picture(drink), let cut = Self.cutout(drink.key), let mask = upload(cut.mask, n, n), let lens = upload(cut.lens, 1, n) else { return nil }
-        let pages = (0..<8).compactMap { _ in bench.texture(n, n) }
         guard pages.count == 8, let dye = bench.texture(n, n), let reach = bench.texture(n, n), let base = drink.colors.first else { return nil }
         bench.draw("Dye", onto: pages[0], [], [plate, mask])
         for (index, sigma) in [Float(5), 14, 36].enumerated() { bench.blur(pages[0], through: pages[1], onto: pages[2 + index], sigma: sigma) }
@@ -333,7 +334,7 @@ public final class PigmentPress: @unchecked Sendable {
     }
 
     /// `page` is `Room` in the shader; `sun` is how far a shadow leans and how long it is, in heights of its glass.
-    public static func pictures(_ seats: [Seat]) -> [CGImage?] { seats.map { $0.key.flatMap { MenuPlate.print($0, clipped: true) } } }
+    public static func pictures(_ seats: [Seat], small: Bool = false) -> [CGImage?] { seats.map { $0.key.flatMap { MenuPlate.print($0, clipped: true, small: small) } } }
 
     public func room(_ page: [Float], seats: [Seat], pictures: [CGImage?], sun: CGSize, width: Int) -> Sheet? {
         let height = Int(Float(width) * page[0]), w = width / 2, h = height / 2

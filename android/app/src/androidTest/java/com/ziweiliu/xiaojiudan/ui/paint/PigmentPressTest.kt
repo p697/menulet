@@ -52,7 +52,7 @@ class PigmentPressTest {
         "six" to listOf("blue_hawaii", "bramble", "whiskey_sour", "mojito", "negroni", "pina_colada"),
     )
 
-    private val painted = MenuPosterStyle.pigments + MenuPosterStyle.window + MenuPosterStyle.shape + MenuPosterStyle.field + MenuPosterStyle.curtain + MenuPosterStyle.night + MenuPosterStyle.mobile + MenuPosterStyle.impasto + MenuPosterStyle.memphis
+    private val painted = MenuPosterStyle.pigments + MenuPosterStyle.window + MenuPosterStyle.shape + MenuPosterStyle.field + MenuPosterStyle.curtain + MenuPosterStyle.night + MenuPosterStyle.mobile + MenuPosterStyle.impasto + MenuPosterStyle.memphis + MenuPosterStyle.lily + MenuPosterStyle.dots + MenuPosterStyle.engraving
 
     @After fun restore() { PigmentPress.coarse = false; PigmentPress.broken = false; PigmentPress.clear(context) }
 
@@ -80,6 +80,23 @@ class PigmentPressTest {
             assertNotNull("$name was printed without paint", PigmentPress.ready(painting.order, MenuPigments.WIDTH, PrintEdge.page))
             file.copyTo(File(evidence, "$name.png"), overwrite = true); file.delete()
             PigmentPress.clear(context)
+        }
+    }
+
+    /** A neighbour is painted before anybody leafs to it, and it has to be the very sheet the page then asks for, title and all. */
+    @Test fun whatIsPaintedAheadIsWhatIsShown() {
+        val pages = linkedMapOf<MenuPosterStyle, PreparedMenuPage>(); lateinit var type: MenuTypesetter; val words = L10n("zh-Hans", bundle.translations)
+        compose.setContent {
+            CompositionLocalProvider(LocalWords provides words) {
+                type = rememberTypesetter()
+                for (style in painted) { val laid = rememberMenuPages(menu(menus.getValue("sea")).withPosterStyle(style), bundle.catalog); SideEffect { pages[style] = laid.single() } }
+            }
+        }
+        compose.waitForIdle()
+        for (style in painted) {
+            PigmentPress.clear(context)
+            runBlocking { dryAhead(context, menu(menus.getValue("sea")), bundle.catalog, words, emptyMap(), 0, listOf(style), type) { PrintEdge.page } }
+            assertNotNull("$style is painted again", PigmentPress.ready(pages.getValue(style).layout.paintings.single().order, PigmentPress.width(context, 1), PrintEdge.page))
         }
     }
 
@@ -239,10 +256,9 @@ class PigmentPressTest {
             assertEquals(first.inks, found.inks)
             val a = first.image.asAndroidBitmap(); val b = found.image.asAndroidBitmap(); var off = 0L; var seen = 0
             assertEquals(a.width to a.height, b.width to b.height)
-            for (y in 3 until a.height step 11) for (x in 3 until a.width step 11) {
-                val p = a.getPixel(x, y); val q = b.getPixel(x, y); seen++
-                for (k in 0..2) off += abs((p shr k * 8 and 255) * (p ushr 24) / 255 - (q shr k * 8 and 255) * (q ushr 24) / 255)
-            }
+            // Patch by patch, as the eye takes it in: the shelf may share colour between neighbours, and 点彩 has no two alike.
+            fun patch(image: Bitmap, x: Int, y: Int, k: Int) = (0 until 16).sumOf { image.getPixel(x + it % 4, y + it / 4).let { c -> (c shr k * 8 and 255) * (c ushr 24) / 255 } } / 16
+            for (y in 3 until a.height - 4 step 11) for (x in 3 until a.width - 4 step 11) { seen++; for (k in 0..2) off += abs(patch(a, x, y, k) - patch(b, x, y, k)) }
             assertTrue("$style differs by ${off / 3.0 / seen}", off / 3.0 / seen < 5)
         }
     }

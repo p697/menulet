@@ -23,6 +23,16 @@ class BarTrialTest {
         val programs by lazy { PreparationProgram.load(Fixture.resource("mixing-programs.json")) }
     }
 
+    @Test fun theGlassOfARecipeSurvivesTheCounter() {
+        for ((glass, ice) in listOf(Glassware.hurricane to Ice.crushed, Glassware.snifter to Ice.none, Glassware.teacup to Ice.hot, Glassware.coupe to Ice.none)) {
+            val recipe = assertNotNull(catalog.recipe("negroni")).copy(id = "personal_glass", glass = glass, ice = ice)
+            val trial = assertNotNull(book.trial(recipe))
+            assertEquals(glass to ice, trial.served(trial.prepared))
+            val other = if (trial.prepared.glass == BarGlass.highball) BarGlass.rocks else BarGlass.highball
+            assertEquals(other.glass, trial.served(trial.prepared.copy(glass = other)).first)
+        }
+    }
+
     @Test fun homeCreationsRememberHowManyLiquidsWereInTheGlassAtMixTime() {
         fun BarCup.add(id: String, ml: Double) = assertNotNull(pour(id, ml))
         val tea = BarCup().add("jasmine_tea", 60.0).stir().add("soda_water", 60.0)

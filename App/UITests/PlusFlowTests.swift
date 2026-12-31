@@ -21,6 +21,19 @@ final class PlusFlowTests: XCTestCase {
         }
         XCTAssertTrue(app.staticTexts["One payment. No subscription."].exists)
         inspect(app, name: "Menulet Plus paywall English")
+        // A painting is taken off the wall, leafed through and pulled down again; what is under it stays where it is.
+        let hung = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'plus.painting.'")).firstMatch
+        XCTAssertTrue(hung.waitForExistence(timeout: 5))
+        hung.tap()
+        let held = app.descendants(matching: .any)["plus.painting"].firstMatch
+        XCTAssertTrue(held.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["plus.restore"].exists)
+        let first = held.label
+        inspect(app, name: "A Plus painting as wide as the page")
+        held.swipeLeft()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'plus.painting' AND label != %@", first)).firstMatch.waitForExistence(timeout: 5))
+        held.swipeDown()
+        XCTAssertTrue(held.waitForNonExistence(timeout: 5))
         app.buttons["sheet.close"].tap()
         XCTAssertTrue(entry.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["settings.close"].exists)
@@ -39,6 +52,16 @@ final class PlusFlowTests: XCTestCase {
         for _ in 0..<4 where !lily.isHittable { app.buttons["party.style.window"].swipeLeft() }
         lily.tap()
         XCTAssertFalse(app.buttons["plus.restore"].exists)
+        // Sending the invitation asks at the same moment as handing over the menu: when it goes out.
+        app.buttons["party.share"].tap()
+        XCTAssertTrue(app.buttons["menu.share-image"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["plus.restore"].exists)
+        app.buttons["menu.share-image"].tap()
+        XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 10))
+        app.buttons["sheet.close"].tap()
+        XCTAssertTrue(app.buttons["plus.restore"].waitForNonExistence(timeout: 5))
+        if app.buttons["menu.share-image"].exists { app.buttons["关闭"].firstMatch.tap() }
+        XCTAssertTrue(app.buttons["party.order"].wait(for: \.isHittable, toEqual: true, timeout: 5))
         app.buttons["party.order"].tap()
         XCTAssertTrue(app.buttons["plus.restore"].waitForExistence(timeout: 10))
         inspect(app, name: "Plus painting asked for on the way to a friend")

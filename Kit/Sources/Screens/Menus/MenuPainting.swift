@@ -11,21 +11,22 @@ struct MenuPainting: View {
     @Environment(\.menuTypography) private var typography
     @Environment(\.inkTheme) private var theme
 
-    private var groups: [[MenuEntry]] { Self.groups(entries, menu.selectedPosterStyle) }
+    private var groups: [[MenuEntry]] { Self.groups(entries, menu) }
 
-    private static func groups(_ entries: [MenuEntry], _ style: DrinkMenu.PosterStyle) -> [[MenuEntry]] {
-        stride(from: 0, to: entries.count, by: style.capacity).map { Array(entries[$0..<min(entries.count, $0 + style.capacity)]) }
+    private static func groups(_ entries: [MenuEntry], _ menu: DrinkMenu) -> [[MenuEntry]] {
+        let most = menu.designOptions.month == nil ? menu.selectedPosterStyle.capacity : max(1, entries.count)
+        return stride(from: 0, to: entries.count, by: most).map { Array(entries[$0..<min(entries.count, $0 + most)]) }
     }
 
     /// The paint of one page, laid out to dry before the page is needed.
     static func dry(_ menu: DrinkMenu, _ drinks: [DrinkMenu.Drink], catalog: Catalog, mirrored: Bool, press: MenuPress, for need: MenuPigments.Need = .page) async {
         let style = menu.selectedPosterStyle
         guard style.isPicture || [.dusk, .swatch, .light, .group].contains(style) else { return }
-        let groups = groups(drinks.map { MenuEntry($0, in: menu, catalog: catalog) }, style)
+        let groups = groups(drinks.map { MenuEntry($0, in: menu, catalog: catalog) }, menu)
         for (index, group) in groups.enumerated() where !Task.isCancelled {
             // Only these carry their title inside the paint.
             let credit = style.isPicture && index == 0 ? MenuCredit(menu) : nil
-            let scene = MenuCompositionScene(entries: group, style: style, paper: menu.selectedPaper, credit: credit)
+            let scene = MenuCompositionScene(entries: group, style: style, paper: menu.selectedPaper, credit: credit, month: menu.designOptions.month)
             _ = await MenuPigments.printed(scene.order(mirrored: mirrored, press: press.joining(groups.count)), for: need)
         }
     }
@@ -43,7 +44,7 @@ struct MenuPainting: View {
             }
             ForEach(groups.indices, id: \.self) { index in
                 let signed = style == .poem ? index == groups.count - 1 : index == 0
-                MenuCompositionScene(entries: groups[index], style: style, paper: menu.selectedPaper, credit: signed && inline ? credit : nil)
+                MenuCompositionScene(entries: groups[index], style: style, paper: menu.selectedPaper, credit: signed && inline ? credit : nil, month: menu.designOptions.month)
                     .environment(\.menuPress, press.joining(groups.count))
                     .frame(width: 440, height: style == .group || style.isPicture ? nil : style.paintedHeight)
                     .clipShape(PaintedArea(beside: press.spare * 440))
@@ -54,6 +55,7 @@ struct MenuPainting: View {
             if let date = menu.date {
                 Text(verbatim: L10n.date(date, template: "yMMMd"))
                     .font(InkFont.menuBody(13)).foregroundStyle(theme.inkSoft)
+                    .menuLine(.note)
                     .padding(.horizontal, 26).padding(.top, 8)
             }
             // Print every requested line outside the image. Extremely long names also get
@@ -71,6 +73,7 @@ struct MenuPainting: View {
             if !menu.designOptions.caption.isEmpty {
                 Text(verbatim: menu.designOptions.caption).font(InkFont.menuBody(15))
                     .fixedSize(horizontal: false, vertical: true)
+                    .menuLine(.note)
                     .padding(.horizontal, 26).padding(.top, 20)
             }
         }
@@ -145,10 +148,13 @@ struct MenuCompositionScene: View {
     let style: DrinkMenu.PosterStyle
     let paper: DrinkMenu.Paper
     let credit: MenuCredit?
+    /// Which month this is the picture of, when it has more drinks than a menu page.
+    var month: Int?
     @Environment(\.menuTypography) var type
     @Environment(\.inkTheme) var theme
     @Environment(\.layoutDirection) var direction
     @Environment(\.menuPress) var press
+    @Environment(\.monthBefore) private var monthBefore
 
     var body: some View {
         ZStack {
@@ -166,43 +172,40 @@ struct MenuCompositionScene: View {
         }
     }
 
-    @ViewBuilder func title(_ entry: MenuEntry, size: CGFloat, upright: Bool = false, lines: Int = 2,
+    func title(_ entry: MenuEntry, size: CGFloat, upright: Bool = false, lines: Int = 2,
                               font: Font? = nil, alignment: TextAlignment = .leading) -> some View {
         let vertical = upright && entry.upright && !entry.needsKey
         let name = vertical ? entry.name.map(String.init).joined(separator: "\n") : entry.name
-        let text = Text(verbatim: name)
+        return Text(verbatim: name)
             .font(font ?? (InkFont.isLatin ? .custom(InkFont.serif, fixedSize: size * type.scale * 1.11) : InkFont.menuTitle(size * type.scale)))
             .lineLimit(vertical ? max(1, entry.name.count) : lines)
             .minimumScaleFactor(0.54)
             .multilineTextAlignment(vertical ? .center : alignment)
-            .contentShape(.rect)
-            .anchorPreference(key: MenuNameFrames.self, value: .bounds) { [entry.id: $0] }
+            .menuName(entry.id)
             .accessibilityLabel(entry.name)
-        if let select = type.select {
-            text.onTapGesture { select(entry.id) }
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction { select(entry.id) }
-        } else {
-            // In the library, the full-size hit target over the scaled ink owns this name.
-            text
-        }
     }
 
-    private var mirrored: Bool { direction == .rightToLeft }
+    var mirrored: Bool { direction == .rightToLeft }
 
     /// A sheet of paint with something printed on it. Coordinates come in page widths and always run from the left.
     func painting(@ViewBuilder over: @escaping (MenuPrint) -> some View) -> some View {
-        PigmentPage(order: order(mirrored: mirrored, press: press)) { print in
+        PigmentPage(order: order(mirrored: mirrored, press: press), before: before) { print in
             over(print)
             places(print)
         }
         .frame(width: 440, height: height)
     }
 
+    private var before: MenuPigments.Order? {
+        guard let month, let count = monthBefore, count < entries.count else { return nil }
+        let old = MenuCompositionScene(entries: Array(entries.prefix(count)), style: style, paper: paper, credit: credit, month: MenuPigments.Crowd.rows(count) > 0 ? month : nil)
+        return old.order(mirrored: mirrored, press: press)
+    }
+
     func order(mirrored: Bool, press: MenuPress) -> MenuPigments.Order {
         let chairs = style == .group ? seats.map { $0.applying(.init(scaleX: 1 / 440, y: 1 / 440)) } : []
         return MenuPigments.Order(style, entries, height: height / 440, chairs: chairs, mirrored: mirrored, press: press, paper: paper,
-                                  head: (sign?.foot ?? heading.map { $0.atFoot ? 9 : $0.height } ?? 9) / 440, tail: (heading.map { $0.atFoot ? $0.height : 0 } ?? 0) / 440)
+                                  head: (sign?.foot ?? heading.map { $0.atFoot ? 9 : $0.height } ?? 9) / 440, tail: (heading.map { $0.atFoot ? $0.height : 0 } ?? 0) / 440, month: month)
     }
 
     /// Without a graphics device the names still stand on their own colours.

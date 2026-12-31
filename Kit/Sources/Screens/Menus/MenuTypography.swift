@@ -8,7 +8,6 @@ struct MenuTypography {
     var spacing = 1.0
     var strength = false
     var measures = false
-    var select: ((UUID) -> Void)?
 }
 
 extension EnvironmentValues {

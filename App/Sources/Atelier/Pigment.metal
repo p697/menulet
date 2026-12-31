@@ -20,7 +20,7 @@ struct Page {
 };
 struct Dusk {
     Page page;
-    float b[17], ovl[17], tilt[17], two[16], gain[16], hi[48], lo[48], bloom[24], sun[2], single;
+    float b[37], ovl[37], tilt[37], two[36], gain[36], hi[108], lo[108], bloom[24], sun[2], single;
 };
 struct Swatch {
     Page page;
@@ -42,14 +42,16 @@ float3 three(constant float *a, int i) { return float3(a[i * 3], a[i * 3 + 1], a
 float4 four(constant float *a, int i) { return float4(a[i * 4], a[i * 4 + 1], a[i * 4 + 2], a[i * 4 + 3]); }
 
 /// The paint keeps still around a name.
+/// How many of them have a name on the paint. The page of a crowded month has none.
+int named(constant Page &a) { return a.calm[2] > 0 ? min(int(a.n), 16) : 0; }
 float quiet(constant Page &a, float2 p) {
     float q = 0;
-    for (int i = 0; i < int(a.n); i++) { float4 c = four(a.calm, i); float2 d = max(abs(p - c.xy) - c.zw, 0.f); q = max(q, exp(-dot(d, d) / .0022f)); }
+    for (int i = 0; i < named(a); i++) { float4 c = four(a.calm, i); float2 d = max(abs(p - c.xy) - c.zw, 0.f); q = max(q, exp(-dot(d, d) / .0022f)); }
     return q;
 }
 float touch(constant Page &a, float2 p) {
     float t = 1;
-    for (int i = 0; i < int(a.n); i++) { float4 c = four(a.calm, i); float2 d = max(abs(p - c.xy) - c.zw, 0.f); t *= 1 + a.tone[i] * exp(-dot(d, d) / .0016f); }
+    for (int i = 0; i < named(a); i++) { float4 c = four(a.calm, i); float2 d = max(abs(p - c.xy) - c.zw, 0.f); t *= 1 + a.tone[i] * exp(-dot(d, d) / .0016f); }
     return t;
 }
 float tooth(Tex N, float2 p) { return n4(N, p * 1.55f).w * .62f + n4(N, p.yx * 2.3f + .37f).w * .4f + n4(N, p * .7f).z * .3f; }
@@ -414,14 +416,14 @@ static float3 piece(Pieces g, float2 p, thread float2 &gap, thread float &own) {
 }
 fragment float4 pigmentLead(Point in [[stage_in]], constant float *a [[buffer(0)]], Tex cups [[texture(0)]],
                             Tex bigAt [[texture(1)]], Tex bigInk [[texture(2)]], Tex smallAt [[texture(3)]], Tex smallInk [[texture(4)]]) {
-    const float unit = 1 / 1080.f, rim = 4.2f * unit; float3 sum = 0;
+    const float unit = 1 / 1080.f, rim = 4.2f * a[8] * unit; float3 sum = 0;
     Pieces big{a[2], int2(a[3], a[4]), bigAt, bigInk}, small{a[5], int2(a[6], a[7]), smallAt, smallInk};
     for (int k = 0; k < 4; k++) {
         float2 p = float2(in.v.x, in.v.y * a[0]) + (float2(k & 1, k >> 1) - .5f) * .5f * a[1];
         auto cup = [&](float2 d) { return cups.sample(held, (p + d) / float2(1, a[0])).a > .16f; };
         bool inside = cup(0), edge = cup(float2(rim, 0)) != cup(float2(-rim, 0)) || cup(float2(0, rim)) != cup(float2(0, -rim));
         float2 gap; float own; float3 c = piece(inside ? small : big, p, gap, own);
-        float bar = edge ? 0.f : smoothstep(inside ? 2 * unit : 4 * unit, inside ? 4 * unit : 7 * unit, gap.x);
+        float bar = edge ? 0.f : smoothstep((inside ? 2 : 4) * a[8] * unit, (inside ? 4 : 7) * a[8] * unit, gap.x);
         float2 q = p * 1080;
         // Blown and then rolled flat, every piece keeps the pull of it: long bent streaks, in each its own way.
         float turn = own * 2.4f - 1.9f; float2 r = float2(cos(turn) * q.x + sin(turn) * q.y, cos(turn) * q.y - sin(turn) * q.x) + own * 400;

@@ -12,7 +12,14 @@ public struct DrinkMenuLibrary: View {
         public var archive: (DrinkMenu) -> Void
         public var delete: (DrinkMenu) -> Void
         public var share: ((DrinkMenu) -> Void)?
-        public var apply: ((DrinkMenu, DrinkMenu.PosterStyle, Bool) -> Void)?
+        /// Changes the menu as it was saved, which is not always as it is shown. False when it could not be kept.
+        public var change: (DrinkMenu, (inout DrinkMenu) -> Void) -> Bool = { _, _ in false }
+        /// What could stand on this menu, the drinks at hand first.
+        public var offered: ((DrinkMenu) -> [PartyScreen.Candidate])?
+        /// Every drink there is, for the place of one or for the end of the menu.
+        public var browse: ((DrinkMenu, UUID?) -> Void)?
+        /// What there is to mix this menu from.
+        public var ingredients: ((DrinkMenu) -> Void)?
         /// Has friends over with this menu.
         public var order: ((DrinkMenu) -> Void)?
         /// Animated glass for a printed recipe, or the saved instructions for a personal one.
@@ -26,22 +33,26 @@ public struct DrinkMenuLibrary: View {
     let start: UUID?
     let menus: [DrinkMenu]
     let catalog: Catalog
+    let hold: MenuHold?
     let actions: Actions
     let showingExport: Bool
     @Environment(\.inkTheme) private var theme
     @Environment(\.isStaticRender) private var isStatic
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    public init(menus: [DrinkMenu], catalog: Catalog, start: UUID? = nil, showingExport: Bool = false, actions: Actions) {
+    public init(menus: [DrinkMenu], catalog: Catalog, start: UUID? = nil, showingExport: Bool = false, hold: MenuHold? = nil, actions: Actions) {
+        self.hold = hold
         self.start = start
         self.showingExport = showingExport
-        self.menus = DrinkMenu.sorted(menus, archived: start == nil).filter { start == nil || !$0.isDraft }
+        // One that was put away is leafed through among the others put away.
+        let archived = start.map { id in menus.contains { $0.id == id && $0.isArchived } } ?? true
+        self.menus = DrinkMenu.sorted(menus, archived: archived).filter { start == nil || !$0.isDraft || $0.id == start }
         self.catalog = catalog; self.actions = actions
     }
 
     public var body: some View {
         if start != nil, !menus.isEmpty {
-            MenuDeck(latest: menus, start: start, catalog: catalog, showingExport: showingExport, actions: actions)
+            MenuDeck(latest: menus, start: start, catalog: catalog, showingExport: showingExport, hold: hold, actions: actions)
                 .readsPaperFold(leaving: 320)
         } else {
             archive

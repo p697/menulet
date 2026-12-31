@@ -76,7 +76,7 @@ enum ShareSheets {
             GallerySheet("settings-exporting") { settings(.on, exporting: 0.42) },
             GallerySheet("settings-local-only") { settings(.localOnly) },
             GallerySheet("settings-unsaved") { settings(.unsaved) },
-            GallerySheet("settings-alcohol-free") { settings(.on, includesNonAlcoholic: true) },
+            GallerySheet("settings-alcohol-free") { settings(.on, dailyIsAlcoholFree: true) },
             GallerySheet("settings-restore") {
                 Phone(height: 1080) {
                     DataRestoreScreen(date: Sample.date, rows: [
@@ -93,10 +93,10 @@ enum ShareSheets {
 
     static func recipe(_ id: String) -> Recipe { Sample.catalog.recipe(id)! }
 
-    @MainActor static func settings(_ sync: SettingsScreen.Sync, exporting: Double? = nil, includesNonAlcoholic: Bool = false) -> some View {
+    @MainActor static func settings(_ sync: SettingsScreen.Sync, exporting: Double? = nil, dailyIsAlcoholFree: Bool = false) -> some View {
         Phone(height: 1400) {
             SettingsScreen(model: .init(sync: sync, version: "1.0 (1)", recipeCount: Sample.catalog.recipes.count,
-                                        includesNonAlcoholic: includesNonAlcoholic, exportProgress: exporting),
+                                        dailyIsAlcoholFree: dailyIsAlcoholFree, exportProgress: exporting),
                            actions: .init(openPrivacy: {}, resetData: {}, contact: {}))
         }
     }

@@ -1,6 +1,7 @@
 import Catalog
 import Foundation
 import SwiftUI
+import Synchronization
 #if os(iOS)
 import CoreMotion
 import UIKit
@@ -115,6 +116,8 @@ import UIKit
     @ObservationIgnored private var landing = false
     @ObservationIgnored private var sheets: [(id: String, image: CGImage)] = []
     @ObservationIgnored private var loading: Task<Void, Never>?
+    /// The print of the drink the page is about to open with.
+    @ObservationIgnored private var expected: (id: String, sheet: Task<CGImage?, Never>, done: Early)?
     @ObservationIgnored private var viewers = 0
     @ObservationIgnored private var still = false
     @ObservationIgnored private var sound: PourSound?
@@ -124,6 +127,8 @@ import UIKit
     @ObservationIgnored private var motion: CMMotionManager?
     @ObservationIgnored private let touch = PourTouch()
     #endif
+
+    private final class Early: Sendable { let image = Mutex<CGImage?>(nil) }
 
     private struct Turn {
         var next: PaintDrink
@@ -144,6 +149,17 @@ import UIKit
 
     // MARK: What the pages ask for
 
+    /// Begins to load the drink the page will open with, before there is a page: laying that out takes as long as the print.
+    public func expect(_ id: String) {
+        guard drink == nil, expected == nil else { return }
+        let done = Early()
+        expected = (id, Task.detached(priority: .userInitiated) {
+            let image = await PaintSheet.load(id)
+            done.image.withLock { $0 = image }
+            return image
+        }, done)
+    }
+
     /// Puts a drink on the page. The one already there keeps its paint.
     public func show(_ next: PaintDrink, entrance: Entrance) {
         guard drink?.id != next.id || sheet == nil else { return }
@@ -154,11 +170,15 @@ import UIKit
         isTurning = false
         drink = next
         begin(entrance)
+        // Ready before the page was, the print is there in its first frame. A task would only come to it once the page is laid out.
+        if expected?.id == next.id, let image = expected?.done.image.withLock({ $0 }) { keep(image, for: next.id) }
         sheet = sheets.first { $0.id == next.id }?.image
         cutFruit()
+        let early = expected?.id == next.id ? expected?.sheet : nil
+        expected = nil
         guard sheet == nil else { wake(); return }
         loading = Task {
-            let image = await PaintSheet.load(next.id)
+            let image = if let early { await early.value } else { await PaintSheet.load(next.id) }
             guard !Task.isCancelled, drink?.id == next.id, let image else { return }
             keep(image, for: next.id)
             sheet = image

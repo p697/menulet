@@ -244,7 +244,7 @@ public struct IngredientDetailScreen: View {
     /// Not at home in any form: one tap puts it on the shelf.
     private var addBar: some View {
         Button(action: actions.add) {
-            Text(model.ingredient.kind.isBottle ? L10n.tr("放进酒架") : L10n.tr("我有")).frame(maxWidth: .infinity)
+            Text(L10n.tr("放进酒架")).frame(maxWidth: .infinity)
         }
         .buttonStyle(.ink)
         .padding(.horizontal, 24)

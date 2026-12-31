@@ -47,6 +47,16 @@ public struct TodayPage {
     /// Nothing poured and nothing drunk yet.
     var isOpen: Bool { marks[day] == nil }
 
+    /// Asked for where its page is already in sight, as across the fold of an open iPhone Duo: the day's own drink comes back to it,
+    /// and where it stands already it gives a nod. An empty glass stays as it is, for only a hand on the glass pours.
+    @MainActor public func comeBack(catalog: Catalog) {
+        let stage = PaintStage.shared
+        DrinkDeck.shared.follow([])
+        guard let drink = pick.flatMap({ PaintDrink.of($0, catalog: catalog) }) else { return }
+        if stage.heading?.id != drink.id { stage.turn(to: drink, direction: -1, entrance: isOpen ? .waiting : .wet) }
+        else if stage.poured > 0.05, !stage.isBusy { stage.nudge() }
+    }
+
     func date(_ day: Day) -> String { L10n.date(day.date, template: "MMMd") }
 
     /// A drink's story in whole sentences, the longest telling first: the page takes the first there is room for.

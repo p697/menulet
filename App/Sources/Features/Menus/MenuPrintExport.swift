@@ -8,76 +8,8 @@ import Screens
 import SwiftUI
 import UIKit
 
-struct DrinkMenuWorkspace: View {
-    @Binding var menu: DrinkMenu
-    @Binding var designing: Bool
-    @Binding var exporting: Bool
-    let isSaved: Bool
-    let actions: MenuStudio.Actions
-    @Environment(AppModel.self) private var model
-    @State private var inviting: DrinkMenu?
-    @Environment(\.inkTheme) private var interfaceTheme
-    @State private var showingExports = false
-
-    var body: some View { BarEdgeReader { studio(edge: $0) } }
-
-    private func studio(edge: HorizontalEdge?) -> some View {
-        MenuStudio(menu: $menu, catalog: model.catalog, designing: $designing, actions: actions)
-            .background(PaperBackground())
-            .navigationTitle(designing ? L10n.tr("酒单设计") : "")
-            .navigationBarTitleDisplayMode(.inline)
-            .fixedNavigationBar()
-            .inkToolbar {
-                if designing {
-                    // Beside a vertical bar the system places the name itself, clear of the fold.
-                    if edge == nil { ToolbarItem(placement: .principal) { BarName(L10n.tr("酒单设计")) } }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button(L10n.tr("完成设计")) { designing = false }
-                            .font(InkFont.item(17)).foregroundStyle(interfaceTheme.ink)
-                            .accessibilityIdentifier("menu.design-done")
-                    }
-                } else {
-                    if !menu.drinks.isEmpty {
-                        // A title in the middle would sit on the fold; beside the vertical bar it reads as an icon.
-                        ToolbarItem(placement: edge == nil ? .principal : .topBarTrailing) {
-                            Button { inviting = menu } label: {
-                                Group {
-                                    if edge != nil {
-                                        Image(systemName: "menucard")
-                                    } else {
-                                        ViewThatFits(in: .horizontal) {
-                                            HStack(spacing: 6) {
-                                                Image(systemName: "menucard")
-                                                Text(L10n.tr("给朋友点酒"))
-                                            }.fixedSize()
-                                            Image(systemName: "menucard")
-                                        }
-                                        .font(InkFont.item(16))
-                                        .frame(minWidth: 44, minHeight: 44)
-                                        .contentShape(.rect)
-                                    }
-                                }
-                                .foregroundStyle(interfaceTheme.accent)
-                            }
-                            .accessibilityLabel(L10n.tr("给朋友点酒"))
-                            .accessibilityIdentifier("menu.guests")
-                            .disabled(exporting || !isSaved)
-                        }
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { showingExports = true } label: { Label(L10n.tr("分享"), systemImage: "square.and.arrow.up") }
-                            .disabled(exporting || !menu.isValid || menu.drinks.isEmpty || !isSaved)
-                            .accessibilityIdentifier("menu.export-actions")
-                    }
-                }
-            }
-            .modifier(MenuPrintExport(menu: isSaved ? menu : nil, exporting: $exporting, showingExports: $showingExports))
-            .partyInvitation($inviting)
-    }
-}
-
-/// The browsing sheet and the editor share one exporter. Rendering uses the exact
-/// document shown when the host tapped share, even while browsing an unsaved style.
+/// A menu, a planned evening and a month share one exporter. It renders the exact document shown when the host
+/// tapped share, even while browsing an unsaved style.
 struct MenuPrintExport: ViewModifier {
     let menu: DrinkMenu?
     @Binding var exporting: Bool
@@ -86,14 +18,17 @@ struct MenuPrintExport: ViewModifier {
     @State private var exportedCount = 0
     @State private var saved = false
     @State private var sharing = false
-    /// Waiting on Plus: true to save, false to share.
-    @State private var wanted: Bool?
+    /// Waiting on Plus.
+    @State private var wanted: Way?
     @Environment(PlusStore.self) private var plus
     @Binding var showingExports: Bool
     @State private var error: String?
     @State private var files: [URL] = []
     @State private var cover: MenuShareCover?
     @State private var exportTask: Task<Void, Never>?
+
+    /// An evening that is over has its friends' names on it. They are shared too, unless only the menu is wanted.
+    private enum Way { case save, share, plain }
 
     private var pageCount: Int { menu?.artworkPages(in: model.catalog).count ?? 0 }
     func body(content: Content) -> some View {
@@ -109,16 +44,21 @@ struct MenuPrintExport: ViewModifier {
                 }
             }
             .paperMenu(isPresented: $showingExports) {
-                Button { startExport(save: true) } label: {
+                Button { startExport(.save) } label: {
                     Label(saved ? L10n.tr("已保存") : L10n.tr("存到相册"), systemImage: "arrow.down.to.line")
                 }.disabled(saved).accessibilityIdentifier("menu.save-image")
-                Button { startExport(save: false) } label: {
+                Button { startExport(.share) } label: {
                     Label(L10n.tr("分享"), systemImage: "square.and.arrow.up")
                 }.accessibilityIdentifier("menu.share-image")
+                if menu?.orders?.isEmpty == false {
+                    Button { startExport(.plain) } label: {
+                        Label(L10n.tr("只分享酒单"), systemImage: "doc")
+                    }.accessibilityIdentifier("menu.share-plain")
+                }
             }
             .onChange(of: menu) { saved = false }
             .sheet(isPresented: $sharing, onDismiss: removeFiles) { ActivitySheet(items: shareItems) { sharing = false } }
-            .plusSheet($wanted, menu: menu) { startExport(save: $0) }
+            .plusSheet($wanted, menu: menu) { startExport($0) }
             .onDisappear { exportTask?.cancel(); if !sharing { removeFiles() } }
             .alert(L10n.tr("暂时没能完成"), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button(L10n.tr("好"), role: .cancel) {}
@@ -137,10 +77,13 @@ struct MenuPrintExport: ViewModifier {
                          scale: scale, maximumPixels: 32_000_000, minimumScale: 2)
     }
 
-    private func startExport(save: Bool) {
+    private func startExport(_ way: Way) {
         guard !exporting, let menu, menu.isValid, !menu.drinks.isEmpty else { return }
-        guard PlusAccess.canHandOut(menu, purchased: plus.hasPlus) else { wanted = save; return }
-        let document = menu
+        guard PlusAccess.canHandOut(menu, purchased: plus.hasPlus) else { wanted = way; return }
+        var plain = menu
+        plain.orders = nil
+        let document = way == .plain ? plain : menu
+        let save = way == .save
         let pages = document.artworkPages(in: model.catalog)
         let pageCount = pages.count
         exporting = true; exportedCount = 0; removeFiles()
@@ -209,14 +152,6 @@ struct MenuPrintExport: ViewModifier {
         if let file = files.first { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
         files = []
         cover = nil
-    }
-}
-
-private extension View {
-    /// The poster is fitted to the space between the bar and the tools. A bar that shrinks under a scroll, as it does on
-    /// iPhone Duo's outer screen, would refit it mid-drag and pull it ahead of the finger.
-    @ViewBuilder func fixedNavigationBar() -> some View {
-        if #available(iOS 27.0, *) { toolbarMinimizationBehavior(.never, for: .navigationBar) } else { self }
     }
 }
 

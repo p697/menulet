@@ -62,8 +62,6 @@ import UIKit
         let create = app.buttons.matching(NSPredicate(format: "identifier == 'menus.create'")).firstMatch
         XCTAssertTrue(create.waitForExistence(timeout: 6))
         create.tap()
-        XCTAssertTrue(app.buttons["menus.create-colours"].waitForExistence(timeout: 5))
-        app.buttons["menus.create-colours"].tap()
         let print = app.buttons["colours.print-selection"]
         XCTAssertTrue(print.waitForExistence(timeout: 5))
         XCTAssertFalse(print.isEnabled)
@@ -78,10 +76,9 @@ import UIKit
         XCTAssertTrue(print.label.contains("3"))
         keep("08-picked")
         print.tap()
-        XCTAssertTrue(app.buttons["menu.design"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["menus.more"].waitForExistence(timeout: 8))
         keep("09-print")
-        app.buttons["menu.drinks"].tap()
-        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menu.drink.'"))
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'menus.drink.'"))
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(rows.count, 3)
     }

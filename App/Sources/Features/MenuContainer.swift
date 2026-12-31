@@ -74,6 +74,8 @@ struct ColourContainer: View {
     @State private var door: ShelfFlow.Door?
     @State private var removing: CabinetEntry?
     @State private var printError: String?
+    @State private var writing = false
+    @State private var written: String?
 
     var body: some View {
         @Bindable var router = router
@@ -82,6 +84,12 @@ struct ColourContainer: View {
             .paperNavigation(.colours)
             .modifier(ShelfFlow(scan: $scan, door: $door, removing: $removing))
             .menuSaveError($printError)
+            .fullScreenCover(isPresented: $writing, onDismiss: {
+                if let written { openRecipe(written) }
+                written = nil
+            }) {
+                RecipeEditorContainer(original: nil, saved: { written = $0.id })
+            }
     }
 
     private var actions: ColourScreen.Actions {
@@ -89,6 +97,7 @@ struct ColourContainer: View {
         actions.find = { router.push(.find, in: .menu) }
         actions.counter = { router.openBar() }
         actions.journal = { router.selectTab(.journal) }
+        actions.write = { writing = true }
         actions.full = { printError = L10n.tr("一份酒单最多收录 100 款酒。") }
         actions.printSelection = { recipes, fromShelf in
             var menu = DrinkMenu(title: fromShelf ? L10n.tr("今晚的酒单") : L10n.tr("新建酒单"))
@@ -101,7 +110,7 @@ struct ColourContainer: View {
             for recipe in recipes { menu.add(recipe, catalog: model.catalog) }
             do {
                 try model.saveDrinkMenu(menu)
-                router.show(.drinkMenus, at: .drinkMenu(menu.id))
+                router.show(.drinkMenus, at: .prints(menu.id))
                 return true
             } catch {
                 printError = L10n.tr("这次没能保存，请重试。刚才填写的内容还在。")
@@ -122,7 +131,7 @@ struct ColourContainer: View {
 
 extension AppModel {
     var colourPantry: ColourPantry {
-        ColourPantry(ready: menu.colourReady, favorites: favoriteRecipes, pantry: pantry, next: suggestions.first)
+        ColourPantry(ready: menu.colourReady, favorites: favoriteRecipes, pantry: pantry, next: suggestions.first, everyday: everydayGain)
     }
 }
 
@@ -167,8 +176,7 @@ struct SearchContainer: View {
                 }.frame(minHeight: 44).accessibilityIdentifier("search.close")
             }.padding(.horizontal, 18).padding(.vertical, 8).font(InkFont.body(16))
             SearchScreen(model: model.menuPage, query: $query, recentSearches: $recentSearches,
-                         isEditing: searchFocused, lights: ColourLight.matches(model.menuPage, had: model.hadCocktails, supply: model.colourPantry).mapValues(\.count),
-                         showLight: { router.showCard() }, reportMissing: { letter = Feedback.missing($0) },
+                         isEditing: searchFocused, reportMissing: { letter = Feedback.missing($0) },
                          endEditing: { searchFocused = false }) { recipe in openRecipe(recipe.id) }
         }
         .background(PaperBackground()).foregroundStyle(theme.ink)

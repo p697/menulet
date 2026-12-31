@@ -203,7 +203,7 @@ public struct PaintTouch: UIGestureRecognizerRepresentable {
         case .tap:
             recognizer = UITapGestureRecognizer()
         case .swipe, .lift:
-            let pan = UIPanGestureRecognizer()
+            let pan = RestingPan()
             pan.maximumNumberOfTouches = 1
             recognizer = pan
         }

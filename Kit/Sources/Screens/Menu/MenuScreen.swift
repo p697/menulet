@@ -359,20 +359,27 @@ struct PaintOpening: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // Before the first frame, not after it.
+            .onChange(of: [today?.day.key, today?.pick?.id ?? deck.first?.id], initial: true) { if !isHeld { place() } }
             .task(id: [today?.day.key, today?.pick?.id ?? deck.first?.id]) {
-                guard let first = (today?.pick ?? deck.first).flatMap({ PaintDrink.of($0, catalog: catalog) }) else { return }
-                let shelf = DrinkDeck.shared
                 // Another drink for the same day waits until the finger has let go.
-                while stage.drink != nil, shelf.opened == today?.day, stage.isTouched {
+                while isHeld {
                     if (try? await Task.sleep(for: .milliseconds(200))) == nil { return }
                 }
-                guard shelf.awaits(first, today: today, on: stage) else { return }
-                // Last night's glass goes back on the shelf.
-                if shelf.opened != today?.day { shelf.follow([]) }
-                (shelf.opened, shelf.placed) = (today?.day, first.id)
-                stage.show(first, entrance: today?.isOpen == false ? .painted : .waiting)
-                if deck.count > 1 { stage.warm([deck[1].id, deck[deck.count - 1].id]) }
+                place()
             }
+    }
+
+    private var isHeld: Bool { stage.drink != nil && DrinkDeck.shared.opened == today?.day && stage.isTouched }
+
+    private func place() {
+        let shelf = DrinkDeck.shared
+        guard let first = (today?.pick ?? deck.first).flatMap({ PaintDrink.of($0, catalog: catalog) }), shelf.awaits(first, today: today, on: stage) else { return }
+        // Last night's glass goes back on the shelf.
+        if shelf.opened != today?.day { shelf.follow([]) }
+        (shelf.opened, shelf.placed) = (today?.day, first.id)
+        stage.show(first, entrance: today?.isOpen == false ? .painted : .waiting)
+        if deck.count > 1 { stage.warm([deck[1].id, deck[deck.count - 1].id]) }
     }
 }
 

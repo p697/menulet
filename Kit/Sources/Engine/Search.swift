@@ -61,7 +61,10 @@ public struct RecipeSearch: Sendable {
             var seen = Set<String>()
             return ranked(parts.filter { seen.insert($0).inserted })
         }
-        if matches(phrase, scoring: Self.ingredientScore) { return ranked([phrase]) }
+        // A taste can be more than one word ("sans alcool"), and is still one thing.
+        if matches(phrase, scoring: Self.ingredientScore) || drinks.contains(where: { $0.1.contains { $0.flavors.contains(phrase) } }) {
+            return ranked([phrase])
+        }
         let words = phrase.split(whereSeparator: Self.separates).map(String.init)
         let listed = words.filter { !Self.joiners.contains($0) }
         var seen = Set<String>()
@@ -194,7 +197,8 @@ public struct RecipeSearch: Sendable {
             Fields(names: ([recipe.name, recipe.canonicalName, recipe.nameEn] + recipe.aliases).map { L10n.searchKey($0, locale: locale) },
                    ingredients: recipe.items.flatMap { catalog.lineage(of: $0.ingredient) }.flatMap { ingredients[$0] ?? [] },
                    tagline: L10n.searchKey(recipe.tagline, locale: locale),
-                   flavors: recipe.flavors.map { flavors[$0] ?? L10n.searchKey($0.name, locale: locale) })
+                   flavors: recipe.flavors.map { flavors[$0] ?? L10n.searchKey($0.name, locale: locale) }
+                       + (recipe.isNonAlcoholic ? ["无酒精", "没有酒精", L10n.tr("无酒精"), "mocktail"].map { L10n.searchKey($0, locale: locale) } : []))
         }
     }
 

@@ -35,20 +35,34 @@ enum CrayonSheet: PictureSheet {
     private static let stick = PigmentCrayon.swatch(ink, side: 384)
 
     static func paint(_ drinks: [PrintDrink], _ cups: [CupCutout], _ shape: MenuPigments.Shape) -> MenuPrint {
-        let table = CrayonTable(drinks, cups, face, from: shape.head * 1080 + 46, to: (shape.height - shape.tail) * 1080 - 4, mirrored: shape.mirrored)
+        let table = CrayonTable(drinks, cups, face, from: shape.head * 1080 + 46, to: (shape.height - shape.tail) * 1080 - 4, crowd: shape.crowd, mirrored: shape.mirrored)
         let places = table.places
-        let marks = places.map { MenuPigments.mark($0.drink, x: $0.x, y: $0.foot + 14 + table.name / 2, width: $0.cell - 12, height: table.name, type: table.type, color: ink) }
+        let marks = shape.nameless ? [] : places.map { MenuPigments.mark($0.drink, x: $0.x, y: $0.foot + 14 + table.name / 2, width: $0.cell - 12, height: table.name, type: table.type, color: ink) }
         guard !shape.bare else { return MenuPrint(marks: marks, plates: places.map { $0.plate(cups[$0.drink]) }) }
+        /// In a month everything about a glass goes by its own drink, and the colours are picked in the order of the evenings.
+        func lot(_ i: Int) -> Int { shape.crowd ? drinks[places[i].drink].seed : i }
+        let seats = shape.crowd ? MenuPigments.Crowd.seats(drinks.count) : [], turns = shape.crowd ? places.indices.sorted { seats[places[$0].drink] < seats[places[$1].drink] } : Array(places.indices)
         var crayon = PigmentCrayon(width: shape.width, tall: shape.height)
         let studies = places.enumerated().map { i, place in
             // None stands quite straight, and those at the sides lean inwards, away from the edge.
-            let cup = cups[place.drink], lean = [2.4, 1.8, 2.2, 1.6, 2.6, 2][i % 6]
-            return CrayonStudy(.init(image: cup.image, picture: place.picture(cup), body: place.body, color: ink, degrees: place.x < 500 ? lean : -lean))
+            let cup = cups[place.drink], lean = [2.4, 1.8, 2.2, 1.6, 2.6, 2][lot(i) % 6]
+            return CrayonStudy(.init(image: cup.image, picture: place.picture(cup), body: place.body, color: ink, degrees: place.x < 500 ? lean : -lean, plate: drinks[place.drink].plate))
         }
         crayon.keep(studies.compactMap(\.self), air: 5)
 
         var left = Array(patches.indices), room = CrayonRoom(tall: shape.height * 1080, from: shape.head * 1080 + 24)
-        for (i, place) in places.enumerated() {
+        // Behind four rows and more a scribble for every glass would be a tangle: a few large ones stand still behind them all.
+        let shared = shape.crowd && MenuPigments.Crowd.rows(drinks.count) > 3, sky = (from: shape.head * 1080 + 24, to: (shape.height - shape.tail) * 1080 - 40)
+        if shared {
+            for (k, at) in [(0.22, 0.17), (0.75, 0.15), (0.49, 0.50), (0.19, 0.83), (0.80, 0.81)].enumerated() {
+                let half = CGSize(width: k == 2 ? 236 : 204, height: (sky.to - sky.from) * (k == 2 ? 0.17 : 0.155))
+                let scribble = CrayonScribble(middle: .init(at.0 * 1080, sky.from + (sky.to - sky.from) * at.1), half: half)
+                scribble.lay([1, 5, 0, 4, 1][k], patches[(shape.seed + k * 3) % patches.count], thick: 30, on: &crayon)
+            }
+        }
+        for i in turns {
+            let place = places[i]
+            if shared { room.take(place.body.insetBy(dx: -8, dy: -8), round: false); continue }
             // The colour furthest from the drink's own, and every one of them once before any comes back.
             let chief = studies[i]?.chief ?? [], own = (chief.isEmpty ? [MenuPigments.voice(drinks[place.drink])] : chief).map(\.lab)
             func apart(_ k: Int) -> Double { own.map { far(patches[k].lab, $0) }.min() ?? 0 }
@@ -56,21 +70,22 @@ enum CrayonSheet: PictureSheet {
             left.removeAll { $0 == pick }
             if left.isEmpty { left = Array(patches.indices) }
             let tallest = places.filter { $0.row == place.row }.map(\.height).max() ?? place.height
-            let high = max(place.height, tallest * 0.9) + 10 + table.air * 0.8
-            // Whole on the page, and off the name under it.
+            // Whole on the page, off the name under it and, in a month's crowd, off the title too.
+            let high = min(max(place.height, tallest * 0.9) + 10 + table.air * 0.8, shape.crowd ? place.foot - 26 - shape.head * 1080 : .infinity)
             let half = CGSize(width: min(place.cell * 0.49, high * 0.7, place.x - 34, 1046 - place.x), height: high / 2)
             let scribble = CrayonScribble(middle: .init(place.x, place.foot - 16 - high / 2), half: half)
-            scribble.lay(i, patches[pick], on: &crayon)
+            scribble.lay(lot(i), patches[pick], thick: shape.crowd ? max(13, min(24, half.height * 0.17)) : 27, on: &crayon)
             room.take(CGRect(x: scribble.middle.x - half.width, y: scribble.middle.y - half.height, width: half.width * 2, height: high).insetBy(dx: -14, dy: -10), round: true)
             room.take(place.body.insetBy(dx: -8, dy: -8), round: false)
+            guard !shape.nameless else { continue }
             let wide = min(place.cell, face.extent(of: drinks[place.drink].name, size: table.type).width + 16)
             room.take(CGRect(x: place.x - wide / 2 - 38, y: place.foot, width: wide + 76, height: table.name + 40), round: false)
         }
-        for (i, study) in studies.enumerated() { if let study { crayon.draw(study, ink: ink, bold: 9 + 9 * min(1, places[i].height / 1000), seed: 40 + i) } }
+        for (i, study) in studies.enumerated() { if let study { crayon.draw(study, ink: ink, bold: (shape.crowd ? 4 : 9) + (shape.crowd ? 14 : 9) * min(1, places[i].height / 1000), seed: 40 + lot(i)) } }
         var dice = PigmentDice(91)
         for k in 0..<7 {
-            guard let (at, size) = room.next(most: 54, least: 28) else { break }
-            let doodle = CrayonDoodle.allCases[(k * 3 + drinks.count) % CrayonDoodle.allCases.count]
+            guard let (at, size) = room.next(most: shape.crowd ? 38 : 54, least: shape.crowd ? 22 : 28) else { break }
+            let doodle = CrayonDoodle.allCases[(k * 3 + (shape.crowd ? 0 : drinks.count)) % CrayonDoodle.allCases.count]
             doodle.lay(at, size, patches[(k * 3 + 1) % patches.count], patches[(k * 3 + 4) % patches.count], &dice, on: &crayon)
         }
         return MenuPrint(sheet: crayon.finish(), marks: marks, plates: places.map { $0.plate(cups[$0.drink]) })
@@ -104,7 +119,8 @@ private struct CrayonTable {
     /// The paper left over above every row, for the scribbles to run up into.
     var air = 0.0
 
-    init(_ drinks: [PrintDrink], _ cups: [CupCutout], _ face: MenuFace, from top: Double, to bottom: Double, mirrored: Bool) {
+    init(_ drinks: [PrintDrink], _ cups: [CupCutout], _ face: MenuFace, from top: Double, to bottom: Double, crowd: Bool, mirrored: Bool) {
+        if crowd { gather(drinks, cups, from: top, to: bottom, mirrored: mirrored); return }
         let heights = zip(drinks, cups).map { drink, cup -> Double in MenuPigments.stature(drink.glass) / cup.body }
         let widths = zip(heights, cups).map { tall, cup -> Double in tall * cup.aspect }
         var start = 0
@@ -136,6 +152,20 @@ private struct CrayonTable {
             }
             y = foot + caption
         }
+    }
+}
+
+extension CrayonTable {
+    /// The same for a month with more than a page of drinks.
+    private mutating func gather(_ drinks: [PrintDrink], _ cups: [CupCutout], from top: Double, to bottom: Double, mirrored: Bool) {
+        let named = drinks.count <= MenuPigments.Crowd.named
+        var rows = MenuPigments.Rows(top: top, bottom: bottom + (named ? 10 : -14), sides: [(30, 1050)], caption: 0, fill: 0.86, crowd: true)
+        rows.loose = true
+        type = 40
+        name = named ? type * (rows.wraps(drinks, type: type, margin: 14) ? 2.45 : 1.25) : 0
+        rows.caption = named ? name + 26 : 20
+        places = rows.stand(drinks, cups, mirrored: mirrored)
+        air = 24
     }
 }
 
@@ -224,16 +254,15 @@ private struct CrayonScribble {
     typealias Spot = PigmentCrayon.Spot
     let middle: Spot, half: CGSize
 
-    func lay(_ i: Int, _ color: RGB, on crayon: inout PigmentCrayon) {
+    func lay(_ i: Int, _ color: RGB, thick: Double, on crayon: inout PigmentCrayon) {
         var dice = PigmentDice(700 + i)
-        let thick = 27.0
         let paths: [[Spot]] = switch i % 6 {
-        case 0: zigzag(-38, gap: 26, &dice)
-        case 1: [spiral(gap: 34)]
+        case 0: zigzag(-38, gap: thick * 26 / 27, &dice)
+        case 1: [spiral(gap: thick * 34 / 27)]
         case 2: coils(&dice)
         case 3: [burst(&dice)]
         case 4: waves(&dice)
-        default: zigzag(28, gap: 40, &dice) + zigzag(-62, gap: 40, &dice)
+        default: zigzag(28, gap: thick * 40 / 27, &dice) + zigzag(-62, gap: thick * 40 / 27, &dice)
         }
         for path in paths { crayon.stroke(PigmentCrayon.shaky(path, 3, &dice), width: thick, color, press: 0.88, clear: true) }
     }

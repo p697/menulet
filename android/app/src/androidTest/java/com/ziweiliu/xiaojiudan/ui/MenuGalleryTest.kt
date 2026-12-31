@@ -115,7 +115,7 @@ class MenuGalleryTest {
                     key(style) { MenuletTheme("light") { MenuGallery(listOf(menu.withPosterStyle(style)), bundle.catalog, emptyMap(), menu.id, {}, {}, {}, {}, {}, {}, {}) { _, _ -> } } }
                 }
             }
-            for (next in listOf(MenuPosterStyle.window, MenuPosterStyle.dusk, MenuPosterStyle.light, MenuPosterStyle.group, MenuPosterStyle.swatch, MenuPosterStyle.field, MenuPosterStyle.curtain, MenuPosterStyle.night, MenuPosterStyle.mobile, MenuPosterStyle.impasto, MenuPosterStyle.memphis)) {
+            for (next in listOf(MenuPosterStyle.window, MenuPosterStyle.dusk, MenuPosterStyle.light, MenuPosterStyle.group, MenuPosterStyle.swatch, MenuPosterStyle.field, MenuPosterStyle.curtain, MenuPosterStyle.night, MenuPosterStyle.mobile, MenuPosterStyle.impasto, MenuPosterStyle.memphis, MenuPosterStyle.lily, MenuPosterStyle.dots, MenuPosterStyle.engraving)) {
                 compose.runOnIdle { style = next }
                 if (next.isPicture) {
                     compose.waitUntil(30_000) { listOf("standing", "draft").any { compose.onAllNodesWithTag("menus.artwork.$it", useUnmergedTree = true).fetchSemanticsNodes().size == 1 } }
@@ -161,7 +161,7 @@ class MenuGalleryTest {
                 key(look) { MenuletTheme(theme) { MenuGallery(listOf(menu.withPosterStyle(style)), bundle.catalog, emptyMap(), menu.id, {}, {}, {}, {}, {}, {}, {}) { _, _ -> } } }
             }
         }
-        for (style in listOf(MenuPosterStyle.window, MenuPosterStyle.shape, MenuPosterStyle.light, MenuPosterStyle.field, MenuPosterStyle.curtain, MenuPosterStyle.night, MenuPosterStyle.mobile, MenuPosterStyle.impasto, MenuPosterStyle.memphis)) for ((theme, language) in listOf("light" to "zh-Hans", "dark" to "zh-Hans", "light" to "ar")) {
+        for (style in listOf(MenuPosterStyle.window, MenuPosterStyle.shape, MenuPosterStyle.light, MenuPosterStyle.field, MenuPosterStyle.curtain, MenuPosterStyle.night, MenuPosterStyle.mobile, MenuPosterStyle.impasto, MenuPosterStyle.memphis, MenuPosterStyle.lily, MenuPosterStyle.dots, MenuPosterStyle.engraving)) for ((theme, language) in listOf("light" to "zh-Hans", "dark" to "zh-Hans", "light" to "ar")) {
             compose.runOnIdle { look = Triple(style, theme, language) }
             compose.waitUntil(120_000) { compose.onAllNodesWithTag("menus.artwork.dry", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
             keep("gallery-${style.name}-$theme-$language")

@@ -51,7 +51,7 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
                     val height = PICTURE + heading.extra
                     val painting = MenuPainting(y, height, index * style.pageCapacity, order(group, height, heading.foot, heading.tail), heading.sign)
                     paintings += painting
-                    pictured(group, painting)
+                    pictured(group, painting, heading)
                 }
                 else -> {
                     val painting = MenuPainting(y, PAINTED.getValue(style), index * style.pageCapacity, order(group, PAINTED.getValue(style)))
@@ -95,7 +95,8 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
         }
         if (design.showsStrength) line("strengthDisclaimer", words.tr("酒精度为估算值，实际随用料和融水变化。"), 14.0, 12.0, MenuInk.soft)
         line("caption", design.caption, 20.0, 15.0)
-        val height = y + if (style.isPicture) 47 else 54
+        // A plate's own margin is enough for the mark alone; anything printed below it wants more.
+        val height = y + if (style == MenuPosterStyle.engraving && footer.isEmpty()) 34 else if (style.isPicture) 47 else 54
         imprint(footer, height, page, count)
         val decorations = stickers.map {
             val side = width * it.size
@@ -136,8 +137,8 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
         fun sign(role: String, value: String, size: Double, font: MenuFont, ascent: Double, gap: Double, ink: MenuInk = MenuInk.primary) {
             val points = size / design.textScale
             val w = ceil(measure.preferredWidth(request(value, width, points, MenuAlignment.leading, font)) ?: (value.length * size * 1.05)) + 1
-            // One baseline for all, as high above the edge as the wordmark's own line.
-            onto += block(role, value, right - w, height - 20 - .31 * 17 - ascent * size, w, points, MenuAlignment.leading, ink, font)
+            // One baseline for all, as high above the edge as the wordmark's own line; a sheet that brings its own ground carries it lower.
+            onto += block(role, value, right - w, height - (if (style.isPicture) 13 else 20) - .31 * 17 - ascent * size, w, points, MenuAlignment.leading, ink, font)
             right -= w + gap
         }
         if (count > 1) sign("pageNumber", "${page + 1} / $count", 17.0, MenuFont.hand, .96, 12.0, MenuInk.soft)
@@ -168,6 +169,9 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
             MenuPosterStyle.mobile -> stamped(top, title, subtitle)
             MenuPosterStyle.impasto -> pressed(top, title, subtitle)
             MenuPosterStyle.memphis -> awned(top, title, subtitle)
+            MenuPosterStyle.lily -> floated(top, title, subtitle)
+            MenuPosterStyle.engraving -> cut(top, title, subtitle)
+            MenuPosterStyle.dots -> aired(top, title, subtitle)
             else -> poster(top, title, subtitle)
         }
     }
@@ -284,6 +288,60 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
         return Heading(listOfNotNull(name.at("title", x, top + 14), small?.at("subtitle", x, top + 14 + name.height + 3)), height, max(0.0, height - 116))
     }
 
+    /** 铜版: in the middle under the ribbon, which carries the subtitle if it can hold it. */
+    private fun cut(top: Double, title: String, subtitle: String): Heading {
+        val slanted = if (subtitle.all { it.code < 128 }) MenuFont.english else MenuFont.sign; val grown = if (latin) 1.2 else 1.0
+        val held = subtitle.takeIf { it.isNotEmpty() && '\n' !in it }?.let { (14.5 * EngravingPage.RIBBON / max(1.0, wide(it, 14.5, slanted))).coerceIn(12 / design.textScale, 14.5) }?.takeIf { wide(subtitle, it, slanted) <= EngravingPage.RIBBON + 2 }
+        val name = settled(title, MenuFont.sign, 212.0, listOf(38.0, 33.0, 30.0, 27.0, 27.0, 24.5, 24.5, 24.0).map { it * grown })
+        val below = if (subtitle.isEmpty() || held != null) null else settled(subtitle, slanted, 224.0, listOf(15.5, 15.0, 14.5, 14.0)); val taken = 74 + name.height
+        return Heading(listOfNotNull(name.at("title", (width - name.room) / 2, top + 72), below?.at("subtitle", (width - below.room) / 2, top + 72 + name.height + 4)) + (held?.let { ribbon(subtitle, it, slanted, top) } ?: emptyList()),
+            taken + (below?.let { it.height + 4 } ?: 0.0), max(0.0, taken + (below?.let { it.height + 4 } ?: 0.0) - 109))
+    }
+
+    /**
+     * The largest type that keeps a text to a few lines, and the narrowest measure that keeps it there, so no line is left with one word. A
+     * single line may run a little wider than `room`: only the ends of a second one would meet the leaves.
+     */
+    private fun settled(text: String, font: MenuFont, room: Double, sizes: List<Double>): Line {
+        fun line(size: Double, room: Double) = Line(text, size, font, room, 1.2, MenuAlignment.center)
+        sizes.take(3).firstOrNull { '\n' !in text && wide(text, it, font) <= room + 16 }?.let { return line(it, wide(text, it, font) + 6) }
+        fun high(size: Double) = measure.height(request("国", width, size, MenuAlignment.center, font))
+        val size = sizes.withIndex().firstOrNull { (i, size) -> (line(size, room).full / high(size)).roundToInt() <= i / 2 + 1 }?.value ?: sizes.last()
+        val whole = line(size, room).full; var narrow = room; val word = text.split(' ', '\n').maxOf { wide(it, size, font) }
+        while (narrow > room * .5 && narrow - 6 > (if (' ' in text) word else 0.0) && line(size, narrow - 6).full <= whole) narrow -= 6
+        return line(size, narrow + 4)
+    }
+
+    /** 铜版: letters on a ribbon that bows upwards, each on its own. Where letters are joined in writing, words stay whole. */
+    private fun ribbon(text: String, size: Double, font: MenuFont, top: Double): List<MenuTextLayout> {
+        val joined = text.any { it.code in 0x0590..0x109F || it.code in 0x1780..0x17FF }; val all = wide(text, size, font)
+        val cuts = if (joined) text.indices.filter { it == 0 || text[it - 1] == ' ' } else java.text.BreakIterator.getCharacterInstance(words.locale).let { found -> found.setText(text); generateSequence(found.first()) { found.next() }.takeWhile { it != java.text.BreakIterator.DONE && it < text.length }.toList() }
+        return cuts.mapIndexedNotNull { i, from ->
+            val piece = text.substring(from, cuts.getOrElse(i + 1) { text.length }).trim(); if (piece.isEmpty()) return@mapIndexedNotNull null
+            val w = wide(piece, size, font); val end = wide(text.take(from) + piece, size, font); val away = (end - w / 2 - all / 2) * if (joined && words.isRTL) -1 else 1
+            block("ribbon", piece, 0.0, 0.0, max(w * 1.4, size * design.textScale * 1.5), size, MenuAlignment.center, font = font)
+                .centred(EngravingPage.RIBBON_X + away, top + EngravingPage.RIBBON_Y + EngravingPage.hang(away), EngravingPage.lean(away))
+        }
+    }
+
+    /** 点彩: in the open sky beside the leaves. A word with a hyphen in it goes to the next line whole. */
+    private fun aired(top: Double, title: String, subtitle: String): Heading {
+        val room = DotsPage.TITLE; val x = if (words.isRTL) width - 25 - room else 25.0; val grown = if (latin) 1.12 else 1.0
+        fun set(text: String, most: Double, least: Double) = text.replace("-", "-\u2060").let { Line(it, (most * room / max(1.0, wide(it, most, MenuFont.sign)) * .985).coerceIn(least, most), MenuFont.sign, room, 1.2, leading) }
+        val name = set(title, 48 * grown, 30 * grown); val small = if (subtitle.isEmpty()) null else set(subtitle, 18 * grown, 15 * grown)
+        val height = ceil(24 + name.height + (small?.let { it.height + 3 } ?: 0.0) + 4)
+        return Heading(listOfNotNull(name.at("title", x, top + 24), small?.at("subtitle", x, top + 24 + name.height + 3)), height, max(0.0, height - 112))
+    }
+
+    /** 睡莲: on the water at the foot, among the lilies. */
+    private fun floated(top: Double, title: String, subtitle: String): Heading {
+        val room = 372.0; val x = (width - room - 12) / 2; val grown = if (latin) 1.24 else 1.0; val slanted = if (subtitle.all { it.code < 128 }) MenuFont.english else MenuFont.body; val most = if (slanted == MenuFont.english) 20.4 else 17.0
+        val name = Line(title, (54 * grown * room / max(1.0, wide(title, 54 * grown, MenuFont.face)) * .985).coerceIn(31 * grown, 54 * grown), MenuFont.face, room + 12, 1.2, MenuAlignment.center)
+        val small = if (subtitle.isEmpty()) null else Line(subtitle, (most * room / max(1.0, wide(subtitle, most, slanted)) * .985).coerceIn(most * .88, most), slanted, room + 12, 1.2, MenuAlignment.center)
+        val taken = name.height + (small?.let { it.height + 3 } ?: 0.0); val height = ceil(10 + taken + 14); val extra = max(0.0, height - 112); val y = top + PICTURE + extra - 14 - taken
+        return Heading(listOfNotNull(name.at("title", x, y), small?.at("subtitle", x, y + name.height + 3)), 9.0, extra, tail = height)
+    }
+
     /** 一笔: every name on a slip of black paper, no wider than it has to be. */
     private fun slipped(entries: List<MenuEntry>, painting: MenuPainting): MenuRowLayout {
         val plan = MenuPigments.plan(painting.order); val inset = 11.0
@@ -389,21 +447,26 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
     }
 
     /** The names on their marks, and the glasses where they were painted. */
-    private fun pictured(entries: List<MenuEntry>, painting: MenuPainting): MenuRowLayout {
+    private fun pictured(entries: List<MenuEntry>, painting: MenuPainting, heading: Heading): MenuRowLayout {
         if (style == MenuPosterStyle.field) return fielded(entries, painting)
         if (style == MenuPosterStyle.curtain) return hanging(entries, painting)
         if (style == MenuPosterStyle.night) return captioned(entries, painting)
         if (style == MenuPosterStyle.impasto) return slipped(entries, painting)
         val plan = MenuPigments.plan(painting.order); val marks = plan.marks.withIndex().associateBy { it.value.drink }
-        val font = if (style == MenuPosterStyle.window) MenuFont.sign else MenuFont.poster
+        val font = when (style) { MenuPosterStyle.window, MenuPosterStyle.engraving, MenuPosterStyle.dots -> MenuFont.sign; MenuPosterStyle.lily -> MenuFont.face; else -> MenuFont.poster }
+        // The thin serif of the Latin languages is set larger where nothing but paint lies under it.
+        val grown = if (!latin) 1.0 else if (style == MenuPosterStyle.lily) 1.12 else if (style == MenuPosterStyle.engraving) 1.2 else if (style == MenuPosterStyle.dots) 1.12 else 1.0
         val cells = entries.mapIndexed { i, entry ->
             val (at, mark) = marks.getValue(i); val most = mark.width * width; val high = mark.height * width; val x = mark.x * width; val y = painting.top + mark.y * width
-            val text = lettered(entry.name, most - if (font == MenuFont.sign) 10 else 4, high, mark.type * width, MenuAlignment.center, font)
+            val text = lettered(entry.name, most - if (style == MenuPosterStyle.window) 10 else 4, high, mark.type * width * grown, MenuAlignment.center, font, tight = when (style) { MenuPosterStyle.lily, MenuPosterStyle.dots, MenuPosterStyle.engraving -> if (latin) 1.04 else 1.17; else -> null })
             val plate = plan.plates[at].let { MenuRect(it.x * width, painting.top + it.y * width, it.width * width, it.height * width) }
             // The plate is as wide as its name, but never a sliver.
             val lines = measure.preferredWidth(text.request) ?: most
             val wide = if (style == MenuPosterStyle.window) min(most, max(min(70.0, most), lines + 20)) else most
-            MenuEntryLayout(entry, MenuRect(x - wide / 2, y - high / 2, wide, high), plate, listOf(text.centred(x, y, mark.angle)))
+            // An engraver numbers his figures, and says on the ribbon which there are when nothing else is written there.
+            val figures = if (style != MenuPosterStyle.engraving) emptyList() else listOf(block("figure", EngravingPage.figure(i), 0.0, 0.0, 90.0, (if (entries.size > 6) 12.0 else 13.0) / design.textScale, MenuAlignment.center, font = MenuFont.english).centred(x, y - high / 2 - 5.5)) +
+                if (i > 0 || heading.texts.any { it.role == "ribbon" }) emptyList() else ribbon(EngravingPage.figures(entries.size), 14.5 / design.textScale, MenuFont.english, painting.top)
+            MenuEntryLayout(entry, MenuRect(x - wide / 2, y - high / 2, wide, high), plate, listOf(text.centred(x, y, mark.angle)) + figures)
         }
         return MenuRowLayout(MenuRect(0.0, painting.top, width, painting.height), cells)
     }
@@ -419,16 +482,21 @@ internal class PrintLayout(private val measure: MenuTextMeasure, private val men
     }
 
     /** A name on the paint, centred on its mark: on one line where it can be, on two where there is room, and never broken inside a word. */
-    private fun lettered(name: String, w: Double, h: Double, size: Double, align: MenuAlignment, font: MenuFont = MenuFont.face): MenuTextLayout {
+    private fun lettered(name: String, w: Double, h: Double, size: Double, align: MenuAlignment, font: MenuFont = MenuFont.face, tight: Double? = null): MenuTextLayout {
         val points = if (latin && font == MenuFont.face) size * 1.11 else size
         val longest = name.split(' ', '\n').maxBy { it.length }
+        // Where a page has set two close lines aside, a name written without spaces is parted in the middle before it is made small.
+        val parts = tight != null && h > size * 1.9 && name.none { it.isWhitespace() || it.isLetterOrDigit() && it.code < 0x2E80 }
         var scale = 1.0
         while (scale > .3) {
             val request = request(name, w, points * scale, align, font)
             val wide = measure.preferredWidth(request)
             val word = measure.preferredWidth(request.copy(text = longest))
             if (wide != null && wide <= w && '\n' !in name) return block("name", name, 0.0, 0.0, w, points * scale, align, font = font)
-            if ((word == null || word <= w) && measure.height(request) <= h) return block("name", name, 0.0, 0.0, w, points * scale, align, font = font)
+            if (tight != null && (parts || word == null || word <= w)) {
+                val close = request.copy(lineSpacing = (tight - 1.25) * request.fontSize); val high = measure.height(close)
+                if (high <= h) return MenuTextLayout("name", close, MenuRect(0.0, 0.0, w, high), MenuInk.primary).let { if (parts) snug(it) else it }
+            } else if ((word == null || word <= w) && measure.height(request) <= h) return block("name", name, 0.0, 0.0, w, points * scale, align, font = font)
             scale -= .04
         }
         return block("name", name, 0.0, 0.0, w, points * scale, align, font = font)

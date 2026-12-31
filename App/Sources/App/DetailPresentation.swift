@@ -131,29 +131,64 @@ extension EnvironmentValues {
 }
 
 /// The first recipe page of a launch takes several times as long as the next one: everything on it is looked up and drawn for the
-/// first time. So one stands behind the first page for a moment, where nobody sees it, once today's glass is still and no finger moves.
+/// first time. So one stands behind the first page for a moment, where nobody sees it. That holds the page up for half a second, and
+/// pouring must never wait for it: it is done a moment after a poured glass has come to rest, or once the page has long been left alone.
 @MainActor enum RecipeRehearsal {
     private static var isDone = false
+    /// How long nobody has touched anything: after a pour the hand is content, before it the next thing it does is pour.
+    private static let pause = (poured: 1.5, waiting: 6.0)
 
     static func run(model: AppModel, plus: PlusStore, router: Router, theme: InkTheme) async {
-        repeat {
-            guard !isDone, (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+        let stage = PaintStage.shared, touches = TouchWatch()
+        var moved = CACurrentMediaTime()
+        defer { touches.view?.removeGestureRecognizer(touches) }
+        while !isDone {
+            guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
             // Someone was quicker: that page was the first one.
             if router.detailTarget != nil { isDone = true }
-        } while PaintStage.shared.isBusy || PaintStage.shared.drink == nil || router.tab != .menu || RunLoop.main.currentMode == .tracking
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        guard !isDone, let recipe = PaintStage.shared.drink?.id, let window = scenes.first(where: { $0.activationState == .foregroundActive })?.keyWindow else { return }
-        isDone = true
-        let page = UIHostingController(rootView: DetailPresentation(target: .init(route: .recipe(recipe)))
-            .environment(\.isRehearsal, true).environment(\.inkTheme, theme).environment(model).environment(Router()).environment(plus)
-            .environment(\.locale, L10n.locale).modelContainer(model.container))
-        page.view.frame = window.bounds
-        page.view.isUserInteractionEnabled = false
-        page.view.accessibilityElementsHidden = true
-        window.insertSubview(page.view, at: 0)
-        page.view.layoutIfNeeded()
-        // Its first picture is drawn at the end of this turn.
-        try? await Task.sleep(for: .milliseconds(100))
-        page.view.removeFromSuperview()
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            guard !isDone, let window = scenes.first(where: { $0.activationState == .foregroundActive })?.keyWindow, let recipe = stage.drink?.id, router.tab == .menu,
+                  window.rootViewController?.presentedViewController == nil, !stage.isBusy, !stage.isTurning else { moved = CACurrentMediaTime(); continue }
+            if touches.view !== window { window.addGestureRecognizer(touches) }
+            guard !touches.isDown, CACurrentMediaTime() - max(moved, touches.last) > (stage.fills > 0 ? pause.poured : pause.waiting) else { continue }
+            isDone = true
+            let page = UIHostingController(rootView: DetailPresentation(target: .init(route: .recipe(recipe)))
+                .environment(\.isRehearsal, true).environment(\.inkTheme, theme).environment(model).environment(Router()).environment(plus)
+                .environment(\.locale, L10n.locale).modelContainer(model.container))
+            page.view.frame = window.bounds
+            page.view.isUserInteractionEnabled = false
+            page.view.accessibilityElementsHidden = true
+            window.insertSubview(page.view, at: 0)
+            page.view.layoutIfNeeded()
+            // Its first picture is drawn at the end of this turn.
+            try? await Task.sleep(for: .milliseconds(100))
+            page.view.removeFromSuperview()
+        }
+    }
+
+    /// Sees every finger on the window and leaves it to whom it belongs.
+    private final class TouchWatch: UIGestureRecognizer {
+        private(set) var isDown = false
+        private(set) var last = CACurrentMediaTime()
+
+        init() {
+            super.init(target: nil, action: nil)
+            cancelsTouchesInView = false
+            delaysTouchesEnded = false
+        }
+
+        private func look(_ event: UIEvent) {
+            isDown = event.allTouches?.contains { $0.phase != .ended && $0.phase != .cancelled } == true
+            last = CACurrentMediaTime()
+            if !isDown { state = .failed }
+        }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { look(event) }
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) { look(event) }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { look(event) }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { look(event) }
+        override func reset() { isDown = false }
+        override func canPrevent(_: UIGestureRecognizer) -> Bool { false }
+        override func canBePrevented(by _: UIGestureRecognizer) -> Bool { false }
     }
 }

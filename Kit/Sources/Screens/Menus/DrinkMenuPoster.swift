@@ -9,7 +9,6 @@ public struct DrinkMenuPoster: View {
     let menu: DrinkMenu
     let catalog: Catalog
     let showsHeaderAndFooter: Bool
-    @Environment(\.menuTypography) private var typography
     public init(menu: DrinkMenu, catalog: Catalog, showsHeaderAndFooter: Bool = true) {
         self.menu = menu; self.catalog = catalog; self.showsHeaderAndFooter = showsHeaderAndFooter
     }
@@ -18,7 +17,7 @@ public struct DrinkMenuPoster: View {
         ClassicDrinkMenuPoster(menu: menu, catalog: catalog, showsHeaderAndFooter: showsHeaderAndFooter)
             .environment(\.inkTheme, menu.selectedPaper.theme)
             .environment(\.menuTypography, MenuTypography(scale: menu.designOptions.textScale, spacing: menu.designOptions.spacing,
-                strength: menu.designOptions.showsStrength, measures: menu.showsMeasures, select: typography.select))
+                strength: menu.designOptions.showsStrength, measures: menu.showsMeasures))
             .environment(\.colorScheme, menu.selectedPaper.theme.isNight ? .dark : .light)
             .dynamicTypeSize(.large)
             .environment(\.isStaticRender, true)
@@ -34,10 +33,10 @@ private struct ClassicDrinkMenuPoster: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if showsHeaderAndFooter && menu.designOptions.showsTitle { VStack(spacing: 12) {
+            if showsHeaderAndFooter && menu.printsTitle { VStack(spacing: 12) {
                 Text(menu.displayTitle).font(InkFont.menuTitle(34)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                if !menu.subtitle.isEmpty {
-                    Text(menu.subtitle).font(InkFont.menuBody(14)).foregroundStyle(theme.inkSoft)
+                if !menu.displaySubtitle.isEmpty {
+                    Text(menu.displaySubtitle).font(InkFont.menuBody(14)).foregroundStyle(theme.inkSoft)
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }
                 if let date = menu.date {
@@ -72,14 +71,14 @@ private struct ClassicDrinkMenuPoster: View {
                     }
                     .padding(.vertical, 23 * typography.spacing)
                     .contentShape(.rect)
-                    .onTapGesture { typography.select?(entry.id) }
+                    .menuName(entry.id)
                 }
             }
             if typography.strength {
                 Text(L10n.tr("酒精度为估算值，实际随用料和融水变化。"))
                     .font(InkFont.menuBody(10)).foregroundStyle(theme.inkSoft).padding(.top, 15).padding(.bottom, 20)
             }
-            if showsHeaderAndFooter && !menu.designOptions.showsTitle, let date = menu.date {
+            if showsHeaderAndFooter && !menu.printsTitle, let date = menu.date {
                 Text(verbatim: L10n.date(date, template: "yMMMd"))
                     .font(InkFont.menuBody(12)).foregroundStyle(theme.inkSoft).padding(.bottom, 14)
             }
