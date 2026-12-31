@@ -14,6 +14,7 @@ data class MenuRect(val x: Double, val y: Double, val width: Double, val height:
 enum class MenuFont { title, body, english, hand, serif, /** Names and titles on a painted sheet: the script's medium face. */ face,
     /** Lettering cut for a sign, read from across a room. */ sign,
     /** A serif as heavy as paint. */ broad,
+    /** A broad round pen. */ marker,
     /** The heaviest sans there is, and its lighter companion. */ poster, posterLight }
 enum class MenuAlignment { leading, center, trailing }
 enum class MenuInk { primary, soft, faint, accent, gold }
@@ -96,6 +97,8 @@ data class MenuPalette(val paper: String, val shade: String, val ink: String, va
             MenuPosterStyle.window -> forPaper(MenuPaper.chalkboard).copy(paper = "#17151B", ink = "#FAF6EB")
             MenuPosterStyle.shape -> forPaper(MenuPaper.ivory).copy(paper = "#F1E7D3", ink = "#173A34")
             MenuPosterStyle.field -> forPaper(MenuPaper.chalkboard).copy(paper = "#2A0E1E", ink = "#FAF6EB")
+            MenuPosterStyle.night -> forPaper(MenuPaper.chalkboard).copy(paper = "#081A16", ink = "#F6EBD2", gold = "#DDBF85")
+            MenuPosterStyle.curtain -> forPaper(MenuPaper.ivory).copy(paper = "#F7F1E4", ink = "#1D2A26")
             else -> forPaper(paper)
         }
     }

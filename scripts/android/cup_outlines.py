@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Measure the outline and the colour of every painted glass, for Android's menu styles.
+
+Android composes a page before it opens any picture, so what iOS reads off the prints while painting is measured here once:
+how far a glass reaches to either side in each of 48 rows, where its foot stands, and the colour of the drink in it.
+Run it again whenever a print, its matte or `pour.json` changes:  python3 scripts/android/cup_outlines.py
+"""
+
+import json
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageFilter
+
+ROOT = Path(__file__).resolve().parents[2]
+COAST = ROOT / "Kit/Sources/Ink/Resources/Coast"
+OUT = ROOT / "android/app/src/main/assets/cups.json"
+FINE = 48
+ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+
+# The height a kind of glass is filled to, and its height to its width, as in `CupCutout.print`.
+SHAPES = {
+    "coupe": (1.16, 1.38), "margarita": (1.16, 1.38), "martini": (1.16, 1.89), "nickAndNora": (1.16, 2.2), "flute": (1.12, 4.6),
+    "collins": (1.22, 2.9), "hurricane": (1.22, 2.9), "highball": (1.22, 2.5), "wine": (1.22, 1.93), "irishCoffee": (1.27, 2.18),
+    "shot": (1.27, 1.44), "rocks": (1.35, 1.28), "snifter": (1.35, 1.28), "teacup": (1.35, 1.12), "copperMug": (1.45, 1.45),
+    "julep": (1.45, 1.9), "tiki": (1.45, 2.7),
+}
+
+
+def body_of(cut: dict, glass: str) -> float:
+    """The glass without its garnish, as a share of the painted height."""
+    filled, slender = SHAPES[glass]
+    deep = (cut["foot"] - cut["profile"][0][0]) / 100 * filled
+    widest = max(row[1] for row in cut["profile"]) / 50
+    return min(1.0, max(0.4, (deep * widest * slender) ** 0.5 / ((cut["foot"] - cut["top"]) / 100)))
+
+
+def measure(name: str, cut: dict, glass: str) -> dict:
+    side = 960
+    art = next(path for path in (COAST / f"{name}.jpg", COAST / "plates" / f"{name}.webp", COAST / f"{name}.webp") if path.exists())
+    red, _, blue = Image.open(COAST / "pour" / f"{name}.webp").convert("RGB").resize((side, side), Image.BICUBIC).split()
+    picture = Image.open(art).convert("RGB").resize((side, side), Image.LANCZOS).convert("RGBA")
+    # The matte is a hair wider than what is painted.
+    picture.putalpha(ImageChops.lighter(red, blue).filter(ImageFilter.MinFilter(9)))
+    box = tuple(cut[edge] / 100 * side for edge in ("left", "top", "right", "foot"))
+    film = picture.resize((FINE, FINE), Image.BOX, box=box).load()
+    rows = []
+    for y in range(FINE):
+        solid = [x for x in range(FINE) if film[x, y][3] > 70]
+        rows.append((solid[0], solid[-1] + 1) if solid else None)
+    foot = [row for row in rows[-4:] if row]
+    left, right = min(row[0] for row in foot) / FINE, max(row[1] for row in foot) / FINE
+    axis = (left + right) / 2
+    # The loudest colour counts most; ice, foam and shine say little about a drink. The same rows as iOS (`CurtainCup`).
+    body = body_of(cut, glass)
+    total, sums = 0.0, [0.0, 0.0, 0.0]
+    for y in range(int((1 - body * 0.85) * FINE), int((1 - body * 0.2) * FINE)):
+        for x in range(max(0, int((axis - 0.14) * FINE)), min(FINE, int((axis + 0.14) * FINE))):
+            *color, alpha = film[x, y]
+            loud = max(color) - min(color)
+            weight = (loud * loud / 40 + 4) * alpha
+            total += weight
+            sums = [value + channel * weight for value, channel in zip(sums, color)]
+    color = [round(value / total) if total else 184 for value in sums]
+    return {
+        "axis": round(axis, 3), "stance": round(right - left, 3), "color": "#%02X%02X%02X" % tuple(color),
+        "rows": "".join("--" if row is None else ALPHABET[row[0]] + ALPHABET[row[1]] for row in rows),
+    }
+
+
+def main() -> None:
+    cuts = json.loads((COAST / "pour.json").read_text())
+    glasses = {}
+    for path in (ROOT / "Kit/Sources/Catalog/Resources").glob("recipes-*.json"):
+        listed = json.loads(path.read_text())
+        glasses |= {recipe["id"]: recipe["glass"] for recipe in (listed if isinstance(listed, list) else listed.get("recipes", []))}
+    found = {name: measure(name, cuts[name], glasses[name]) for name in sorted(cuts)}
+    OUT.write_text("{\n" + ",\n".join(f"{json.dumps(name)}:{json.dumps(cup, separators=(',', ':'))}" for name, cup in found.items()) + "\n}\n")
+    print(f"{len(found)} glasses, {OUT.stat().st_size // 1024} KB")
+
+
+if __name__ == "__main__":
+    main()

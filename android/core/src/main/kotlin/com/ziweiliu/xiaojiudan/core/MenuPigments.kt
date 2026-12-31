@@ -166,6 +166,12 @@ sealed interface PrintJob {
     /** `haze` hangs in the air between the fields; from `calm` down there is only the ground. `names` are where the ink is read off the paint. Fields and names in 1/1080 of the page's width. */
     class Field internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val haze: Pigment, val calm: Double,
         val fields: List<ColourField.Field>, val names: List<MenuRect>, override val height: Double) : Standing
+    /** Lengths of dyed paper from the top of the page down to `floor`, from the left. */
+    class Curtain internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment,
+        val hangings: List<CurtainPaint.Hanging>, val floor: Double, override val height: Double) : Standing
+    /** `seats` from the back of the room to the front. `edge` is the far edge of the counter, `crown` and `radius` are the golden arc, `lamp` is how high the light hangs. In 1/1080 of the page's width. */
+    class Night internal constructor(override val drinks: List<PrintDrink>, override val cups: List<MenuRect>, override val ground: Pigment, val seats: List<NightRoom.Seat>,
+        val edge: Double, val crown: Double, val radius: Double, val lamp: Double, override val height: Double) : Standing
     /** `size` is one highball, in 1/1080 of the page's width. */
     class Shapes internal constructor(val tiles: List<ShapePage.Tile>, val size: Double, val height: Double) : PrintJob
 }
@@ -248,6 +254,8 @@ object MenuPigments {
             MenuPosterStyle.window -> MenuPictures.window(order)
             MenuPosterStyle.shape -> ShapePage.plan(order)
             MenuPosterStyle.field -> FieldPage.plan(order)
+            MenuPosterStyle.curtain -> CurtainPage.plan(order)
+            MenuPosterStyle.night -> NightPage.plan(order)
             else -> dusk(order, edge)
         }
         synchronized(rack) { rack[key] = plan }

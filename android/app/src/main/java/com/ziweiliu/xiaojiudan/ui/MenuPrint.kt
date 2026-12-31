@@ -3,6 +3,7 @@ package com.ziweiliu.xiaojiudan.ui
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -65,8 +66,7 @@ private fun DrawScope.windowFrame(painting: MenuPainting) {
     painting.sign?.let { leadPlate(it) }
 }
 /** The light behind the glass, in the colours of the drinks: all there is of a window until its first pieces are cut. */
-private fun DrawScope.dimWindow(painting: MenuPainting) {
-    val job = MenuPigments.plan(painting.order).job as? PrintJob.Window ?: return
+private fun DrawScope.dimWindow(painting: MenuPainting, job: PrintJob.Window) {
     val unit = MenuLayoutPlanner.width.toFloat(); val at = Offset(0f, painting.top.toFloat()); val size = Size(unit, painting.height.toFloat())
     drawRect(job.ground.color, at, size)
     job.lights { x, y, r, color ->
@@ -74,9 +74,49 @@ private fun DrawScope.dimWindow(painting: MenuPainting) {
     }
 }
 
+/** What a page is until it is painted: its ground, and on it the colours of its drinks where they are going to be. */
+private fun DrawScope.dim(painting: MenuPainting) = when (val job = MenuPigments.plan(painting.order).job) {
+    is PrintJob.Window -> dimWindow(painting, job)
+    is PrintJob.Field -> dimFields(painting, job)
+    is PrintJob.Curtain -> dimCurtain(painting, job)
+    is PrintJob.Night -> dimNight(painting, job)
+    else -> Unit
+}
+
+/** The room with only its lamp lit. */
+private fun DrawScope.dimNight(painting: MenuPainting, job: PrintJob.Night) {
+    val unit = MenuLayoutPlanner.width.toFloat() / 1080; val top = painting.top.toFloat(); val size = Size(1080 * unit, painting.height.toFloat())
+    drawRect(Brush.verticalGradient(0f to Color(0xFF081F19), .6f to Color(0xFF0C2A22), 1f to job.ground.color, startY = top, endY = top + size.height), Offset(0f, top), size)
+    val lamp = Offset(540 * unit, top + job.lamp.toFloat() * unit); val far = job.radius.toFloat() * 1.3f * unit
+    drawRect(Brush.radialGradient(listOf(Color(0x808A6A34), Color(0x008A6A34)), lamp, far), Offset(0f, top), size)
+}
+
+/** 夜场: gold rules over every row of its caption, and upright ones between two names, which would read on from one to the next. */
+private fun DrawScope.captionRules(layout: MenuPageLayout) = layout.paintings.forEach { painting ->
+    val unit = MenuLayoutPlanner.width; val gold = Color(0xFFDDBF85); val rows = MenuPigments.plan(painting.order).marks.groupBy { it.y - it.height / 2 }.toSortedMap()
+    rows.entries.forEachIndexed { i, (y, marks) ->
+        // Without a title there is nothing to rule off above the first names.
+        if (i > 0 || painting.first == 0 && layout.header.isNotEmpty()) drawRect(gold, Offset(24f, (painting.top + y * unit - 3.35).toFloat()), Size(NightPage.MEASURE.toFloat(), .7f), alpha = .42f)
+        marks.sortedBy { it.x }.drop(1).forEach { mark ->
+            val high = mark.height * unit * .56
+            drawRect(gold, Offset(((mark.x - mark.width / 2) * unit - 4.35).toFloat(), (painting.top + mark.y * unit - high / 2).toFloat()), Size(.7f, high.toFloat()), alpha = .42f)
+        }
+    }
+}
+
+/** The lengths of paper before they are dyed: one flat colour, and the other from where they are dipped. */
+private fun DrawScope.dimCurtain(painting: MenuPainting, job: PrintJob.Curtain) {
+    val unit = MenuLayoutPlanner.width.toFloat() / 1080; val top = painting.top.toFloat(); val floor = job.floor.toFloat() * unit
+    drawRect(job.ground.color, Offset(0f, top), Size(1080 * unit, painting.height.toFloat()))
+    for (hanging in job.hangings) {
+        val left = hanging.left.toFloat() * unit; val wide = (hanging.right - hanging.left).toFloat() * unit; val line = (hanging.cup.bottom - hanging.stance * hanging.cup.width * .12 - 8).toFloat() * unit
+        drawRect(hanging.up.color, Offset(left, top), Size(wide, floor), alpha = .92f)
+        drawRect(hanging.deep.color, Offset(left, top + line), Size(wide, floor - line), alpha = .72f)
+    }
+}
+
 /** Where the fields of 色域 float, in their own colours, until the first of them is glazed. */
-private fun DrawScope.dimFields(painting: MenuPainting) {
-    val job = MenuPigments.plan(painting.order).job as? PrintJob.Field ?: return
+private fun DrawScope.dimFields(painting: MenuPainting, job: PrintJob.Field) {
     val unit = MenuLayoutPlanner.width.toFloat() / 1080; val top = painting.top.toFloat()
     drawRect(job.ground.color, Offset(0f, top), Size(1080 * unit, painting.height.toFloat()))
     for (field in job.fields) {
@@ -95,16 +135,15 @@ private fun DrawScope.paintSheet(painting: MenuPainting, sheet: PigmentPress.She
     if (sheet != null) drawImage(sheet.image, srcOffset = IntOffset.Zero, srcSize = IntSize(sheet.image.width, sheet.image.height),
         dstOffset = IntOffset(-(width * sheet.spare).roundToInt(), painting.top.roundToInt()),
         dstSize = IntSize((width * (1 + 2 * sheet.spare)).roundToInt(), painting.height.roundToInt()), filterQuality = FilterQuality.High)
-    else if (painting.order.style == MenuPosterStyle.window) {
-        dimWindow(painting)
-        // The glasses stand in the light already while the panes round them are cut.
+    else (plan.job as? PrintJob.Standing)?.let { job ->
+        dim(painting)
+        // The glasses stand there already while the page round them is painted.
         painting.order.drinks.forEachIndexed { i, drink ->
-            val at = if (drink.plate != null) plan.plates[i] else (plan.job as PrintJob.Window).cups[i]
+            val at = if (drink.plate != null) plan.plates[i] else job.cups[i]
             pictures[cells[painting.first + i].entry.id]?.let { drawImage(it, dstOffset = IntOffset((at.x * width).roundToInt(), (top + at.y * width).roundToInt()),
                 dstSize = IntSize((at.width * width).roundToInt(), (at.height * width).roundToInt()), filterQuality = FilterQuality.Medium) }
         }
     }
-    else if (painting.order.style == MenuPosterStyle.field) dimFields(painting)
     val evening = plan.job as? PrintJob.Dusk
     val read = evening?.let { sheet?.inks ?: it.settle<PrintProof> { null }.second } ?: sheet?.inks?.takeIf { it.size == plan.marks.size }
     plan.marks.forEachIndexed { i, mark ->
@@ -124,13 +163,21 @@ private fun DrawScope.paintSheet(painting: MenuPainting, sheet: PigmentPress.She
 }
 
 private val MenuPageLayout.sheetColor get() = if (template.isPicture) artColor(palette.paper) else if (paper == MenuPaper.ivory) ivory else artColor(palette.paper)
-private val MenuPageLayout.sheetInk get() = if (palette.dark) ivory else if (paper == MenuPaper.ivory || template.isPicture) forest else artColor(palette.ink)
+private val MenuPageLayout.sheetInk get() = if (palette.dark) ivory else if (template.isPicture) artColor(palette.ink) else if (paper == MenuPaper.ivory) forest else artColor(palette.ink)
 /** The title inside a painting is part of it, and takes its ink from there. */
 private fun MenuPageLayout.credit(text: MenuTextLayout): Color? = if (text !in header) null else when (template) {
     MenuPosterStyle.window -> if (text.role == "subtitle") leadType.copy(alpha = .88f) else leadType
     MenuPosterStyle.shape -> Color(0xFF15161B)
+    MenuPosterStyle.night -> Color(if (text.role == "subtitle") 0xFFDDBF85 else 0xFFF6EBD2)
     MenuPosterStyle.field -> Color(0xFFFFF1DC).copy(alpha = if (text.role == "subtitle") .86f else 1f)
     else -> null
+}
+
+/** One piece of type where it belongs, turned about its middle. */
+private fun DrawScope.lay(text: MenuTextLayout, measured: TextLayoutResult, color: Color) {
+    if (text.rotation == 0.0) return drawText(measured, color = color, topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
+    val center = Offset((text.bounds.x + text.bounds.width / 2).toFloat(), (text.bounds.y + text.bounds.height / 2).toFloat())
+    rotate(text.rotation.toFloat(), center) { drawText(measured, color = color, topLeft = center - Offset(measured.size.width / 2f, measured.size.height / 2f)) }
 }
 
 /** A print before its paint: the paper, and what is written beside the drinks. */
@@ -142,14 +189,15 @@ internal fun DrawScope.paintBlankPrint(page: PreparedMenuPage, onto: InkColors?)
     val early = HashMap<MenuTextLayout, Color>()
     // The names of a window stand on plates of their own, so they are there before the glass is.
     val leaded = layout.template == MenuPosterStyle.window
-    if (leaded) { layout.paintings.forEach { dimWindow(it); windowFrame(it) }; layout.entries.forEach { leadPlate(it.bounds) } }
-    // So do the fields, and with them the names on them.
-    if (layout.template == MenuPosterStyle.field) layout.paintings.forEach { painting ->
-        dimFields(painting)
-        MenuPigments.plan(painting.order).marks.forEach { mark -> layout.entries[painting.first + mark.drink].texts.forEach { early[it] = mark.color.color } }
+    if (leaded) { layout.paintings.forEach { dim(it); windowFrame(it) }; layout.entries.forEach { leadPlate(it.bounds) } }
+    // So are the fields and the lengths of paper, and with them the names on them.
+    else layout.paintings.filter { MenuPigments.plan(it.order).job is PrintJob.Standing }.forEach { painting ->
+        dim(painting)
+        MenuPigments.plan(painting.order).marks.forEach { mark -> layout.entries[painting.first + mark.drink].texts.forEach { early[it] = if (it.role == "echo") artColor(layout.palette.gold) else mark.color.color } }
     }
+    if (layout.template == MenuPosterStyle.night) captionRules(layout)
     page.text.forEach { (text, measured) ->
-        if (text in early) drawText(measured, color = early.getValue(text), topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
+        if (text in early) lay(text, measured, early.getValue(text))
         else if (leaded && text in names) drawText(measured, color = leadType, topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
         else if (text !in names && text.role != "rowName") drawText(measured, color = layout.credit(text) ?: layout.sheetInk.copy(alpha = if (text.role == "subtitle") .8f else 1f),
             topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
@@ -212,22 +260,15 @@ internal fun DrawScope.paintPrint(page: PreparedMenuPage, plates: PagePlates, on
                 }
             }
             MenuPosterStyle.window -> { layout.paintings.forEach { windowFrame(it) }; cells.forEach { leadPlate(it.bounds) } }
+            MenuPosterStyle.night -> captionRules(layout)
             else -> Unit
         }
         // On the page it lies on, the sheet carries that page's own grain, so no edge shows between them.
         if (!style.isPicture) drawRect(PaperGrain.brush(dark, if (onto == null) 1f else grain), Offset(-beside, 0f), Size(w + beside * 2, h),
             alpha = if (dark) .15f else .11f, blendMode = if (dark) BlendMode.Screen else BlendMode.Multiply)
         page.text.forEach { (text, measured) ->
-            val color = inks[text] ?: layout.credit(text) ?: if (text.role == "subtitle") ink.copy(alpha = .8f) else if (text.ink == MenuInk.soft) artColor(layout.palette.soft) else ink
-            if (text.rotation == 0.0) {
-                drawText(measured, color = color, topLeft = Offset(text.bounds.x.toFloat(), text.bounds.y.toFloat()))
-            } else {
-                val center = Offset((text.bounds.x + text.bounds.width / 2).toFloat(),
-                    (text.bounds.y + text.bounds.height / 2).toFloat())
-                rotate(text.rotation.toFloat(), center) {
-                    drawText(measured, color = color, topLeft = center - Offset(measured.size.width / 2f, measured.size.height / 2f))
-                }
-            }
+            val color = inks[text] ?: layout.credit(text) ?: if (text.role == "subtitle") ink.copy(alpha = .8f) else if (text.ink == MenuInk.soft) artColor(layout.palette.soft) else if (text.role == "echo") artColor(layout.palette.gold) else ink
+            lay(text, measured, color)
         }
         // The names of 长影 lie on the cloth, under the glasses that throw them.
         if (style == MenuPosterStyle.light) cells.forEach(::plate)

@@ -131,6 +131,8 @@ internal object PigmentPress {
             near(order, edge) ?: shelved(context, order, edge.of(order.style)) ?: when (val work = plan.job) {
                 is PrintJob.Window -> Sheet(PigmentWindow.paint(work, PigmentPlates.stand(context, order, plan, hurry = true), 360, hurry = true) { going.ensureActive() }.asImageBitmap(), plain = true)
                 is PrintJob.Shapes -> Sheet(ShapeEasel.paint(work, 540).asImageBitmap(), plain = true)
+                is PrintJob.Night -> Sheet(NightEasel.paint(work, 360, hurry = true, { going.ensureActive() }) { PigmentPlates.lit(context, order, plan, it, hurry = true) }.asImageBitmap(), plain = true)
+                is PrintJob.Curtain -> Sheet(CurtainEasel.paint(work, 360, hurry = true, { going.ensureActive() }) { PigmentPlates.standing(context, order, plan, it, hurry = true) }.asImageBitmap(), plain = true)
                 is PrintJob.Field -> FieldEasel.paint(work, 360, hurry = true, { going.ensureActive() }) { PigmentPlates.standing(context, order, plan, it, hurry = true) }.let { (page, inks) -> Sheet(page.asImageBitmap(), inks, plain = true) }
                 else -> PlainPaint.paint(order, plan, 540)
             }.also { Log.d("PigmentPress", "draft ${order.style.name} ${order.drinks.size} ${(System.nanoTime() - began) / 1_000_000} ms") }
@@ -193,6 +195,8 @@ internal object PigmentPress {
         fun drawn(width: Int) = when (val work = plan.job) {
             is PrintJob.Window -> Sheet(PigmentWindow.paint(work, PigmentPlates.stand(job.context, order, plan), width, keep = keep).asImageBitmap())
             is PrintJob.Shapes -> Sheet(ShapeEasel.paint(work, width).asImageBitmap())
+            is PrintJob.Night -> Sheet(NightEasel.paint(work, width, keep = keep) { PigmentPlates.lit(job.context, order, plan, it) }.asImageBitmap())
+            is PrintJob.Curtain -> Sheet(CurtainEasel.paint(work, width, keep = keep) { PigmentPlates.standing(job.context, order, plan, it) }.asImageBitmap())
             is PrintJob.Field -> FieldEasel.paint(work, width, keep = keep) { PigmentPlates.standing(job.context, order, plan, it) }.let { (page, inks) -> Sheet(page.asImageBitmap(), inks) }
             // The system may have taken a used bench's context away while the app was out of sight. A new one gets another try.
             else -> { val used = bench != null; lay(job.context, order, width, edge, keep) ?: (if (used) lay(job.context, order, width, edge, keep) else null) ?: PlainPaint.paint(order, plan, min(width, 720)) }
@@ -627,7 +631,7 @@ internal object PigmentPlates {
     fun kept(id: String): ImageBitmap? = lifted.get(id)
     fun lifted(context: Context, id: String, glass: Glassware): ImageBitmap? = lifted.get(id) ?: lift(context, id, glass !in solid, if (PigmentPress.small(context)) 632 else 840)?.also { lifted.put(id, it) }
     fun lifted(context: Context, drink: PrintDrink): ImageBitmap? = drink.plate?.let { lifted(context, it, drink.glass) }
-    fun trim() { lifted.evictAll(); sketched.evictAll() }
+    fun trim() { lifted.evictAll(); sketched.evictAll(); developed.evictAll() }
     private val sketched = LruCache<String, ImageBitmap>(12)
     fun fewer() = lifted.resize(12 * 1024 * 1024)
     /** Nothing shows through metal, clay or china. */
@@ -649,6 +653,38 @@ internal object PigmentPlates {
     fun standing(context: Context, order: PrintOrder, plan: PrintPlan, i: Int, hurry: Boolean = false): Pair<Bitmap, RectF> {
         val drink = order.drinks[i]; val print = if (hurry) sketch(context, drink) else lifted(context, drink); val at = if (print != null) plan.plates[i] else (plan.job as PrintJob.Standing).cups[i]
         return (print?.asAndroidBitmap() ?: ShapeEasel.cup(drink, if (hurry) 256 else 840)) to RectF(at.x.toFloat(), at.y.toFloat(), at.right.toFloat(), at.bottom.toFloat())
+    }
+
+    /** A drink as it looks in the dark, and everything inside its outline. `area` is where they lie, in shares of its print or, on a page, in page widths. */
+    class Lit(val ink: Bitmap, val cover: Bitmap, val area: RectF)
+    /** The glasses of the last evening, so that a menu with one drink changed is not developed all over again. */
+    private val developed = object : LruCache<String, Lit>(14 * 1024 * 1024) { override fun sizeOf(key: String, value: Lit) = value.ink.byteCount + value.cover.byteCount }
+
+    private fun develop(context: Context, drink: PrintDrink, n: Int): Lit? {
+        val id = drink.plate ?: return null; val key = "$id/$n"
+        developed.get(key)?.let { return it }
+        val cut = drink.cut ?: return null; val picture = CoastArt.path(id)?.let { decode(context, it, n) } ?: return null; val matte = decode(context, "Coast/pour/$id.webp", n) ?: return null
+        val left = max(0, ((cut.left - 2) * n / 100).toInt()); val top = max(0, ((cut.top - 2) * n / 100).toInt()); val w = min(n, ((cut.right + 2) * n / 100).toInt()) - left; val h = min(n, ((cut.foot + 2) * n / 100).toInt()) - top
+        if (w < 9 || h < 9) return null
+        val ink = IntArray(w * h); val outline = IntArray(w * h)
+        picture.getPixels(ink, 0, w, left, top, w, h); matte.getPixels(outline, 0, w, left, top, w, h); picture.recycle(); matte.recycle()
+        val (lit, cover) = NightGlass.develop(ink, outline, w, h, left, top, n, cut, drink.ice == Ice.crushed, drink.glass in solid); val side = n.toFloat()
+        fun sheet(pixels: IntArray) = createBitmap(w, h).also { it.setPixels(pixels, 0, w, 0, 0, w, h) }
+        return Lit(sheet(lit), sheet(cover), RectF(left / side, top / side, (left + w) / side, (top + h) / side)).also { developed.put(key, it) }
+    }
+
+    /** One drink of 夜场 on its page. One nobody painted is built from circles and straight lines, and stands there as it is. */
+    fun lit(context: Context, order: PrintOrder, plan: PrintPlan, i: Int, hurry: Boolean = false): Lit {
+        val drink = order.drinks[i]; val at = plan.plates[i]; val lit = develop(context, drink, if (hurry) 256 else 632)
+        if (lit != null) return Lit(lit.ink, lit.cover, RectF((at.x + lit.area.left * at.width).toFloat(), (at.y + lit.area.top * at.height).toFloat(), (at.x + lit.area.right * at.width).toFloat(), (at.y + lit.area.bottom * at.height).toFloat()))
+        val (cup, area) = standing(context, order, plan, i, hurry)
+        return Lit(cup, cup, area)
+    }
+
+    /** The same small, in the square of its print, for the moment before the page is painted. */
+    fun lamplit(context: Context, drink: PrintDrink): ImageBitmap {
+        val n = 256; val lit = develop(context, drink, n) ?: return ShapeEasel.cup(drink, n).asImageBitmap(); val side = n.toFloat()
+        return createBitmap(n, n).also { Canvas(it).drawBitmap(lit.ink, lit.area.left * side, lit.area.top * side, null) }.asImageBitmap()
     }
 
     /** Every drink of a page with where the whole of its picture lies, in page widths. One nobody painted is built from circles and straight lines. */

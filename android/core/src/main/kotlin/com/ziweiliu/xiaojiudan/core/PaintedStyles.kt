@@ -11,7 +11,7 @@ import com.ziweiliu.xiaojiudan.core.DrinkMenu.PosterStyle.*
  */
 object PaintedStyles {
     /** Everything there is a painter for. 剪影 is one of them for the menus that were saved in it. */
-    val ready: List<MenuPosterStyle> = listOf(dusk, group, swatch, light, window, field, poem, shape, cut)
+    val ready: List<MenuPosterStyle> = listOf(dusk, group, swatch, light, window, field, curtain, night, poem, shape, cut)
 
     /** What the gallery turns through, in the order of iOS. 几何 stands where 剪影 did. */
     val deck: List<MenuPosterStyle> = MenuPosterStyle.paintings.filter { it in ready }
