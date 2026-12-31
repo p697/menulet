@@ -74,8 +74,8 @@ public struct PlusPaywallScreen: View {
                             .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
                             .padding(.top, 10)
                     }
-                    Text(model.purchased ? L10n.tr("全部画法都能用了。") : L10n.tr("你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。"))
-                        .font(InkFont.body(16)).foregroundStyle(theme.inkSoft).lineSpacing(4)
+                    BalancedText(model.purchased ? L10n.tr("全部画法都能用了。") : L10n.tr("你的酒单，换一种画法就是另一张画。配方、酒架、请客一直免费。"),
+                                 alignment: .center) { $0.font(InkFont.body(16)).foregroundStyle(theme.inkSoft).lineSpacing(4) }
                         .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
                         .frame(maxWidth: 360)
                         .padding(.top, 10).padding(.bottom, 22)
